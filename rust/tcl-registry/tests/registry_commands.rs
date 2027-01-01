@@ -419,6 +419,7 @@ fn frame_sensitive_membership() {
             reg.frame_sensitive_commands().contains(&c),
             "{c} in the scan set"
         );
+        assert!(reg.is_frame_sensitive(&format!("::{c}")), "::{c}");
     }
     for c in ["puts", "set", "expr", "string", "list"] {
         assert!(
@@ -2161,7 +2162,8 @@ fn tcloo_dispatch_keyword_membership() {
 
 /// The method-context-scoped set — which bare spellings only
 /// resolve inside a `TclOO` method body — is exactly `callback` / `link` /
-/// `my` / `mymethod` / `next` / `nextto` / `self` / `classvariable`, and
+/// `my` / `myclass` / `mymethod` / `next` / `nextto` / `self` /
+/// `classvariable`, and
 /// never the qualified `oo::Helpers::…` spellings.
 ///
 /// Pinned against tclsh 9.0.4: each bare word at the top level raises
@@ -2190,6 +2192,7 @@ fn tcloo_method_context_membership() {
             "classvariable",
             "link",
             "my",
+            "myclass",
             "mymethod",
             "next",
             "nextto",

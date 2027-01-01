@@ -341,27 +341,18 @@ pub enum ExprNode {
         end: ExprOffset,
     },
 
-    /// A word already reduced to its **value**, carrying the compiled-word
-    /// substitution convention rather than expression-source semantics.
+    /// A word of a command as an operand, substituted as any word is and never
+    /// read as expression source: the subject or a pattern of a `switch`,
+    /// which `TclCompileSwitchCmd` pushes through `TclCompileTokens`. The
+    /// expression parser never produces it.
     ///
-    /// The expression parser never produces this: it is an IR-level operand for
-    /// a construct whose operand is a *word*, not an expression — today only a
-    /// `switch` subject, which `TclCompileSwitchCmd` pushes through
-    /// `TclCompileTokens`. [`Self::String`] cannot carry it, because that
-    /// variant's text is *source including delimiters* and a value that merely
-    /// looks like a braced word (`switch -- "{abc}"`, whose value is the
-    /// five-character `{abc}`) is then read back as one and stripped.
-    ///
-    /// The two conventions really do differ, which is why re-encoding the
-    /// value as a `String` operand is not an option either: under the
-    /// compiled-word rule a surviving bare `$` is data and only `${…}`
-    /// substitutes, while an expression's quoted operand substitutes `$var`
-    /// too.
+    /// [`Self::String`] cannot carry one: that text is source including its
+    /// delimiters, so `switch -- "{abc}"`, whose value is the five characters
+    /// `{abc}`, would lose its braces.
     CompiledWord {
-        /// The word's value.
+        /// The word without its delimiters.
         text: String,
-        /// Whether the word was braced, so its value suppresses substitution
-        /// outright.
+        /// Whether the word was braced, so that its text is its value.
         braced: bool,
     },
 
@@ -479,13 +470,18 @@ pub fn fixed_string_operand(text: &str) -> Option<&str> {
 const SUBSTITUTED_WORD_PREFIX: &str = "[expr \"";
 /// Its suffix.
 const SUBSTITUTED_WORD_SUFFIX: &str = "\"]";
+/// A bare `"` of the word inside it. An octal escape ends at three digits in
+/// every release; before 8.6 `\x` takes every hex digit after it, so `\x22b`
+/// is `+`.
+const ESCAPED_QUOTE: &str = "\\042";
 
 impl ExprNode {
     /// The condition C compiles for a word that is not a simple word
     /// (`TclCompileExprWords`): the word is substituted and its value is
     /// evaluated as an expression, which is `[expr "<word>"]`. `word` is the
     /// word's spelling without its own quotes; a bare `"` in it is written
-    /// `\x22` so [`Self::substituted_word_source`] can recover the word.
+    /// [`ESCAPED_QUOTE`] so [`Self::substituted_word_source`] can recover the
+    /// word.
     #[must_use]
     pub fn substituted_word(word: &str) -> Self {
         let mut text = String::with_capacity(word.len() + 10);
@@ -504,7 +500,7 @@ impl ExprNode {
                 '[' => depth += 1,
                 ']' => depth = depth.saturating_sub(1),
                 '"' if depth == 0 => {
-                    text.push_str("\\x22");
+                    text.push_str(ESCAPED_QUOTE);
                     continue;
                 }
                 _ => {}
@@ -530,7 +526,22 @@ impl ExprNode {
         let word = text
             .strip_prefix(SUBSTITUTED_WORD_PREFIX)?
             .strip_suffix(SUBSTITUTED_WORD_SUFFIX)?;
-        Some(word.replace("\\x22", "\""))
+        let mut source = String::with_capacity(word.len());
+        let mut rest = word;
+        while let Some(at) = rest.find('\\') {
+            source.push_str(&rest[..at]);
+            rest = &rest[at..];
+            if let Some(after) = rest.strip_prefix(ESCAPED_QUOTE) {
+                source.push('"');
+                rest = after;
+            } else {
+                let pair: usize = rest.chars().take(2).map(char::len_utf8).sum();
+                source.push_str(&rest[..pair]);
+                rest = &rest[pair..];
+            }
+        }
+        source.push_str(rest);
+        Some(source)
     }
 
     /// Whether this is an operation C Tcl folds at compile time when its
@@ -580,6 +591,7 @@ impl ExprNode {
             Self::String { text, .. } => {
                 text.starts_with('{') || !(text.contains('$') || text.contains('['))
             }
+            Self::CompiledWord { text, braced } => *braced || !text.contains(['$', '[']),
             Self::Binary { left, right, .. } => left.is_constant() && right.is_constant(),
             Self::Unary { operand, .. } => operand.is_constant(),
             Self::Ternary {
@@ -588,6 +600,47 @@ impl ExprNode {
                 false_branch,
             } => condition.is_constant() && true_branch.is_constant() && false_branch.is_constant(),
             _ => false,
+        }
+    }
+
+    /// Whether the value of an `expr` this is the whole of is returned as it
+    /// is, without being read as a number once more: `1 ? 0x10 ** 1 : 1 + 1`
+    /// is `0x10` under tclsh 8.5 to 9.1, and `1 ? 0x10 ** 1 : 0` is `16`.
+    ///
+    /// `CompileExprTree` decides it for the whole expression by a flag it
+    /// carries from operand to operand, so in `$a == 1 ? 5. : -$b` the
+    /// comparison has the plain `5.` returned as written.
+    #[must_use]
+    pub fn is_computed(&self) -> bool {
+        match self {
+            Self::Binary { .. } | Self::Unary { .. } => true,
+            Self::Ternary { .. } => !self.converts_after(true, self.is_constant()),
+            _ => false,
+        }
+    }
+
+    /// `CompileExprTree`'s `convert` after this node, given it before.
+    /// `at_once` says that the whole expression is a constant, which is
+    /// compiled as one piece.
+    fn converts_after(&self, convert: bool, at_once: bool) -> bool {
+        match self {
+            Self::Binary { .. } | Self::Unary { .. } | Self::CompiledWord { .. } => false,
+            Self::Call { .. } => true,
+            Self::Ternary {
+                condition,
+                true_branch,
+                false_branch,
+            } => {
+                // A choice of constants inside another is run as it compiles.
+                let operand = |node: &Self, convert| match node {
+                    Self::Ternary { .. } if !at_once && node.is_constant() => false,
+                    _ => node.converts_after(convert, at_once),
+                };
+                let first = operand(true_branch, operand(condition, true));
+                let second = operand(false_branch, true);
+                first || second
+            }
+            _ => convert,
         }
     }
 
@@ -1131,8 +1184,8 @@ pub fn render_expr(node: &ExprNode) -> String {
             }
             format!(
                 "{condition_text} ? {} : {}",
-                render_expr(true_branch),
-                render_expr(false_branch)
+                render_result_expr(true_branch),
+                render_result_expr(false_branch)
             )
         }
 
@@ -1141,6 +1194,47 @@ pub fn render_expr(node: &ExprNode) -> String {
             format!("{function}({})", arg_text.join(", "))
         }
     }
+}
+
+/// [`render_expr`] for a node whose value is an `expr`'s own, or a result of
+/// a choice: a word there is a grouped constant that keeps its spelling, and
+/// without its parentheses `$a ? (5.) : -$a` is `5.0`.
+#[must_use]
+pub fn render_result_expr(node: &ExprNode) -> String {
+    match node {
+        ExprNode::CompiledWord { text, .. } if is_number_in_every_release(text) => {
+            format!("({text})")
+        }
+        ExprNode::CompiledWord {
+            text,
+            braced: false,
+        } => format!("(\"{text}\")"),
+        ExprNode::CompiledWord { .. } => format!("({})", render_expr(node)),
+        // Only parentheses around the whole of a constant choice keep the
+        // spelling of its results.
+        ExprNode::Ternary { true_branch, .. }
+            if node.is_constant() && matches!(**true_branch, ExprNode::CompiledWord { .. }) =>
+        {
+            format!("({})", render_expr(node))
+        }
+        _ => render_expr(node),
+    }
+}
+
+/// Whether every release reads `text` as an unsigned number without its quotes.
+/// `08` is one from 9.0 and an invalid bareword before, as `0d9` and `1_0` are,
+/// and 8.4 rejects one that is out of range.
+fn is_number_in_every_release(text: &str) -> bool {
+    use crate::number::{Number, Numbers, ParseFlags, is_out_of_range_double, parse_whole_with};
+    let is_number = Numbers::Unknown.resolve(|syntax| {
+        matches!(
+            parse_whole_with(text, ParseFlags::for_syntax(syntax)),
+            Some(Number::Int(_) | Number::Double(_))
+        ) && !is_out_of_range_double(text, syntax)
+    });
+    text.starts_with(|first: char| first.is_ascii_digit())
+        && !text.ends_with(char::is_whitespace)
+        && is_number == Some(true)
 }
 
 /// Get the string form of an expression.

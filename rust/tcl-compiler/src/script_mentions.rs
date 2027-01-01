@@ -56,7 +56,7 @@ use crate::segmenter::SegmentedCommand;
 const ESCAPE_ROUNDS: usize = 3;
 
 /// The variables the scripts of one statement or terminator may read.
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Clone)]
 pub(crate) struct ScriptMentions {
     /// Each run of name characters of the scripts' words.
     runs: HashSet<String>,
@@ -64,6 +64,9 @@ pub(crate) struct ScriptMentions {
     texts: Vec<String>,
     /// A script is computed at run time, so it may read any variable.
     any: bool,
+    /// The scripts already read, and whether at the global level. A nested
+    /// script is reached from each script around it.
+    scripts: HashSet<(String, bool)>,
 }
 
 impl ScriptMentions {
@@ -109,7 +112,9 @@ impl ScriptMentions {
         let registry = reader.registry;
         match terminator {
             Some(Terminator::Branch { condition, .. }) => found.add_substitutions(
-                &expression_command_substitutions_with_replay(condition, registry, None, None),
+                &expression_command_substitutions_with_replay(
+                    condition, registry, None, None, None,
+                ),
                 reader,
             ),
             Some(Terminator::Return {
@@ -123,7 +128,9 @@ impl ScriptMentions {
                 }
                 if let Some(expr) = expr {
                     found.add_substitutions(
-                        &expression_command_substitutions_with_replay(expr, registry, None, None),
+                        &expression_command_substitutions_with_replay(
+                            expr, registry, None, None, None,
+                        ),
                         reader,
                     );
                 }
@@ -299,6 +306,9 @@ impl ScriptMentions {
     fn add_script(&mut self, script: &str, reader: &Reader<'_>, depth: u32) {
         if MAX_BRACKET_TEXT_DEPTH.exceeded(depth) {
             self.any = true;
+            return;
+        }
+        if !self.scripts.insert((script.to_owned(), reader.global)) {
             return;
         }
         for command in reader.commands(script) {

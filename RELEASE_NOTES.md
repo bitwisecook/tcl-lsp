@@ -1,3 +1,125 @@
+# v2.2.8
+
+A stable patch almost entirely about correctness. `tcl opt`, `tcl minify`,
+`tcl format`, the quick fixes and the refactorings were each compared with
+tclsh 8.4 to 9.1 on many thousands of generated programs, and many ways in
+which they could change a program are fixed. A rename now checks the files that
+belong together and is refused, with the reason, where it finds a use that it
+can't change. Tcltest files are analysed like other code, and both runtimes are
+faster and closer to C Tcl.
+
+## New features
+
+- **TclOO**: new warnings for a `next` with nothing to call (W159) and for
+  creating a class or object whose name is taken (W160). W315 also covers
+  repeated or circular superclasses and names that can't be variables or
+  filters, and W001 covers wrong `info class` and `info object` subcommands.
+  Methods have signature help, and their hover shows the signature and comment.
+  Completion offers the object's methods also after `[C new]` and for objects of
+  classes in other files. Bodies of `oo::objdefine` and shortened or qualified
+  definition words are highlighted and folded.
+- **Tcltest files**: the scripts of a test are analysed, optimised and checked
+  for tainted data like other code, with the constraints, imports and variables
+  of the tests before them. Tests, constraints and custom match modes can be
+  found and renamed, and `tcl test` runs them.
+- **Test panel** for tcltest files in VS Code and JetBrains, and a **BIG-IP
+  Profiler** panel in VS Code.
+- `interp cancel`, `array startsearch` and its companions, background error
+  handlers, `timerate`, `foreachLine`, `readFile`, `writeFile` and ten more
+  `file` subcommands in the bytecode VM, and `classmethod` and `initialise` of
+  Tcl 9.0's TclOO in both runtimes.
+
+## Improvements
+
+- **Rename** follows a name through quoted scripts, command prefixes,
+  `upvar`, `global`, `namespace export`, ensembles, TclOO and files joined by
+  `source` or `package require`, also in files that aren't open. The editor
+  stays usable while a long rename is being checked.
+- **Formatter**: a comment after `;` at the end of a line stays on that line.
+- **Speed**: `tcl diag` is several times faster on files with hundreds of
+  procedures. Loading a file of 4,000 procedures into the bytecode VM takes
+  about two seconds instead of half a minute, and `lappend` and `dict set` no
+  longer copy the whole value there.
+  In a folder with hundreds of files, such as all of Tcllib, hover and completion
+  answer within a second or two while you type, instead of half a minute.
+- The bytecode VM loads the packages of the library that `TCL_LIBRARY` names,
+  so `package require tcltest` and Tcl's own test files run in it.
+- 169 argument counts of Tcllib commands follow the real procedures.
+- The BIG-IP features are built on the published `bigip-*` crates and their
+  traffic maps, and `f5-query` and `validate` read past a lone `"` in an iRule.
+- The Vivado dialect knows `set_property -dict`.
+
+## Bug fixes
+
+- **Optimiser and minifier rewrites that changed a program**: values and stores
+  that are read or written through `upvar`, `uplevel`, `eval`, `apply`, traces,
+  callbacks, renamed commands, computed names, array indexes, nested commands
+  or another iRule event; precedence, quoting and number spelling in
+  expressions; loops, `switch` and `try`; recursion turned into a loop; and
+  names that `minify --compact` and `--aggressive` shortened in one place only.
+- **Formatter**: quotation marks after `{*}`, blanks after a backslash, long
+  strings and conditions, and Format Selection inside a command keep the
+  program.
+- **Quick fixes and refactorings**: fixes for unbraced code and expressions,
+  `eval`, typographic quotes, `catch` and `# noqa` no longer break the script,
+  and "Extract", "Inline", "Convert to switch" and "De Morgan" keep its result
+  or are refused with a reason, apart from rare forms (#3772).
+- **False warnings**: W210 around `catch`, `upvar` helpers, tcltest, `switch`,
+  Tcllib procedures that set a variable, and computed names; W123 and W308 for
+  commands and classes made by a factory; E002 and E003 after `rename`, with
+  `{*}` and across unrelated files; W100, W120, W127, W138, W140, W230 and
+  T100.
+- **Missed warnings**: reads of an unset variable near nested scripts, tainted
+  data passed by name, through arrays or through `regexp`, `regsub` and `scan`,
+  and dead stores in files with computed procedure names.
+- **Hangs and crashes**: completion after `\;` or a `;` in a brace, a file
+  closed during a request, letters such as é beside a name, an unmatched brace,
+  a no-break space after an unclosed `[`, and two programs on which `tcl diag`
+  never ended.
+- **Runtimes**: a script that changed the list or dictionary it was walking
+  made the standalone runtime use freed memory; v2.2.7 has this fault too.
+  `break`, `continue`, `return` and `yield` in nested scripts, error messages
+  and codes, 8.4 number rules, encodings, `binary format`, `regexp` escapes,
+  `clock` with the 8.5 library and links to array elements follow each
+  release.
+
+## Known issues
+
+- `f5-query fetch` and `f5-query push` don't work over iControl REST in this
+  release; both worked in 2.2.7. Fetch with `--transport ssh` instead; `pull`
+  still works over REST. (#3231)
+- `tcl opt` can still change rare programs, as in 2.2.7. (#3592, #3675, #3744)
+- In a file that takes seconds to read, such as Tcllib's `practcl.tcl`, a hover
+  can wait up to 20 seconds while you type without a pause; in 2.2.7 it was 16.
+  (#3761)
+- A rename is refused more often, also where it would have been safe. In a very
+  large folder, such as all of Tcllib, a common name such as `join` is refused
+  when the check would take more than two minutes or too much memory, and the
+  first rename of a method can take a minute or more. All packages of one
+  `pkgIndex.tcl` count as one program, so a common name in one can block a
+  rename in another. Opening a smaller folder can help. (#3731, #3758)
+- Rare forms of a rename still miss a use, as in 2.2.7, such as a procedure
+  called as `app::$f`. (#3745) Files that are joined by a computed file name, by
+  `eval` or by a command of the program's own, as Tcllib's `useLocal`, aren't
+  seen as one program, and a procedure of the same name in an unrelated script
+  of the folder is renamed too. (#3755)
+- Where several scripts of a folder define the same names, the same rename can
+  be made after one start of the server and refused after another. (#3768)
+- `tcl diag` and `tcl opt` get slow on `[catch {…}]` nested more than about eight
+  deep. (#3773)
+- W308 is no longer given for an unknown method when the class is changed
+  inside `if` or `catch`, by a helper or in a loop, or is renamed first (#3752),
+  and it is false when a second sourced file adds the method, as in 2.2.7.
+  (#3754)
+- W210 can be false after an unknown command in `while {[command]}`, and beside
+  `info exists` in a file that uses `interp delete`. (#3746)
+- Tcltest files can show more taint warnings (T100 to T104), because the bodies
+  of the tests are analysed now. In every file they can be false for a socket
+  handle that is kept in a global, namespace or array variable, for example
+  `if {$s != ""} {close $s}`. (#3688)
+- W210 now covers the bodies of tcltest tests too, by the same rule as for a
+  procedure: a variable that is set only under an `if` is reported.
+
 # v2.2.7
 
 A stable patch with new tooling for reporting and for BIG-IP, and another

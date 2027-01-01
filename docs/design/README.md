@@ -206,6 +206,8 @@ fails.
   lock-aware cleanup, disk guard, telemetry, and hosted overflow boundaries.
 - [tcloo-implementation.md](contracts/tcloo-implementation.md) — the TclOO
   class hierarchy, VM runtime, and MRO.
+- [test-calls.md](contracts/test-calls.md) — how a `tcltest` test is read,
+  what the analyser records of it, and `tclsh FILE` beside `tcltest FILE`.
 - [tclpkg-contracts.md](contracts/tclpkg-contracts.md) — the manifest,
   lockfile, resolver, cache, and venv contracts for `rust/tcl-pkg`, and the
   gap where the LSP integration does not exist.

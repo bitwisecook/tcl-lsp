@@ -269,6 +269,30 @@ pub(crate) fn dialect_config(analysis: &AnalysisResult) -> tcl_lexer::LexerConfi
     tcl_lexer::LexerConfig::for_profile(Some(crate::profile_for_dialect(&analysis.dialect)))
 }
 
+/// The procedure that the ensemble call `<ensemble> <subcommand>` at the
+/// cursor runs.
+fn ensemble_subcommand_definition(
+    source: &str,
+    line: u32,
+    character: u32,
+    offset: u32,
+    analysis: &AnalysisResult,
+    view: CallResolution<'_>,
+) -> Option<tcl_lexer::Span> {
+    let config = dialect_config(analysis);
+    let (head, sub, false) = instance_method_at_cursor(source, line, character, config)? else {
+        return None;
+    };
+    let namespace = namespace_context_at(
+        &analysis.global_scope,
+        offset,
+        &analysis.namespace_overrides,
+    );
+    let target = ensemble_subcommand_target(analysis, &namespace, &head, &sub)?;
+    let view = view.with_registry(crate::registry_for_dialect(&analysis.dialect));
+    resolve_called_proc(analysis, source, "::", target, offset, view).map(|def| def.name_span)
+}
+
 /// [`definition`] with the caller's whole-program export view attached.
 ///
 /// `program` is `None` for a host with no workspace index (a single-document
@@ -287,14 +311,14 @@ pub fn definition_with(
     };
     let line_index = LineIndex::new(source);
 
-    let decl_byte_offset = byte_offset_at(&line_index, source, line, character);
+    let cursor_offset = byte_offset_at(&line_index, source, line, character);
     // Steps 1a-1d are cursor-position decisions: a `$var` read, bareword
     // declaration, `expr` math-function call, and two pure-data positions.
     // `Some` is definitive (including `Some(vec![])`).
     if let Some(result) = position_definition(
         source,
         &line_index,
-        decl_byte_offset,
+        cursor_offset,
         DefCtx {
             line,
             character,
@@ -310,7 +334,7 @@ pub fn definition_with(
         return Vec::new();
     };
     if let Some(result) =
-        list_built_self_method_definition(source, &line_index, analysis, &word, decl_byte_offset)
+        list_built_self_method_definition(source, &line_index, analysis, &word, cursor_offset)
     {
         return result;
     }
@@ -320,8 +344,14 @@ pub fn definition_with(
     // declaration.  Checked before the proc lookup so a method
     // call resolves to the method even when a same-named proc
     // exists.
-    if let Some(result) = instance_method_definition(analysis, source, &line_index, line, character)
-    {
+    let method = instance_method_definition(analysis, source, &line_index, line, character);
+    if let Some(result) = method.as_ref().filter(|result| !result.is_empty()) {
+        return result.clone();
+    }
+    if let Some(span) = crate::oo_words::named_word_definition(source, line, character, analysis) {
+        return vec![span_to_range(source, &line_index, span)];
+    }
+    if let Some(result) = method {
         return result;
     }
     // `<ensemble> <subcommand>` — a static `namespace ensemble create
@@ -330,26 +360,10 @@ pub fn definition_with(
     // independently looks up `make` as a command (only the pair `widget make`
     // dispatches), so a coincidental same-named proc elsewhere in the
     // workspace must never win.
-    let config = dialect_config(analysis);
-    if let Some((head, sub, false)) = instance_method_at_cursor(source, line, character, config) {
-        // The cursor offset here is `decl_byte_offset`, already computed above.
-        let namespace = namespace_context_at(
-            &analysis.global_scope,
-            decl_byte_offset,
-            &analysis.namespace_overrides,
-        );
-        if let Some(target) = ensemble_subcommand_target(analysis, &namespace, &head, &sub)
-            && let Some(proc_def) = resolve_called_proc(
-                analysis,
-                source,
-                "::",
-                target,
-                decl_byte_offset,
-                view.with_registry(crate::registry_for_dialect(&analysis.dialect)),
-            )
-        {
-            return vec![span_to_range(source, &line_index, proc_def.name_span)];
-        }
+    if let Some(span) =
+        ensemble_subcommand_definition(source, line, character, cursor_offset, analysis, view)
+    {
+        return vec![span_to_range(source, &line_index, span)];
     }
     // `next` / `nextto` inside a method body — jump to the super-method in
     // the MRO chain that the enclosing method overrides (`next`), or to the
@@ -366,7 +380,6 @@ pub fn definition_with(
     // later same-named `proc` displaced still resolves to itself instead of
     // silently jumping to its own successor — `all_procs` only ever keeps the
     // winner's span.
-    let cursor_offset = byte_offset_at(&line_index, source, line, character);
     if let Some((_, span)) = analysis
         .proc_declaration_sites
         .iter()
@@ -440,12 +453,19 @@ pub fn definition_with(
         // A proc redefined later in the document is two definitions sharing
         // one name; the call reaches whichever was in effect where it is
         // written, not unconditionally the last.
+        // An import answered with the one it captured.
+        let captured = analysis
+            .all_procs
+            .get(&proc_def.qualified_name)
+            .is_none_or(|last| last.name_span != proc_def.name_span);
         let in_effect = analysis
             .proc_def_in_effect_at(&proc_def.qualified_name, cursor_offset)
+            .filter(|_| !captured)
             .unwrap_or(proc_def);
         return vec![span_to_range(source, &line_index, in_effect.name_span)];
     }
-    if let Some(span) = class_declaration_at(analysis, &word, cursor_offset) {
+    let made = materialised_proc_called_at(analysis, cursor_offset).map(|made| made.name_span);
+    if let Some(span) = made.or_else(|| class_declaration_at(analysis, &word, cursor_offset)) {
         return vec![span_to_range(source, &line_index, span)];
     }
     // Class-member lookup — when the cursor sits inside a
@@ -457,6 +477,33 @@ pub fn definition_with(
         return vec![span_to_range(source, &line_index, span)];
     }
     Vec::new()
+}
+
+/// The factory-made procedure the call whose head covers `cursor_offset`
+/// reaches ([`AnalysisResult::materialised_procs`]). Its `name_span` is the
+/// factory call that makes it. Asked after every declared procedure.
+pub(crate) fn materialised_proc_called_at(
+    analysis: &AnalysisResult,
+    cursor_offset: u32,
+) -> Option<&tcl_compiler::analyser::ProcDef> {
+    if analysis.materialised_procs.is_empty() {
+        return None;
+    }
+    let invocation = invocation_head_at(analysis, cursor_offset)?;
+    if invocation.is_mathfunc_call {
+        return None;
+    }
+    invocation.resolution_candidates.iter().find_map(|name| {
+        let call_off = invocation.range.start();
+        let made = analysis.materialised_proc_at(name, call_off)?;
+        // `rename port {}` since then: the call reaches nothing.
+        let gone = analysis.retired_commands.get(name).is_some_and(|offsets| {
+            offsets.iter().any(|&at| {
+                at > made.name_span.start() && indirection::in_effect(analysis, at, call_off)
+            })
+        });
+        (!gone).then_some(made)
+    })
 }
 
 fn list_built_self_method_definition(
@@ -661,6 +708,14 @@ fn position_definition(
             var_def.definition_span,
         )]);
     }
+    if let Some(name) = crate::test_symbol::test_name_at(analysis, cursor_off) {
+        return Some(
+            crate::test_symbol::definition_spans(analysis, name)
+                .into_iter()
+                .map(|span| span_to_range(source, line_index, span))
+                .collect(),
+        );
+    }
     // A word naming a namespace (`namespace children ::tomato`, and the
     // `::tomato` of `namespace eval ::tomato { … }` itself).
     // Definitive: the position is inside a registry-declared
@@ -831,15 +886,9 @@ fn instance_method_definition(
         )
     {
         let cursor = byte_offset_at(line_index, source, line, character);
-        if let Some(class_q) = enclosing_class_at(analysis, cursor) {
+        if let Some((class_q, bucket)) = self_dispatch_class_at(analysis, source, cursor) {
             return Some(method_dispatch_definition(
-                analysis,
-                source,
-                line_index,
-                class_q,
-                &method,
-                false,
-                MethodBucket::Instance,
+                analysis, source, line_index, class_q, &method, false, bucket,
             ));
         }
     }
@@ -1160,6 +1209,84 @@ pub(crate) fn enclosing_class_at(analysis: &AnalysisResult, offset: u32) -> Opti
         .map(|(name, _)| name.as_str())
 }
 
+/// The object whose own method, one that `oo::objdefine` gave it, has
+/// `offset` in its body.
+pub(crate) struct MethodOwner<'a> {
+    /// The receiver as `oo::objdefine` names it, and where.
+    pub(crate) receiver: &'a str,
+    pub(crate) offset: u32,
+    /// The object's class, or the class that the object is. `None` when
+    /// nothing proves it.
+    pub(crate) class: Option<(&'a str, MethodBucket)>,
+}
+
+/// The [`MethodOwner`] at `offset`. `None` outside such a method, and in the
+/// body of a class that the method creates.
+pub(crate) fn method_owner_at<'a>(
+    analysis: &'a AnalysisResult,
+    source: &str,
+    offset: u32,
+) -> Option<MethodOwner<'a>> {
+    let width = |span: tcl_lexer::Span| span.end() - span.start();
+    let mut owners: Vec<_> = analysis
+        .object_methods
+        .iter()
+        .flat_map(|(key, records)| records.iter().map(move |record| (key.as_str(), record)))
+        .filter(|(_, record)| {
+            let body = record.def.body_span;
+            body.start() < offset && offset < body.end()
+        })
+        .collect();
+    let body = owners
+        .iter()
+        .map(|(_, record)| record.def.body_span)
+        .min_by_key(|body| width(*body))?;
+    if analysis.class_body_spans.iter().any(|(_, class)| {
+        class.start() < offset && offset < class.end() && width(*class) < width(body)
+    }) {
+        return None;
+    }
+    owners.retain(|(_, record)| record.def.body_span == body);
+    owners.sort_by_key(|(key, _)| *key);
+    let class_of = |&(key, record): &(&'a str, &'a tcl_compiler::analyser::ObjectMethodDef)| {
+        let at = record.objdefine_offset;
+        let is_dollar = source
+            .get(at as usize..)
+            .is_some_and(|rest| rest.starts_with('$'))
+            && !key.starts_with("::");
+        receiver_class_and_bucket_at(analysis, key, is_dollar, at)
+            .map(|(class, bucket)| (class.as_str(), bucket))
+    };
+    let (receiver, record) = *owners.first()?;
+    let class = class_of(owners.first()?).filter(|class| {
+        owners
+            .iter()
+            .all(|owner| class_of(owner).is_none_or(|other| other == *class))
+    });
+    Some(MethodOwner {
+        receiver,
+        offset: record.objdefine_offset,
+        class,
+    })
+}
+
+/// The class and method table that `my` at `offset` dispatches on: those of
+/// the object whose own method this is, else of the class around it.
+pub(crate) fn self_dispatch_class_at<'a>(
+    analysis: &'a AnalysisResult,
+    source: &str,
+    offset: u32,
+) -> Option<(&'a str, MethodBucket)> {
+    method_owner_at(analysis, source, offset)
+        .and_then(|owner| owner.class)
+        .or_else(|| {
+            Some((
+                enclosing_class_at(analysis, offset)?,
+                MethodBucket::Instance,
+            ))
+        })
+}
+
 /// Which of a class's two method buckets a dispatch receiver reaches,
 /// consulted by [`method_dispatch_definition`] and,
 /// via [`receiver_method_bucket`], by every other consumer of
@@ -1291,13 +1418,16 @@ pub(crate) fn class_object_receiver_class(
 
 /// Whether `word` is a `TclOO` next-chain keyword (`next` / `nextto`) under
 /// `dialect` — a registry that predates `TclOO` answers `false`.
-fn is_next_chain_keyword_in(dialect: &'static tcl_dialect::DialectProfile, word: &str) -> bool {
+pub(crate) fn is_next_chain_keyword_in(
+    dialect: &'static tcl_dialect::DialectProfile,
+    word: &str,
+) -> bool {
     method_dispatch_keyword_in(dialect, word) == Some(tcl_registry::MethodDispatchKind::NextChain)
 }
 
 /// Whether a next-chain keyword names an explicit resume-from class in its
 /// first argument — `nextto`'s structural marker, an
-/// [`tcl_registry::ArgRole::Name`] at index 0 on the spec, which `next` does
+/// [`tcl_registry::ArgRole::CommandName`] at index 0 on the spec, which `next` does
 /// not declare. Distinguishing the two structurally rather than by name is
 /// what `TCLOO_NEXT_CHAIN`'s own documentation asks consumers to do.
 pub(crate) fn next_chain_names_a_target_in(
@@ -1307,7 +1437,7 @@ pub(crate) fn next_chain_names_a_target_in(
     method_dispatch_keyword_in(dialect, word) == Some(tcl_registry::MethodDispatchKind::NextChain)
         && crate::registry_for_dialect_profile(dialect)
             .get(word)
-            .is_some_and(|spec| spec.arg_role_at(0) == Some(tcl_registry::ArgRole::Name))
+            .is_some_and(|spec| spec.arg_role_at(0) == Some(tcl_registry::ArgRole::CommandName))
 }
 
 /// [`next_chain_names_a_target_in`] against the dialect-less plain-Tcl
@@ -1332,20 +1462,74 @@ fn next_dispatch_target(
     character: u32,
     keyword: &str,
 ) -> Option<tcl_lexer::Span> {
+    next_dispatch_member(analysis, source, line_index, (line, character), keyword)
+        .map(|(_, md)| md.name_span)
+}
+
+/// Whether the word at the cursor is `next` or `nextto`.
+#[must_use]
+pub fn is_next_chain_word(
+    source: &str,
+    line: u32,
+    character: u32,
+    dialect: &'static tcl_dialect::DialectProfile,
+) -> bool {
+    find_word_span_at_position(source, line, character)
+        .is_some_and(|(word, _, _)| is_next_chain_keyword_in(dialect, &word))
+}
+
+/// The class and the name of the member that `next` or `nextto` at the cursor
+/// calls. With the classes of other files in `analysis` the member may be
+/// written in one of those.
+#[must_use]
+pub fn next_member_at(
+    source: &str,
+    line: u32,
+    character: u32,
+    analysis: &AnalysisResult,
+) -> Option<(String, String)> {
+    let (word, _, _) = find_word_span_at_position(source, line, character)?;
+    if !is_next_chain_keyword_in(crate::profile_for_dialect(&analysis.dialect), &word) {
+        return None;
+    }
+    let line_index = LineIndex::new(source);
+    let (class, _) = next_dispatch_member(analysis, source, &line_index, (line, character), &word)?;
+    let cursor = byte_offset_at(&line_index, source, line, character);
+    let (_, member) = enclosing_method(analysis, cursor)?;
+    Some((class.to_owned(), member))
+}
+
+fn next_dispatch_member<'a>(
+    analysis: &'a AnalysisResult,
+    source: &str,
+    line_index: &LineIndex,
+    (line, character): (u32, u32),
+    keyword: &str,
+) -> Option<(&'a str, &'a tcl_compiler::analyser::MethodDef)> {
     let cursor = byte_offset_at(line_index, source, line, character);
-    let (class_q, method) = enclosing_method(analysis, cursor)?;
-    let start_from: Option<String> = if next_chain_names_a_target(keyword) {
+    let target = if next_chain_names_a_target(keyword) {
         // Byte offset of the cursor within its line, so `word_after` can pick
         // the occurrence the cursor is on (not merely the first).
         let line_start = byte_offset_at(line_index, source, line, 0);
         let cursor_in_line = cursor.saturating_sub(line_start) as usize;
-        let target = word_after(source, line, cursor_in_line, keyword)?;
-        Some(canonicalise_class(analysis, &class_q, &target))
+        Some(word_after(source, line, cursor_in_line, keyword)?)
     } else {
         None
     };
-    let hierarchy = analysis.class_hierarchy();
-    let next_class = hierarchy.member_next_provider(
+    next_member(analysis, source, cursor, target.as_deref())
+}
+
+/// The member that `next` at `offset` calls, or `nextto TARGET`, with the
+/// class that provides it.
+pub(crate) fn next_member<'a>(
+    analysis: &'a AnalysisResult,
+    source: &str,
+    offset: u32,
+    target: Option<&str>,
+) -> Option<(&'a str, &'a tcl_compiler::analyser::MethodDef)> {
+    let (class_q, method) = enclosing_method(analysis, offset)?;
+    let start_from = target.map(|target| canonicalise_class(analysis, &class_q, target));
+    let next_class = analysis.class_hierarchy().member_next_provider(
         &class_q,
         &method,
         &class_q,
@@ -1353,7 +1537,8 @@ fn next_dispatch_target(
         source,
     )?;
     let cd = analysis.all_classes.get(next_class)?;
-    tcl_compiler::analyser::class_hierarchy::class_member_def(cd, &method).map(|md| md.name_span)
+    let md = tcl_compiler::analyser::class_hierarchy::class_member_def(cd, &method)?;
+    Some((cd.qualified_name.as_str(), md))
 }
 
 /// The `(qualified_class, member_name)` whose member body contains the
@@ -1622,15 +1807,6 @@ fn direct_class_receiver<'a>(analysis: &'a AnalysisResult, receiver: &str) -> Op
 
 /// Resolve a recorded instance or class at its dispatch site. A named Tcl
 /// command can carry a namespace-qualified instance binding.
-pub(crate) fn receiver_class_from_bindings_at<'a>(
-    analysis: &'a AnalysisResult,
-    receiver: &str,
-    is_dollar: bool,
-    offset: u32,
-) -> Option<&'a String> {
-    receiver_binding_at(analysis, receiver, is_dollar, offset).map(|(class, _)| class)
-}
-
 fn receiver_binding_at<'a>(
     analysis: &'a AnalysisResult,
     receiver: &str,
@@ -1664,8 +1840,8 @@ fn receiver_binding_at<'a>(
 /// with the diagnostics (or with each other) about one document.
 /// A multi-class binding abstains: every consumer of this accessor edits or
 /// navigates, and a guess there is a wrong edit, not a missed one.
-/// A constructor substitution receiver resolves through
-/// [`constructed_instance_class`].
+/// A bracketed receiver resolves through [`constructed_instance_class`], or
+/// through what the call returns ([`returned_object_class`]).
 ///
 /// [`ObjectHandleFacts::by_scope`]: tcl_compiler::object_types::ObjectHandleFacts
 pub(crate) fn receiver_instance_class_at<'a>(
@@ -1684,6 +1860,12 @@ pub(crate) fn receiver_class_and_bucket_at<'a>(
     is_dollar: bool,
     offset: u32,
 ) -> Option<(&'a String, MethodBucket)> {
+    if is_dollar
+        && let Some(class) = lattice_singleton_class(analysis, receiver, offset)
+        && let Some((class, _)) = analysis.all_classes.get_key_value(class)
+    {
+        return Some((class, MethodBucket::Instance));
+    }
     if let Some(binding) = receiver_binding_at(analysis, receiver, is_dollar, offset) {
         return Some(binding);
     }
@@ -1691,8 +1873,82 @@ pub(crate) fn receiver_class_and_bucket_at<'a>(
         lattice_singleton_class(analysis, receiver, offset)
     } else {
         constructed_instance_class(analysis, receiver, offset)
+            .or_else(|| returned_object_class(analysis, receiver, offset))
     }?;
     Some((class, MethodBucket::Instance))
+}
+
+/// The class of the object that the call `[head word …]` returns at `offset`,
+/// when every value it can return is an instance of one class this document
+/// records: a procedure (`[make] m`), a class method (`[C make] m`), or a
+/// method of an object (`[$o next] m`, `[[C new] next] m`).
+pub(crate) fn returned_object_class<'a>(
+    analysis: &'a AnalysisResult,
+    receiver: &str,
+    offset: u32,
+) -> Option<&'a String> {
+    let config = dialect_config(analysis);
+    let (head, words) =
+        tcl_compiler::value_shapes::parse_command_substitution_with_config(receiver, config)?;
+    let facts = &analysis.object_handle_facts;
+    let recorded = |class: &str| {
+        analysis
+            .all_classes
+            .get_key_value(class)
+            .map(|(key, _)| key)
+    };
+    let binding = if let Some(var) = tcl_lexer::whole_var_ref(&head, config) {
+        let name = tcl_syntax::naming::var_reference(&head);
+        (!name.is_empty() && var.index.is_none())
+            .then(|| receiver_class_and_bucket_at(analysis, name, true, offset))?
+    } else {
+        let namespace = namespace_context_at(
+            &analysis.global_scope,
+            offset,
+            &analysis.namespace_overrides,
+        );
+        if let Some(proc) = proc_visible_from_namespace(analysis, &namespace, &head) {
+            let settled = matches!(
+                slot_retirement_at(analysis, &proc.qualified_name, offset),
+                SlotRetirement::None
+            ) && !rebinding_in_effect_at(analysis, &proc.qualified_name, offset);
+            return settled
+                .then(|| facts.returns_object.get(&proc.qualified_name))?
+                .and_then(|class| recorded(class));
+        }
+        if let Some(class) = object_of_another_file(analysis, &namespace, &head) {
+            return recorded(class);
+        }
+        receiver_class_and_bucket_at(analysis, &head, false, offset)
+    };
+    let (class, bucket) = binding?;
+    let classes = tcl_compiler::object_types::method_result_classes(
+        facts,
+        analysis.class_hierarchy(),
+        (class, bucket),
+        words.first()?,
+    );
+    let mut classes = classes.iter();
+    match (classes.next(), classes.next()) {
+        (Some(class), None) => recorded(class),
+        _ => None,
+    }
+}
+
+/// The class of the object that the procedure `word`, which another file
+/// defines, returns when it is called from `namespace`.
+fn object_of_another_file<'a>(
+    analysis: &'a AnalysisResult,
+    namespace: &str,
+    word: &str,
+) -> Option<&'a String> {
+    let path = analysis
+        .namespace_paths
+        .get(namespace)
+        .map_or(&[][..], Vec::as_slice);
+    tcl_syntax::naming::command_resolution_candidates(namespace, path, word)
+        .iter()
+        .find_map(|name| analysis.object_handle_facts.returns_object.get(name))
 }
 
 /// The class whose new instance the constructor substitution `receiver`
@@ -1847,6 +2103,21 @@ enum SlotRetirement {
     Unsettled,
 }
 
+/// Where the document creates an object, interpreter or coroutine as `key`.
+fn creations_of(analysis: &AnalysisResult, key: &str) -> impl Iterator<Item = u32> {
+    analysis
+        .instance_command_bindings
+        .iter()
+        .map(|instance| (&instance.qualified_name, instance.creation_offset))
+        .chain(
+            analysis
+                .created_command_sites
+                .iter()
+                .map(|(name, at)| (name, *at)),
+        )
+        .filter_map(move |(name, at)| (name == key).then_some(at))
+}
+
 /// What `rename candidate OTHER`, `rename candidate {}` or `interp alias {}
 /// candidate {}` in effect at `call_off` leaves in `candidate`'s command
 /// slot. The analyser keeps a renamed class's or proc's declaration under its
@@ -1876,6 +2147,7 @@ fn slot_retirement_at(analysis: &AnalysisResult, candidate: &str, call_off: u32)
         .proc_declarations(&key)
         .map(|p| p.name_span.start())
         .chain(analysis.all_classes.get(&key).map(|c| c.name_span.start()))
+        .chain(creations_of(analysis, &key))
         .any(after_last);
     let rebound = analysis
         .rename_offsets
@@ -1897,7 +2169,11 @@ fn slot_retirement_at(analysis: &AnalysisResult, candidate: &str, call_off: u32)
 /// Whether `written`'s command slot holds a `rename` / `interp alias`
 /// binding in effect at `cursor_off`, so the name exists there whether or not
 /// [`command_indirection`] can follow it.
-fn rebinding_in_effect_at(analysis: &AnalysisResult, written: &str, cursor_off: u32) -> bool {
+pub(crate) fn rebinding_in_effect_at(
+    analysis: &AnalysisResult,
+    written: &str,
+    cursor_off: u32,
+) -> bool {
     let key = tcl_syntax::naming::normalise_qualified_name(written);
     analysis
         .rename_offsets
@@ -1976,6 +2252,7 @@ fn holds_command(analysis: &AnalysisResult, key: &str, call_off: u32) -> bool {
         .proc_declarations(key)
         .map(|p| p.name_span.start())
         .chain(analysis.all_classes.get(key).map(|c| c.name_span.start()))
+        .chain(creations_of(analysis, key))
         .any(|at| indirection::in_effect(analysis, at, call_off))
         || crate::registry_for_dialect(&analysis.dialect).declares_command_at(key);
     (declared
@@ -1990,7 +2267,7 @@ fn holds_command(analysis: &AnalysisResult, key: &str, call_off: u32) -> bool {
 /// `namespace` holds a command, so the call never reaches `key`: in `n`,
 /// an imported `::n::moved` runs ahead of a global rename destination
 /// `::moved`.
-fn held_ahead_of(
+pub(crate) fn held_ahead_of(
     analysis: &AnalysisResult,
     namespace: &str,
     word: &str,
@@ -2077,6 +2354,22 @@ fn imported_command_at(
         .map(|_| ImportedAt::Unproven)
 }
 
+/// Whether an import may still hold `name` in `namespace` at `offset`: `false`
+/// after a `namespace forget`, a redefinition or a deletion took it away.
+pub(crate) fn import_may_hold(
+    analysis: &AnalysisResult,
+    namespace: &str,
+    name: &str,
+    offset: u32,
+) -> bool {
+    imported_command_at(
+        analysis,
+        &tcl_syntax::naming::qualify(namespace, name),
+        offset,
+    )
+    .is_some()
+}
+
 /// The one class the object-type lattice's scope-keyed map binds `receiver`
 /// to in the scope containing `offset`, or `None` when there is no binding or
 /// the binding is ambiguous (multi-class).  The lattice's "no evidence is not
@@ -2118,8 +2411,52 @@ pub(crate) fn classmethod_dispatch_class(
     analysis: &AnalysisResult,
     receiver: &str,
     method: &str,
+    offset: u32,
 ) -> Option<String> {
-    classmethod_dispatch_class_in_workspace(analysis, receiver, method, None)
+    classmethod_dispatch_class_in_workspace(analysis, receiver, method, offset, None)
+}
+
+/// The class **this document** records under the command `receiver` written
+/// at `offset`, looked up as Tcl does: the namespace in effect there, its
+/// `namespace path`, then the global one, following an exact
+/// `namespace import`.  A nearer candidate `workspace` finds in another file
+/// leaves the receiver to the workspace tier.
+fn local_class_command_at(
+    analysis: &AnalysisResult,
+    receiver: &str,
+    offset: u32,
+    workspace: Option<&WorkspaceReceiver<'_>>,
+) -> Option<String> {
+    let ns = namespace_context_at(
+        &analysis.global_scope,
+        offset,
+        &analysis.namespace_overrides,
+    );
+    let path = analysis
+        .namespace_paths
+        .get(&ns)
+        .map_or(&[][..], Vec::as_slice);
+    let imports = crate::references::explicit_import_aliases(analysis);
+    for candidate in tcl_syntax::naming::command_resolution_candidates(&ns, path, receiver) {
+        if analysis.all_classes.contains_key(&candidate) {
+            return Some(candidate);
+        }
+        if let Some(source) = imports.get(&candidate) {
+            return analysis
+                .all_classes
+                .contains_key(source)
+                .then(|| source.clone());
+        }
+        if analysis.all_procs.contains_key(&candidate)
+            || workspace.is_some_and(|elsewhere| {
+                !elsewhere.index.classes_named(&candidate).is_empty()
+                    || elsewhere.index.workspace_command_exists(&candidate)
+            })
+        {
+            return None;
+        }
+    }
+    None
 }
 
 /// [`classmethod_dispatch_class`] with the **workspace tier** available.
@@ -2150,12 +2487,11 @@ pub(crate) fn classmethod_dispatch_class_in_workspace(
     analysis: &AnalysisResult,
     receiver: &str,
     method: &str,
+    offset: u32,
     workspace: Option<WorkspaceReceiver<'_>>,
 ) -> Option<String> {
-    let Some(named) = analysis
-        .all_classes
-        .values()
-        .find(|cd| cd.name == receiver || cd.qualified_name == receiver)
+    let Some(named) = local_class_command_at(analysis, receiver, offset, workspace.as_ref())
+        .and_then(|class_q| analysis.all_classes.get(&class_q))
     else {
         // No local record for the receiver at all — the pure-consumer shape.
         return workspace.and_then(|w| workspace_classmethod_class(&w, receiver, method));
@@ -2379,14 +2715,22 @@ pub(crate) fn command_indirection(
     )
 }
 
-/// [`command_indirection`] for the callers that only need the terminal name.
+/// The terminal name of [`command_indirection`], unless a command that Tcl
+/// finds first takes the call ([`held_ahead_of`]).
 #[must_use]
 pub(crate) fn command_indirection_target(
     analysis: &AnalysisResult,
     word: &str,
     cursor_off: u32,
 ) -> Option<String> {
-    command_indirection(analysis, word, cursor_off).map(|hop| hop.target)
+    let hop = command_indirection(analysis, word, cursor_off)?;
+    let namespace = namespace_context_at(
+        &analysis.global_scope,
+        cursor_off,
+        &analysis.namespace_overrides,
+    );
+    let key = tcl_syntax::naming::normalise_qualified_name(word);
+    (!held_ahead_of(analysis, &namespace, word, &key, cursor_off)).then_some(hop.target)
 }
 
 /// Whether `qualified` is a name **this document** only gains through a
@@ -2608,17 +2952,31 @@ pub(crate) fn byte_offset_at(
 /// dropped — the body's own locals resolve, but a name it does not declare
 /// abstains rather than mis-attributing to the enclosing proc *or* the global
 /// frame (the level word, recorded as the uplevel scope's name, distinguishes
-/// the two).
+/// the two). A script that a procedure runs in its own frame hides everything
+/// outside it in the same way.
 fn uplevel_hides_scope(chain: &[&tcl_compiler::analyser::Scope], i: usize) -> bool {
     use tcl_compiler::analyser::ScopeKind;
-    let Some(up) = chain.iter().rposition(|sc| sc.kind == ScopeKind::Uplevel) else {
+    let Some(up) = chain
+        .iter()
+        .rposition(|sc| matches!(sc.kind, ScopeKind::Uplevel | ScopeKind::ProcScript))
+    else {
         return false;
     };
-    if chain[up].name == "#0" {
+    if chain[up].kind == ScopeKind::Uplevel && chain[up].name == "#0" {
         chain[i].kind == ScopeKind::Proc
     } else {
         i < up
     }
+}
+
+/// Whether the frame at `byte_offset` is that of a procedure which runs the
+/// script written there.
+pub(crate) fn in_proc_script(root: &tcl_compiler::analyser::Scope, byte_offset: u32) -> bool {
+    use tcl_compiler::analyser::ScopeKind;
+    scope_chain_at(root, byte_offset)
+        .iter()
+        .rfind(|scope| scope.kind != ScopeKind::Namespace)
+        .is_some_and(|scope| scope.kind == ScopeKind::ProcScript)
 }
 
 /// Walk the scope tree to find the variable definition that
@@ -2696,6 +3054,11 @@ pub(crate) fn lookup_var_in_scope_chain<'a>(
         if let Some(v) = ns.variables.get(name) {
             return Some(v);
         }
+        // Another `namespace eval` of the same namespace may have set it.
+        let here = innermost_namespace_at(scope, byte_offset, &[]);
+        if let Some(v) = tcl_compiler::analyser::lookup_var_in_namespace(scope, &here, name) {
+            return Some(v);
+        }
         return ns_global_fallback
             .then(|| {
                 chain
@@ -2758,6 +3121,7 @@ pub(crate) fn linked_var_reference_spans(
                 out.push(canonical.definition_span);
                 out.extend(canonical.references.iter().copied());
             }
+            collect_reopened_cell(scope, target, var_def.definition_span, &mut out);
         }
         None if !var_def.definition_span.is_empty() => {
             collect_shared_span_refs(scope, var_def.definition_span, &mut out, 0);
@@ -2771,11 +3135,30 @@ pub(crate) fn linked_var_reference_spans(
                 tcl_compiler::analyser::qualified_name_for_var_decl(scope, var_def.definition_span)
             {
                 collect_alias_spans(scope, &own_qualified, var_def.definition_span, &mut out, 0);
+                collect_reopened_cell(scope, &own_qualified, var_def.definition_span, &mut out);
             }
         }
         None => out.extend(var_def.references.iter().copied()),
     }
+    let mut seen = std::collections::HashSet::new();
+    out.retain(|span| seen.insert(*span));
     out
+}
+
+/// Declarations (other than `own_decl`) and uses of the namespace variable
+/// `target` in every `namespace eval` that sets it.
+fn collect_reopened_cell(
+    scope: &tcl_compiler::analyser::Scope,
+    target: &str,
+    own_decl: tcl_lexer::Span,
+    out: &mut Vec<tcl_lexer::Span>,
+) {
+    for (qualified, var) in tcl_compiler::analyser::namespace_variables(scope) {
+        if qualified == target && var.link_target.is_none() && var.definition_span != own_decl {
+            out.push(var.definition_span);
+            out.extend(var.references.iter().copied());
+        }
+    }
 }
 
 /// Declarations (other than `own_decl`) and uses of every variable aliasing the
@@ -2900,24 +3283,28 @@ pub fn qualified_variable_cell_at(
 /// same variable resolves correctly. Instead this walks every scope in
 /// the whole tree unconditionally, checking each `VarDef`'s own
 /// `definition_span` and every span in `references` for byte-offset
-/// containment. This is safe without any scope-visibility filtering: a
-/// byte-offset span match is unambiguous by construction (no two distinct
-/// declaration/write occurrences in a file share a byte range), unlike a
-/// *name*-based lookup which would need scope-aware disambiguation.
+/// containment. This needs no scope-visibility filtering, unlike a
+/// *name*-based lookup.
+///
+/// `dict with d {…}` declares a variable for each key of `d`, all at the word
+/// `d`. The variable that is used at that word, `d` itself, comes first.
 pub(crate) fn var_def_at_declaration_offset(
     scope: &tcl_compiler::analyser::Scope,
     byte_offset: u32,
 ) -> Option<&tcl_compiler::analyser::VarDef> {
     let contains = |span: tcl_lexer::Span| span.start() <= byte_offset && byte_offset < span.end();
-    for v in scope.variables.values() {
-        if contains(v.definition_span) || v.references.iter().any(|&r| contains(r)) {
-            return Some(v);
-        }
-    }
+    let is_used = |v: &tcl_compiler::analyser::VarDef| v.references.iter().any(|&r| contains(r));
     scope
-        .children
-        .iter()
-        .find_map(|child| var_def_at_declaration_offset(child, byte_offset))
+        .variables
+        .values()
+        .filter(|v| contains(v.definition_span) || is_used(v))
+        .min_by_key(|v| (!is_used(v), v.name.as_str()))
+        .or_else(|| {
+            scope
+                .children
+                .iter()
+                .find_map(|child| var_def_at_declaration_offset(child, byte_offset))
+        })
 }
 
 /// The [`VarDef`](tcl_compiler::analyser::VarDef) a `$name` **read** at
@@ -3349,6 +3736,35 @@ fn proc_visible_from_namespace<'a>(
         .find_map(|qname| analysis.all_procs.get(&qname))
 }
 
+/// Every definition in this document of the procedure that Tcl's own lookup
+/// finds for the call `word` at `call_off`. Empty where the document can't say
+/// which procedure runs: it defines none under a name the lookup tries (no
+/// match by the last part of the name), or an import takes the name.
+pub(crate) fn definitions_of_called_proc<'a>(
+    analysis: &'a AnalysisResult,
+    source: &str,
+    word: &str,
+    call_off: u32,
+    registry: &tcl_registry::CommandRegistry,
+) -> Vec<&'a tcl_compiler::analyser::ProcDef> {
+    let namespace = namespace_context_at(
+        &analysis.global_scope,
+        call_off,
+        &analysis.namespace_overrides,
+    );
+    let resolution = CallResolution::document_only().with_registry(registry);
+    let called = resolve_called_proc(analysis, source, &namespace, word, call_off, resolution);
+    let Some(called) = proc_visible_from_namespace(analysis, &namespace, word).filter(|visible| {
+        called.is_some_and(|called| called.qualified_name == visible.qualified_name)
+    }) else {
+        return Vec::new();
+    };
+    let earlier = analysis.superseded_procs.get(&called.qualified_name);
+    std::iter::once(called)
+        .chain(earlier.into_iter().flatten())
+        .collect()
+}
+
 /// The qualified name C Tcl's command resolution **commits to** when the
 /// written word `word` is called from `namespace`: the first candidate from
 /// [`tcl_syntax::naming::command_resolution_candidates`] (the caller's
@@ -3623,11 +4039,19 @@ fn proc_visible_via_wildcard_import<'a>(
     word: &str,
     call_off: u32,
 ) -> Option<&'a tcl_compiler::analyser::ProcDef> {
-    let source_ns = wildcard_import_source_namespace(analysis, ctx, namespace, word, call_off)?;
-    analysis.all_procs.get(&tcl_syntax::naming::qualify(
-        &source_ns,
-        tcl_syntax::naming::key_tail(word),
-    ))
+    let (source_ns, captured_at) =
+        wildcard_import_source_namespace(analysis, ctx, namespace, word, call_off)?;
+    let (qualified, last) = analysis
+        .all_procs
+        .get_key_value(&tcl_syntax::naming::qualify(
+            &source_ns,
+            tcl_syntax::naming::key_tail(word),
+        ))?;
+    // The import keeps the procedure it was made from when a `rename` frees
+    // the name for another one (#3649).
+    let captured = crate::references::NameLives::of(analysis, qualified)
+        .and_then(|lives| lives.proc_at(captured_at));
+    Some(captured.unwrap_or(last))
 }
 
 /// Whether a live `namespace import -force` covering `word` has taken the
@@ -3862,22 +4286,22 @@ fn namespace_exports_observable(analysis: &AnalysisResult, source_ns: &str) -> b
 /// a forget anywhere along it kills the call (oracle: forgetting `::C::p`
 /// inside `::B` makes `::A::p` an `invalid command name` too, because
 /// deleting an imported command deletes the commands imported *from* it).
+///
+/// The offset is where the last import of the chain captured the command.
 fn wildcard_import_source_namespace(
     analysis: &AnalysisResult,
     ctx: CallResolution<'_>,
     namespace: &str,
     word: &str,
     call_off: u32,
-) -> Option<String> {
+) -> Option<(String, u32)> {
     // A qualified call (`dst::p`) names the importing namespace itself, so
     // only its first hop reads the qualifier, and `namespace path` never
     // applies to it (#3109).
     let tail = tcl_syntax::naming::key_tail(word);
     let aliased = |slot: &str| {
-        analysis.alias_offsets.get(slot).is_some_and(|&at| {
-            alias_surely_in_effect(analysis, at, call_off)
-                && !alias_replaced(analysis, ctx, slot, at, u32::MAX, call_off)
-        })
+        aliases_in_effect(analysis, slot, call_off)
+            .any(|at| !alias_replaced(analysis, ctx, slot, at, u32::MAX, call_off))
     };
     let retired = |slot: &str| {
         analysis.retired_commands.get(slot).is_some_and(|offs| {
@@ -3956,10 +4380,16 @@ fn wildcard_import_source_namespace(
         if deleted_before(analysis, &qualified, captured_at, call_off) {
             return None;
         }
-        if analysis.all_procs.contains_key(&qualified)
-            || analysis.all_classes.contains_key(&qualified)
+        // A forced import into the source's slot after the capture replaces
+        // the command there, and the chain goes on through it (#3196).
+        let imported_over =
+            live_import_edge_at(analysis, ctx, &hop, tail, call_off, ImportQuery::Resolve)
+                .is_some_and(|(_, at)| at > captured_at);
+        if !imported_over
+            && (analysis.all_procs.contains_key(&qualified)
+                || analysis.all_classes.contains_key(&qualified))
         {
-            return Some(hop);
+            return Some((hop, captured_at));
         }
         current = hop;
         lookup = tail;
@@ -3983,16 +4413,7 @@ fn command_replaced_by_alias(
     call_off: u32,
 ) -> bool {
     let live = |at: u32| indirection::in_effect(analysis, at, call_off);
-    // An alias only replaces a command when it certainly ran: one in a
-    // procedure that may never be called does not.
-    let alias_at = |name: &str| {
-        analysis
-            .alias_offsets
-            .get(name)
-            .copied()
-            .filter(|&at| alias_surely_in_effect(analysis, at, call_off))
-    };
-    if alias_at(slot).is_some_and(|alias| {
+    if aliases_in_effect(analysis, slot, call_off).any(|alias| {
         alias < captured_at && !alias_replaced(analysis, ctx, slot, alias, captured_at, call_off)
     }) {
         return true;
@@ -4007,7 +4428,7 @@ fn command_replaced_by_alias(
             .filter_map(|(new, _)| Some((new, *analysis.rename_offsets.get(new)?)))
             .filter(|&(_, at)| at >= since && live(at))
             .min_by_key(|&(_, at)| at);
-        let alias = alias_at(&current).filter(|&at| {
+        let alias = aliases_in_effect(analysis, &current, call_off).find(|&at| {
             at >= since && !alias_replaced(analysis, ctx, &current, at, u32::MAX, call_off)
         });
         match (alias, moved) {
@@ -4036,6 +4457,21 @@ fn deleted_before(analysis: &AnalysisResult, slot: &str, captured_at: u32, call_
                 && redeclared.is_none_or(|def| def < at || def > captured_at)
         })
     })
+}
+
+/// Each `interp alias` into `slot` that certainly ran before `call_off`, in
+/// source order. One in a procedure that may never be called replaces nothing.
+fn aliases_in_effect<'a>(
+    analysis: &'a AnalysisResult,
+    slot: &str,
+    call_off: u32,
+) -> impl Iterator<Item = u32> + 'a {
+    let history = analysis.alias_history.get(slot);
+    history
+        .into_iter()
+        .flatten()
+        .copied()
+        .filter(move |&at| alias_surely_in_effect(analysis, at, call_off))
 }
 
 /// Whether the `interp alias` at `at` certainly ran before `call_off`.
@@ -4253,6 +4689,14 @@ fn live_import_edge_at(
     // slot held when *it* ran — the same question the call-site gate below
     // asks at its own point.
     let mut held: Option<&str> = None;
+    // A fresh interpreter's own command holds its slot until something takes
+    // it away: `catch {namespace import ::lib::format}` at `::` binds nothing.
+    let qualified = tcl_syntax::naming::qualify(importing_ns, word);
+    let mut fresh = crate::registry_for_dialect(&analysis.dialect).declares_command_at(&qualified);
+    let retired_from = analysis
+        .retired_commands
+        .get(&qualified)
+        .and_then(|offsets| offsets.first());
     let mut declared = false;
     let mut installs: Vec<(u32, &str)> = Vec::new();
     let mut latest: Option<(u32, &str)> = None;
@@ -4277,7 +4721,10 @@ fn live_import_edge_at(
                 source_ns,
                 forced,
             } => {
-                let conflicts = declared || held.is_some_and(|current| current != source_ns);
+                fresh &= retired_from
+                    .is_none_or(|&retired| !indirection::in_effect(analysis, retired, at));
+                let conflicts =
+                    declared || fresh || held.is_some_and(|current| current != source_ns);
                 if !forced && conflicts {
                     continue;
                 }
@@ -4285,6 +4732,7 @@ fn live_import_edge_at(
                 // A `-force` import replaces whatever was there, including a
                 // local declaration.
                 declared = false;
+                fresh = false;
                 installs.push((at, source_ns));
                 // The latest install *that has already run at the call* wins
                 // the source namespace. An import the
@@ -4472,7 +4920,17 @@ fn slot_events<'a>(
             source_ns,
             forced: imp.forced,
         });
-        // The source command's own destruction, ordered against this edge.
+        // The source command's own destruction, or its namespace's, ordered
+        // against this edge.
+        events.extend(
+            analysis
+                .deleted_namespaces
+                .iter()
+                .filter(|(deleted, _)| {
+                    tcl_compiler::realm::namespace_tree_contains(deleted, source_ns)
+                })
+                .map(|&(_, at)| SlotEvent::Destroy { at, source_ns }),
+        );
         if let Some(&at) = analysis
             .destroyed_commands
             .get(&tcl_syntax::naming::qualify(source_ns, word))
@@ -4524,14 +4982,15 @@ fn slot_events<'a>(
 /// go-to-definition so the two cannot disagree about an import's lifecycle.
 ///
 /// Returns the terminal source namespace the chain lands on, which the caller
-/// compares against the definition it is gathering references for.
+/// compares against the definition it is gathering references for, and the
+/// offset where the import captured the command there.
 pub(crate) fn import_chain_target(
     analysis: &AnalysisResult,
     ctx: CallResolution<'_>,
     namespace: &str,
     word: &str,
     call_off: u32,
-) -> Option<String> {
+) -> Option<(String, u32)> {
     wildcard_import_source_namespace(analysis, ctx, namespace, word, call_off)
 }
 
@@ -4574,11 +5033,138 @@ fn retired_at_unresolved_call(
         .unresolved_command_sites
         .iter()
         .any(|(span, _)| span.start() <= call_off && call_off <= span.end())
-        && tcl_syntax::naming::bareword_resolution_candidates(namespace, word)
+        && names_retired_command(analysis, namespace, word, call_off)
+}
+
+/// The start of every load-level call this document itself leaves without a
+/// command, whatever another document defines: its own deletion or rename
+/// away ran first, and nothing in between could define the name again, no
+/// `source` and no call of a command this document does not know (#3111).
+#[must_use]
+pub fn calls_decided_here(analysis: &AnalysisResult) -> std::collections::HashSet<u32> {
+    let mut calls = retired_call_sites(analysis);
+    calls.retain(|&call| {
+        if analysis.offset_is_inside_any_definition_body(call) {
+            return false;
+        }
+        let Some((_, name)) = analysis
+            .unresolved_command_sites
             .iter()
-            .filter_map(|candidate| analysis.retired_commands.get(candidate))
-            .flatten()
-            .any(|&at| indirection::in_effect(analysis, at, call_off))
+            .find(|(span, _)| span.start() == call)
+        else {
+            return false;
+        };
+        let namespace =
+            namespace_context_at(&analysis.global_scope, call, &analysis.namespace_overrides);
+        let candidates = tcl_syntax::naming::bareword_resolution_candidates(&namespace, name);
+        // Only a command taken from the global slot leaves nothing to find.
+        let Some(retired) = candidates
+            .last()
+            .and_then(|global| analysis.retired_commands.get(global))
+            .and_then(|offsets| offsets.iter().copied().filter(|&at| at < call).max())
+        else {
+            return false;
+        };
+        let between = |at: u32| retired < at && at < call;
+        candidates.len() == 1
+            && !analysis.source_targets.iter().any(|source| {
+                between(source.range.start())
+                    || analysis.offset_is_inside_any_definition_body(source.range.start())
+            })
+            && !analysis
+                .unresolved_command_sites
+                .iter()
+                .any(|(span, other)| between(span.start()) && other != name)
+    });
+    calls.extend(calls_of_created_commands(analysis));
+    calls
+}
+
+/// The start of every call that reaches an object, interpreter or coroutine
+/// this document created: `n::moved` for `oo::object create moved` in `n`, not
+/// a command elsewhere called `::moved`.
+fn calls_of_created_commands(analysis: &AnalysisResult) -> Vec<u32> {
+    let created: std::collections::HashSet<&str> = analysis
+        .instance_command_bindings
+        .iter()
+        .map(|instance| instance.qualified_name.as_str())
+        .chain(
+            analysis
+                .created_command_sites
+                .iter()
+                .map(|(name, _)| name.as_str()),
+        )
+        .filter(|name| {
+            !analysis.all_procs.contains_key(*name) && !analysis.all_classes.contains_key(*name)
+        })
+        .collect();
+    if created.is_empty() {
+        return Vec::new();
+    }
+    analysis
+        .command_invocations
+        .iter()
+        .filter(|invocation| {
+            invocation
+                .resolution_candidates
+                .iter()
+                .take_while(|name| !analysis.all_procs.contains_key(*name))
+                .any(|name| {
+                    created.contains(name.as_str())
+                        && holds_command(analysis, name, invocation.range.start())
+                })
+        })
+        .map(|invocation| invocation.range.start())
+        .collect()
+}
+
+/// Whether the command head at `offset` is one of
+/// [`calls_decided_here`].
+#[must_use]
+pub fn call_decided_here(analysis: &AnalysisResult, offset: u32) -> bool {
+    invocation_head_at(analysis, offset)
+        .is_some_and(|invocation| calls_decided_here(analysis).contains(&invocation.range.start()))
+}
+
+/// Whether a name `word` could reach from `namespace` was deleted or renamed
+/// away before `call_off`.
+fn names_retired_command(
+    analysis: &AnalysisResult,
+    namespace: &str,
+    word: &str,
+    call_off: u32,
+) -> bool {
+    let path = analysis
+        .namespace_paths
+        .get(namespace)
+        .map_or(&[][..], Vec::as_slice);
+    tcl_syntax::naming::command_resolution_candidates(namespace, path, word)
+        .iter()
+        .filter_map(|candidate| analysis.retired_commands.get(candidate))
+        .flatten()
+        .any(|&at| indirection::in_effect(analysis, at, call_off))
+}
+
+/// The start of every call the analyser proved absent after the document
+/// took its command away: a reference to none of the document's own
+/// declarations.
+pub(crate) fn retired_call_sites(analysis: &AnalysisResult) -> std::collections::HashSet<u32> {
+    if analysis.retired_commands.is_empty() {
+        return std::collections::HashSet::new();
+    }
+    analysis
+        .unresolved_command_sites
+        .iter()
+        .filter(|(span, name)| {
+            let namespace = namespace_context_at(
+                &analysis.global_scope,
+                span.start(),
+                &analysis.namespace_overrides,
+            );
+            names_retired_command(analysis, &namespace, name, span.start())
+        })
+        .map(|(span, _)| span.start())
+        .collect()
 }
 
 /// Resolve a call `word` written in `namespace` to the proc it denotes:
@@ -4763,7 +5349,7 @@ fn only_route_is_a_dead_import(
     });
     covered
         && wildcard_import_source_namespace(analysis, ctx, namespace, word, call_off)
-            .is_none_or(|live| !same_namespace(&live, target_ns))
+            .is_none_or(|(live, _)| !same_namespace(&live, target_ns))
 }
 
 /// Namespace-name equality, ignoring the leading `::` one spelling carries and
@@ -4785,6 +5371,9 @@ fn same_namespace(a: &str, b: &str) -> bool {
 /// same-named proc in an unrelated namespace (`HashMap` order) and rewrite the
 /// wrong definition while leaving the one under the cursor untouched.  The
 /// returned key equals `ProcDef::qualified_name` (the map is keyed by it).
+///
+/// A name that a `rename` freed for another procedure stands for two commands;
+/// the one it stands for at the cursor is returned.
 pub(crate) fn resolve_proc_target_at<'a>(
     analysis: &'a AnalysisResult,
     source: &str,
@@ -4792,10 +5381,35 @@ pub(crate) fn resolve_proc_target_at<'a>(
     word: &str,
     ctx: CallResolution<'_>,
 ) -> Option<(&'a String, &'a tcl_compiler::analyser::ProcDef)> {
+    let called = resolve_proc_name_at(analysis, source, cursor_off, word, ctx)?;
+    let (qualified, last) = analysis.all_procs.get_key_value(&called.qualified_name)?;
+    let Some(lives) = crate::references::NameLives::of(analysis, qualified) else {
+        return Some((qualified, last));
+    };
+    // A name the procedure was moved to stands for what it was moved from.
+    let at = if called.name_span == last.name_span {
+        command_moved_onto(analysis, word, cursor_off)
+            .filter(|hop| hop.target == *qualified)
+            .map_or(cursor_off, |hop| hop.resolve_at)
+    } else {
+        called.name_span.start()
+    };
+    Some((qualified, lives.proc_at(at).unwrap_or(last)))
+}
+
+/// The definition of the name [`resolve_proc_target_at`] resolves: the one a
+/// call reaches where that is known, else the last.
+fn resolve_proc_name_at<'a>(
+    analysis: &'a AnalysisResult,
+    source: &str,
+    cursor_off: u32,
+    word: &str,
+    ctx: CallResolution<'_>,
+) -> Option<&'a tcl_compiler::analyser::ProcDef> {
     if let Some(hit) = analysis
         .all_procs
-        .iter()
-        .find(|(_, p)| p.name_span.start() <= cursor_off && cursor_off < p.name_span.end())
+        .values()
+        .find(|p| p.name_span.start() <= cursor_off && cursor_off < p.name_span.end())
     {
         return Some(hit);
     }
@@ -4808,7 +5422,7 @@ pub(crate) fn resolve_proc_target_at<'a>(
         .proc_declaration_sites
         .iter()
         .find(|(_, span)| span.start() <= cursor_off && cursor_off < span.end())
-        && let Some(hit) = analysis.all_procs.get_key_value(qualified)
+        && let Some(hit) = analysis.all_procs.get(qualified)
     {
         return Some(hit);
     }
@@ -4822,15 +5436,15 @@ pub(crate) fn resolve_proc_target_at<'a>(
         return inv
             .resolved_qualified_name
             .as_deref()
-            .and_then(|resolved| analysis.all_procs.get_key_value(resolved));
+            .and_then(|resolved| analysis.all_procs.get(resolved));
     }
     // A word the command table has moved onto (a `rename` destination, an
     // `interp alias` name) targets the definition it really reaches, so
     // find-references / rename / call-hierarchy issued from either spelling
     // converge on one proc. Order-gated, so a
     // call written before the mutation still resolves the ordinary way.
-    if let Some(target) = command_indirection_target(analysis, word, cursor_off)
-        && let Some(hit) = analysis.all_procs.get_key_value(&target)
+    if let Some(hop) = command_moved_onto(analysis, word, cursor_off)
+        && let Some(hit) = analysis.all_procs.get(&hop.target)
     {
         return Some(hit);
     }
@@ -4839,8 +5453,26 @@ pub(crate) fn resolve_proc_target_at<'a>(
         cursor_off,
         &analysis.namespace_overrides,
     );
-    let proc_def = resolve_called_proc(analysis, source, &ns, word, cursor_off, ctx)?;
-    analysis.all_procs.get_key_value(&proc_def.qualified_name)
+    resolve_called_proc(analysis, source, &ns, word, cursor_off, ctx)
+}
+
+/// The `rename` or `interp alias` that made what `word` names from the
+/// namespace at `at`, unless a command that Tcl finds first takes the call.
+fn command_moved_onto(
+    analysis: &AnalysisResult,
+    word: &str,
+    at: u32,
+) -> Option<tcl_compiler::analyser::indirection::Indirection> {
+    let ns = namespace_context_at(&analysis.global_scope, at, &analysis.namespace_overrides);
+    let path = analysis
+        .namespace_paths
+        .get(&ns)
+        .map_or(&[][..], Vec::as_slice);
+    let (hop, name) = tcl_syntax::naming::command_resolution_candidates(&ns, path, word)
+        .iter()
+        .map(|name| tcl_syntax::naming::normalise_qualified_name(name))
+        .find_map(|name| Some((command_indirection(analysis, &name, at)?, name)))?;
+    (!held_ahead_of(analysis, &ns, word, &name, at)).then_some(hop)
 }
 
 /// The class analogue of [`resolve_proc_target_at`]: the `(all_classes key,
@@ -4862,6 +5494,9 @@ pub(crate) fn resolve_class_target_at<'a>(
         .find(|(_, c)| c.name_span.start() <= cursor_off && cursor_off < c.name_span.end())
     {
         return Some(hit);
+    }
+    if retired_head_at(analysis, word, cursor_off) {
+        return None;
     }
     // A `rename Dog Cat` / `interp alias {} Pup {} Dog` makes the written word
     // reach a class keyed under a different name; the class's own identity
@@ -4890,7 +5525,7 @@ pub(crate) fn resolve_class_target_at<'a>(
     // callable bare — see [`proc_visible_via_wildcard_import`] for the full
     // rationale; classes never consult `namespace path`,
     // matching `bareword_resolution_candidates` above.
-    let source_ns = wildcard_import_source_namespace(analysis, ctx, &ns, word, cursor_off)?;
+    let (source_ns, _) = wildcard_import_source_namespace(analysis, ctx, &ns, word, cursor_off)?;
     analysis
         .all_classes
         .get_key_value(&tcl_syntax::naming::qualify(
@@ -5079,6 +5714,145 @@ mod tests {
             let _ = linked_var_reference_spans(&analysis.global_scope, var_def);
         }
         let _ = cross_namespace_qualified_vars(&analysis.global_scope, &FxHashSet::default());
+    }
+
+    /// A script, a word in it, and the zero-based line declaring the command
+    /// that the last such word runs on tclsh 8.4.20 to 9.1.0: `None` for a
+    /// builtin or `invalid command name`.
+    fn commands_in_effect() -> Vec<(String, &'static str, Option<u32>)> {
+        const LIB: &str = "namespace eval lib {proc format args {}; namespace export format}\n";
+        const IMPORTED: &str = "namespace eval n {namespace import ::lib::format}\n";
+        vec![
+            (
+                "oo::class create S {}\nS new\nrename S {}\nS new\n".to_owned(),
+                "S new",
+                None,
+            ),
+            (
+                "proc t {} {}\ninterp alias {} h {} t\nh\nrename h g\nh\n".to_owned(),
+                "h\n",
+                None,
+            ),
+            (
+                "proc h {} {}\nnamespace eval n {}\nrename h n::h\nh\n".to_owned(),
+                "h\n",
+                None,
+            ),
+            (
+                "namespace eval p {proc h {} {}}\nnamespace eval a {namespace path ::p}\n\
+                 rename ::p::h {}\nnamespace eval a {h}\n"
+                    .to_owned(),
+                "h}",
+                None,
+            ),
+            (
+                "namespace eval p {proc h {} {}}\nnamespace eval a {namespace path ::p}\n\
+                 namespace eval a {h}\n"
+                    .to_owned(),
+                "h}",
+                Some(0),
+            ),
+            (
+                "namespace eval n {proc f {} {}}\nrename n::f n::b\nn::f\n".to_owned(),
+                "n::f",
+                None,
+            ),
+            (
+                "proc t {} {}\nproc c {} {interp alias {} a {} t; a}\nc\nrename a {}\nc\n"
+                    .to_owned(),
+                "a}",
+                Some(0),
+            ),
+            (
+                "proc o {} {}\nrename o m\nnamespace eval n {oo::object create m; m destroy}\n"
+                    .to_owned(),
+                "m destroy",
+                None,
+            ),
+            (
+                format!("{LIB}{IMPORTED}namespace eval n {{format %b 5}}\n"),
+                "format %b",
+                Some(0),
+            ),
+            (
+                format!("{LIB}{IMPORTED}namespace delete lib\nnamespace eval n {{format %b 5}}\n"),
+                "format %b",
+                None,
+            ),
+            (
+                format!(
+                    "{LIB}{IMPORTED}namespace eval n {{namespace forget ::lib::format; format %b 5}}\n"
+                ),
+                "format %b",
+                None,
+            ),
+            (
+                format!("{LIB}catch {{namespace import ::lib::format}}\nformat %b 5\n"),
+                "format %b",
+                None,
+            ),
+            (
+                format!("{LIB}namespace import -force ::lib::format\nformat %b 5\n"),
+                "format %b",
+                Some(0),
+            ),
+            (
+                format!("{LIB}rename format {{}}\nnamespace import ::lib::format\nformat %b 5\n"),
+                "format %b",
+                Some(0),
+            ),
+        ]
+    }
+
+    #[test]
+    fn navigation_reads_the_command_in_effect_at_the_call_3100_3101_3111_3116() {
+        let profile = crate::profile_for_dialect("tcl8.6");
+        let registry = crate::registry_for_dialect("tcl8.6");
+        for (src, word, target) in commands_in_effect() {
+            let analysis = analyse(&src);
+            let at = src.rfind(word).unwrap();
+            let line = u32::try_from(src[..at].matches('\n').count()).unwrap();
+            let column =
+                u32::try_from(at - src[..at].rfind('\n').map_or(0, |newline| newline + 1)).unwrap();
+            let found: Vec<u32> = definition(&src, line, column, &analysis)
+                .iter()
+                .map(|range| range.start_line)
+                .collect();
+            assert_eq!(
+                found,
+                target.into_iter().collect::<Vec<_>>(),
+                "definition: {src}"
+            );
+            let hover = crate::hover::hover(&src, line, column, &analysis, Some(registry))
+                .map(|hover| hover.value);
+            let declares = hover.as_deref().is_some_and(|hover| {
+                ["proc ::", "**Alias**", "oo::class create"]
+                    .iter()
+                    .any(|text| hover.contains(text))
+            });
+            assert_eq!(declares, target.is_some(), "hover {hover:?}: {src}");
+            let references =
+                crate::references::references(&src, profile, line, column, &analysis, true);
+            assert_eq!(
+                references.iter().map(|range| range.start_line).min(),
+                target,
+                "references {references:?}: {src}"
+            );
+            if let Some(declared) = src.find("proc ").filter(|_| target.is_none()) {
+                let name = u32::try_from(
+                    declared + 5 - src[..declared].rfind('\n').map_or(0, |newline| newline + 1),
+                )
+                .unwrap();
+                let from_declaration =
+                    crate::references::references(&src, profile, 0, name, &analysis, false);
+                assert!(
+                    !from_declaration.iter().any(|range| {
+                        (range.start_line, range.start_character) == (line, column)
+                    }),
+                    "references from the declaration {from_declaration:?}: {src}"
+                );
+            }
+        }
     }
 
     #[test]
@@ -7354,6 +8128,31 @@ mod tests {
     }
 
     // scope-chain $var descent
+
+    /// #2143: a call of a procedure that a factory call created goes to the
+    /// factory call in effect there. tclsh 8.4 to 9.1 run each call but the
+    /// first and the last.
+    #[test]
+    fn a_factory_made_proc_goes_to_the_factory_call() {
+        let src = "proc Make {name v} {proc $name {} {return ok}}\n\
+                   catch {port}\n\
+                   Make port 1\n\
+                   port\n\
+                   Make port 2\n\
+                   port\n\
+                   rename port {}\n\
+                   catch {port}\n";
+        let analysis = analyse(src);
+        let target = |line, column| {
+            definition(src, line, column, &analysis)
+                .first()
+                .map(|range| range.start_line)
+        };
+        assert_eq!(target(1, 8), None, "before the factory call");
+        assert_eq!(target(3, 1), Some(2));
+        assert_eq!(target(5, 1), Some(4), "the later factory call");
+        assert_eq!(target(7, 8), None, "after the deletion");
+    }
 
     #[test]
     fn proc_local_var_jumps_to_proc_scope_definition() {

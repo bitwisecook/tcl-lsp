@@ -382,11 +382,14 @@ fn instcombine_reassociation_and_identity_annihilator() {
     assert!(optimised(unproven, TCL).contains("set v [expr {$a + 1 + 2}]"));
 
     // Identity/annihilator drops need provably-INT $x — wrap in the `_int_x`
-    // loop. tclsh sweep (x≥0): x**0==1, x**1==x, x<<0==x, x>>0==x, x&0==0,
+    // loop. tclsh sweep (x≥0): x**0==1, (-x)**1==-x, x<<0==x, x>>0==x, x&0==0,
     // x|0==x, x^0==x, x%1==0, ~~x==x, x^x==0.
     assert!(int_x("set v [expr {$x ** 0}]").contains("$x ** 0"));
     assert!(optimised(&int_x("set v [expr {$x ** 0}]"), TCL).contains("set v 1"));
-    assert!(opt_fires(&int_x("set v [expr {$x ** 1}]"), TCL, "O110"));
+    // `x ** 1` returns `x` as it is spelt (`0x10`), so only a computed one drops.
+    assert!(optimised(&int_x("set v [expr {$x ** 1}]"), TCL).contains("$x ** 1"));
+    assert!(opt_fires(&int_x("set v [expr {-$x ** 1}]"), TCL, "O110"));
+    assert!(optimised(&int_x("set v [expr {abs($x) ** 1}]"), TCL).contains("abs($x) ** 1"));
     assert!(opt_fires(&int_x("set v [expr {$x << 0}]"), TCL, "O110"));
     assert!(opt_fires(&int_x("set v [expr {$x >> 0}]"), TCL, "O110"));
     assert!(optimised(&int_x("set v [expr {$x & 0}]"), TCL).contains("set v 0"));
@@ -1147,6 +1150,40 @@ fn string_compare_o120_conservative_non_rewrites() {
 
 // Multi-set packing — O119
 
+/// An ensemble takes one command name, so the other builtins its namespace's
+/// procedures call stay the builtins. One named `set`, or an import of `set`,
+/// is what `::n::p` then calls.
+#[test]
+fn an_ensemble_leaves_the_builtins_of_its_namespace_alone_3412() {
+    let body = "proc ::n::p {x} {\n    set a false\n    set b false\n    set c 1\n    foreach q $x {puts $a$b$c}\n}\n";
+    for (setup, packs) in [
+        ("namespace eval ::n {namespace ensemble create}", true),
+        (
+            "namespace eval ::n {namespace ensemble create -command ::n::go -map {a b}}",
+            true,
+        ),
+        (
+            "namespace eval ::n {namespace ensemble create -command set}",
+            false,
+        ),
+        (
+            "namespace eval ::n {namespace ensemble create -c set}",
+            false,
+        ),
+        (
+            "namespace eval ::n {namespace ensemble create -command $name}",
+            false,
+        ),
+        (
+            "namespace eval ::m {proc set args {}; namespace export *}\nnamespace eval ::n {namespace import ::m::set}",
+            false,
+        ),
+    ] {
+        let source = format!("{setup}\n{body}");
+        assert_eq!(opt_fires(&source, TCL, "O119"), packs, "{setup}");
+    }
+}
+
 #[test]
 fn multi_set_packing_o119() {
     // With an `eval {$a $b $c}` barrier the constants are forwarded *through*
@@ -1335,7 +1372,7 @@ fn tail_call_detection_o121_o122() {
         "proc loop {items} {\n    if {[llength $items] == 0} {\n        return\n    }\n    puts [lindex $items 0]\n    loop [lrange $items 1 end]\n}\n",
         "proc gcd {a b} {\n    if {$b == 0} {\n        return $a\n    } else {\n        return [gcd $b [expr {$a % $b}]]\n    }\n}\n",
         "proc walk {tree} {\n    switch [lindex $tree 0] {\n        leaf {\n            return [lindex $tree 1]\n        }\n        node {\n            walk [lindex $tree 2]\n        }\n    }\n}\n",
-        "namespace eval ns {\n    proc f {n} {\n        return [::ns::f [expr {$n - 1}]]\n    }\n}\n",
+        "namespace eval ns {\n    proc f {n} {\n        if {$n <= 0} {\n            return $n\n        }\n        return [::ns::f [expr {$n - 1}]]\n    }\n}\n",
     ];
     for src in pos {
         assert!(
@@ -1402,7 +1439,7 @@ fn tail_call_loop_conversion_o122() {
     }
 
     // Arity mismatch: O121 may fire but O122 (full loop conversion) must not.
-    let arity = "proc f {a b} {\n    return [f $a]\n}\n";
+    let arity = "proc f {a b} {\n    if {$a} { return $b }\n    return [f $a]\n}\n";
     assert!(opt_fires(arity, TCL, "O121"));
     assert!(!opt_fires(arity, TCL, "O122"));
 
@@ -1480,8 +1517,7 @@ fn unused_irule_procs_o124() {
     const IR: &str = "f5-irules";
     // Unused proc commented out.
     let unused = "proc helper {x} {\n    return $x\n}\n\nwhen HTTP_REQUEST {\n    pool my_pool\n}";
-    let uo = optimised(unused, IR);
-    assert!(opt_fires(unused, IR, "O124"));
+    let uo = apply_optimisations(unused, &whole_program_optimisations(unused, IR));
     assert!(uo.contains("# proc helper"));
     assert!(!uo.replace("# proc helper", "").contains("proc helper"));
 
@@ -1528,15 +1564,21 @@ fn unused_irule_procs_o124() {
     // Mutually-recursive but unreachable procs ⇒ both flagged, no tail-call
     // rewrite (O124 supersedes).
     let mutual = "proc ping {n} {\n    if {$n <= 0} {\n        return 0\n    }\n    return [call pong [expr {$n - 1}]]\n}\n\nproc pong {n} {\n    if {$n <= 0} {\n        return 0\n    }\n    return [call ping [expr {$n - 1}]]\n}\n\nwhen HTTP_REQUEST {\n    pool my_pool\n}";
-    assert_eq!(opt_count(mutual, IR, "O124"), 2);
-    assert!(!opt_fires(mutual, IR, "O121"));
-    assert!(!opt_fires(mutual, IR, "O122"));
+    let codes = |src: &str| -> Vec<&'static str> {
+        whole_program_optimisations(src, IR)
+            .iter()
+            .map(|o| o.code.as_str())
+            .collect()
+    };
+    let mutual = codes(mutual);
+    assert_eq!(mutual.iter().filter(|code| **code == "O124").count(), 2);
+    assert!(!mutual.contains(&"O121") && !mutual.contains(&"O122"));
 
     // O124 supersedes tail-call rewrites for an unused tail-recursive proc.
     let supersede = "proc fact {n acc} {\n    if {$n <= 1} {\n        return $acc\n    }\n    return [fact [expr {$n - 1}] [expr {$n * $acc}]]\n}\n\nwhen HTTP_REQUEST {\n    pool my_pool\n}";
-    assert!(opt_fires(supersede, IR, "O124"));
-    assert!(!opt_fires(supersede, IR, "O121"));
-    assert!(!opt_fires(supersede, IR, "O122"));
+    let supersede = codes(supersede);
+    assert!(supersede.contains(&"O124"));
+    assert!(!supersede.contains(&"O121") && !supersede.contains(&"O122"));
 
     // O124 does not block independent passes for a *used* proc; the used proc
     // is not commented out.
@@ -1910,12 +1952,12 @@ fn dynamic_name_write_blocks_o125_sinking_issue_1374() {
 // O119 moves and deletes `set` statements, so the same barrier applies.
 #[test]
 fn dynamic_name_write_blocks_o119_packing_issue_1374() {
-    let src = "set $name q\nset a 1\nset b 2\nset c 3\n";
+    let src = "set $name q\nset a 1\nset b 2\nset c 3\nputs done\n";
     assert!(!opt_fires(src, TCL, "O119"));
     // Control: the clean top-level sibling still packs under tcl8.6 (top
     // level, because inside a proc the unused-variable O126 deletions win
     // overlap selection over the pack either way).
-    let clean = "set a 1\nset b 2\nset c 3\n";
+    let clean = "set a 1\nset b 2\nset c 3\nputs done\n";
     assert!(opt_fires(clean, TCL, "O119"));
 }
 
@@ -2724,7 +2766,7 @@ fn o122_still_converts_past_a_nested_call_to_another_proc() {
         ("an incr amount", "incr acc [weight $n]"),
     ] {
         let src = format!(
-            "proc walk {{n acc}} {{\n    if {{$n <= 0}} {{\n        return $acc\n    }}\n    {nested}\n    return [walk [expr {{$n - 1}}] $acc]\n}}\n"
+            "proc walk {{n acc}} {{\n    if {{$n <= 0}} {{\n        return $acc\n    }}\n    {nested}\n    return [walk [expr {{$n - 1}}] $acc]\n}}\nproc weight {{n}} {{\n    return $n\n}}\n"
         );
         assert!(
             opt_fires(&src, TCL, "O122"),
@@ -4065,5 +4107,118 @@ fn issue_3362_keep_the_code_after_a_for_step_that_jumps() {
         "proc p {} {set r {}; foreach j {1 2} {try {for {set i 0} {$i<5} {continue} {set v $j}} finally {lappend r fin}; lappend r $v}; puts $r}; p",
     ] {
         assert_c_tcl_round_trip(source, &optimised(source, TCL));
+    }
+}
+
+/// The braces of a quoted word count towards the body around it, so a rewrite
+/// that drops one moves the end of the body.
+#[test]
+fn a_rewrite_keeps_the_braces_a_body_needs() {
+    for source in [
+        "proc f {} {set \"a{b\" 1; append \"a{b\" 2; puts [set \"a{b\"]; puts \"}}}\"}\nf\n",
+        "proc f {} {set x \"{\"; puts done; puts \"}\"}\nf\n",
+    ] {
+        assert_c_tcl_round_trip(source, &optimised(source, TCL));
+    }
+    let balanced = "proc f {} {set x {{}}; puts done}\nf\n";
+    assert!(!optimised(balanced, TCL).contains("set x"));
+}
+
+/// Tcl stops at a command that never closes; a rewrite could close it.
+#[test]
+fn issue_3489_leave_a_script_that_ends_inside_a_word() {
+    for source in [
+        "puts a\nproc p {} {set l \"\\}\"; puts \"{$l\"; puts \"{}$l\"}\nputs b\n",
+        "proc p {} {set l x; puts \"{$l\"}\np\n",
+        "proc p {} {set l x; puts $l}\np\nputs [string length abc\n",
+    ] {
+        assert_eq!(optimised(source, TCL), source);
+    }
+    let continued = "proc p {} {set l x; puts $l}\np \\\n";
+    assert_ne!(optimised(continued, TCL), continued);
+}
+
+/// Calls through a variable that holds a widget path (#2324).
+mod widget_receiver_calls {
+    use super::optimised;
+
+    /// Whether `puts $v` after `calls` still reads the `1` stored before them.
+    fn folds(before: &str, setup: &str, calls: &str) -> bool {
+        let src = format!(
+            "package require Tk\n{before}\nproc p {{x}} {{\n{setup}\nset v 1\n{calls}\nputs $v\n}}\n"
+        );
+        optimised(&src, "tk").contains("puts 1")
+    }
+
+    const ENTRY: &str = "set e [ttk::entry .e]";
+
+    #[test]
+    fn a_method_that_only_reads_the_widget_keeps_the_values_around_it() {
+        for calls in [
+            "puts [$e configure]",
+            "puts [$e configure -text]",
+            "$e cget -text",
+            "puts [$e get][$e cget -text]",
+            "if {[$e cget -state] eq \"x\"} {puts a}",
+            "foreach i {1 2} {puts [$e get]}",
+        ] {
+            assert!(folds("", ENTRY, calls), "{calls}");
+        }
+        assert!(folds(
+            "",
+            "if {$x} {set e [ttk::entry .e]} else {set e [ttk::entry .f]}",
+            "puts [$e get]"
+        ));
+        let top =
+            "package require Tk\nset e [ttk::entry .e]\nset v 1\nputs [$e configure]\nputs $v\n";
+        assert!(optimised(top, "tk").contains("puts 1"));
+    }
+
+    #[test]
+    fn a_call_that_may_do_more_than_read_the_widget_keeps_none() {
+        for calls in [
+            "$e validate",
+            "$e configure -text x",
+            "$e instate disabled {set v 2}",
+            "puts [$e $x]",
+            "puts [$e {*}$x]",
+            "puts [$e get][$x get]",
+            "puts [set e $x][$e get]",
+            "foreach i {1 2} {puts [$e get]; set e $x}",
+            "catch {set e $x; $e get; error a}",
+        ] {
+            assert!(!folds("", ENTRY, calls), "{calls}");
+        }
+    }
+
+    #[test]
+    fn a_variable_that_may_hold_another_command_keeps_none() {
+        for setup in [
+            "set e $x",
+            "set e [ttk::entry $x]",
+            "if {$x} {set e [ttk::entry .e]}",
+            "global e\nset e [ttk::entry .e]",
+            "set e [ttk::entry .e]\nset $x 1",
+            "set e [ttk::entry .e]\n$x",
+            "set e [ttk::entry .e]\nupvar 0 e z\nset z $x",
+            "set e [ttk::entry .e]\nupvar 0 $x z\nset z foo",
+            "set e [ttk::entry .e]\ntrace add variable e read $x",
+            "set e [ttk::entry .e]\ncatch {set e $x; error a}",
+            "set e [ttk::entry .e]\nswitch -glob $x {a* {set e foo} b* {puts b}}",
+            "set e [ttk::entry .e]\nrename .e .f\nproc .e args {uplevel 1 {set v 2}}",
+        ] {
+            assert!(!folds("", setup, "puts [$e get]"), "{setup}");
+        }
+        for before in [
+            "proc .e args {uplevel 1 {set v 2}}",
+            "proc ttk::entry args {return foo}",
+            "interp alias {} .e {} foo",
+            "proc unknown args {uplevel 1 {set v 2}}",
+            "proc r {n m} {rename $n $m}",
+        ] {
+            assert!(!folds(before, ENTRY, "puts [$e get]"), "{before}");
+        }
+        let callback = "package require Tk\nset e [ttk::entry .e]\nafter 1 {set e foo}\nupdate\nset v 1\nputs [$e get]\nputs $v\n";
+        assert!(!optimised(callback, "tk").contains("puts 1"));
     }
 }

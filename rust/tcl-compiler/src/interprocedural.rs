@@ -35,9 +35,10 @@ use crate::side_effects::EffectRegion;
 mod completion;
 mod eager;
 mod transfer;
+pub(crate) use transfer::alias_facts;
 
 pub(crate) use completion::CompletionWalk;
-pub(crate) use eager::{DefinitionReach, EagerInvocations};
+pub(crate) use eager::{DefinitionReach, EagerInvocations, Reach, RunWindow};
 pub use transfer::TransferSummaries;
 pub(crate) use transfer::components as procedure_components;
 pub(crate) use transfer::{CallTransfer, ModuleInputs, ModuleProcedures, Rerun, RerunStance};
@@ -186,6 +187,9 @@ pub struct ProcSummary {
     /// True if the body calls a command not in the registry and
     /// not resolvable to another internal proc.
     pub has_unknown_calls: bool,
+    /// True if the body itself may run a procedure by a name that is computed
+    /// (`call $name`, `$cmd`), so `calls` may lack one.
+    pub calls_computed_name: bool,
     /// True if the body writes any global / namespace variable.
     pub writes_global: bool,
     /// True if the body is side-effect-free.
@@ -242,6 +246,7 @@ impl ProcSummary {
             direct_calls: Vec::new(),
             has_barrier: false,
             has_unknown_calls: true,
+            calls_computed_name: true,
             writes_global: true,
             pure: false,
             completes: false,
@@ -439,7 +444,7 @@ pub fn collect_call_by_name_reads(
 /// The same test [`add_call_by_name`] applies to a resolvable callee's
 /// name-role argument, factored out so the opaque-callee scan below cannot
 /// drift from it.
-fn is_literal_var_name(word: &str) -> bool {
+pub(crate) fn is_literal_var_name(word: &str) -> bool {
     !word.is_empty()
         && !word.contains(['$', '['])
         && word
@@ -487,7 +492,8 @@ fn is_literal_var_name(word: &str) -> bool {
 ///   the same where the flow graph marks the call as one to code the module
 ///   cannot see ([`crate::ir::SyntheticMarker::UnseenCall`]): an alias of
 ///   `upvar`, a rename's target, the unresolved-command handler reached by
-///   another name.
+///   another name. A call marked only for a script it hands on keeps its
+///   summary: the script is a word of the call, and is read there.
 ///
 /// `resolvable` answers "can this unit resolve that command head?", which
 /// the analyser supplies from the dialect profile plus its own definition
@@ -509,16 +515,29 @@ pub fn collect_opaque_callee_name_args(
             else {
                 continue;
             };
+            if stmt.synthetic_marker() == Some(crate::ir::SyntheticMarker::ScriptLinks) {
+                // In the root frame the read asks what a link reaches.
+                let links = crate::var_observability::script_links(stmt)
+                    .filter(|(_, flag)| !cfg.in_root_frame() || flag.is_traced())
+                    .map(|(name, _)| name.to_owned());
+                out.extend(links.filter(|name| is_literal_var_name(name)));
+                continue;
+            }
             // A dynamic head (`$cmd …`) is handled by the dynamic-name
             // barrier, not here; an empty head is not a call.
             if command.is_empty() || command.contains(['$', '[']) {
                 continue;
             }
-            let marked_unseen = block.statements[index + 1..]
-                .iter()
-                .take_while(|next| next.span() == stmt.span() && next.synthetic_marker().is_some())
-                .any(crate::ssa::is_unseen_call_marker);
-            if resolvable(command) && !marked_unseen {
+            let marked_unseen = !cfg.own_frame_calls.contains(&stmt.span())
+                && block.statements[index + 1..]
+                    .iter()
+                    .take_while(|next| {
+                        next.span() == stmt.span() && next.synthetic_marker().is_some()
+                    })
+                    .any(crate::ssa::is_unseen_call_marker);
+            if resolvable(command)
+                && (!marked_unseen || cfg.handed_script_calls.contains(&stmt.span()))
+            {
                 continue;
             }
             out.extend(args.iter().filter(|a| is_literal_var_name(a)).cloned());
@@ -942,6 +961,16 @@ pub(crate) fn global_instance_classes(
     ir_module: &crate::ir::Module,
     registry: &tcl_registry::CommandRegistry,
 ) -> HashMap<String, crate::taint::InstanceClassState> {
+    // Where the top level creates no instance there is no order to work out.
+    if !ir_module
+        .top_level
+        .statements
+        .iter()
+        .any(|statement| created_instance(statement, registry).is_some())
+    {
+        let names = ir_module.procedures.keys().cloned();
+        return names.map(|name| (name, HashMap::default())).collect();
+    }
     global_instance_classes_with(
         ir_module,
         registry,
@@ -993,6 +1022,26 @@ pub(crate) fn global_instance_classes_with(
         .collect()
 }
 
+/// The instance `statement` creates under a literal name, and its class.
+fn created_instance(
+    statement: &crate::ir::Statement,
+    registry: &tcl_registry::CommandRegistry,
+) -> Option<(String, Option<String>)> {
+    let crate::ir::Statement::Call { command, args, .. } = statement else {
+        return None;
+    };
+    let spec = registry.get(command)?;
+    let index = spec.creates_instance_at?;
+    let name = args.get(usize::from(index))?;
+    if name.is_empty() || name.starts_with(['$', '[', '{']) {
+        return None;
+    }
+    Some((
+        name.clone(),
+        spec.object_class.map(|class| class.class_name.to_owned()),
+    ))
+}
+
 /// The receivers' classes the top level leaves before each of `horizons`, a
 /// source position (`u32::MAX` for the whole top level), in one pass.
 ///
@@ -1006,21 +1055,7 @@ fn instance_classes_before(
     registry: &tcl_registry::CommandRegistry,
     mut horizons: Vec<u32>,
 ) -> HashMap<u32, crate::taint::InstanceClassState> {
-    let constructor = |statement: &crate::ir::Statement| {
-        let crate::ir::Statement::Call { command, args, .. } = statement else {
-            return None;
-        };
-        let spec = registry.get(command)?;
-        let index = spec.creates_instance_at?;
-        let name = args.get(usize::from(index))?;
-        if name.is_empty() || name.starts_with(['$', '[', '{']) {
-            return None;
-        }
-        Some((
-            name.clone(),
-            spec.object_class.map(|class| class.class_name.to_owned()),
-        ))
-    };
+    let constructor = |statement: &crate::ir::Statement| created_instance(statement, registry);
     horizons.sort_unstable();
     horizons.dedup();
     let direct_positions: HashSet<u32> = ir_module
@@ -1387,6 +1422,7 @@ fn build_method_summaries(
                     direct_calls,
                     has_barrier: facts.has_barrier,
                     has_unknown_calls: facts.has_unknown_calls,
+                    calls_computed_name: facts.calls_computed_name,
                     writes_global: facts.writes_global,
                     pure: is_pure,
                     // A method's command is looked up at run time, so no
@@ -1874,6 +1910,7 @@ fn materialise_summaries(
                 direct_calls,
                 has_barrier: facts.has_barrier,
                 has_unknown_calls,
+                calls_computed_name: facts.calls_computed_name,
                 writes_global,
                 pure: is_pure,
                 completes: completes.get(qname).copied().unwrap_or(false),
@@ -1926,6 +1963,7 @@ struct LocalFacts {
     direct_calls: HashSet<String>,
     has_barrier: bool,
     has_unknown_calls: bool,
+    calls_computed_name: bool,
     writes_global: bool,
     local_pure: bool,
     effect_reads: EffectRegion,
@@ -1999,6 +2037,7 @@ impl Default for LocalFacts {
             direct_calls: HashSet::new(),
             has_barrier: false,
             has_unknown_calls: false,
+            calls_computed_name: false,
             writes_global: false,
             local_pure: false,
             effect_reads: EffectRegion::NONE,
@@ -2126,6 +2165,41 @@ fn scan_script(script: &crate::ir::Script, ctx: ScanCtx<'_>, facts: &mut LocalFa
     }
 }
 
+/// The internal procedure a call runs, and whether its first argument names it.
+///
+/// A command the registry marks `INVOKES_USER_PROC` (the iRules
+/// `call PROC ?args?` form) invokes the procedure its *first argument* names,
+/// so the edge goes there, not to the invoker.  Registry-driven rather than a
+/// `command == "call"` name match, which would misfire on a user proc of that
+/// name under a dialect where `call` is not the invoker.
+fn called_procedure(
+    command: &str,
+    args: &[String],
+    resolved: &str,
+    ctx: ScanCtx<'_>,
+    facts: &mut LocalFacts,
+) -> (bool, Option<String>) {
+    let invokes_named_proc = ctx
+        .registry
+        .get(resolved.strip_prefix("::").unwrap_or(resolved))
+        .is_some_and(|spec| {
+            spec.traits
+                .contains(tcl_registry::Traits::INVOKES_USER_PROC)
+        });
+    let procedure = if invokes_named_proc {
+        args.first().map_or(command, String::as_str)
+    } else {
+        command
+    };
+    let target = if is_computed_word(procedure) {
+        facts.calls_computed_name = true;
+        None
+    } else {
+        resolve_internal_call(procedure, ctx.caller, ctx.known)
+    };
+    (invokes_named_proc, target)
+}
+
 /// Process a `Statement::Call` for interprocedural facts: side-
 /// effects classification, internal-call resolution, and param
 /// trait inference.  Extracted from [`scan_statement`].
@@ -2146,25 +2220,8 @@ fn scan_call_facts(command: &str, args: &[String], ctx: ScanCtx<'_>, facts: &mut
     // all: `resolve_internal_call` matches a procedure qname, and the
     // instance-dispatch arm reads a `$receiver` variable out of it.
     let resolved: &str = identities.resolve_unpositioned(command).spec_name();
-    // Resolve internal-proc call targets first.  A command the registry marks
-    // `INVOKES_USER_PROC` (the iRules `call PROC ?args?` form) invokes the
-    // procedure its *first argument* names, so the edge goes there, not to the
-    // invoker.  Registry-driven rather than a `command == "call"` name match:
-    // the old spelling both misfired on a user proc of that name under a
-    // dialect where `call` is not the invoker, and would have missed any other
-    // dialect's equivalent.
-    let invokes_named_proc = registry
-        .get(resolved.strip_prefix("::").unwrap_or(resolved))
-        .is_some_and(|spec| {
-            spec.traits
-                .contains(tcl_registry::Traits::INVOKES_USER_PROC)
-        });
-    let internal_target =
-        if invokes_named_proc && let Some(name) = args.first().filter(|n| is_plain_proc_name(n)) {
-            resolve_internal_call(name, caller, known)
-        } else {
-            resolve_internal_call(command, caller, known)
-        };
+    let (invokes_named_proc, internal_target) =
+        called_procedure(command, args, resolved, ctx, facts);
 
     // Command-prefix callbacks (`lsort -command myCompare`, `trace add … cb`,
     // `interp alias {} a {} target`) are call edges too: the referenced proc is
@@ -2511,9 +2568,7 @@ fn scan_role_code_arguments(
         return;
     }
     for index in surface.arg_indices_for_role(resolved, &arg_strs, tcl_registry::ArgRole::Body) {
-        if let Some(body_text) = args.get(index) {
-            scan_source_for_calls(body_text, ctx, facts, 0);
-        }
+        scan_body_word(resolved, &arg_strs, index, ctx, facts, 0);
     }
     for index in surface.arg_indices_for_role(resolved, &arg_strs, tcl_registry::ArgRole::Expr) {
         if let Some(expr_text) = args.get(index) {
@@ -2535,23 +2590,37 @@ fn strip_one_brace_layer(word: &str) -> &str {
 /// Records the procedures called by the `[cmd …]` substitutions in every word
 /// and expression operand `stmt` evaluates itself: they are reachable from
 /// this unit. Only the call edges are kept; the arms of [`scan_statement`]
-/// say which nested effects join the summary.
+/// say which nested effects join the summary. A computed name is kept as an
+/// edge is.
 ///
-/// A braced word is not substituted. Without word tokens every word of a call
-/// is scanned: an extra edge only keeps a procedure reachable (#3010).
+/// A braced word is substituted only by a command that does it itself, as
+/// `subst` does. Without word tokens every word of a call is scanned: an extra
+/// edge only keeps a procedure reachable (#3010).
 fn note_substituted_calls(stmt: &crate::ir::Statement, ctx: ScanCtx<'_>, facts: &mut LocalFacts) {
     use crate::ir::Statement;
     let mut nested = LocalFacts::default();
     match stmt {
-        Statement::Call { args, tokens, .. } | Statement::Barrier { args, tokens, .. } => {
-            for (index, arg) in args.iter().enumerate() {
-                if !tokens
+        Statement::Call {
+            command,
+            args,
+            tokens,
+            ..
+        }
+        | Statement::Barrier {
+            command,
+            args,
+            tokens,
+            ..
+        } => {
+            let braced = |index| {
+                tokens
                     .as_ref()
                     .is_some_and(|tokens| tokens.arg_is_braced_literal(index))
-                {
-                    scan_substituted_text(arg, ctx, &mut nested, 0);
-                }
-            }
+            };
+            let resolved = ctx.identities.resolve_unpositioned(command).spec_name();
+            // `[server] send …`: the head is substituted too.
+            scan_substituted_text(command, ctx, &mut nested, 0);
+            scan_substituted_words(resolved, args, &braced, ctx, &mut nested, 0);
         }
         // Its raw words are its bodies, which are walked as scripts.
         Statement::Try { .. } => {}
@@ -2571,6 +2640,7 @@ fn note_substituted_calls(stmt: &crate::ir::Statement, ctx: ScanCtx<'_>, facts: 
         scan_expr_for_calls(expr, ctx, &mut nested, 0);
     }
     facts.direct_calls.extend(nested.direct_calls);
+    facts.calls_computed_name |= nested.calls_computed_name;
 }
 
 /// `depth` is `stmt`'s own nesting level — see
@@ -2700,6 +2770,13 @@ fn scan_control_flow_statement(
 ) {
     use crate::ir::Statement;
     let ScanCtx { params, .. } = ctx;
+    // A name computed at run time may be a global, or a parameter the body
+    // returns as it was passed.
+    if crate::dynamic_names::binds_a_computed_list(stmt) {
+        facts.writes_global = true;
+        facts.mark_impure();
+        facts.effect_writes |= EffectRegion::UNKNOWN_STATE;
+    }
     match stmt {
         Statement::If {
             clauses, else_body, ..
@@ -3046,6 +3123,87 @@ fn scan_substituted_text(text: &str, ctx: ScanCtx<'_>, facts: &mut LocalFacts, d
     scan_lexed_substitutions(text, lexer, ctx, facts, depth);
 }
 
+/// Scan the `[cmd …]` substitutions that run when `command args…` is called:
+/// those of every word but the braced ones, and those `command` runs itself in
+/// a braced template (`subst {[p]}`).
+fn scan_substituted_words(
+    command: &str,
+    args: &[String],
+    braced: &dyn Fn(usize) -> bool,
+    ctx: ScanCtx<'_>,
+    facts: &mut LocalFacts,
+    depth: u32,
+) {
+    use tcl_registry::prelude::Traits;
+    for (index, arg) in args.iter().enumerate() {
+        if !braced(index) {
+            scan_substituted_text(arg, ctx, facts, depth);
+        }
+    }
+    if !ctx
+        .registry
+        .get(command)
+        .is_some_and(|spec| spec.traits.contains(Traits::PERFORMS_SUBSTITUTION))
+    {
+        return;
+    }
+    let words: Vec<&str> = args.iter().map(String::as_str).collect();
+    let source = |index: usize| {
+        crate::value_transfer::SourceWord::of(words.get(index).copied(), braced(index))
+    };
+    match crate::value_transfer::literal_template_plan(ctx.registry, command, &words, source) {
+        Some(plan) => {
+            for region in &plan.script_regions {
+                scan_source_for_calls(&region.script.script, ctx, facts, depth + 1);
+            }
+            for index in plan.reads.iter().filter_map(|read| read.element.as_ref()) {
+                scan_substituted_text(index, ctx, facts, depth + 1);
+            }
+        }
+        // A call the registry cannot read may run any word's substitutions.
+        None => {
+            for (index, arg) in args.iter().enumerate() {
+                if braced(index) {
+                    scan_substituted_text(arg, ctx, facts, depth);
+                }
+            }
+        }
+    }
+}
+
+/// Scan the script `args[index]` holds. When the call `command args…` is a
+/// `switch` (or another case list) that takes its `{pattern body …}` list
+/// there, the scripts are the bodies: a pattern calls nothing.
+fn scan_body_word(
+    command: &str,
+    args: &[&str],
+    index: usize,
+    ctx: ScanCtx<'_>,
+    facts: &mut LocalFacts,
+    depth: u32,
+) {
+    use tcl_lexer::{Span, Token, TokenType};
+    let Some(&text) = args.get(index) else {
+        return;
+    };
+    let dialect = ctx.registry.own_surface_query();
+    let case = ctx
+        .registry
+        .case_invocation(command, args, dialect)
+        .filter(|(_, invocation)| invocation.clause_list_index == Some(index));
+    let Some((case, _)) = case else {
+        scan_source_for_calls(text, ctx, facts, depth);
+        return;
+    };
+    let end = u32::try_from(text.len()).unwrap_or(0);
+    let list = Token::with_content_offset(TokenType::Str, Span::new(0, end), 0);
+    for (_, (body, _)) in
+        crate::segmenter::flatten_case_list_clauses(text, text, list, &case, ctx.lexer_config())
+    {
+        scan_source_for_calls(&body, ctx, facts, depth);
+    }
+}
+
 fn scan_lexed_substitutions(
     text: &str,
     lexer: tcl_lexer::Lexer<'_>,
@@ -3121,6 +3279,14 @@ fn scan_source_for_calls(source: &str, ctx: ScanCtx<'_>, facts: &mut LocalFacts,
         let resolved: &str = identities.resolve_unpositioned(name).spec_name();
         let texts = cmd.args();
         scan_call_facts(name, texts, ctx, facts);
+        // A word is scanned once where it can be: a second scan of each would
+        // double the work at every nesting level (#3586).
+        let kind = |index: usize| cmd.argv.get(index + 1).map(|word| word.kind);
+        let braced = |index: usize| kind(index) == Some(tcl_lexer::TokenType::Str);
+        let substitutes_whole = |index: usize| {
+            kind(index) == Some(tcl_lexer::TokenType::Cmd)
+                && cmd.single_token_word.get(index + 1) == Some(&true)
+        };
         // Recurse into BODY-role args (e.g. `catch {p}` → `{p}` is
         // BODY).  The registry resolves the role using the same
         // logic as the top-level scanner.
@@ -3131,8 +3297,8 @@ fn scan_source_for_calls(source: &str, ctx: ScanCtx<'_>, facts: &mut LocalFacts,
             tcl_registry::arg_role::ArgRole::Body,
         );
         for idx in body_indices {
-            if let Some(body_text) = texts.get(idx) {
-                scan_source_for_calls(body_text, ctx, facts, depth + 1);
+            if !substitutes_whole(idx) {
+                scan_body_word(resolved, &arg_strs, idx, ctx, facts, depth + 1);
             }
         }
         // Recurse into an `ArgRole::LambdaLiteral` argument's real body
@@ -3194,8 +3360,12 @@ fn scan_source_for_calls(source: &str, ctx: ScanCtx<'_>, facts: &mut LocalFacts,
             &arg_strs,
             tcl_registry::arg_role::ArgRole::Expr,
         );
+        let result_holds_words = result_may_hold_a_word(resolved, &arg_strs, ctx);
         for idx in expr_indices {
-            if let Some(arg) = texts.get(idx) {
+            if let Some(arg) = texts.get(idx)
+                && braced(idx)
+                && !result_holds_words
+            {
                 scan_value_substitutions(strip_one_brace_layer(arg), ctx, facts, depth + 1);
             }
         }
@@ -3204,15 +3374,39 @@ fn scan_source_for_calls(source: &str, ctx: ScanCtx<'_>, facts: &mut LocalFacts,
         // `if {[matchclass [HTTP::uri] …]}`), so its nested effects and edges
         // propagate too. This worker is reached
         // only from value/return/expr scanning (plain statements go through the
-        // `Statement::Call` arm, which does *not* propagate). Braced args are
-        // inert (no `Cmd` token inside `{…}`); the
-        // body/expr args handled above are idempotent under a re-scan.
-        for arg in texts {
-            if arg.contains('[') {
-                scan_value_substitutions(arg, ctx, facts, depth + 1);
+        // `Statement::Call` arm, which does *not* propagate). The word's
+        // quoting decides: `{[p]}` runs nothing and `"{[p]}"` runs `p` (#3165),
+        // unless the result can hand the braced word on as a script, as in
+        // `switch $x [dict create a {puts [p]}]`.
+        if cmd.argv[0].kind != tcl_lexer::TokenType::Str {
+            scan_substituted_text(name, ctx, facts, depth + 1);
+        }
+        scan_substituted_words(resolved, texts, &braced, ctx, facts, depth + 1);
+        if result_holds_words {
+            for (_, word) in texts.iter().enumerate().filter(|(index, _)| braced(*index)) {
+                scan_substituted_text(word, ctx, facts, depth + 1);
             }
         }
     }
+}
+
+/// Whether the result of `command args…` may contain one of its words as it
+/// stands. A number does not, and neither does the result of a script or of a
+/// substitution, which are scanned as such.
+fn result_may_hold_a_word(command: &str, args: &[&str], ctx: ScanCtx<'_>) -> bool {
+    use tcl_registry::{TclType, prelude::Traits};
+    let Some(spec) = ctx.registry.get(command) else {
+        return true;
+    };
+    !spec.traits.contains(Traits::PERFORMS_SUBSTITUTION)
+        && !matches!(
+            spec.return_type_for_call(args),
+            Some(TclType::Int | TclType::Double | TclType::Boolean | TclType::Numeric)
+        )
+        && ctx
+            .surface()
+            .arg_indices_for_role(command, args, tcl_registry::ArgRole::Body)
+            .is_empty()
 }
 
 /// Scan a raw Tcl source word for `$name` / `${name}`
@@ -3436,6 +3630,11 @@ fn is_plain_proc_name(text: &str) -> bool {
         && text
             .bytes()
             .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b':'))
+}
+
+/// Whether `word`, a command or procedure name, may be other than its text.
+fn is_computed_word(word: &str) -> bool {
+    word.contains(['$', '[', '\\'])
 }
 
 /// Whether every path through `script` reaches an explicit `return`, so
@@ -4492,6 +4691,51 @@ mod tests {
             "a braced word is not a call site; got {:?}",
             s.direct_calls
         );
+    }
+
+    /// Every nested script is read once: at two readings a level, 40 levels
+    /// would never finish (#3586).
+    #[test]
+    fn a_deeply_nested_call_is_found_in_one_reading_3586() {
+        let dialect = tcl_dialect::DialectProfile::find("tcl8.6").expect("tcl8.6");
+        for wrap in [
+            ["if {$c} {", "}"],
+            ["if {$c} {} else {", "}"],
+            ["catch {", "}"],
+            ["expr {[", "]}"],
+            ["expr [", "]"],
+            ["if 1 [", "]"],
+            ["eval [", "]"],
+            ["list {[", "]}"],
+        ] {
+            let mut script = "helper".to_owned();
+            for _ in 0..40 {
+                script = format!("set q [{}{script}{}]", wrap[0], wrap[1]);
+            }
+            let source = format!("proc helper {{}} {{}}\nproc f {{c}} {{{script}}}\n");
+            assert_eq!(calls_of(&source, "::f", dialect), ["::helper"], "{wrap:?}");
+        }
+    }
+
+    /// A substitution in a nested script's words is a call, also where it
+    /// gives the command's name.
+    #[test]
+    fn a_nested_script_calls_what_its_words_substitute() {
+        let dialect = tcl_dialect::DialectProfile::find("tcl8.6").expect("tcl8.6");
+        for value in [
+            "[if {$c} {[helper] x}]",
+            "[[helper] x]",
+            "[if {$c} {puts [helper]}]",
+            "[if {[helper]} {puts x}]",
+            "[if 1 [helper]]",
+            "[eval \"puts [helper]\"]",
+            "[expr [helper]]",
+            "[expr {1 + [helper]}]",
+            "[if {$c} {set a([helper]) 1}]",
+        ] {
+            let source = format!("proc helper {{}} {{}}\nproc f {{c}} {{set q {value}}}\n");
+            assert_eq!(calls_of(&source, "::f", dialect), ["::helper"], "{value}");
+        }
     }
 
     #[test]

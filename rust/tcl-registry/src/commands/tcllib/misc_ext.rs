@@ -209,8 +209,8 @@ const CRON_CMDS: &[Row] = &[
     ),
     (
         "cron::clock_sleep",
-        Arity::new(1, 2),
-        &["cron::clock_sleep seconds ?offset?"],
+        Arity::new(0, 2),
+        &["cron::clock_sleep ?sec? ?offset?"],
         "Return a clock time absolute to the epoch which falls exactly seconds in the future.",
     ),
     (
@@ -413,8 +413,8 @@ const FILEUTIL__MAGIC__CGEN_CMDS: &[Row] = &[
 const FILEUTIL__MAGIC__RT_CMDS: &[Row] = &[
     (
         "fileutil::magic::rt::new",
-        Arity::exact(3),
-        &["fileutil::magic::rt::new chan named analyze"],
+        Arity::exact(4),
+        &["fileutil::magic::rt::new finfo chan named tests"],
         "Create a new command which returns one description of the file each time it is called, and a code of break when t",
     ),
     (
@@ -437,20 +437,20 @@ const FILEUTIL__MAGIC__RT_CMDS: &[Row] = &[
     ),
     (
         "fileutil::magic::rt::Nv",
-        Arity::exact(4),
-        &["fileutil::magic::rt::Nv type offset [ arg compinvert] comp expected"],
+        Arity::new(2, 5),
+        &["fileutil::magic::rt::Nv type offset compinvert mod mand"],
         "A limited form of ::fileutile::magic::rt::N that only checks for equality and can't be told to invert the test.",
     ),
     (
         "fileutil::magic::rt::N",
-        Arity::exact(7),
-        &["fileutil::magic::rt::N type offset testinvert [ arg compinvert] mod mand comp expected"],
+        Arity::new(4, 8),
+        &["fileutil::magic::rt::N type offset testinvert compinvert mod mand comp val"],
         "Fetch the numeric value with type from the absolute location offset, compare it with expected using comp as the c",
     ),
     (
         "fileutil::magic::rt::S",
-        Arity::exact(6),
-        &["fileutil::magic::rt::S type offset testinvert [ arg mod] mand comp val"],
+        Arity::new(3, 7),
+        &["fileutil::magic::rt::S type offset testinvert mod mand comp val"],
         "Like ::fileutil::magic::rt::N except that it fetches and compares string types , not numeric data.",
     ),
     (
@@ -461,8 +461,8 @@ const FILEUTIL__MAGIC__RT_CMDS: &[Row] = &[
     ),
     (
         "fileutil::magic::rt::I",
-        Arity::exact(5),
-        &["fileutil::magic::rt::I offset it ioi ioo [ arg iir] io"],
+        Arity::new(3, 6),
+        &["fileutil::magic::rt::I offset it ioi ioo iir io"],
         "Calculates an offset based on an initial offset and the provided modifiers.",
     ),
     (
@@ -473,8 +473,8 @@ const FILEUTIL__MAGIC__RT_CMDS: &[Row] = &[
     ),
     (
         "fileutil::magic::rt::U",
-        Arity::exact(2),
-        &["fileutil::magic::rt::U fileindex name"],
+        Arity::new(2, 3),
+        &["fileutil::magic::rt::U file name offset"],
         "Add a level and use a named test script.",
     ),
 ];
@@ -563,7 +563,7 @@ const GRAMMAR__ME_CMDS: &[Row] = &[(
 const GRAMMAR__ME__CPU__GASM_CMDS: &[Row] = &[
     (
         "grammar::me::cpu::gasm::done",
-        Arity::exact(1),
+        Arity::exact(2),
         &["grammar::me::cpu::gasm::done --> t"],
         "This command finalizes the creation of an instruction sequence and then clears the state of the assembler.",
     ),
@@ -575,7 +575,7 @@ const GRAMMAR__ME__CPU__GASM_CMDS: &[Row] = &[
     ),
     (
         "grammar::me::cpu::gasm::lift",
-        Arity::exact(3),
+        Arity::exact(4),
         &["grammar::me::cpu::gasm::lift t dst = src"],
         "This command operates on the tree t.",
     ),
@@ -1515,8 +1515,8 @@ const IP_CMDS: &[Row] = &[
 /// The `logger::utils` package.
 const LOGGER__UTILS_CMDS: &[Row] = &[(
     "logger::utils::createFormatCmd",
-    Arity::exact(1),
-    &["logger::utils::createFormatCmd formatString"],
+    Arity::at_least(1),
+    &["logger::utils::createFormatCmd formatString ?option value ...?"],
     "This command translates formatString into an expandable command string.",
 )];
 
@@ -1626,14 +1626,14 @@ const NAMESERV_CMDS: &[Row] = &[
     ),
     (
         "nameserv::cget",
-        Arity::at_least(0),
+        Arity::exact(1),
         &["nameserv::cget -option"],
         "This command returns the currently configured value for the specified -option.",
     ),
     (
         "nameserv::configure",
-        Arity::exact(0),
-        &["nameserv::configure"],
+        Arity::any(),
+        &["nameserv::configure ?option? ?value? ?option value ...?"],
         "In this form the command returns a dictionary of all supported options, and their current values.",
     ),
 ];
@@ -1662,14 +1662,14 @@ const NAMESERV__SERVER_CMDS: &[Row] = &[
     ),
     (
         "nameserv::server::cget",
-        Arity::at_least(0),
+        Arity::exact(1),
         &["nameserv::server::cget -option"],
         "This command returns the currently configured value for the specified -option.",
     ),
     (
         "nameserv::server::configure",
-        Arity::exact(0),
-        &["nameserv::server::configure"],
+        Arity::any(),
+        &["nameserv::server::configure ?option? ?value? ?option value ...?"],
         "In this form the command returns a dictionary of all supported options, and their current values.",
     ),
 ];
@@ -1702,8 +1702,8 @@ const NETTOOL_CMDS: &[Row] = &[
     ),
     (
         "nettool::cpuinfo",
-        Arity::at_least(1),
-        &["nettool::cpuinfo args"],
+        Arity::any(),
+        &["nettool::cpuinfo ?item ...?"],
         "If no arguments are given, return a key/value list describing the CPU of the present machine.",
     ),
     (
@@ -2026,7 +2026,7 @@ const PROCESSMAN_CMDS: &[Row] = &[
     ),
     (
         "processman::spawn",
-        Arity::at_least(3),
+        Arity::at_least(2),
         &["processman::spawn id cmd args"],
         "Start a child process, identified by id.",
     ),
@@ -2089,8 +2089,11 @@ const PT_IMPORT_API_CMDS: &[Row] = &[(
 const SHA1_CMDS: &[Row] = &[
     (
         "sha1::hmac",
-        Arity::exact(2),
-        &["sha1::hmac key string"],
+        Arity::at_least(2),
+        &[
+            "sha1::hmac key string",
+            "sha1::hmac ?-hex? -key key ?-file name | -channel chan | string?",
+        ],
         "tcllib command.",
     ),
     (
@@ -2135,8 +2138,11 @@ const SHA1_CMDS: &[Row] = &[
 const SHA2_CMDS: &[Row] = &[
     (
         "sha2::hmac",
-        Arity::exact(2),
-        &["sha2::hmac key string"],
+        Arity::at_least(2),
+        &[
+            "sha2::hmac key string",
+            "sha2::hmac ?-hex? -key key ?-file name | -channel chan | string?",
+        ],
         "tcllib command.",
     ),
     (
@@ -2275,7 +2281,7 @@ const SIMULATION__MONTECARLO_CMDS: &[Row] = &[
     ),
     (
         "simulation::montecarlo::integral2D",
-        Arity::at_least(1),
+        Arity::at_least(2),
         &["simulation::montecarlo::integral2D ..."],
         "Integrate a function over a two-dimensional region using a Monte Carlo approach.",
     ),
@@ -2398,27 +2404,48 @@ const SMTPD_CMDS: &[Row] = &[(
 /// The constructors of a `virtchannel_core` class (`oo::class create` in
 /// `core.tcl`, `events.tcl` and `transformcore.tcl`): `create` names the
 /// instance, `new` generates the name.
-const VIRTCHANNEL_CLASS_METHODS: &[SubCommand] = &[
+const VIRTCHANNEL_CLASS_METHODS: &[SubCommand] =
+    &[VIRTCHANNEL_CREATE, VIRTCHANNEL_NEW, VIRTCHANNEL_DESTROY];
+
+const VIRTCHANNEL_CREATE: SubCommand = SubCommand {
+    name: "create",
+    arity: Arity::at_least(1),
+    detail: "Create an instance with the given command name.",
+    synopsis: "create objectName ?arg ...?",
+    creates_instance_at: Some(0),
+    ..SubCommand::DEFAULT
+};
+
+const VIRTCHANNEL_NEW: SubCommand = SubCommand {
+    name: "new",
+    detail: "Create an instance with a generated command name.",
+    synopsis: "new ?arg ...?",
+    ..SubCommand::DEFAULT
+};
+
+const VIRTCHANNEL_DESTROY: SubCommand = SubCommand {
+    name: "destroy",
+    arity: Arity::exact(0),
+    detail: "Destroy the class and its instances.",
+    synopsis: "destroy",
+    ..SubCommand::DEFAULT
+};
+
+/// `events.tcl` declares `constructor {}`, so its instances take no
+/// arguments. The other two classes have no constructor, and `TclOO` ignores
+/// the extra words.
+const VIRTCHANNEL_EVENTS_CLASS_METHODS: &[SubCommand] = &[
     SubCommand {
-        name: "create",
-        arity: Arity::at_least(1),
-        detail: "Create an instance with the given command name.",
-        synopsis: "create objectName ?arg ...?",
-        ..SubCommand::DEFAULT
+        arity: Arity::exact(1),
+        synopsis: "create objectName",
+        ..VIRTCHANNEL_CREATE
     },
     SubCommand {
-        name: "new",
-        detail: "Create an instance with a generated command name.",
-        synopsis: "new ?arg ...?",
-        ..SubCommand::DEFAULT
-    },
-    SubCommand {
-        name: "destroy",
         arity: Arity::exact(0),
-        detail: "Destroy the class and its instances.",
-        synopsis: "destroy",
-        ..SubCommand::DEFAULT
+        synopsis: "new",
+        ..VIRTCHANNEL_NEW
     },
+    VIRTCHANNEL_DESTROY,
 ];
 
 const VIRTCHANNEL_MANUFACTURERS: &[crate::definer::ManufacturerMethod] = &[
@@ -2478,7 +2505,7 @@ static CHANNEL_CORE_CLASS: ObjectClassSpec = ObjectClassSpec {
     class_name: "tcl::chan::core",
     instance_methods: CHANNEL_CORE_METHODS,
     superclasses: &[],
-    allow_unknown_methods: true,
+    allow_unknown_methods: false,
     method_prefix_matching: PrefixMatching::Strict,
 };
 
@@ -2513,7 +2540,7 @@ static CHANNEL_EVENTS_CLASS: ObjectClassSpec = ObjectClassSpec {
     class_name: "tcl::chan::events",
     instance_methods: CHANNEL_EVENTS_METHODS,
     superclasses: &["tcl::chan::core"],
-    allow_unknown_methods: true,
+    allow_unknown_methods: false,
     method_prefix_matching: PrefixMatching::Strict,
 };
 
@@ -2521,7 +2548,7 @@ static TRANSFORM_CORE_CLASS: ObjectClassSpec = ObjectClassSpec {
     class_name: "tcl::transform::core",
     instance_methods: CHANNEL_CORE_METHODS,
     superclasses: &[],
-    allow_unknown_methods: true,
+    allow_unknown_methods: false,
     method_prefix_matching: PrefixMatching::Strict,
 };
 
@@ -2530,14 +2557,15 @@ static TRANSFORM_CORE_CLASS: ObjectClassSpec = ObjectClassSpec {
 fn virtchannel_class_spec(
     package: &'static str,
     object_class: &'static ObjectClassSpec,
+    subcommands: &'static [SubCommand],
     summary: &'static str,
     synopsis: &'static [&'static str],
 ) -> CommandSpec {
     CommandSpec {
         name: object_class.class_name,
         arity: Arity::at_least(1),
-        subcommands: VIRTCHANNEL_CLASS_METHODS,
-        allow_unknown_subcommands: true,
+        subcommands,
+        prefix_matching: PrefixMatching::Strict,
         manufacturer_methods: VIRTCHANNEL_MANUFACTURERS,
         object_class: Some(object_class),
         hover: Some(HoverSnippet::brief(summary, synopsis, "tcllib package")),
@@ -2552,6 +2580,7 @@ fn virtchannel_class_specs() -> [CommandSpec; 3] {
         virtchannel_class_spec(
             "tcl::chan::core",
             &CHANNEL_CORE_CLASS,
+            VIRTCHANNEL_CLASS_METHODS,
             "TclOO base class for channel handlers.",
             &[
                 "tcl::chan::core create objectName ?arg ...?",
@@ -2561,15 +2590,17 @@ fn virtchannel_class_specs() -> [CommandSpec; 3] {
         virtchannel_class_spec(
             "tcl::chan::events",
             &CHANNEL_EVENTS_CLASS,
+            VIRTCHANNEL_EVENTS_CLASS_METHODS,
             "TclOO base class for channel handlers that post events.",
             &[
-                "tcl::chan::events create objectName ?arg ...?",
-                "tcl::chan::events new ?arg ...?",
+                "tcl::chan::events create objectName",
+                "tcl::chan::events new",
             ],
         ),
         virtchannel_class_spec(
             "tcl::transform::core",
             &TRANSFORM_CORE_CLASS,
+            VIRTCHANNEL_CLASS_METHODS,
             "TclOO base class for transform handlers.",
             &[
                 "tcl::transform::core create objectName ?arg ...?",

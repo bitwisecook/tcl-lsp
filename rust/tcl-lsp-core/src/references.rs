@@ -123,7 +123,7 @@
 //!   clause list (`switch`'s shape) is.
 //!
 //! Intra-class `my`/`$obj` dispatch and `next`/`nextto` super-dispatch scans
-//! (`scan_my_method_sites`, [`find_obj_method_call_sites`],
+//! (`scan_method_sites`, [`find_obj_method_call_sites`],
 //! [`method_next_dispatch_spans`]) all recurse into every `[...]`
 //! command-substitution *and* every same-frame (`Plain` `BodyKind`)
 //! control-flow / `eval` body — `if`/`while`/`foreach`/`switch` (both the
@@ -178,9 +178,11 @@ pub(crate) fn proc_reference_spans(
     proc_def: &tcl_compiler::analyser::ProcDef,
 ) -> Vec<tcl_lexer::Span> {
     let indirect = indirect_names_reaching(analysis, &proc_def.qualified_name);
+    let retired = crate::definition::retired_call_sites(analysis);
     analysis
         .command_invocations
         .iter()
+        .filter(|inv| !retired.contains(&inv.range.start()))
         .filter(|inv| {
             (invocation_references_proc(analysis, inv, qname, proc_def)
                 && !forced_shadow_takes_the_call(
@@ -196,6 +198,7 @@ pub(crate) fn proc_reference_spans(
                     inv,
                     &proc_def.name,
                     &proc_def.qualified_name,
+                    Some(proc_def),
                 )
                 || invocation_references_via_indirection(analysis, inv, &indirect, Some(proc_def))
         })
@@ -319,15 +322,22 @@ fn invocation_references_via_indirection(
         .map(String::as_str)
         .chain(std::iter::once(inv.name.as_str()));
     candidates.into_iter().any(|cand| {
-        indirect
-            .get(&tcl_syntax::naming::normalise_qualified_name(cand))
-            .is_some_and(|reaching| {
-                tcl_compiler::analyser::indirection::in_effect(
+        let key = tcl_syntax::naming::normalise_qualified_name(cand);
+        indirect.get(&key).is_some_and(|reaching| {
+            tcl_compiler::analyser::indirection::in_effect(analysis, reaching.established, call_off)
+                && captures_target(reaching)
+                && !crate::definition::held_ahead_of(
                     analysis,
-                    reaching.established,
+                    &crate::definition::namespace_context_at(
+                        &analysis.global_scope,
+                        call_off,
+                        &analysis.namespace_overrides,
+                    ),
+                    &inv.name,
+                    &key,
                     call_off,
-                ) && captures_target(reaching)
-            })
+                )
+        })
     })
 }
 
@@ -369,8 +379,12 @@ fn invocation_references_via_wildcard_import(
     inv: &tcl_compiler::signature_scan::types::SignatureCommandInvocation,
     def_name: &str,
     def_qualified: &str,
+    proc_def: Option<&tcl_compiler::analyser::ProcDef>,
 ) -> bool {
-    if tcl_syntax::naming::key_tail(&inv.name) != def_name {
+    // An alias or a rename of the import runs what the import names (#3196).
+    let moved = moved_onto_an_import(analysis, inv);
+    let word = moved.as_deref().unwrap_or(&inv.name);
+    if tcl_syntax::naming::key_tail(word) != def_name {
         return false;
     }
     let target_ns = def_qualified
@@ -382,8 +396,53 @@ fn invocation_references_via_wildcard_import(
         inv.range.start(),
         &analysis.namespace_overrides,
     );
-    crate::definition::import_chain_target(analysis, ctx, &call_ns, &inv.name, inv.range.start())
-        .is_some_and(|source_ns| source_ns.trim_start_matches("::") == target_ns)
+    crate::definition::import_chain_target(analysis, ctx, &call_ns, word, inv.range.start())
+        .is_some_and(|(source_ns, captured_at)| {
+            source_ns.trim_start_matches("::") == target_ns
+                && proc_def.is_none_or(|def| names_at(analysis, def, captured_at))
+        })
+}
+
+/// Whether `inv` spells the name of `qualified` and reaches it only through a
+/// `namespace import` of this document.
+pub(crate) fn calls_through_import(
+    analysis: &AnalysisResult,
+    ctx: crate::definition::CallResolution<'_>,
+    inv: &tcl_compiler::signature_scan::types::SignatureCommandInvocation,
+    qualified: &str,
+    proc_def: Option<&tcl_compiler::analyser::ProcDef>,
+) -> bool {
+    let name = tcl_syntax::naming::key_tail(qualified);
+    moved_onto_an_import(analysis, inv).is_none()
+        && invocation_references_via_wildcard_import(analysis, ctx, inv, name, qualified, proc_def)
+}
+
+/// The command that `inv` reaches through this document's `interp alias` and
+/// `rename` when no procedure or class of that name is declared.
+fn moved_onto_an_import(
+    analysis: &AnalysisResult,
+    inv: &tcl_compiler::signature_scan::types::SignatureCommandInvocation,
+) -> Option<String> {
+    if analysis.namespace_imports.is_empty()
+        || (analysis.command_aliases.is_empty() && analysis.renamed_commands.is_empty())
+    {
+        return None;
+    }
+    let candidates = inv.resolution_candidates.iter().map(String::as_str);
+    candidates
+        .chain(std::iter::once(inv.name.as_str()))
+        .find_map(|name| {
+            tcl_compiler::analyser::indirection::walk(
+                analysis,
+                &tcl_syntax::naming::normalise_qualified_name(name),
+                inv.range.start(),
+                &tcl_syntax::naming::normalise_qualified_name,
+            )
+        })
+        .map(|hop| hop.target)
+        .filter(|target| {
+            !analysis.all_procs.contains_key(target) && !analysis.all_classes.contains_key(target)
+        })
 }
 
 /// Whether a single call site `inv` references a named proc/class
@@ -526,22 +585,45 @@ fn definition_displaced_from_its_name(
     decl_off: u32,
     call_off: u32,
 ) -> bool {
+    displaced_since(analysis, def_qualified, decl_off, call_off).is_some()
+}
+
+/// Where the binding stands that took the name over, if one did.
+fn displaced_since(
+    analysis: &AnalysisResult,
+    def_qualified: &str,
+    decl_off: u32,
+    call_off: u32,
+) -> Option<u32> {
     let canonical = tcl_syntax::naming::normalise_qualified_name(def_qualified);
-    let Some(hop) = tcl_compiler::analyser::indirection::walk(
+    let hop = tcl_compiler::analyser::indirection::walk(
         analysis,
         &canonical,
         call_off,
         &tcl_syntax::naming::normalise_qualified_name,
-    ) else {
-        return false;
-    };
+    )?;
     if hop.target == canonical || hop.established < decl_off {
-        return false;
+        return None;
     }
-    match analysis.innermost_definition_body_span(hop.established) {
-        None => true,
-        Some(body) => body.start() <= call_off && call_off < body.end(),
-    }
+    let is_in_effect = analysis
+        .innermost_definition_body_span(hop.established)
+        .is_none_or(|body| body.start() <= call_off && call_off < body.end());
+    is_in_effect.then_some(hop.established)
+}
+
+/// Where the command starts that `def`'s name stands for at `at`, when that is
+/// another one than `def`: a binding that took the name over, or a procedure
+/// of the same name before or after it.
+pub(crate) fn another_command_at(
+    analysis: &AnalysisResult,
+    def: &tcl_compiler::analyser::ProcDef,
+    at: u32,
+) -> Option<u32> {
+    displaced_since(analysis, &def.qualified_name, def.name_span.start(), at).or_else(|| {
+        let lives = NameLives::of(analysis, &def.qualified_name)?;
+        let other = lives.proc_at(at)?;
+        (!lives.same(def.name_span.start(), at)).then(|| other.name_span.start())
+    })
 }
 
 /// [`invocation_references_named`] specialised for a [`ProcDef`](tcl_compiler::analyser::ProcDef).
@@ -570,7 +652,188 @@ pub(crate) fn invocation_references_proc(
         qname,
         &proc_def.name,
         &proc_def.qualified_name,
-    )
+    ) && names_at(analysis, proc_def, inv.range.start())
+}
+
+/// Whether `def`'s name stands for `def`'s procedure at `at`, and not for one
+/// that had the name before or after it.
+pub(crate) fn names_at(
+    analysis: &AnalysisResult,
+    def: &tcl_compiler::analyser::ProcDef,
+    at: u32,
+) -> bool {
+    NameLives::of(analysis, &def.qualified_name).is_none_or(|lives| !lives.another_proc_at(def, at))
+}
+
+/// The name word of every declaration of `def`'s procedure, `def`'s own first:
+/// calls before a redefinition run an earlier one.
+pub(crate) fn declarations_of(
+    analysis: &AnalysisResult,
+    def: &tcl_compiler::analyser::ProcDef,
+) -> Vec<tcl_lexer::Span> {
+    let lives = NameLives::of(analysis, &def.qualified_name);
+    let mut spans = vec![def.name_span];
+    for (name, span) in &analysis.proc_declaration_sites {
+        if *name == def.qualified_name
+            && !spans.contains(span)
+            && lives
+                .as_ref()
+                .is_none_or(|lives| lives.same(def.name_span.start(), span.start()))
+        {
+            spans.push(*span);
+        }
+    }
+    spans
+}
+
+/// The successive commands one name has stood for: a load-level `rename` that
+/// moves or deletes the command ends one, and a later `proc` starts another.
+pub(crate) struct NameLives<'a> {
+    analysis: &'a AnalysisResult,
+    qualified: &'a str,
+    /// Offsets just past each command that took the name away.
+    ends: Vec<u32>,
+}
+
+impl<'a> NameLives<'a> {
+    /// `None` when `qualified` stands for one command all along.
+    pub(crate) fn of(analysis: &'a AnalysisResult, qualified: &'a str) -> Option<Self> {
+        let retired = analysis.retired_commands.get(qualified)?;
+        if !analysis.superseded_procs.contains_key(qualified) {
+            return None;
+        }
+        let ends = retired
+            .iter()
+            .map(|&at| {
+                analysis
+                    .command_invocations
+                    .iter()
+                    .filter(|inv| inv.range.start() == at)
+                    .find_map(|inv| inv.command_end)
+                    .unwrap_or(at)
+            })
+            .collect();
+        Some(Self {
+            analysis,
+            qualified,
+            ends,
+        })
+    }
+
+    /// Which command the name stands for at `at`. A body runs once the file
+    /// has loaded.
+    fn index(&self, at: u32) -> usize {
+        if self.analysis.offset_is_inside_any_definition_body(at) {
+            return self.ends.len();
+        }
+        self.ends.iter().filter(|&&end| end <= at).count()
+    }
+
+    fn same(&self, one: u32, other: u32) -> bool {
+        self.index(one) == self.index(other)
+    }
+
+    /// The names a load-level `rename` gave the command declared at `declared`.
+    fn moved_to(&self, declared: u32) -> Vec<String> {
+        let moves = || {
+            self.analysis
+                .renamed_commands
+                .iter()
+                .filter_map(|(new, old)| Some((new, old, *self.analysis.rename_offsets.get(new)?)))
+                .filter(|&(_, _, at)| !self.analysis.offset_is_inside_any_definition_body(at))
+        };
+        let mut names: Vec<String> = moves()
+            .filter(|&(_, old, at)| old == self.qualified && self.same(at, declared))
+            .map(|(new, _, _)| new.clone())
+            .collect();
+        let mut next = 0;
+        while let Some(name) = names.get(next).cloned() {
+            for (new, old, _) in moves() {
+                if *old == name && !names.contains(new) {
+                    names.push(new.clone());
+                }
+            }
+            next += 1;
+        }
+        names
+    }
+
+    /// The last declaration of the command the name stands for at `at`.
+    pub(crate) fn proc_at(&self, at: u32) -> Option<&'a tcl_compiler::analyser::ProcDef> {
+        let earlier = self.analysis.superseded_procs.get(self.qualified);
+        earlier
+            .into_iter()
+            .flatten()
+            .chain(self.analysis.all_procs.get(self.qualified))
+            .rfind(|def| self.same(def.name_span.start(), at))
+    }
+
+    /// Whether the name stands for a procedure other than `def`'s at `at`.
+    fn another_proc_at(&self, def: &tcl_compiler::analyser::ProcDef, at: u32) -> bool {
+        !self.same(def.name_span.start(), at) && self.proc_at(at).is_some()
+    }
+}
+
+/// One of the procedures a name of this document has stood for in turn.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProcLife {
+    /// Start of the name word in its last declaration.
+    pub declared: u32,
+    /// Whether the name still stands for it once the file has loaded.
+    pub last: bool,
+    /// The names that `rename` moved it to.
+    pub moved_to: Vec<String>,
+}
+
+/// The procedures `qualified` has stood for in turn, or none when it has only
+/// ever been one.
+#[must_use]
+pub fn proc_lives(analysis: &AnalysisResult, qualified: &str) -> Vec<ProcLife> {
+    let Some(lives) = NameLives::of(analysis, qualified) else {
+        return Vec::new();
+    };
+    let mut found: Vec<ProcLife> = Vec::new();
+    for def in analysis.proc_declarations(qualified) {
+        let declared = def.name_span.start();
+        if let Some(previous) = found.last_mut()
+            && lives.same(previous.declared, declared)
+        {
+            previous.declared = declared;
+            continue;
+        }
+        found.push(ProcLife {
+            declared,
+            last: lives.index(declared) == lives.ends.len(),
+            moved_to: lives.moved_to(declared),
+        });
+    }
+    if found.len() < 2 {
+        found.clear();
+    }
+    found
+}
+
+/// Which of [`proc_lives`] the name at the cursor stands for there.
+#[must_use]
+pub fn proc_life_at(
+    source: &str,
+    line: u32,
+    character: u32,
+    analysis: &AnalysisResult,
+    resolution: crate::definition::CallResolution<'_>,
+) -> Option<ProcLife> {
+    if analysis.superseded_procs.is_empty() || analysis.retired_commands.is_empty() {
+        return None;
+    }
+    let (word, _, _) = find_word_span_at_position(source, line, character)?;
+    let line_index = LineIndex::new(source);
+    let at = crate::definition::byte_offset_at(&line_index, source, line, character);
+    let (qualified, def) =
+        crate::definition::resolve_proc_target_at(analysis, source, at, &word, resolution)?;
+    let lives = NameLives::of(analysis, qualified)?;
+    proc_lives(analysis, qualified)
+        .into_iter()
+        .find(|life| lives.same(life.declared, def.name_span.start()))
 }
 
 /// [`invocation_references_named`] specialised for a [`ClassDef`](tcl_compiler::analyser::ClassDef).
@@ -690,7 +953,7 @@ pub fn references_in_program(
     // inside a namespace-name argument, so a class or proc that happens to
     // share the spelling must not claim it.  Namespaces are their own symbol
     // space in Tcl, disjoint from commands and variables.
-    if let Some(out) = namespace_references(&ctx) {
+    if let Some(out) = namespace_references(&ctx).or_else(|| test_name_references(&ctx)) {
         return out;
     }
 
@@ -701,17 +964,9 @@ pub fn references_in_program(
     let cursor_offset = crate::definition::byte_offset_at(&line_index, source, line, character);
     if let Some((provider, is_classmethod)) =
         callback_method_target_at_cursor(source, dialect, analysis, &word, cursor_offset)
-        && let Some((decl, mut sites)) =
-            method_references_readonly(source, dialect, analysis, &provider, &word, is_classmethod)
+        && let Some((decl, sites)) =
+            declaration_references(source, dialect, analysis, &provider, &word, is_classmethod)
     {
-        sites.extend(method_next_dispatch_spans(
-            analysis,
-            source,
-            dialect,
-            &provider,
-            &word,
-            is_classmethod,
-        ));
         let mut out = Vec::new();
         if include_declaration {
             out.push(span_to_range(source, &line_index, decl));
@@ -826,6 +1081,22 @@ fn namespace_references(ctx: &RefCtx<'_>) -> Option<Vec<LspRange>> {
         crate::namespace_symbol::namespace_all_spans(analysis, &cell, include_declaration)
             .into_iter()
             .map(|span| crate::definition::span_to_range(source, line_index, span))
+            .collect(),
+    )
+}
+
+/// References for the test, constraint or match mode the cursor names.
+fn test_name_references(ctx: &RefCtx<'_>) -> Option<Vec<LspRange>> {
+    let name = crate::test_symbol::test_name_at_position(
+        ctx.source,
+        ctx.analysis,
+        ctx.line,
+        ctx.character,
+    )?;
+    Some(
+        crate::test_symbol::occurrences(ctx.analysis, name, ctx.include_declaration)
+            .into_iter()
+            .map(|(span, _)| span_to_range(ctx.source, ctx.line_index, span))
             .collect(),
     )
 }
@@ -1036,7 +1307,7 @@ fn variable_references(ctx: &RefCtx<'_>) -> Option<Vec<LspRange>> {
     // Unify every alias Tcl treats as one cell — namespace/global aliases
     // (`global`/`variable`/`namespace upvar`) and a class instance variable's
     // per-method copies — so the reference set spans them all.
-    for r in crate::definition::linked_var_reference_spans(&analysis.global_scope, var_def) {
+    for r in crate::instance_variables::reference_spans(source, dialect, analysis, var_def) {
         out.push(span_to_range(source, line_index, r));
     }
     dedup_ranges(&mut out);
@@ -1058,9 +1329,11 @@ pub(crate) fn class_reference_spans(
     class_def: &tcl_compiler::analyser::ClassDef,
 ) -> Vec<tcl_lexer::Span> {
     let indirect = indirect_names_reaching(analysis, &class_def.qualified_name);
+    let retired = crate::definition::retired_call_sites(analysis);
     analysis
         .command_invocations
         .iter()
+        .filter(|inv| !retired.contains(&inv.range.start()))
         .filter(|inv| {
             (invocation_references_class(analysis, inv, qname, class_def)
                 && !forced_shadow_takes_the_call(
@@ -1076,11 +1349,92 @@ pub(crate) fn class_reference_spans(
                     inv,
                     &class_def.name,
                     &class_def.qualified_name,
+                    None,
                 )
                 || invocation_references_via_indirection(analysis, inv, &indirect, None)
         })
         .map(|inv| inv.range)
         .collect()
+}
+
+/// The name word of every definition of the class that a later one of the same
+/// name replaced (`C destroy; oo::class create C {…}`).
+pub(crate) fn replaced_class_declarations(
+    source: &str,
+    dialect: &'static tcl_dialect::DialectProfile,
+    analysis: &AnalysisResult,
+    class_def: &tcl_compiler::analyser::ClassDef,
+) -> Vec<tcl_lexer::Span> {
+    let bodies: Vec<tcl_lexer::Span> = analysis
+        .class_body_spans
+        .iter()
+        .filter(|(name, body)| {
+            *name == class_def.qualified_name && *body != class_def.body_span && !body.is_empty()
+        })
+        .map(|(_, body)| *body)
+        .collect();
+    if bodies.is_empty() {
+        return Vec::new();
+    }
+    let tail = tcl_syntax::naming::key_tail(&class_def.qualified_name);
+    let document = crate::member_sites::Document::new(source, dialect, analysis);
+    let mut spans = Vec::new();
+    for command in &document.commands() {
+        let Some(body) = command
+            .argv
+            .iter()
+            .position(|token| bodies.contains(&token.span))
+        else {
+            continue;
+        };
+        spans.extend((1..body).find_map(|index| {
+            crate::member_sites::literal(command, index)
+                .filter(|(text, _)| tcl_syntax::naming::key_tail(text) == tail)
+                .map(|(_, token)| token.span)
+        }));
+    }
+    spans
+}
+
+/// The class whose earlier definition, one that a later one replaced, has its
+/// name at `offset`.
+#[must_use]
+pub fn class_replaced_after<'a>(
+    source: &str,
+    analysis: &'a AnalysisResult,
+    offset: u32,
+) -> Option<&'a str> {
+    let dialect = crate::profile_for_dialect(&analysis.dialect);
+    analysis
+        .class_body_spans
+        .iter()
+        .filter_map(|(name, _)| analysis.all_classes.get(name))
+        .find(|class| {
+            replaced_class_declarations(source, dialect, analysis, class)
+                .iter()
+                .any(|span| span.start() <= offset && offset < span.end())
+        })
+        .map(|class| class.qualified_name.as_str())
+}
+
+/// The words naming `qualified` in this document's own exact `namespace
+/// import`s, which the workspace pass leaves to this one (#3109, #3196).
+fn exact_import_words<'a>(
+    analysis: &'a AnalysisResult,
+    qualified: &'a str,
+) -> impl Iterator<Item = tcl_lexer::Span> + 'a {
+    let target = qualified.trim_start_matches("::");
+    analysis
+        .namespace_imports
+        .iter()
+        .filter(move |import| {
+            !import.conjectured
+                && !import.pattern.contains(['*', '?', '['])
+                && tcl_syntax::naming::normalise_qualified_name(&import.pattern)
+                    .trim_start_matches("::")
+                    == target
+        })
+        .map(|import| import.range)
 }
 
 /// Build references for a class name at the cursor (constructor invocations
@@ -1116,6 +1470,12 @@ fn class_references(ctx: &RefCtx<'_>, word: &str) -> Option<Vec<LspRange>> {
     // in this document and, via the workspace index, across files.  Rename and
     // the code-lens count read the same collection, so the three never diverge.
     for span in class_reference_spans(analysis, ctx.resolution, qname, class_def) {
+        out.push(span_to_range(source, line_index, span));
+    }
+    for span in exact_import_words(analysis, &class_def.qualified_name) {
+        out.push(span_to_range(source, line_index, span));
+    }
+    for span in replaced_class_declarations(source, ctx.dialect, analysis, class_def) {
         out.push(span_to_range(source, line_index, span));
     }
     dedup_ranges(&mut out);
@@ -1154,22 +1514,19 @@ fn proc_references(ctx: &RefCtx<'_>, word: &str) -> Option<Vec<LspRange>> {
     )?;
     let mut out = Vec::new();
     if include_declaration {
-        out.push(span_to_range(source, line_index, proc_def.name_span));
+        out.extend(
+            declarations_of(analysis, proc_def)
+                .into_iter()
+                .map(|span| span_to_range(source, line_index, span)),
+        );
     }
     for span in proc_reference_spans(analysis, ctx.resolution, qname, proc_def) {
         out.push(span_to_range(source, line_index, span));
     }
-    // The word naming it in this document's own exact `namespace import`,
-    // which the workspace pass leaves to this one (#3109).
-    let target = proc_def.qualified_name.trim_start_matches("::");
-    for imp in &analysis.namespace_imports {
-        if !imp.conjectured
-            && !imp.pattern.contains(['*', '?', '['])
-            && tcl_syntax::naming::normalise_qualified_name(&imp.pattern).trim_start_matches("::")
-                == target
-        {
-            out.push(span_to_range(source, line_index, imp.range));
-        }
+    for span in exact_import_words(analysis, &proc_def.qualified_name)
+        .filter(|word| names_at(analysis, proc_def, word.start()))
+    {
+        out.push(span_to_range(source, line_index, span));
     }
     dedup_ranges(&mut out);
     Some(out)
@@ -1182,9 +1539,8 @@ fn proc_references(ctx: &RefCtx<'_>, word: &str) -> Option<Vec<LspRange>> {
 /// call site — the reference twin of `definition()`'s identical check.
 /// The actual per-call-site matching needs no new
 /// code: `proc_reference_spans` already matches on `resolved_qualified_name`
-/// (not `inv.name == def_name`), and `record_ensemble_subcommand_invocation`
-/// (analyser side) already carries the target's resolved name on every
-/// subcommand call site — so rename / call-hierarchy / code-lens reference
+/// (not `inv.name == def_name`), and `analyser::ensemble_dispatch` puts the
+/// target's resolved name on every subcommand call site — so rename / call-hierarchy / code-lens reference
 /// counts pick this up automatically too, no separate changes needed there.
 fn ensemble_subcommand_references(ctx: &RefCtx<'_>) -> Option<Vec<LspRange>> {
     let RefCtx {
@@ -1265,10 +1621,9 @@ fn instance_method_references(ctx: &RefCtx<'_>) -> Option<Vec<LspRange>> {
                     tcl_lexer::LexerConfig::for_profile(Some(ctx.dialect)),
                 ) =>
             {
-                (
-                    crate::definition::enclosing_class_at(analysis, cursor)?.to_owned(),
-                    false,
-                )
+                let (class_q, _) =
+                    crate::definition::self_dispatch_class_at(analysis, source, cursor)?;
+                (class_q.to_owned(), false)
             }
             None => return None,
         };
@@ -1288,17 +1643,8 @@ fn instance_method_references(ctx: &RefCtx<'_>) -> Option<Vec<LspRange>> {
     .map_or(class_q, |(provider, _)| provider.to_owned());
     // `$obj method` dispatch is always an instance-method receiver — a
     // `classmethod` is never reached this way.
-    let (decl_span, mut call_spans) =
-        method_references_readonly(source, dialect, analysis, &provider_q, &method, false)?;
-    // `next` / `nextto` super-dispatch is a reference (but never a rename site).
-    call_spans.extend(method_next_dispatch_spans(
-        analysis,
-        source,
-        dialect,
-        &provider_q,
-        &method,
-        false,
-    ));
+    let (decl_span, call_spans) =
+        declaration_references(source, dialect, analysis, &provider_q, &method, false)?;
     Some(build_member_ranges(
         source,
         line_index,
@@ -1362,12 +1708,10 @@ fn classmethod_call_site_references(ctx: &RefCtx<'_>) -> Option<Vec<LspRange>> {
     let cursor = crate::definition::byte_offset_at(line_index, source, line, character);
     let receiver =
         crate::definition::class_object_receiver_class(analysis, &inst, cursor).unwrap_or(inst);
-    let class_q = crate::definition::classmethod_dispatch_class(analysis, &receiver, &method)?;
-    let (decl_span, mut call_spans) =
-        method_references_for_class(source, dialect, analysis, &class_q, &method, true)?;
-    call_spans.extend(method_next_dispatch_spans(
-        analysis, source, dialect, &class_q, &method, true,
-    ));
+    let class_q =
+        crate::definition::classmethod_dispatch_class(analysis, &receiver, &method, cursor)?;
+    let (decl_span, call_spans) =
+        declaration_references(source, dialect, analysis, &class_q, &method, true)?;
     Some(build_member_ranges(
         source,
         line_index,
@@ -1432,7 +1776,12 @@ fn class_member_references(ctx: &RefCtx<'_>, word: &str) -> Option<Vec<LspRange>
     } = *ctx;
     let cursor_offset = crate::definition::byte_offset_at(line_index, source, line, character);
     let (decl_span, call_spans) =
-        find_class_member_references(source, dialect, word, analysis, cursor_offset)?;
+        match crate::member_sites::property_at(source, dialect, analysis, cursor_offset) {
+            Some((class_q, property)) => {
+                property_references_for_class(source, dialect, analysis, &class_q, &property)
+            }
+            None => find_class_member_references(source, dialect, word, analysis, cursor_offset),
+        }?;
     Some(build_member_ranges(
         source,
         line_index,
@@ -1469,17 +1818,23 @@ fn build_member_ranges(
 pub(crate) fn collect_member_bodies(
     cd: &tcl_compiler::analyser::types::ClassDef,
 ) -> Vec<tcl_lexer::Span> {
-    let mut bodies: Vec<tcl_lexer::Span> = cd
-        .methods
+    let accessors = cd
+        .properties
         .values()
-        .map(|m| m.body_span)
-        .chain(cd.class_methods.values().map(|m| m.body_span))
-        .chain(cd.constructors.iter().map(|c| c.body_span))
-        .collect();
-    if let Some(d) = &cd.destructor {
-        bodies.push(d.body_span);
-    }
-    bodies
+        .flat_map(|property| property.accessor_bodies.iter().copied());
+    method_bodies(cd).chain(accessors).collect()
+}
+
+/// The bodies of a class's methods, constructor and destructor.
+pub(crate) fn method_bodies(
+    cd: &tcl_compiler::analyser::types::ClassDef,
+) -> impl Iterator<Item = tcl_lexer::Span> {
+    cd.methods
+        .values()
+        .chain(cd.class_methods.values())
+        .chain(cd.constructors.iter())
+        .chain(cd.destructor.iter())
+        .map(|method| method.body_span)
 }
 
 /// Every member body span of `cd` reachable for `my <name>` dispatch from a
@@ -1490,7 +1845,7 @@ pub(crate) fn collect_member_bodies(
 /// against tclsh 9.0.4, see
 /// `tcl_compiler::analyser::diagnostics::var_command`'s dispatch-scope
 /// note): a `my` dispatch written in one can never reach a member of the
-/// other, so the re-segmented body set passed to [`scan_my_method_sites`]
+/// other, so the re-segmented body set passed to [`scan_method_sites`]
 /// must stay scoped to the same table `is_classmethod` selects — unlike
 /// [`collect_member_bodies`], which mixes both (used only where the caller
 /// has no per-table dispatch-scope concern of its own, e.g. `rename`'s
@@ -1502,16 +1857,17 @@ pub(crate) fn collect_member_bodies_scoped(
     if is_classmethod {
         return cd.class_methods.values().map(|m| m.body_span).collect();
     }
-    let mut bodies: Vec<tcl_lexer::Span> = cd
-        .methods
+    cd.methods
         .values()
+        .chain(cd.constructors.iter())
+        .chain(cd.destructor.iter())
         .map(|m| m.body_span)
-        .chain(cd.constructors.iter().map(|c| c.body_span))
-        .collect();
-    if let Some(d) = &cd.destructor {
-        bodies.push(d.body_span);
-    }
-    bodies
+        .chain(
+            cd.properties
+                .values()
+                .flat_map(|property| property.accessor_bodies.iter().copied()),
+        )
+        .collect()
 }
 
 /// Which of a class's independent member tables a name resolves to —
@@ -1563,6 +1919,72 @@ pub(crate) fn resolve_member_span(
         .copied()
 }
 
+/// Every class whose `method` is the *same source declaration* as `class_q`'s,
+/// `class_q` first.  One `method m` word declares it on several classes when
+/// the definition runs once per value (`foreach c {A B} {oo::class create $c
+/// {method m …}}`), so its references and its rename belong to all of them.
+pub(crate) fn classes_sharing_declaration(
+    analysis: &AnalysisResult,
+    class_q: &str,
+    method: &str,
+    is_classmethod: bool,
+) -> Vec<String> {
+    let decl = |cd: &tcl_compiler::analyser::ClassDef| {
+        if is_classmethod {
+            cd.class_methods.get(method)
+        } else {
+            cd.methods.get(method)
+        }
+        .map(|m| m.name_span)
+        .filter(|span| !span.is_empty())
+    };
+    let mut out = vec![class_q.to_owned()];
+    if let Some(span) = analysis.all_classes.get(class_q).and_then(decl) {
+        let mut others: Vec<String> = analysis
+            .all_classes
+            .iter()
+            .filter(|(q, cd)| q.as_str() != class_q && decl(cd) == Some(span))
+            .map(|(q, _)| q.clone())
+            .collect();
+        others.sort();
+        out.extend(others);
+    }
+    out
+}
+
+/// The read-only references of the declaration `class_q`'s `method` comes
+/// from: [`method_references_readonly`] plus the `next` / `nextto` sites that
+/// reach it (references, never rename sites), over every class
+/// [`classes_sharing_declaration`] finds.
+fn declaration_references(
+    source: &str,
+    dialect: &'static tcl_dialect::DialectProfile,
+    analysis: &AnalysisResult,
+    class_q: &str,
+    method: &str,
+    is_classmethod: bool,
+) -> Option<(tcl_lexer::Span, Vec<tcl_lexer::Span>)> {
+    let mut found: Option<(tcl_lexer::Span, Vec<tcl_lexer::Span>)> = None;
+    for class in classes_sharing_declaration(analysis, class_q, method, is_classmethod) {
+        let Some((decl, calls)) =
+            method_references_readonly(source, dialect, analysis, &class, method, is_classmethod)
+        else {
+            continue;
+        };
+        let sites = &mut found.get_or_insert_with(|| (decl, Vec::new())).1;
+        sites.extend(calls);
+        sites.extend(method_next_dispatch_spans(
+            analysis,
+            source,
+            dialect,
+            &class,
+            method,
+            is_classmethod,
+        ));
+    }
+    found
+}
+
 /// Resolve a method's declaration span plus every call site —
 /// intra-class (re-segment the class's own method bodies plus any
 /// inheriting subclass's bodies) and external (`$obj method` across the
@@ -1604,6 +2026,40 @@ pub(crate) fn method_references_for_class(
         is_classmethod,
         false,
     )
+}
+
+/// The `my method` calls in the ancestors of `class_q` that find no such method
+/// of their own, so only an object of a subclass answers them.
+fn ancestor_self_calls(
+    source: &str,
+    dialect: &'static tcl_dialect::DialectProfile,
+    analysis: &AnalysisResult,
+    class_q: &str,
+    method: &str,
+    decl_span: tcl_lexer::Span,
+) -> Vec<tcl_lexer::Span> {
+    let bucket = crate::definition::MethodBucket::Instance;
+    let mut spans = Vec::new();
+    for ancestor in analysis.class_hierarchy().mro_or_self(class_q) {
+        let Some(ancestor_def) = analysis.all_classes.get(&ancestor) else {
+            continue;
+        };
+        if crate::oo_dispatch::method_dispatch_provider(analysis, &ancestor, method, false, bucket)
+            .is_some()
+        {
+            continue;
+        }
+        spans.extend(scan_method_sites_by_kind(
+            source,
+            dialect,
+            &collect_member_bodies_scoped(ancestor_def, false),
+            method,
+            Some(decl_span),
+            false,
+            false,
+        ));
+    }
+    spans
 }
 
 fn method_references_with_inherited_bodies(
@@ -1722,29 +2178,9 @@ fn method_references_with_inherited_bodies(
         && !is_classmethod
         && method_def.visibility != DeclaredMemberVisibility::Private.as_str()
     {
-        let bucket = crate::definition::MethodBucket::Instance;
-        for ancestor in analysis.class_hierarchy().mro_or_self(class_q) {
-            let Some(ancestor_def) = analysis.all_classes.get(&ancestor) else {
-                continue;
-            };
-            if crate::oo_dispatch::method_dispatch_provider(
-                analysis, &ancestor, method, false, bucket,
-            )
-            .is_some()
-            {
-                continue;
-            }
-            let bodies = collect_member_bodies_scoped(ancestor_def, false);
-            call_spans.extend(scan_method_sites_by_kind(
-                source,
-                dialect,
-                &bodies,
-                method,
-                Some(decl_span),
-                false,
-                false,
-            ));
-        }
+        call_spans.extend(ancestor_self_calls(
+            source, dialect, analysis, class_q, method, decl_span,
+        ));
     }
     // External `$obj method` / bare `ClassName method` sites.
     call_spans.extend(find_obj_method_call_sites(
@@ -1764,6 +2200,15 @@ fn method_references_with_inherited_bodies(
     call_spans.extend(member_reference_spans(
         source, dialect, analysis, class_def, method,
     ));
+    let member = crate::member_sites::Member {
+        class_q,
+        name: method,
+        is_classmethod,
+    };
+    let named = crate::member_sites::method_sites(source, dialect, analysis, member, &[]).spans;
+    call_spans.extend(named.into_iter().filter(|span| *span != decl_span));
+    call_spans.sort_unstable_by_key(|span| (span.start(), span.end()));
+    call_spans.dedup();
     Some((decl_span, call_spans))
 }
 
@@ -1901,16 +2346,10 @@ fn span_contains_offset(span: tcl_lexer::Span, offset: u32) -> bool {
     span.start() <= offset && offset < span.end()
 }
 
-/// Resolve a property's declaration span plus every `my <property>` call
-/// site — the property counterpart of [`method_references_for_class`], and
-/// the single source of truth the code lens and the reference peek both
-/// defer to so their counts can never drift.  Properties have no `$obj
-/// property` dispatch shape and no inheritance model (confirmed against
-/// tclsh 9.0.4), so a class-local `my <name>` scan — the same matcher
-/// [`scan_my_method_sites`] uses for methods — is the whole story; a
-/// property's own `property <name>` declaration is never itself a `my
-/// <name>` call site, so there's no declaration span to skip. Returns
-/// `None` when `class_q` has no property named `property`.
+/// A property's declaration span and every `-name` option that names it
+/// (`$o configure -name 1`, `my configure -name`, and `C new -name 1` when
+/// the constructor hands its arguments on). The code lens, references and
+/// rename all read this. `None` when `class_q` has no such property.
 pub(crate) fn property_references_for_class(
     source: &str,
     dialect: &'static tcl_dialect::DialectProfile,
@@ -1920,14 +2359,9 @@ pub(crate) fn property_references_for_class(
 ) -> Option<(tcl_lexer::Span, Vec<tcl_lexer::Span>)> {
     let class_def = analysis.all_classes.get(class_q)?;
     let decl_span = class_def.properties.get(property)?.name_span;
-    let call_spans = scan_my_method_sites(
-        source,
-        dialect,
-        &collect_member_bodies(class_def),
-        property,
-        None,
-    );
-    Some((decl_span, call_spans))
+    let options =
+        crate::member_sites::property_sites(source, dialect, analysis, class_q, property).spans;
+    Some((decl_span, options))
 }
 
 /// The `next` / `nextto` super-dispatch spans in this document that reach
@@ -2237,30 +2671,7 @@ pub fn method_reference_spans_in_document(
     }
 }
 
-/// Re-segment each brace-delimited body span in `bodies` and return the
-/// name-token span of every `my <method>` invocation whose method name is
-/// `method`, skipping the token at `skip` (the declaration site, when the
-/// scanned class declares `method`).
-///
-/// Intra-class dispatch of a `TclOO` method is `my <method>` — the method
-/// name is argv[1], not the command head.  A bare head equal to the method
-/// name is *not* a call (a `TclOO` method is not a command in the body's
-/// namespace; `<method> …` without `my`/an object errors "invalid command
-/// name"), so only `my`-headed sites match.  `pub(crate)` so
-/// `call_hierarchy`'s method incoming/outgoing-call edges resolve through
-/// the same matcher find-references / rename / the code lens use, instead
-/// of a bare-head comparison that never matches real (`my`-dispatched) Tcl.
-pub(crate) fn scan_my_method_sites(
-    source: &str,
-    dialect: &'static tcl_dialect::DialectProfile,
-    bodies: &[tcl_lexer::Span],
-    method: &str,
-    skip: Option<tcl_lexer::Span>,
-) -> Vec<tcl_lexer::Span> {
-    scan_method_sites(source, dialect, bodies, method, skip, false)
-}
-
-/// [`scan_my_method_sites`] with registry-declared deferred callback
+/// [`scan_method_sites`] with registry-declared deferred callback
 /// recognition.  `external_callback_allowed` is the target method's
 /// visibility gate: `[self] method` captures the externally-dispatched object
 /// command and therefore requires `public`, whereas `[list my method]` stays
@@ -2945,7 +3356,7 @@ fn command_prefix_targets_from_word(
         .collect()
 }
 
-fn source_span_text(source: &str, span: tcl_lexer::Span) -> &str {
+pub(crate) fn source_span_text(source: &str, span: tcl_lexer::Span) -> &str {
     let start = span.start() as usize;
     let end = span.end() as usize;
     source.get(start..end).unwrap_or_default()
@@ -3318,42 +3729,19 @@ fn find_class_member_references(
         // `$obj method` / bare `objcmd method` sites, and the call sites of
         // any subclass that inherits (does not override) this definition
         // (which the class-local scan below would miss).
-        let (decl, mut calls) = method_references_readonly(
+        return declaration_references(
             source,
             dialect,
             analysis,
             &class_def.qualified_name,
             word,
             is_classmethod,
-        )?;
-        // `next` / `nextto` super-dispatch is a reference / highlight (both
-        // callers are read-only); rename resolves methods elsewhere and
-        // must not see these keyword tokens.
-        calls.extend(method_next_dispatch_spans(
-            analysis,
-            source,
-            dialect,
-            &class_def.qualified_name,
-            word,
-            is_classmethod,
-        ));
-        return Some((decl, calls));
+        );
     }
-    // Properties: no `$obj prop` dispatch and no inheritance model, so a
-    // class-local `my <prop>` scan is the whole story — the same
-    // intra-class `my <name>` matcher [`scan_my_method_sites`] uses for
-    // methods (recursing into `[...]` substitutions and same-frame
-    // control-flow / `eval` bodies), just with no declaration span to
-    // skip: a property's declaration is `property <name>` in the
-    // definer body, never itself a `my <name>` call site.
-    let call_spans = scan_my_method_sites(
-        source,
-        dialect,
-        &collect_member_bodies(class_def),
-        word,
-        None,
-    );
-    Some((member_span, call_spans))
+    // A property's own name is not a command, so only its declaration and its
+    // `-name` options refer to it (`member_sites::property_at`).
+    let _ = member_span;
+    None
 }
 
 /// Find every external `$v method` / `[$v method]` call site
@@ -3637,30 +4025,52 @@ fn follows_a_substitution(source: &str, method: &str) -> bool {
 /// offset) is a **singleton** in this set is a call site of the method even
 /// when the analyser's `instance_classes` walk never bound `v` — a handle
 /// that flowed through an alias, a proc return, a proc/constructor parameter,
-/// or a `$var method` return.  Empty for a classmethod (never dispatched on
-/// an instance) and when the document has no lattice bindings at all.
+/// or a `$var method` return.  So is a `[call] method` site whose call returns
+/// an instance of one of them.  Empty for a classmethod (never dispatched on
+/// an instance) and when the document has no such object at all.
 fn lattice_dispatch_family(
     analysis: &AnalysisResult,
     class_q: &str,
     method: &str,
     is_classmethod: bool,
 ) -> FxHashSet<String> {
-    if is_classmethod || analysis.object_handle_facts.by_scope.is_empty() {
+    use tcl_compiler::object_types::ReturnedObject;
+    let facts = &analysis.object_handle_facts;
+    if is_classmethod {
+        return FxHashSet::default();
+    }
+    let returned = facts.method_returns.values().flatten();
+    // `[self]` and `[my new]` give an instance of whichever class was called.
+    let any_class = returned
+        .clone()
+        .any(|object| !matches!(object, ReturnedObject::Instance(_)));
+    let candidates: FxHashSet<&String> = facts
+        .by_scope
+        .values()
+        .flatten()
+        .chain(facts.returns_object.values())
+        .chain(returned.filter_map(|object| match object {
+            ReturnedObject::Instance(class) => Some(class),
+            _ => None,
+        }))
+        .chain(
+            any_class
+                .then(|| analysis.all_classes.keys())
+                .into_iter()
+                .flatten(),
+        )
+        .collect();
+    if candidates.is_empty() {
         return FxHashSet::default();
     }
     let hierarchy = analysis.class_hierarchy();
-    let mut family: FxHashSet<String> = FxHashSet::default();
-    for classes in analysis.object_handle_facts.by_scope.values() {
-        for c in classes {
-            if family.contains(c) {
-                continue;
-            }
-            if c == class_q || hierarchy.method_target(c, method) == Some(class_q) {
-                family.insert(c.clone());
-            }
-        }
-    }
-    family
+    candidates
+        .into_iter()
+        .filter(|class| {
+            *class == class_q || hierarchy.method_target(class, method) == Some(class_q)
+        })
+        .cloned()
+        .collect()
 }
 
 /// [`find_obj_method_call_sites`], plus `extra_cmd_names` — bare command
@@ -3774,7 +4184,7 @@ fn obj_method_sites(
         lattice_family: &lattice_family,
         receivers: &receivers,
         method,
-        var_receivers_in_scope: true,
+        shifted_region: None,
         callback_dispatch_allowed: externally_exported(analysis, class_q, method, is_classmethod),
         callbacks_only,
         object_overrides: ObjectOverrides::Exclude,
@@ -4005,7 +4415,18 @@ impl CommandReceivers {
     /// source command for the class-identity test — otherwise
     /// `namespace import ::a::Factory; Factory make` inside `::b` matches
     /// nothing (the winning `::b::Factory` is not itself a class target).
-    fn class_head_matches(&self, analysis: &AnalysisResult, raw: &str, offset: u32) -> bool {
+    ///
+    /// `workspace` says what the other files define, so `Kid make` inside
+    /// `namespace eval other` is not `::Kid`'s when a file defines
+    /// `::other::Kid`.
+    fn class_head_matches(
+        &self,
+        analysis: &AnalysisResult,
+        raw: &str,
+        offset: u32,
+        workspace: Option<crate::definition::WorkspaceCommands<'_>>,
+        method: &str,
+    ) -> bool {
         if self.class_targets.is_empty() {
             return false;
         }
@@ -4027,6 +4448,7 @@ impl CommandReceivers {
                 || analysis.all_classes.contains_key(candidate)
                 || analysis.all_procs.contains_key(candidate)
                 || self.import_aliases.contains_key(candidate)
+                || workspace.is_some_and(|other_files| other_files(candidate, method).is_some())
         })
         .is_some_and(|winner| {
             let dispatched = self.import_aliases.get(&winner).unwrap_or(&winner);
@@ -4043,6 +4465,78 @@ enum ObjectOverrides {
     Exclude,
     /// The scan looks for the per-object member itself.
     Include,
+}
+
+/// The `method` words of the bare-word dispatches (`Kid make`) in this
+/// document whose head another file defines nearer than anything here: inside
+/// `namespace eval other`, `Kid` is `::other::Kid` when `workspace` holds one,
+/// however plainly this document alone reads as calling the global `::Kid`.
+///
+/// The family passes scan a declaring document by itself; the host drops these
+/// sites from their answer, and the consumer scan ([`obj_method_call_sites`])
+/// credits each to the class it really reaches.
+#[must_use]
+pub fn calls_defined_elsewhere(
+    source: &str,
+    dialect: &'static tcl_dialect::DialectProfile,
+    analysis: &AnalysisResult,
+    method: &str,
+    workspace: crate::definition::WorkspaceCommands<'_>,
+) -> Vec<tcl_lexer::Span> {
+    let imports = explicit_import_aliases(analysis);
+    let bound_here = |candidate: &str| {
+        analysis.all_classes.contains_key(candidate)
+            || analysis.all_procs.contains_key(candidate)
+            || imports.contains_key(candidate)
+            || analysis
+                .instance_command_bindings
+                .iter()
+                .any(|binding| binding.qualified_name == candidate)
+    };
+    let mut out = Vec::new();
+    crate::rename_safety::walk_document(source, dialect, analysis, &mut |cmd| {
+        let [head, member, ..] = cmd.argv.as_slice() else {
+            return;
+        };
+        if head.kind != tcl_lexer::TokenType::Esc || source_span_text(source, member.span) != method
+        {
+            return;
+        }
+        let namespace = crate::definition::namespace_context_at(
+            &analysis.global_scope,
+            head.span.start(),
+            &analysis.namespace_overrides,
+        );
+        let first = crate::definition::resolved_command_name(
+            analysis,
+            &namespace,
+            source_span_text(source, head.span),
+            &|candidate| bound_here(candidate) || workspace(candidate, method).is_some(),
+        );
+        if first.is_some_and(|winner| !bound_here(&winner)) {
+            out.push(member.span);
+        }
+    });
+    out.sort_by_key(|span| span.start());
+    out.dedup();
+    out
+}
+
+/// [`calls_defined_elsewhere`] as LSP ranges, to compare with
+/// [`references_in_program`]'s answer.
+#[must_use]
+pub fn call_ranges_defined_elsewhere(
+    source: &str,
+    dialect: &'static tcl_dialect::DialectProfile,
+    analysis: &AnalysisResult,
+    method: &str,
+    workspace: crate::definition::WorkspaceCommands<'_>,
+) -> Vec<LspRange> {
+    let line_index = LineIndex::new(source);
+    calls_defined_elsewhere(source, dialect, analysis, method, workspace)
+        .into_iter()
+        .map(|span| span_to_range(source, &line_index, span))
+        .collect()
 }
 
 /// Read-only context for the object-method call-site scan: the document
@@ -4065,13 +4559,12 @@ struct ObjMethodScan<'a> {
     lattice_family: &'a FxHashSet<String>,
     receivers: &'a CommandReceivers,
     method: &'a str,
-    /// `false` once the scan has descended through a frame-shifting region
-    /// ([`frame_shifted_dispatch_regions`]), where a `$var` receiver's bare
-    /// name no longer names the enclosing frame's variable — so `var_set`
-    /// (and the lattice lookup, which resolves the same frame's names)
-    /// stops matching while `receivers` (ordinary commands, resolvable from
-    /// any frame) keep going.
-    var_receivers_in_scope: bool,
+    /// Start of the innermost frame-shifting region the scan has descended
+    /// through ([`frame_shifted_dispatch_regions`]). There a `$var` receiver's
+    /// bare name no longer names the enclosing frame's variable, so `var_set`
+    /// stops matching, and the lattice answers only when it knows the region
+    /// itself (a `namespace eval` body) as a scope of its own.
+    shifted_region: Option<u32>,
     /// Whether the method is exported, so a callback that captures an object
     /// receiver (`[list $o m]`) really reaches it: the deferred call goes
     /// through the object command's external dispatch, which rejects an
@@ -4092,9 +4585,9 @@ struct ObjMethodScan<'a> {
 
 impl ObjMethodScan<'_> {
     /// This context as it applies inside a frame-shifting region.
-    fn frame_shifted(self) -> Self {
+    fn frame_shifted(self, start: usize) -> Self {
         Self {
-            var_receivers_in_scope: false,
+            shifted_region: Some(u32::try_from(start).unwrap_or(u32::MAX)),
             ..self
         }
     }
@@ -4103,8 +4596,8 @@ impl ObjMethodScan<'_> {
     /// with no command receivers to look for has nothing left to do.
     fn has_receivers(&self) -> bool {
         self.receivers.has_any()
-            || (self.var_receivers_in_scope
-                && !(self.var_set.is_empty() && self.lattice_family.is_empty()))
+            || !self.lattice_family.is_empty()
+            || (self.shifted_region.is_none() && !self.var_set.is_empty())
     }
 
     /// Whether the `$var` receiver `name` at `offset` dispatches the method:
@@ -4114,10 +4607,22 @@ impl ObjMethodScan<'_> {
     /// the scan inside the rename-grade soundness bar: a multi-class binding
     /// abstains rather than rewrite a site it cannot prove.
     fn var_receiver_matches(&self, name: &str, offset: u32) -> bool {
-        self.var_set.contains(name)
-            || (!self.lattice_family.is_empty()
-                && crate::definition::lattice_singleton_class(self.analysis, name, offset)
-                    .is_some_and(|c| self.lattice_family.contains(c)))
+        let lattice_knows_scope = self.shifted_region.is_none_or(|start| {
+            self.analysis
+                .object_handle_facts
+                .owner_at(offset)
+                .is_some_and(|owner| owner.span.start() + 1 >= start)
+        });
+        // `var_set` holds the names of the whole document, so what the
+        // lattice knows about the variable of this scope goes first.
+        let here = lattice_knows_scope
+            .then(|| crate::definition::lattice_singleton_class(self.analysis, name, offset))
+            .flatten();
+        match here {
+            Some(class) if !self.lattice_family.is_empty() => self.lattice_family.contains(class),
+            // A method of one object has no classes to compare with.
+            _ => self.shifted_region.is_none() && self.var_set.contains(name),
+        }
     }
 
     /// Whether the bare-word head `raw` at `offset` names a receiver whose
@@ -4127,9 +4632,13 @@ impl ObjMethodScan<'_> {
             || self
                 .receivers
                 .object_command_head_matches(self.analysis, raw, offset)
-            || self
-                .receivers
-                .class_head_matches(self.analysis, raw, offset)
+            || self.receivers.class_head_matches(
+                self.analysis,
+                raw,
+                offset,
+                self.workspace,
+                self.method,
+            )
     }
 }
 
@@ -4205,10 +4714,10 @@ fn scan_obj_method_region(
         ) {
             scan_obj_method_region(ctx, inner_start, inner_end, depth + 1, sink);
         }
-        let shifted = ctx.frame_shifted();
-        if shifted.has_receivers() {
+        if ctx.frame_shifted(0).has_receivers() {
             for (inner_start, inner_end) in frame_shifted_dispatch_regions(source, ctx.dialect, cmd)
             {
+                let shifted = ctx.frame_shifted(inner_start);
                 scan_obj_method_region(shifted, inner_start, inner_end, depth + 1, sink);
             }
         }
@@ -4256,6 +4765,8 @@ fn direct_object_method_span(
                     ctx.workspace,
                 )
                 .is_some_and(|class_q| ctx.receivers.constructed_classes.contains(&class_q))
+                || crate::definition::returned_object_class(ctx.analysis, receiver, offset)
+                    .is_some_and(|class_q| ctx.lattice_family.contains(class_q))
             {
                 None
             } else {
@@ -4263,9 +4774,7 @@ fn direct_object_method_span(
             }
         }
         TokenType::Var => {
-            if !ctx.var_receivers_in_scope
-                || !strip_var_decoration(raw)
-                    .is_some_and(|name| ctx.var_receiver_matches(name, offset))
+            if !strip_var_decoration(raw).is_some_and(|name| ctx.var_receiver_matches(name, offset))
             {
                 return None;
             }
@@ -4430,11 +4939,8 @@ fn object_receiver_method_word(
     }
     let raw = source_span_text(ctx.source, receiver.span);
     let matches = match receiver.kind {
-        TokenType::Var => {
-            ctx.var_receivers_in_scope
-                && strip_var_decoration(raw)
-                    .is_some_and(|name| ctx.var_receiver_matches(name, receiver.span.start()))
-        }
+        TokenType::Var => strip_var_decoration(raw)
+            .is_some_and(|name| ctx.var_receiver_matches(name, receiver.span.start())),
         TokenType::Esc => ctx.command_receiver_matches(raw, receiver.span.start()),
         _ => false,
     };
@@ -4513,13 +5019,13 @@ fn command_prefix_builders(
 /// present.  The analyser's body / member spans are inclusive of the braces,
 /// but the segmenter treats a leading `{` as a braced-literal opener and
 /// refuses to descend into it, so every re-scanned body needs the braces
-/// stripped first.  Out-of-bounds / empty input is returned unchanged — the
-/// caller is expected to bounds-check before segmenting.
+/// stripped first.  A span that `source` has no text at, out of bounds or
+/// inside a letter, gives an empty region.
 pub(crate) fn strip_outer_braces(source: &str, span: tcl_lexer::Span) -> (usize, usize) {
     let mut start = span.start() as usize;
     let mut end = span.end() as usize;
-    if start >= source.len() || end > source.len() || start > end {
-        return (start, end);
+    if source.get(start..end).is_none() {
+        return (0, 0);
     }
     if source.as_bytes().get(start) == Some(&b'{') {
         start += 1;
@@ -4559,6 +5065,7 @@ pub(crate) const MAX_DISPATCH_SCAN_DEPTH: tcl_core_types::RecursionLimit =
 /// registry-driven, so it needs no per-command-name branch
 /// here and covers any command whose spec declares a `Plain` body role, not
 /// just the control-flow keywords a hand-written list would enumerate.
+#[cfg(test)]
 pub(crate) fn nested_dispatch_regions(
     source: &str,
     dialect: &'static tcl_dialect::DialectProfile,
@@ -4849,13 +5356,48 @@ pub(crate) fn frame_shifted_dispatch_regions(
 /// and a hazard written inside a `namespace eval` / `uplevel` / `apply` body
 /// is every bit as unrewritable as one written beside it.
 pub(crate) fn dispatch_scan_regions(
-    source: &str,
-    dialect: &'static tcl_dialect::DialectProfile,
+    document: &DispatchScan<'_>,
     cmd: &tcl_compiler::segmenter::SegmentedCommand,
 ) -> Vec<(usize, usize)> {
-    let mut regions = nested_dispatch_regions(source, dialect, cmd);
+    let &DispatchScan {
+        source,
+        dialect,
+        registry,
+        ref identities,
+    } = document;
+    let mut regions =
+        nested_dispatch_regions_with_identities(source, dialect, registry, identities, cmd);
     regions.extend(frame_shifted_dispatch_regions(source, dialect, cmd));
     regions
+}
+
+/// What [`dispatch_scan_regions`] reads of a document, built once for all its
+/// commands: the identities take a walk of the whole text.
+pub(crate) struct DispatchScan<'a> {
+    pub(crate) source: &'a str,
+    pub(crate) dialect: &'static tcl_dialect::DialectProfile,
+    registry: &'static tcl_registry::CommandRegistry,
+    identities: tcl_compiler::realm::CommandBindingRealm,
+}
+
+#[cfg(test)]
+std::thread_local! {
+    static DISPATCH_SCANS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+impl<'a> DispatchScan<'a> {
+    pub(crate) fn new(source: &'a str, dialect: &'static tcl_dialect::DialectProfile) -> Self {
+        #[cfg(test)]
+        DISPATCH_SCANS.with(|scans| scans.set(scans.get() + 1));
+        let registry = crate::registry_for_dialect_profile(dialect);
+        let identities = tcl_compiler::realm::document_realm_bindings(source, dialect, registry);
+        Self {
+            source,
+            dialect,
+            registry,
+            identities,
+        }
+    }
 }
 
 /// Every word inside `class_def`'s definition body that **references**
@@ -4893,6 +5435,18 @@ pub(crate) fn member_reference_spans(
     else {
         return Vec::new();
     };
+    let statements = class_definition_statements(source, dialect, analysis, class_def);
+    member_word_spans(dialect, grammar, &statements, method)
+}
+
+/// The statements that define `class_def` in this document: its own body, and
+/// every `oo::define` of it.
+pub(crate) fn class_definition_statements(
+    source: &str,
+    dialect: &'static tcl_dialect::DialectProfile,
+    analysis: &AnalysisResult,
+    class_def: &tcl_compiler::analyser::types::ClassDef,
+) -> Vec<MemberStatement> {
     let mut regions: Vec<(usize, usize)> = Vec::new();
     if !class_def.body_span.is_empty() {
         let (start, end) = strip_outer_braces(source, class_def.body_span);
@@ -4916,7 +5470,7 @@ pub(crate) fn member_reference_spans(
     for region in regions {
         statements.extend(definition_statements(source, dialect, region));
     }
-    member_word_spans(dialect, grammar, &statements, method)
+    statements
 }
 
 /// The definition-body words naming the **per-object** method `method` in
@@ -4958,7 +5512,7 @@ pub(crate) fn object_member_reference_spans(
 
 /// The commands of one definition-body region, each paired with argv index
 /// 0 (the member keyword heads the statement).
-fn definition_statements(
+pub(crate) fn definition_statements(
     source: &str,
     dialect: &'static tcl_dialect::DialectProfile,
     (start, end): (usize, usize),
@@ -5018,7 +5572,7 @@ fn member_word_spans(
         // `forward NAME my METHOD …` delegates to the self-dispatch keyword,
         // so its next word is a method of this object (tclsh 8.6.16 / 9.0.4:
         // `forward f2 my Start` then `$o f2` runs the unexported `Start`).
-        if let Some(member) = grammar.member(keyword)
+        if let Some(member) = grammar.member_named(keyword, None)
             && let tcl_registry::definer::MemberEffect::Forward { prefix_slot, .. } = member.effect
         {
             let prefix = usize::from(prefix_slot);
@@ -5064,7 +5618,7 @@ pub fn member_reference_spans_for_class(
 }
 
 /// A definer statement paired with the argv index of its member keyword.
-type MemberStatement = (tcl_compiler::segmenter::SegmentedCommand, usize);
+pub(crate) type MemberStatement = (tcl_compiler::segmenter::SegmentedCommand, usize);
 
 /// The definer calls [`definer_sites_naming`] matched, each with the
 /// grammar of its definer.
@@ -5258,53 +5812,61 @@ fn cmd_substitution_regions(
     arg: tcl_lexer::Token,
 ) -> Vec<(usize, usize)> {
     use tcl_lexer::TokenType;
-    let a_start = arg.span.start() as usize;
-    let a_end = arg.span.end() as usize;
-    if a_start >= source.len() || a_end > source.len() || a_start >= a_end {
+    if arg.kind == TokenType::Str {
         return Vec::new();
     }
-    // Strip the surrounding `[` `]` of a `[…]` fragment span.
-    let strip = |f_start: usize, f_end: usize| -> (usize, usize) {
-        let inner_start = if source.as_bytes().get(f_start) == Some(&b'[') {
-            f_start + 1
-        } else {
-            f_start
-        };
-        let inner_end = if f_end > inner_start && source.as_bytes().get(f_end - 1) == Some(&b']') {
-            f_end - 1
-        } else {
-            f_end
-        };
-        (inner_start, inner_end)
+    let start = arg.span.start() as usize;
+    // A substitution's span leaves its closing `]` out.
+    let end = arg.span.end() as usize;
+    let end = end + usize::from(source.as_bytes().get(end) == Some(&b']'));
+    let mut regions = Vec::new();
+    push_word_substitutions(source, dialect, (start, end), &mut regions);
+    regions
+}
+
+/// The bodies of the `[…]` written in `source[start..end]`, one word or the
+/// index of an array element.
+fn push_word_substitutions(
+    source: &str,
+    dialect: &'static tcl_dialect::DialectProfile,
+    (start, end): (usize, usize),
+    regions: &mut Vec<(usize, usize)>,
+) {
+    use tcl_lexer::TokenType;
+    let Some(word) = source.get(start..end) else {
+        return;
     };
-    match arg.kind {
-        TokenType::Cmd => vec![strip(a_start, a_end)],
-        // Only a bareword / quoted word can carry an *active* `[…]`; re-lex it
-        // (and only when it actually embeds one) to recover the fragments the
-        // argv merge hid.
-        TokenType::Esc => {
-            let slice = &source[a_start..a_end];
-            if !slice.as_bytes().contains(&b'[') {
-                return Vec::new();
+    if !word.as_bytes().contains(&b'[') {
+        return;
+    }
+    let config = tcl_lexer::LexerConfig::from_grammar(dialect.grammar);
+    let Ok(tokens) =
+        tcl_lexer::Lexer::with_source_map(tcl_lexer::SourceMap::new(word), config).tokenise_all()
+    else {
+        return;
+    };
+    for token in tokens {
+        let (from, to) = (token.span.start() as usize, token.span.end() as usize);
+        let Some(text) = word.get(from..to) else {
+            continue;
+        };
+        match token.kind {
+            TokenType::Cmd => {
+                let whole = tcl_lexer::word_span_at(word, token.span).as_range();
+                let closed = whole.len() > 1 && word[whole.clone()].ends_with(']');
+                let (inner, to) = (from + 1, whole.end - usize::from(closed));
+                if inner < to {
+                    regions.push((start + inner, start + to));
+                }
             }
-            let config = tcl_lexer::LexerConfig::from_grammar(dialect.grammar);
-            let Ok(tokens) =
-                tcl_lexer::Lexer::with_source_map(tcl_lexer::SourceMap::new(slice), config)
-                    .tokenise_all()
-            else {
-                return Vec::new();
-            };
-            tokens
-                .into_iter()
-                .filter(|t| t.kind == TokenType::Cmd)
-                .filter_map(|t| {
-                    let f_start = a_start + t.span.start() as usize;
-                    let f_end = a_start + t.span.end() as usize;
-                    (f_start < f_end && f_end <= source.len()).then(|| strip(f_start, f_end))
-                })
-                .collect()
+            TokenType::Var if !text.starts_with("${") => {
+                if let Some(open) = text.find('(') {
+                    let index = start + from + open + 1;
+                    push_word_substitutions(source, dialect, (index, start + to), regions);
+                }
+            }
+            _ => {}
         }
-        _ => Vec::new(),
     }
 }
 
@@ -5439,10 +6001,23 @@ pub fn document_highlights_in_program(
         ));
         // Highlight every alias Tcl treats as one cell (namespace/global
         // aliases and a class instance variable's per-method copies).
-        for r in crate::definition::linked_var_reference_spans(&analysis.global_scope, var_def) {
+        for r in crate::instance_variables::reference_spans(source, dialect, analysis, var_def) {
             out.push((span_to_range(source, &line_index, r), HighlightKind::Read));
         }
         return dedup_kinded(out);
+    }
+    if let Some(name) = crate::test_symbol::test_name_at(analysis, byte_offset) {
+        return crate::test_symbol::occurrences(analysis, name, true)
+            .into_iter()
+            .map(|(span, defines)| {
+                let kind = if defines {
+                    HighlightKind::Write
+                } else {
+                    HighlightKind::Read
+                };
+                (span_to_range(source, &line_index, span), kind)
+            })
+            .collect();
     }
 
     let Some((word, _start, _end)) = find_word_span_at_position(source, line, character) else {
@@ -5588,6 +6163,25 @@ mod tests {
     fn analyse(source: &str) -> AnalysisResult {
         let mut a = Analyser::new();
         a.analyse(source, "tcl8.6").clone()
+    }
+
+    /// The document's command identities take a walk of its whole text, so a
+    /// scan of every command reads them once, however many methods there are.
+    #[test]
+    fn a_method_scan_reads_the_document_identities_once_3552() {
+        let methods: Vec<String> = (0..50)
+            .map(|i| format!("method m{i} {{}} {{ if {{1}} {{ C target }} }}\n"))
+            .collect();
+        let methods = methods.concat();
+        let source = format!("oo::class create D {{\n{methods}}}\n");
+        let dialect = tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile();
+        let analysis = analyse(&source);
+        DISPATCH_SCANS.with(|scans| scans.set(0));
+        let calls = calls_defined_elsewhere(&source, dialect, &analysis, "target", &|name, _| {
+            (name == "::C").then_some(crate::definition::WorkspaceCommand::Other)
+        });
+        assert_eq!(calls.len(), 50);
+        assert_eq!(DISPATCH_SCANS.with(std::cell::Cell::get), 1);
     }
 
     #[test]
@@ -6411,10 +7005,6 @@ mod tests {
     /// subcommand the way the ensemble does, so an **abbreviated** call site
     /// is a reference too. Oracle (tclsh 8.6.16 / 9.0.4): with `-map {foo
     /// ::e::Foo}` and the default `-prefixes 1`, `e fo` returns `foo: bar`.
-    ///
-    /// The abbreviated site sits inside a proc body so the deferred replay
-    /// path (`flush_pending_ensemble_subcommand_invocations`) resolves it,
-    /// not only the direct one.
     #[test]
     fn ensemble_abbreviated_dispatch_is_a_reference_to_the_target() {
         let src = "namespace eval ::e {\n    namespace ensemble create -map {\n        foo ::e::Foo\n    }\n}\nproc ::e::Foo {args} { return \"foo: $args\" }\nproc caller {} {\n    return [e fo bar]\n}\n";
@@ -6520,30 +7110,41 @@ mod tests {
         );
     }
 
-    /// TN for the above — a `-map` built by `[list …]` is not a literal
-    /// mapping, so no `show -> ::app::widget::Show` fact exists and the
-    /// dispatch site must stay unattributed rather than guessed at.
+    /// TN for the above — a `-map` whose value is computed gives no `show ->
+    /// ::app::widget::Show` fact, so the dispatch site stays unattributed. One
+    /// that `[list …]` or `[dict create …]` builds from literal words does.
     #[test]
     fn a_dynamic_ensemble_map_yields_no_call_site_reference_923_idx85() {
-        let src = "proc ::app::widget::Setup {} {\n    \
-                   namespace ensemble create -map [list show ::app::widget::Show]\n}\n\
-                   proc ::app::widget::Show {} {}\n\
-                   ::app::widget::Setup\n\
-                   ::app::widget show\n";
-        let analysis = analyse(src);
-        // Cursor on `Show` in its declaration (line 3, column 20).
-        let refs = references(
-            src,
-            tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
-            3,
-            21,
-            &analysis,
-            true,
-        );
-        assert!(
-            !refs.iter().any(|r| r.start_line == 5),
-            "a dynamic -map must not manufacture a navigation edge: {refs:?}",
-        );
+        for (map, known) in [
+            ("$map", false),
+            ("[build ::app::widget::Show]", false),
+            ("[list show [pick ::app::widget::Show]]", false),
+            ("[list show ::app::widget::Show]", true),
+            ("[dict create show ::app::widget::Show]", true),
+        ] {
+            let src = format!(
+                "proc ::app::widget::Setup {{map}} {{\n    \
+                 namespace ensemble create -map {map}\n}}\n\
+                 proc ::app::widget::Show {{}} {{}}\n\
+                 ::app::widget::Setup x\n\
+                 ::app::widget show\n"
+            );
+            let analysis = analyse(&src);
+            // Cursor on `Show` in its declaration (line 3, column 20).
+            let refs = references(
+                &src,
+                tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
+                3,
+                21,
+                &analysis,
+                true,
+            );
+            assert_eq!(
+                refs.iter().any(|r| r.start_line == 5),
+                known,
+                "{map}: {refs:?}"
+            );
+        }
     }
 
     #[test]
@@ -7576,6 +8177,31 @@ mod tests {
 
     /// The gate is about expansion, not about the shape around it: the same
     /// prefix written as a sole substitution still resolves.
+    #[test]
+    fn references_reach_imported_matchers_and_tests_in_one_word() {
+        // tclsh 8.6-9.1 run each last line, which calls `near`.
+        for call in [
+            "customMatch close near",
+            "::tcltest::customMatch close near",
+            "customMatch close [namespace code near]",
+            "test a b {-body {near 1 2} -result 1}",
+            "test a b {\n    -setup {set q 1}\n    -body {near $q 2}\n    -result 1\n}",
+        ] {
+            let src = format!(
+                "package require tcltest\nnamespace import ::tcltest::*\nproc near {{e a}} {{return 1}}\n{call}\n"
+            );
+            let refs = references(
+                &src,
+                tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
+                2,
+                6,
+                &analyse(&src),
+                true,
+            );
+            assert_eq!(refs.len(), 2, "{call}: {refs:?}");
+        }
+    }
+
     #[test]
     fn references_reach_a_list_built_self_command_prefix() {
         // CommandPrefix is distinct from Body: the registry says this word is

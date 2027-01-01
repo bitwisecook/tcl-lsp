@@ -1,0 +1,3038 @@
+==== 8.4 file ====
+{string length abc} enterstep
+{string length abc} 0 3 leavestep
+==== 8.4 stdin ====
+{string length abc} enterstep
+{string length abc} 0 3 leavestep
+==== 8.5 file ====
+== enterstep 0
+T {string length Abc} enterstep
+T {::tcl::string::length Abc} enterstep
+T {return 3} enterstep
+-> 3
+== enterstep 1
+T {E one Abc} enterstep
+T {::E::one Abc} enterstep
+T {string toupper Abc} enterstep
+T {::tcl::string::toupper Abc} enterstep
+-> ABC
+== enterstep 2
+T {M len Abc} enterstep
+T {::string length Abc} enterstep
+T {::tcl::string::length Abc} enterstep
+T {M low Abc} enterstep
+T {::string tolower Abc} enterstep
+T {::tcl::string::tolower Abc} enterstep
+T {M deep Abc} enterstep
+T {::E one Abc} enterstep
+T {::E::one Abc} enterstep
+T {string toupper Abc} enterstep
+T {::tcl::string::toupper Abc} enterstep
+-> ABC
+== enterstep 3
+T {M p} enterstep
+T {::my_sub 1} enterstep
+T {return s1} enterstep
+-> s1
+== enterstep 4
+T {catch {E two}} enterstep
+T {E two} enterstep
+T ::E::two enterstep
+T {error bad} enterstep
+T {catch {E nosuch}} enterstep
+T {E nosuch} enterstep
+T {catch {string nosuch}} enterstep
+T {string nosuch} enterstep
+T {catch {string length}} enterstep
+T {string length} enterstep
+T ::tcl::string::length enterstep
+-> 1
+== enterstep 5
+T {U zzz Abc} enterstep
+T {::unk ::U zzz Abc} enterstep
+T {list ::my_sub} enterstep
+T {return ::my_sub} enterstep
+T {::my_sub Abc} enterstep
+T {return sAbc} enterstep
+-> sAbc
+== enterstep 6
+T {AL Abc} enterstep
+T {string length Abc} enterstep
+T {::tcl::string::length Abc} enterstep
+T {AE Abc} enterstep
+T {E one Abc} enterstep
+T {::E::one Abc} enterstep
+T {string toupper Abc} enterstep
+T {::tcl::string::toupper Abc} enterstep
+-> ABC
+== enterstep 7
+T {dict set d a 1} enterstep
+T {::tcl::dict::set d a 1} enterstep
+T {dict get {a 1} a} enterstep
+T {::tcl::dict::get {a 1} a} enterstep
+T {array set q {a 1}} enterstep
+T {array size q} enterstep
+T {info exists x} enterstep
+T {::tcl::info::exists x} enterstep
+T {info level} enterstep
+T ::tcl::info::level enterstep
+T {namespace current} enterstep
+T {string is integer 3} enterstep
+T {::tcl::string::is integer 3} enterstep
+T {file join a b} enterstep
+T {binary format c 1} enterstep
+T {string map {a b} abc} enterstep
+T {::tcl::string::map {a b} abc} enterstep
+-> bbc
+== enterstep 8
+T {eval {string length abc}} enterstep
+T {string length abc} enterstep
+T {::tcl::string::length abc} enterstep
+T {set c string} enterstep
+T {string length abc} enterstep
+T {::tcl::string::length abc} enterstep
+T {uplevel 0 {string length abc}} enterstep
+T {string length abc} enterstep
+T {::tcl::string::length abc} enterstep
+-> 3
+== leavestep 0
+T {::tcl::string::length Abc} 0 3 leavestep
+T {string length Abc} 0 3 leavestep
+T {return 3} 2 3 leavestep
+-> 3
+== leavestep 1
+T {::tcl::string::toupper Abc} 0 ABC leavestep
+T {string toupper Abc} 0 ABC leavestep
+T {::E::one Abc} 0 ABC leavestep
+T {E one Abc} 0 ABC leavestep
+-> ABC
+== leavestep 2
+T {::tcl::string::length Abc} 0 3 leavestep
+T {::string length Abc} 0 3 leavestep
+T {M len Abc} 0 3 leavestep
+T {::tcl::string::tolower Abc} 0 abc leavestep
+T {::string tolower Abc} 0 abc leavestep
+T {M low Abc} 0 abc leavestep
+T {::tcl::string::toupper Abc} 0 ABC leavestep
+T {string toupper Abc} 0 ABC leavestep
+T {::E::one Abc} 0 ABC leavestep
+T {::E one Abc} 0 ABC leavestep
+T {M deep Abc} 0 ABC leavestep
+-> ABC
+== leavestep 3
+T {return s1} 2 s1 leavestep
+T {::my_sub 1} 0 s1 leavestep
+T {M p} 0 s1 leavestep
+-> s1
+== leavestep 4
+T {error bad} 1 bad leavestep
+T ::E::two 1 bad leavestep
+T {E two} 1 bad leavestep
+T {catch {E two}} 0 1 leavestep
+T {E nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be one, or two} leavestep
+T {catch {E nosuch}} 0 1 leavestep
+T {string nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be bytelength, compare, equal, first, index, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart} leavestep
+T {catch {string nosuch}} 0 1 leavestep
+T ::tcl::string::length 1 {wrong # args: should be "string length string"} leavestep
+T {string length} 1 {wrong # args: should be "string length string"} leavestep
+T {catch {string length}} 0 1 leavestep
+-> 1
+== leavestep 5
+T {list ::my_sub} 0 ::my_sub leavestep
+T {return ::my_sub} 2 ::my_sub leavestep
+T {::unk ::U zzz Abc} 0 ::my_sub leavestep
+T {return sAbc} 2 sAbc leavestep
+T {::my_sub Abc} 0 sAbc leavestep
+T {U zzz Abc} 0 sAbc leavestep
+-> sAbc
+== leavestep 6
+T {::tcl::string::length Abc} 0 3 leavestep
+T {string length Abc} 0 3 leavestep
+T {AL Abc} 0 3 leavestep
+T {::tcl::string::toupper Abc} 0 ABC leavestep
+T {string toupper Abc} 0 ABC leavestep
+T {::E::one Abc} 0 ABC leavestep
+T {E one Abc} 0 ABC leavestep
+T {AE Abc} 0 ABC leavestep
+-> ABC
+== leavestep 7
+T {::tcl::dict::set d a 1} 0 {a 1} leavestep
+T {dict set d a 1} 0 {a 1} leavestep
+T {::tcl::dict::get {a 1} a} 0 1 leavestep
+T {dict get {a 1} a} 0 1 leavestep
+T {array set q {a 1}} 0 {} leavestep
+T {array size q} 0 1 leavestep
+T {::tcl::info::exists x} 0 1 leavestep
+T {info exists x} 0 1 leavestep
+T ::tcl::info::level 0 1 leavestep
+T {info level} 0 1 leavestep
+T {namespace current} 0 :: leavestep
+T {::tcl::string::is integer 3} 0 1 leavestep
+T {string is integer 3} 0 1 leavestep
+T {file join a b} 0 a/b leavestep
+T {binary format c 1} 0  leavestep
+T {::tcl::string::map {a b} abc} 0 bbc leavestep
+T {string map {a b} abc} 0 bbc leavestep
+-> bbc
+== leavestep 8
+T {::tcl::string::length abc} 0 3 leavestep
+T {string length abc} 0 3 leavestep
+T {eval {string length abc}} 0 3 leavestep
+T {set c string} 0 string leavestep
+T {::tcl::string::length abc} 0 3 leavestep
+T {string length abc} 0 3 leavestep
+T {::tcl::string::length abc} 0 3 leavestep
+T {string length abc} 0 3 leavestep
+T {uplevel 0 {string length abc}} 0 3 leavestep
+-> 3
+== enterstep leavestep 0
+T {string length Abc} enterstep
+T {::tcl::string::length Abc} enterstep
+T {::tcl::string::length Abc} 0 3 leavestep
+T {string length Abc} 0 3 leavestep
+T {return 3} enterstep
+T {return 3} 2 3 leavestep
+-> 3
+== enterstep leavestep 1
+T {E one Abc} enterstep
+T {::E::one Abc} enterstep
+T {string toupper Abc} enterstep
+T {::tcl::string::toupper Abc} enterstep
+T {::tcl::string::toupper Abc} 0 ABC leavestep
+T {string toupper Abc} 0 ABC leavestep
+T {::E::one Abc} 0 ABC leavestep
+T {E one Abc} 0 ABC leavestep
+-> ABC
+== enterstep leavestep 2
+T {M len Abc} enterstep
+T {::string length Abc} enterstep
+T {::tcl::string::length Abc} enterstep
+T {::tcl::string::length Abc} 0 3 leavestep
+T {::string length Abc} 0 3 leavestep
+T {M len Abc} 0 3 leavestep
+T {M low Abc} enterstep
+T {::string tolower Abc} enterstep
+T {::tcl::string::tolower Abc} enterstep
+T {::tcl::string::tolower Abc} 0 abc leavestep
+T {::string tolower Abc} 0 abc leavestep
+T {M low Abc} 0 abc leavestep
+T {M deep Abc} enterstep
+T {::E one Abc} enterstep
+T {::E::one Abc} enterstep
+T {string toupper Abc} enterstep
+T {::tcl::string::toupper Abc} enterstep
+T {::tcl::string::toupper Abc} 0 ABC leavestep
+T {string toupper Abc} 0 ABC leavestep
+T {::E::one Abc} 0 ABC leavestep
+T {::E one Abc} 0 ABC leavestep
+T {M deep Abc} 0 ABC leavestep
+-> ABC
+== enterstep leavestep 3
+T {M p} enterstep
+T {::my_sub 1} enterstep
+T {return s1} enterstep
+T {return s1} 2 s1 leavestep
+T {::my_sub 1} 0 s1 leavestep
+T {M p} 0 s1 leavestep
+-> s1
+== enterstep leavestep 4
+T {catch {E two}} enterstep
+T {E two} enterstep
+T ::E::two enterstep
+T {error bad} enterstep
+T {error bad} 1 bad leavestep
+T ::E::two 1 bad leavestep
+T {E two} 1 bad leavestep
+T {catch {E two}} 0 1 leavestep
+T {catch {E nosuch}} enterstep
+T {E nosuch} enterstep
+T {E nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be one, or two} leavestep
+T {catch {E nosuch}} 0 1 leavestep
+T {catch {string nosuch}} enterstep
+T {string nosuch} enterstep
+T {string nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be bytelength, compare, equal, first, index, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart} leavestep
+T {catch {string nosuch}} 0 1 leavestep
+T {catch {string length}} enterstep
+T {string length} enterstep
+T ::tcl::string::length enterstep
+T ::tcl::string::length 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+T {string length} 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+T {catch {string length}} 0 1 leavestep
+-> 1
+== enterstep leavestep 5
+T {U zzz Abc} enterstep
+T {::unk ::U zzz Abc} enterstep
+T {list ::my_sub} enterstep
+T {list ::my_sub} 0 ::my_sub leavestep
+T {return ::my_sub} enterstep
+T {return ::my_sub} 2 ::my_sub leavestep
+T {::unk ::U zzz Abc} 0 ::my_sub leavestep
+T {::my_sub Abc} enterstep
+T {return sAbc} enterstep
+T {return sAbc} 2 sAbc leavestep
+T {::my_sub Abc} 0 sAbc leavestep
+T {U zzz Abc} 0 sAbc leavestep
+-> sAbc
+== enterstep leavestep 6
+T {AL Abc} enterstep
+T {string length Abc} enterstep
+T {::tcl::string::length Abc} enterstep
+T {::tcl::string::length Abc} 0 3 leavestep
+T {string length Abc} 0 3 leavestep
+T {AL Abc} 0 3 leavestep
+T {AE Abc} enterstep
+T {E one Abc} enterstep
+T {::E::one Abc} enterstep
+T {string toupper Abc} enterstep
+T {::tcl::string::toupper Abc} enterstep
+T {::tcl::string::toupper Abc} 0 ABC leavestep
+T {string toupper Abc} 0 ABC leavestep
+T {::E::one Abc} 0 ABC leavestep
+T {E one Abc} 0 ABC leavestep
+T {AE Abc} 0 ABC leavestep
+-> ABC
+== enterstep leavestep 7
+T {dict set d a 1} enterstep
+T {::tcl::dict::set d a 1} enterstep
+T {::tcl::dict::set d a 1} 0 {a 1} leavestep
+T {dict set d a 1} 0 {a 1} leavestep
+T {dict get {a 1} a} enterstep
+T {::tcl::dict::get {a 1} a} enterstep
+T {::tcl::dict::get {a 1} a} 0 1 leavestep
+T {dict get {a 1} a} 0 1 leavestep
+T {array set q {a 1}} enterstep
+T {array set q {a 1}} 0 {} leavestep
+T {array size q} enterstep
+T {array size q} 0 1 leavestep
+T {info exists x} enterstep
+T {::tcl::info::exists x} enterstep
+T {::tcl::info::exists x} 0 1 leavestep
+T {info exists x} 0 1 leavestep
+T {info level} enterstep
+T ::tcl::info::level enterstep
+T ::tcl::info::level 0 1 leavestep
+T {info level} 0 1 leavestep
+T {namespace current} enterstep
+T {namespace current} 0 :: leavestep
+T {string is integer 3} enterstep
+T {::tcl::string::is integer 3} enterstep
+T {::tcl::string::is integer 3} 0 1 leavestep
+T {string is integer 3} 0 1 leavestep
+T {file join a b} enterstep
+T {file join a b} 0 a/b leavestep
+T {binary format c 1} enterstep
+T {binary format c 1} 0  leavestep
+T {string map {a b} abc} enterstep
+T {::tcl::string::map {a b} abc} enterstep
+T {::tcl::string::map {a b} abc} 0 bbc leavestep
+T {string map {a b} abc} 0 bbc leavestep
+-> bbc
+== enterstep leavestep 8
+T {eval {string length abc}} enterstep
+T {string length abc} enterstep
+T {::tcl::string::length abc} enterstep
+T {::tcl::string::length abc} 0 3 leavestep
+T {string length abc} 0 3 leavestep
+T {eval {string length abc}} 0 3 leavestep
+T {set c string} enterstep
+T {set c string} 0 string leavestep
+T {string length abc} enterstep
+T {::tcl::string::length abc} enterstep
+T {::tcl::string::length abc} 0 3 leavestep
+T {string length abc} 0 3 leavestep
+T {uplevel 0 {string length abc}} enterstep
+T {string length abc} enterstep
+T {::tcl::string::length abc} enterstep
+T {::tcl::string::length abc} 0 3 leavestep
+T {string length abc} 0 3 leavestep
+T {uplevel 0 {string length abc}} 0 3 leavestep
+-> 3
+== direct
+T {string length abc} enter
+T {string length abc} 0 3 leave
+T {::tcl::string::length abc} enterstep
+T {::tcl::string::length abc} 0 3 leavestep
+T {::tcl::string::length abc} enter
+T {::tcl::string::length abc} 0 3 leave
+T {::tcl::string::length abc} enter
+T {::tcl::string::length abc} 0 3 leave
+T {E one a} enter
+T {::E::one a} enterstep
+T {string toupper a} enterstep
+T {::tcl::string::toupper a} enterstep
+T {::tcl::string::toupper a} 0 A leavestep
+T {string toupper a} 0 A leavestep
+T {::E::one a} 0 A leavestep
+T {E one a} 0 A leave
+T {::E::one a} enter
+T {::E::one a} 0 A leave
+T {::E::one b} enter
+T {::E::one b} 0 B leave
+==== 8.5 stdin ====
+== enterstep 0
+T {string length Abc} enterstep
+T {::tcl::string::length Abc} enterstep
+T {return 3} enterstep
+-> 3
+== enterstep 1
+T {E one Abc} enterstep
+T {::E::one Abc} enterstep
+T {string toupper Abc} enterstep
+T {::tcl::string::toupper Abc} enterstep
+-> ABC
+== enterstep 2
+T {M len Abc} enterstep
+T {::string length Abc} enterstep
+T {::tcl::string::length Abc} enterstep
+T {M low Abc} enterstep
+T {::string tolower Abc} enterstep
+T {::tcl::string::tolower Abc} enterstep
+T {M deep Abc} enterstep
+T {::E one Abc} enterstep
+T {::E::one Abc} enterstep
+T {string toupper Abc} enterstep
+T {::tcl::string::toupper Abc} enterstep
+-> ABC
+== enterstep 3
+T {M p} enterstep
+T {::my_sub 1} enterstep
+T {return s1} enterstep
+-> s1
+== enterstep 4
+T {catch {E two}} enterstep
+T {E two} enterstep
+T ::E::two enterstep
+T {error bad} enterstep
+T {catch {E nosuch}} enterstep
+T {E nosuch} enterstep
+T {catch {string nosuch}} enterstep
+T {string nosuch} enterstep
+T {catch {string length}} enterstep
+T {string length} enterstep
+T ::tcl::string::length enterstep
+-> 1
+== enterstep 5
+T {U zzz Abc} enterstep
+T {::unk ::U zzz Abc} enterstep
+T {list ::my_sub} enterstep
+T {return ::my_sub} enterstep
+T {::my_sub Abc} enterstep
+T {return sAbc} enterstep
+-> sAbc
+== enterstep 6
+T {AL Abc} enterstep
+T {string length Abc} enterstep
+T {::tcl::string::length Abc} enterstep
+T {AE Abc} enterstep
+T {E one Abc} enterstep
+T {::E::one Abc} enterstep
+T {string toupper Abc} enterstep
+T {::tcl::string::toupper Abc} enterstep
+-> ABC
+== enterstep 7
+T {dict set d a 1} enterstep
+T {::tcl::dict::set d a 1} enterstep
+T {dict get {a 1} a} enterstep
+T {::tcl::dict::get {a 1} a} enterstep
+T {array set q {a 1}} enterstep
+T {array size q} enterstep
+T {info exists x} enterstep
+T {::tcl::info::exists x} enterstep
+T {info level} enterstep
+T ::tcl::info::level enterstep
+T {namespace current} enterstep
+T {string is integer 3} enterstep
+T {::tcl::string::is integer 3} enterstep
+T {file join a b} enterstep
+T {binary format c 1} enterstep
+T {string map {a b} abc} enterstep
+T {::tcl::string::map {a b} abc} enterstep
+-> bbc
+== enterstep 8
+T {eval {string length abc}} enterstep
+T {string length abc} enterstep
+T {::tcl::string::length abc} enterstep
+T {set c string} enterstep
+T {string length abc} enterstep
+T {::tcl::string::length abc} enterstep
+T {uplevel 0 {string length abc}} enterstep
+T {string length abc} enterstep
+T {::tcl::string::length abc} enterstep
+-> 3
+== leavestep 0
+T {::tcl::string::length Abc} 0 3 leavestep
+T {string length Abc} 0 3 leavestep
+T {return 3} 2 3 leavestep
+-> 3
+== leavestep 1
+T {::tcl::string::toupper Abc} 0 ABC leavestep
+T {string toupper Abc} 0 ABC leavestep
+T {::E::one Abc} 0 ABC leavestep
+T {E one Abc} 0 ABC leavestep
+-> ABC
+== leavestep 2
+T {::tcl::string::length Abc} 0 3 leavestep
+T {::string length Abc} 0 3 leavestep
+T {M len Abc} 0 3 leavestep
+T {::tcl::string::tolower Abc} 0 abc leavestep
+T {::string tolower Abc} 0 abc leavestep
+T {M low Abc} 0 abc leavestep
+T {::tcl::string::toupper Abc} 0 ABC leavestep
+T {string toupper Abc} 0 ABC leavestep
+T {::E::one Abc} 0 ABC leavestep
+T {::E one Abc} 0 ABC leavestep
+T {M deep Abc} 0 ABC leavestep
+-> ABC
+== leavestep 3
+T {return s1} 2 s1 leavestep
+T {::my_sub 1} 0 s1 leavestep
+T {M p} 0 s1 leavestep
+-> s1
+== leavestep 4
+T {error bad} 1 bad leavestep
+T ::E::two 1 bad leavestep
+T {E two} 1 bad leavestep
+T {catch {E two}} 0 1 leavestep
+T {E nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be one, or two} leavestep
+T {catch {E nosuch}} 0 1 leavestep
+T {string nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be bytelength, compare, equal, first, index, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart} leavestep
+T {catch {string nosuch}} 0 1 leavestep
+T ::tcl::string::length 1 {wrong # args: should be "string length string"} leavestep
+T {string length} 1 {wrong # args: should be "string length string"} leavestep
+T {catch {string length}} 0 1 leavestep
+-> 1
+== leavestep 5
+T {list ::my_sub} 0 ::my_sub leavestep
+T {return ::my_sub} 2 ::my_sub leavestep
+T {::unk ::U zzz Abc} 0 ::my_sub leavestep
+T {return sAbc} 2 sAbc leavestep
+T {::my_sub Abc} 0 sAbc leavestep
+T {U zzz Abc} 0 sAbc leavestep
+-> sAbc
+== leavestep 6
+T {::tcl::string::length Abc} 0 3 leavestep
+T {string length Abc} 0 3 leavestep
+T {AL Abc} 0 3 leavestep
+T {::tcl::string::toupper Abc} 0 ABC leavestep
+T {string toupper Abc} 0 ABC leavestep
+T {::E::one Abc} 0 ABC leavestep
+T {E one Abc} 0 ABC leavestep
+T {AE Abc} 0 ABC leavestep
+-> ABC
+== leavestep 7
+T {::tcl::dict::set d a 1} 0 {a 1} leavestep
+T {dict set d a 1} 0 {a 1} leavestep
+T {::tcl::dict::get {a 1} a} 0 1 leavestep
+T {dict get {a 1} a} 0 1 leavestep
+T {array set q {a 1}} 0 {} leavestep
+T {array size q} 0 1 leavestep
+T {::tcl::info::exists x} 0 1 leavestep
+T {info exists x} 0 1 leavestep
+T ::tcl::info::level 0 1 leavestep
+T {info level} 0 1 leavestep
+T {namespace current} 0 :: leavestep
+T {::tcl::string::is integer 3} 0 1 leavestep
+T {string is integer 3} 0 1 leavestep
+T {file join a b} 0 a/b leavestep
+T {binary format c 1} 0  leavestep
+T {::tcl::string::map {a b} abc} 0 bbc leavestep
+T {string map {a b} abc} 0 bbc leavestep
+-> bbc
+== leavestep 8
+T {::tcl::string::length abc} 0 3 leavestep
+T {string length abc} 0 3 leavestep
+T {eval {string length abc}} 0 3 leavestep
+T {set c string} 0 string leavestep
+T {::tcl::string::length abc} 0 3 leavestep
+T {string length abc} 0 3 leavestep
+T {::tcl::string::length abc} 0 3 leavestep
+T {string length abc} 0 3 leavestep
+T {uplevel 0 {string length abc}} 0 3 leavestep
+-> 3
+== enterstep leavestep 0
+T {string length Abc} enterstep
+T {::tcl::string::length Abc} enterstep
+T {::tcl::string::length Abc} 0 3 leavestep
+T {string length Abc} 0 3 leavestep
+T {return 3} enterstep
+T {return 3} 2 3 leavestep
+-> 3
+== enterstep leavestep 1
+T {E one Abc} enterstep
+T {::E::one Abc} enterstep
+T {string toupper Abc} enterstep
+T {::tcl::string::toupper Abc} enterstep
+T {::tcl::string::toupper Abc} 0 ABC leavestep
+T {string toupper Abc} 0 ABC leavestep
+T {::E::one Abc} 0 ABC leavestep
+T {E one Abc} 0 ABC leavestep
+-> ABC
+== enterstep leavestep 2
+T {M len Abc} enterstep
+T {::string length Abc} enterstep
+T {::tcl::string::length Abc} enterstep
+T {::tcl::string::length Abc} 0 3 leavestep
+T {::string length Abc} 0 3 leavestep
+T {M len Abc} 0 3 leavestep
+T {M low Abc} enterstep
+T {::string tolower Abc} enterstep
+T {::tcl::string::tolower Abc} enterstep
+T {::tcl::string::tolower Abc} 0 abc leavestep
+T {::string tolower Abc} 0 abc leavestep
+T {M low Abc} 0 abc leavestep
+T {M deep Abc} enterstep
+T {::E one Abc} enterstep
+T {::E::one Abc} enterstep
+T {string toupper Abc} enterstep
+T {::tcl::string::toupper Abc} enterstep
+T {::tcl::string::toupper Abc} 0 ABC leavestep
+T {string toupper Abc} 0 ABC leavestep
+T {::E::one Abc} 0 ABC leavestep
+T {::E one Abc} 0 ABC leavestep
+T {M deep Abc} 0 ABC leavestep
+-> ABC
+== enterstep leavestep 3
+T {M p} enterstep
+T {::my_sub 1} enterstep
+T {return s1} enterstep
+T {return s1} 2 s1 leavestep
+T {::my_sub 1} 0 s1 leavestep
+T {M p} 0 s1 leavestep
+-> s1
+== enterstep leavestep 4
+T {catch {E two}} enterstep
+T {E two} enterstep
+T ::E::two enterstep
+T {error bad} enterstep
+T {error bad} 1 bad leavestep
+T ::E::two 1 bad leavestep
+T {E two} 1 bad leavestep
+T {catch {E two}} 0 1 leavestep
+T {catch {E nosuch}} enterstep
+T {E nosuch} enterstep
+T {E nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be one, or two} leavestep
+T {catch {E nosuch}} 0 1 leavestep
+T {catch {string nosuch}} enterstep
+T {string nosuch} enterstep
+T {string nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be bytelength, compare, equal, first, index, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart} leavestep
+T {catch {string nosuch}} 0 1 leavestep
+T {catch {string length}} enterstep
+T {string length} enterstep
+T ::tcl::string::length enterstep
+T ::tcl::string::length 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+T {string length} 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+T {catch {string length}} 0 1 leavestep
+-> 1
+== enterstep leavestep 5
+T {U zzz Abc} enterstep
+T {::unk ::U zzz Abc} enterstep
+T {list ::my_sub} enterstep
+T {list ::my_sub} 0 ::my_sub leavestep
+T {return ::my_sub} enterstep
+T {return ::my_sub} 2 ::my_sub leavestep
+T {::unk ::U zzz Abc} 0 ::my_sub leavestep
+T {::my_sub Abc} enterstep
+T {return sAbc} enterstep
+T {return sAbc} 2 sAbc leavestep
+T {::my_sub Abc} 0 sAbc leavestep
+T {U zzz Abc} 0 sAbc leavestep
+-> sAbc
+== enterstep leavestep 6
+T {AL Abc} enterstep
+T {string length Abc} enterstep
+T {::tcl::string::length Abc} enterstep
+T {::tcl::string::length Abc} 0 3 leavestep
+T {string length Abc} 0 3 leavestep
+T {AL Abc} 0 3 leavestep
+T {AE Abc} enterstep
+T {E one Abc} enterstep
+T {::E::one Abc} enterstep
+T {string toupper Abc} enterstep
+T {::tcl::string::toupper Abc} enterstep
+T {::tcl::string::toupper Abc} 0 ABC leavestep
+T {string toupper Abc} 0 ABC leavestep
+T {::E::one Abc} 0 ABC leavestep
+T {E one Abc} 0 ABC leavestep
+T {AE Abc} 0 ABC leavestep
+-> ABC
+== enterstep leavestep 7
+T {dict set d a 1} enterstep
+T {::tcl::dict::set d a 1} enterstep
+T {::tcl::dict::set d a 1} 0 {a 1} leavestep
+T {dict set d a 1} 0 {a 1} leavestep
+T {dict get {a 1} a} enterstep
+T {::tcl::dict::get {a 1} a} enterstep
+T {::tcl::dict::get {a 1} a} 0 1 leavestep
+T {dict get {a 1} a} 0 1 leavestep
+T {array set q {a 1}} enterstep
+T {array set q {a 1}} 0 {} leavestep
+T {array size q} enterstep
+T {array size q} 0 1 leavestep
+T {info exists x} enterstep
+T {::tcl::info::exists x} enterstep
+T {::tcl::info::exists x} 0 1 leavestep
+T {info exists x} 0 1 leavestep
+T {info level} enterstep
+T ::tcl::info::level enterstep
+T ::tcl::info::level 0 1 leavestep
+T {info level} 0 1 leavestep
+T {namespace current} enterstep
+T {namespace current} 0 :: leavestep
+T {string is integer 3} enterstep
+T {::tcl::string::is integer 3} enterstep
+T {::tcl::string::is integer 3} 0 1 leavestep
+T {string is integer 3} 0 1 leavestep
+T {file join a b} enterstep
+T {file join a b} 0 a/b leavestep
+T {binary format c 1} enterstep
+T {binary format c 1} 0  leavestep
+T {string map {a b} abc} enterstep
+T {::tcl::string::map {a b} abc} enterstep
+T {::tcl::string::map {a b} abc} 0 bbc leavestep
+T {string map {a b} abc} 0 bbc leavestep
+-> bbc
+== enterstep leavestep 8
+T {eval {string length abc}} enterstep
+T {string length abc} enterstep
+T {::tcl::string::length abc} enterstep
+T {::tcl::string::length abc} 0 3 leavestep
+T {string length abc} 0 3 leavestep
+T {eval {string length abc}} 0 3 leavestep
+T {set c string} enterstep
+T {set c string} 0 string leavestep
+T {string length abc} enterstep
+T {::tcl::string::length abc} enterstep
+T {::tcl::string::length abc} 0 3 leavestep
+T {string length abc} 0 3 leavestep
+T {uplevel 0 {string length abc}} enterstep
+T {string length abc} enterstep
+T {::tcl::string::length abc} enterstep
+T {::tcl::string::length abc} 0 3 leavestep
+T {string length abc} 0 3 leavestep
+T {uplevel 0 {string length abc}} 0 3 leavestep
+-> 3
+== direct
+T {string length abc} enter
+T {string length abc} 0 3 leave
+T {::tcl::string::length abc} enterstep
+T {::tcl::string::length abc} 0 3 leavestep
+T {::tcl::string::length abc} enter
+T {::tcl::string::length abc} 0 3 leave
+T {::tcl::string::length abc} enter
+T {::tcl::string::length abc} 0 3 leave
+T {E one a} enter
+T {::E::one a} enterstep
+T {string toupper a} enterstep
+T {::tcl::string::toupper a} enterstep
+T {::tcl::string::toupper a} 0 A leavestep
+T {string toupper a} 0 A leavestep
+T {::E::one a} 0 A leavestep
+T {E one a} 0 A leave
+T {::E::one a} enter
+T {::E::one a} 0 A leave
+T {::E::one b} enter
+T {::E::one b} 0 B leave
+==== 8.6 file ====
+== enterstep 0
+T {string length Abc} enterstep
+T {::tcl::string::length Abc} enterstep
+T {return 3} enterstep
+-> 3
+== enterstep 1
+T {E one Abc} enterstep
+T {::E::one Abc} enterstep
+T {string toupper Abc} enterstep
+T {::tcl::string::toupper Abc} enterstep
+-> ABC
+== enterstep 2
+T {M len Abc} enterstep
+T {::string length Abc} enterstep
+T {::tcl::string::length Abc} enterstep
+T {M low Abc} enterstep
+T {::string tolower Abc} enterstep
+T {::tcl::string::tolower Abc} enterstep
+T {M deep Abc} enterstep
+T {::E one Abc} enterstep
+T {::E::one Abc} enterstep
+T {string toupper Abc} enterstep
+T {::tcl::string::toupper Abc} enterstep
+-> ABC
+== enterstep 3
+T {M p} enterstep
+T {::my_sub 1} enterstep
+T {return s1} enterstep
+-> s1
+== enterstep 4
+T {catch {E two}} enterstep
+T {E two} enterstep
+T ::E::two enterstep
+T {error bad} enterstep
+T {catch {E nosuch}} enterstep
+T {E nosuch} enterstep
+T {catch {string nosuch}} enterstep
+T {string nosuch} enterstep
+T {catch {string length}} enterstep
+T {string length} enterstep
+T ::tcl::string::length enterstep
+-> 1
+== enterstep 5
+T {U zzz Abc} enterstep
+T {::unk ::U zzz Abc} enterstep
+T {list ::my_sub} enterstep
+T {return ::my_sub} enterstep
+T {::my_sub Abc} enterstep
+T {return sAbc} enterstep
+-> sAbc
+== enterstep 6
+T {AL Abc} enterstep
+T {string length Abc} enterstep
+T {::tcl::string::length Abc} enterstep
+T {AE Abc} enterstep
+T {E one Abc} enterstep
+T {::E::one Abc} enterstep
+T {string toupper Abc} enterstep
+T {::tcl::string::toupper Abc} enterstep
+-> ABC
+== enterstep 7
+T {dict set d a 1} enterstep
+T {::tcl::dict::set d a 1} enterstep
+T {dict get {a 1} a} enterstep
+T {::tcl::dict::get {a 1} a} enterstep
+T {array set q {a 1}} enterstep
+T {::tcl::array::set q {a 1}} enterstep
+T {array size q} enterstep
+T {::tcl::array::size q} enterstep
+T {info exists x} enterstep
+T {::tcl::info::exists x} enterstep
+T {info level} enterstep
+T ::tcl::info::level enterstep
+T {namespace current} enterstep
+T ::tcl::namespace::current enterstep
+T {string is integer 3} enterstep
+T {::tcl::string::is integer 3} enterstep
+T {file join a b} enterstep
+T {::tcl::file::join a b} enterstep
+T {binary format c 1} enterstep
+T {::tcl::binary::format c 1} enterstep
+T {string map {a b} abc} enterstep
+T {::tcl::string::map {a b} abc} enterstep
+-> bbc
+== enterstep 8
+T {eval {string length abc}} enterstep
+T {string length abc} enterstep
+T {::tcl::string::length abc} enterstep
+T {set c string} enterstep
+T {string length abc} enterstep
+T {::tcl::string::length abc} enterstep
+T {uplevel 0 {string length abc}} enterstep
+T {string length abc} enterstep
+T {::tcl::string::length abc} enterstep
+-> 3
+== leavestep 0
+T {::tcl::string::length Abc} 0 3 leavestep
+T {string length Abc} 0 3 leavestep
+T {return 3} 2 3 leavestep
+-> 3
+== leavestep 1
+T {::tcl::string::toupper Abc} 0 ABC leavestep
+T {string toupper Abc} 0 ABC leavestep
+T {::E::one Abc} 0 ABC leavestep
+T {E one Abc} 0 ABC leavestep
+-> ABC
+== leavestep 2
+T {::tcl::string::length Abc} 0 3 leavestep
+T {::string length Abc} 0 3 leavestep
+T {M len Abc} 0 3 leavestep
+T {::tcl::string::tolower Abc} 0 abc leavestep
+T {::string tolower Abc} 0 abc leavestep
+T {M low Abc} 0 abc leavestep
+T {::tcl::string::toupper Abc} 0 ABC leavestep
+T {string toupper Abc} 0 ABC leavestep
+T {::E::one Abc} 0 ABC leavestep
+T {::E one Abc} 0 ABC leavestep
+T {M deep Abc} 0 ABC leavestep
+-> ABC
+== leavestep 3
+T {return s1} 2 s1 leavestep
+T {::my_sub 1} 0 s1 leavestep
+T {M p} 0 s1 leavestep
+-> s1
+== leavestep 4
+T {error bad} 1 bad leavestep
+T ::E::two 1 bad leavestep
+T {E two} 1 bad leavestep
+T {catch {E two}} 0 1 leavestep
+T {E nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be one, or two} leavestep
+T {catch {E nosuch}} 0 1 leavestep
+T {string nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be bytelength, cat, compare, equal, first, index, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart} leavestep
+T {catch {string nosuch}} 0 1 leavestep
+T ::tcl::string::length 1 {wrong # args: should be "string length string"} leavestep
+T {string length} 1 {wrong # args: should be "string length string"} leavestep
+T {catch {string length}} 0 1 leavestep
+-> 1
+== leavestep 5
+T {list ::my_sub} 0 ::my_sub leavestep
+T {return ::my_sub} 2 ::my_sub leavestep
+T {::unk ::U zzz Abc} 0 ::my_sub leavestep
+T {return sAbc} 2 sAbc leavestep
+T {::my_sub Abc} 0 sAbc leavestep
+T {U zzz Abc} 0 sAbc leavestep
+-> sAbc
+== leavestep 6
+T {::tcl::string::length Abc} 0 3 leavestep
+T {string length Abc} 0 3 leavestep
+T {AL Abc} 0 3 leavestep
+T {::tcl::string::toupper Abc} 0 ABC leavestep
+T {string toupper Abc} 0 ABC leavestep
+T {::E::one Abc} 0 ABC leavestep
+T {E one Abc} 0 ABC leavestep
+T {AE Abc} 0 ABC leavestep
+-> ABC
+== leavestep 7
+T {::tcl::dict::set d a 1} 0 {a 1} leavestep
+T {dict set d a 1} 0 {a 1} leavestep
+T {::tcl::dict::get {a 1} a} 0 1 leavestep
+T {dict get {a 1} a} 0 1 leavestep
+T {::tcl::array::set q {a 1}} 0 {} leavestep
+T {array set q {a 1}} 0 {} leavestep
+T {::tcl::array::size q} 0 1 leavestep
+T {array size q} 0 1 leavestep
+T {::tcl::info::exists x} 0 1 leavestep
+T {info exists x} 0 1 leavestep
+T ::tcl::info::level 0 1 leavestep
+T {info level} 0 1 leavestep
+T ::tcl::namespace::current 0 :: leavestep
+T {namespace current} 0 :: leavestep
+T {::tcl::string::is integer 3} 0 1 leavestep
+T {string is integer 3} 0 1 leavestep
+T {::tcl::file::join a b} 0 a/b leavestep
+T {file join a b} 0 a/b leavestep
+T {::tcl::binary::format c 1} 0  leavestep
+T {binary format c 1} 0  leavestep
+T {::tcl::string::map {a b} abc} 0 bbc leavestep
+T {string map {a b} abc} 0 bbc leavestep
+-> bbc
+== leavestep 8
+T {::tcl::string::length abc} 0 3 leavestep
+T {string length abc} 0 3 leavestep
+T {eval {string length abc}} 0 3 leavestep
+T {set c string} 0 string leavestep
+T {::tcl::string::length abc} 0 3 leavestep
+T {string length abc} 0 3 leavestep
+T {::tcl::string::length abc} 0 3 leavestep
+T {string length abc} 0 3 leavestep
+T {uplevel 0 {string length abc}} 0 3 leavestep
+-> 3
+== enterstep leavestep 0
+T {string length Abc} enterstep
+T {::tcl::string::length Abc} enterstep
+T {::tcl::string::length Abc} 0 3 leavestep
+T {string length Abc} 0 3 leavestep
+T {return 3} enterstep
+T {return 3} 2 3 leavestep
+-> 3
+== enterstep leavestep 1
+T {E one Abc} enterstep
+T {::E::one Abc} enterstep
+T {string toupper Abc} enterstep
+T {::tcl::string::toupper Abc} enterstep
+T {::tcl::string::toupper Abc} 0 ABC leavestep
+T {string toupper Abc} 0 ABC leavestep
+T {::E::one Abc} 0 ABC leavestep
+T {E one Abc} 0 ABC leavestep
+-> ABC
+== enterstep leavestep 2
+T {M len Abc} enterstep
+T {::string length Abc} enterstep
+T {::tcl::string::length Abc} enterstep
+T {::tcl::string::length Abc} 0 3 leavestep
+T {::string length Abc} 0 3 leavestep
+T {M len Abc} 0 3 leavestep
+T {M low Abc} enterstep
+T {::string tolower Abc} enterstep
+T {::tcl::string::tolower Abc} enterstep
+T {::tcl::string::tolower Abc} 0 abc leavestep
+T {::string tolower Abc} 0 abc leavestep
+T {M low Abc} 0 abc leavestep
+T {M deep Abc} enterstep
+T {::E one Abc} enterstep
+T {::E::one Abc} enterstep
+T {string toupper Abc} enterstep
+T {::tcl::string::toupper Abc} enterstep
+T {::tcl::string::toupper Abc} 0 ABC leavestep
+T {string toupper Abc} 0 ABC leavestep
+T {::E::one Abc} 0 ABC leavestep
+T {::E one Abc} 0 ABC leavestep
+T {M deep Abc} 0 ABC leavestep
+-> ABC
+== enterstep leavestep 3
+T {M p} enterstep
+T {::my_sub 1} enterstep
+T {return s1} enterstep
+T {return s1} 2 s1 leavestep
+T {::my_sub 1} 0 s1 leavestep
+T {M p} 0 s1 leavestep
+-> s1
+== enterstep leavestep 4
+T {catch {E two}} enterstep
+T {E two} enterstep
+T ::E::two enterstep
+T {error bad} enterstep
+T {error bad} 1 bad leavestep
+T ::E::two 1 bad leavestep
+T {E two} 1 bad leavestep
+T {catch {E two}} 0 1 leavestep
+T {catch {E nosuch}} enterstep
+T {E nosuch} enterstep
+T {E nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be one, or two} leavestep
+T {catch {E nosuch}} 0 1 leavestep
+T {catch {string nosuch}} enterstep
+T {string nosuch} enterstep
+T {string nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be bytelength, cat, compare, equal, first, index, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart} leavestep
+T {catch {string nosuch}} 0 1 leavestep
+T {catch {string length}} enterstep
+T {string length} enterstep
+T ::tcl::string::length enterstep
+T ::tcl::string::length 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+T {string length} 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+T {catch {string length}} 0 1 leavestep
+-> 1
+== enterstep leavestep 5
+T {U zzz Abc} enterstep
+T {::unk ::U zzz Abc} enterstep
+T {list ::my_sub} enterstep
+T {list ::my_sub} 0 ::my_sub leavestep
+T {return ::my_sub} enterstep
+T {return ::my_sub} 2 ::my_sub leavestep
+T {::unk ::U zzz Abc} 0 ::my_sub leavestep
+T {::my_sub Abc} enterstep
+T {return sAbc} enterstep
+T {return sAbc} 2 sAbc leavestep
+T {::my_sub Abc} 0 sAbc leavestep
+T {U zzz Abc} 0 sAbc leavestep
+-> sAbc
+== enterstep leavestep 6
+T {AL Abc} enterstep
+T {string length Abc} enterstep
+T {::tcl::string::length Abc} enterstep
+T {::tcl::string::length Abc} 0 3 leavestep
+T {string length Abc} 0 3 leavestep
+T {AL Abc} 0 3 leavestep
+T {AE Abc} enterstep
+T {E one Abc} enterstep
+T {::E::one Abc} enterstep
+T {string toupper Abc} enterstep
+T {::tcl::string::toupper Abc} enterstep
+T {::tcl::string::toupper Abc} 0 ABC leavestep
+T {string toupper Abc} 0 ABC leavestep
+T {::E::one Abc} 0 ABC leavestep
+T {E one Abc} 0 ABC leavestep
+T {AE Abc} 0 ABC leavestep
+-> ABC
+== enterstep leavestep 7
+T {dict set d a 1} enterstep
+T {::tcl::dict::set d a 1} enterstep
+T {::tcl::dict::set d a 1} 0 {a 1} leavestep
+T {dict set d a 1} 0 {a 1} leavestep
+T {dict get {a 1} a} enterstep
+T {::tcl::dict::get {a 1} a} enterstep
+T {::tcl::dict::get {a 1} a} 0 1 leavestep
+T {dict get {a 1} a} 0 1 leavestep
+T {array set q {a 1}} enterstep
+T {::tcl::array::set q {a 1}} enterstep
+T {::tcl::array::set q {a 1}} 0 {} leavestep
+T {array set q {a 1}} 0 {} leavestep
+T {array size q} enterstep
+T {::tcl::array::size q} enterstep
+T {::tcl::array::size q} 0 1 leavestep
+T {array size q} 0 1 leavestep
+T {info exists x} enterstep
+T {::tcl::info::exists x} enterstep
+T {::tcl::info::exists x} 0 1 leavestep
+T {info exists x} 0 1 leavestep
+T {info level} enterstep
+T ::tcl::info::level enterstep
+T ::tcl::info::level 0 1 leavestep
+T {info level} 0 1 leavestep
+T {namespace current} enterstep
+T ::tcl::namespace::current enterstep
+T ::tcl::namespace::current 0 :: leavestep
+T {namespace current} 0 :: leavestep
+T {string is integer 3} enterstep
+T {::tcl::string::is integer 3} enterstep
+T {::tcl::string::is integer 3} 0 1 leavestep
+T {string is integer 3} 0 1 leavestep
+T {file join a b} enterstep
+T {::tcl::file::join a b} enterstep
+T {::tcl::file::join a b} 0 a/b leavestep
+T {file join a b} 0 a/b leavestep
+T {binary format c 1} enterstep
+T {::tcl::binary::format c 1} enterstep
+T {::tcl::binary::format c 1} 0  leavestep
+T {binary format c 1} 0  leavestep
+T {string map {a b} abc} enterstep
+T {::tcl::string::map {a b} abc} enterstep
+T {::tcl::string::map {a b} abc} 0 bbc leavestep
+T {string map {a b} abc} 0 bbc leavestep
+-> bbc
+== enterstep leavestep 8
+T {eval {string length abc}} enterstep
+T {string length abc} enterstep
+T {::tcl::string::length abc} enterstep
+T {::tcl::string::length abc} 0 3 leavestep
+T {string length abc} 0 3 leavestep
+T {eval {string length abc}} 0 3 leavestep
+T {set c string} enterstep
+T {set c string} 0 string leavestep
+T {string length abc} enterstep
+T {::tcl::string::length abc} enterstep
+T {::tcl::string::length abc} 0 3 leavestep
+T {string length abc} 0 3 leavestep
+T {uplevel 0 {string length abc}} enterstep
+T {string length abc} enterstep
+T {::tcl::string::length abc} enterstep
+T {::tcl::string::length abc} 0 3 leavestep
+T {string length abc} 0 3 leavestep
+T {uplevel 0 {string length abc}} 0 3 leavestep
+-> 3
+== direct
+T {string length abc} enter
+T {string length abc} 0 3 leave
+T {::tcl::string::length abc} enterstep
+T {::tcl::string::length abc} 0 3 leavestep
+T {::tcl::string::length abc} enter
+T {::tcl::string::length abc} 0 3 leave
+T {::tcl::string::length abc} enter
+T {::tcl::string::length abc} 0 3 leave
+T {E one a} enter
+T {::E::one a} enterstep
+T {string toupper a} enterstep
+T {::tcl::string::toupper a} enterstep
+T {::tcl::string::toupper a} 0 A leavestep
+T {string toupper a} 0 A leavestep
+T {::E::one a} 0 A leavestep
+T {E one a} 0 A leave
+T {::E::one a} enter
+T {::E::one a} 0 A leave
+T {::E::one b} enter
+T {::E::one b} 0 B leave
+==== 8.6 stdin ====
+== enterstep 0
+T {string length Abc} enterstep
+T {::tcl::string::length Abc} enterstep
+T {return 3} enterstep
+-> 3
+== enterstep 1
+T {E one Abc} enterstep
+T {::E::one Abc} enterstep
+T {string toupper Abc} enterstep
+T {::tcl::string::toupper Abc} enterstep
+-> ABC
+== enterstep 2
+T {M len Abc} enterstep
+T {::string length Abc} enterstep
+T {::tcl::string::length Abc} enterstep
+T {M low Abc} enterstep
+T {::string tolower Abc} enterstep
+T {::tcl::string::tolower Abc} enterstep
+T {M deep Abc} enterstep
+T {::E one Abc} enterstep
+T {::E::one Abc} enterstep
+T {string toupper Abc} enterstep
+T {::tcl::string::toupper Abc} enterstep
+-> ABC
+== enterstep 3
+T {M p} enterstep
+T {::my_sub 1} enterstep
+T {return s1} enterstep
+-> s1
+== enterstep 4
+T {catch {E two}} enterstep
+T {E two} enterstep
+T ::E::two enterstep
+T {error bad} enterstep
+T {catch {E nosuch}} enterstep
+T {E nosuch} enterstep
+T {catch {string nosuch}} enterstep
+T {string nosuch} enterstep
+T {catch {string length}} enterstep
+T {string length} enterstep
+T ::tcl::string::length enterstep
+-> 1
+== enterstep 5
+T {U zzz Abc} enterstep
+T {::unk ::U zzz Abc} enterstep
+T {list ::my_sub} enterstep
+T {return ::my_sub} enterstep
+T {::my_sub Abc} enterstep
+T {return sAbc} enterstep
+-> sAbc
+== enterstep 6
+T {AL Abc} enterstep
+T {string length Abc} enterstep
+T {::tcl::string::length Abc} enterstep
+T {AE Abc} enterstep
+T {E one Abc} enterstep
+T {::E::one Abc} enterstep
+T {string toupper Abc} enterstep
+T {::tcl::string::toupper Abc} enterstep
+-> ABC
+== enterstep 7
+T {dict set d a 1} enterstep
+T {::tcl::dict::set d a 1} enterstep
+T {dict get {a 1} a} enterstep
+T {::tcl::dict::get {a 1} a} enterstep
+T {array set q {a 1}} enterstep
+T {::tcl::array::set q {a 1}} enterstep
+T {array size q} enterstep
+T {::tcl::array::size q} enterstep
+T {info exists x} enterstep
+T {::tcl::info::exists x} enterstep
+T {info level} enterstep
+T ::tcl::info::level enterstep
+T {namespace current} enterstep
+T ::tcl::namespace::current enterstep
+T {string is integer 3} enterstep
+T {::tcl::string::is integer 3} enterstep
+T {file join a b} enterstep
+T {::tcl::file::join a b} enterstep
+T {binary format c 1} enterstep
+T {::tcl::binary::format c 1} enterstep
+T {string map {a b} abc} enterstep
+T {::tcl::string::map {a b} abc} enterstep
+-> bbc
+== enterstep 8
+T {eval {string length abc}} enterstep
+T {string length abc} enterstep
+T {::tcl::string::length abc} enterstep
+T {set c string} enterstep
+T {string length abc} enterstep
+T {::tcl::string::length abc} enterstep
+T {uplevel 0 {string length abc}} enterstep
+T {string length abc} enterstep
+T {::tcl::string::length abc} enterstep
+-> 3
+== leavestep 0
+T {::tcl::string::length Abc} 0 3 leavestep
+T {string length Abc} 0 3 leavestep
+T {return 3} 2 3 leavestep
+-> 3
+== leavestep 1
+T {::tcl::string::toupper Abc} 0 ABC leavestep
+T {string toupper Abc} 0 ABC leavestep
+T {::E::one Abc} 0 ABC leavestep
+T {E one Abc} 0 ABC leavestep
+-> ABC
+== leavestep 2
+T {::tcl::string::length Abc} 0 3 leavestep
+T {::string length Abc} 0 3 leavestep
+T {M len Abc} 0 3 leavestep
+T {::tcl::string::tolower Abc} 0 abc leavestep
+T {::string tolower Abc} 0 abc leavestep
+T {M low Abc} 0 abc leavestep
+T {::tcl::string::toupper Abc} 0 ABC leavestep
+T {string toupper Abc} 0 ABC leavestep
+T {::E::one Abc} 0 ABC leavestep
+T {::E one Abc} 0 ABC leavestep
+T {M deep Abc} 0 ABC leavestep
+-> ABC
+== leavestep 3
+T {return s1} 2 s1 leavestep
+T {::my_sub 1} 0 s1 leavestep
+T {M p} 0 s1 leavestep
+-> s1
+== leavestep 4
+T {error bad} 1 bad leavestep
+T ::E::two 1 bad leavestep
+T {E two} 1 bad leavestep
+T {catch {E two}} 0 1 leavestep
+T {E nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be one, or two} leavestep
+T {catch {E nosuch}} 0 1 leavestep
+T {string nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be bytelength, cat, compare, equal, first, index, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart} leavestep
+T {catch {string nosuch}} 0 1 leavestep
+T ::tcl::string::length 1 {wrong # args: should be "string length string"} leavestep
+T {string length} 1 {wrong # args: should be "string length string"} leavestep
+T {catch {string length}} 0 1 leavestep
+-> 1
+== leavestep 5
+T {list ::my_sub} 0 ::my_sub leavestep
+T {return ::my_sub} 2 ::my_sub leavestep
+T {::unk ::U zzz Abc} 0 ::my_sub leavestep
+T {return sAbc} 2 sAbc leavestep
+T {::my_sub Abc} 0 sAbc leavestep
+T {U zzz Abc} 0 sAbc leavestep
+-> sAbc
+== leavestep 6
+T {::tcl::string::length Abc} 0 3 leavestep
+T {string length Abc} 0 3 leavestep
+T {AL Abc} 0 3 leavestep
+T {::tcl::string::toupper Abc} 0 ABC leavestep
+T {string toupper Abc} 0 ABC leavestep
+T {::E::one Abc} 0 ABC leavestep
+T {E one Abc} 0 ABC leavestep
+T {AE Abc} 0 ABC leavestep
+-> ABC
+== leavestep 7
+T {::tcl::dict::set d a 1} 0 {a 1} leavestep
+T {dict set d a 1} 0 {a 1} leavestep
+T {::tcl::dict::get {a 1} a} 0 1 leavestep
+T {dict get {a 1} a} 0 1 leavestep
+T {::tcl::array::set q {a 1}} 0 {} leavestep
+T {array set q {a 1}} 0 {} leavestep
+T {::tcl::array::size q} 0 1 leavestep
+T {array size q} 0 1 leavestep
+T {::tcl::info::exists x} 0 1 leavestep
+T {info exists x} 0 1 leavestep
+T ::tcl::info::level 0 1 leavestep
+T {info level} 0 1 leavestep
+T ::tcl::namespace::current 0 :: leavestep
+T {namespace current} 0 :: leavestep
+T {::tcl::string::is integer 3} 0 1 leavestep
+T {string is integer 3} 0 1 leavestep
+T {::tcl::file::join a b} 0 a/b leavestep
+T {file join a b} 0 a/b leavestep
+T {::tcl::binary::format c 1} 0  leavestep
+T {binary format c 1} 0  leavestep
+T {::tcl::string::map {a b} abc} 0 bbc leavestep
+T {string map {a b} abc} 0 bbc leavestep
+-> bbc
+== leavestep 8
+T {::tcl::string::length abc} 0 3 leavestep
+T {string length abc} 0 3 leavestep
+T {eval {string length abc}} 0 3 leavestep
+T {set c string} 0 string leavestep
+T {::tcl::string::length abc} 0 3 leavestep
+T {string length abc} 0 3 leavestep
+T {::tcl::string::length abc} 0 3 leavestep
+T {string length abc} 0 3 leavestep
+T {uplevel 0 {string length abc}} 0 3 leavestep
+-> 3
+== enterstep leavestep 0
+T {string length Abc} enterstep
+T {::tcl::string::length Abc} enterstep
+T {::tcl::string::length Abc} 0 3 leavestep
+T {string length Abc} 0 3 leavestep
+T {return 3} enterstep
+T {return 3} 2 3 leavestep
+-> 3
+== enterstep leavestep 1
+T {E one Abc} enterstep
+T {::E::one Abc} enterstep
+T {string toupper Abc} enterstep
+T {::tcl::string::toupper Abc} enterstep
+T {::tcl::string::toupper Abc} 0 ABC leavestep
+T {string toupper Abc} 0 ABC leavestep
+T {::E::one Abc} 0 ABC leavestep
+T {E one Abc} 0 ABC leavestep
+-> ABC
+== enterstep leavestep 2
+T {M len Abc} enterstep
+T {::string length Abc} enterstep
+T {::tcl::string::length Abc} enterstep
+T {::tcl::string::length Abc} 0 3 leavestep
+T {::string length Abc} 0 3 leavestep
+T {M len Abc} 0 3 leavestep
+T {M low Abc} enterstep
+T {::string tolower Abc} enterstep
+T {::tcl::string::tolower Abc} enterstep
+T {::tcl::string::tolower Abc} 0 abc leavestep
+T {::string tolower Abc} 0 abc leavestep
+T {M low Abc} 0 abc leavestep
+T {M deep Abc} enterstep
+T {::E one Abc} enterstep
+T {::E::one Abc} enterstep
+T {string toupper Abc} enterstep
+T {::tcl::string::toupper Abc} enterstep
+T {::tcl::string::toupper Abc} 0 ABC leavestep
+T {string toupper Abc} 0 ABC leavestep
+T {::E::one Abc} 0 ABC leavestep
+T {::E one Abc} 0 ABC leavestep
+T {M deep Abc} 0 ABC leavestep
+-> ABC
+== enterstep leavestep 3
+T {M p} enterstep
+T {::my_sub 1} enterstep
+T {return s1} enterstep
+T {return s1} 2 s1 leavestep
+T {::my_sub 1} 0 s1 leavestep
+T {M p} 0 s1 leavestep
+-> s1
+== enterstep leavestep 4
+T {catch {E two}} enterstep
+T {E two} enterstep
+T ::E::two enterstep
+T {error bad} enterstep
+T {error bad} 1 bad leavestep
+T ::E::two 1 bad leavestep
+T {E two} 1 bad leavestep
+T {catch {E two}} 0 1 leavestep
+T {catch {E nosuch}} enterstep
+T {E nosuch} enterstep
+T {E nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be one, or two} leavestep
+T {catch {E nosuch}} 0 1 leavestep
+T {catch {string nosuch}} enterstep
+T {string nosuch} enterstep
+T {string nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be bytelength, cat, compare, equal, first, index, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart} leavestep
+T {catch {string nosuch}} 0 1 leavestep
+T {catch {string length}} enterstep
+T {string length} enterstep
+T ::tcl::string::length enterstep
+T ::tcl::string::length 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+T {string length} 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+T {catch {string length}} 0 1 leavestep
+-> 1
+== enterstep leavestep 5
+T {U zzz Abc} enterstep
+T {::unk ::U zzz Abc} enterstep
+T {list ::my_sub} enterstep
+T {list ::my_sub} 0 ::my_sub leavestep
+T {return ::my_sub} enterstep
+T {return ::my_sub} 2 ::my_sub leavestep
+T {::unk ::U zzz Abc} 0 ::my_sub leavestep
+T {::my_sub Abc} enterstep
+T {return sAbc} enterstep
+T {return sAbc} 2 sAbc leavestep
+T {::my_sub Abc} 0 sAbc leavestep
+T {U zzz Abc} 0 sAbc leavestep
+-> sAbc
+== enterstep leavestep 6
+T {AL Abc} enterstep
+T {string length Abc} enterstep
+T {::tcl::string::length Abc} enterstep
+T {::tcl::string::length Abc} 0 3 leavestep
+T {string length Abc} 0 3 leavestep
+T {AL Abc} 0 3 leavestep
+T {AE Abc} enterstep
+T {E one Abc} enterstep
+T {::E::one Abc} enterstep
+T {string toupper Abc} enterstep
+T {::tcl::string::toupper Abc} enterstep
+T {::tcl::string::toupper Abc} 0 ABC leavestep
+T {string toupper Abc} 0 ABC leavestep
+T {::E::one Abc} 0 ABC leavestep
+T {E one Abc} 0 ABC leavestep
+T {AE Abc} 0 ABC leavestep
+-> ABC
+== enterstep leavestep 7
+T {dict set d a 1} enterstep
+T {::tcl::dict::set d a 1} enterstep
+T {::tcl::dict::set d a 1} 0 {a 1} leavestep
+T {dict set d a 1} 0 {a 1} leavestep
+T {dict get {a 1} a} enterstep
+T {::tcl::dict::get {a 1} a} enterstep
+T {::tcl::dict::get {a 1} a} 0 1 leavestep
+T {dict get {a 1} a} 0 1 leavestep
+T {array set q {a 1}} enterstep
+T {::tcl::array::set q {a 1}} enterstep
+T {::tcl::array::set q {a 1}} 0 {} leavestep
+T {array set q {a 1}} 0 {} leavestep
+T {array size q} enterstep
+T {::tcl::array::size q} enterstep
+T {::tcl::array::size q} 0 1 leavestep
+T {array size q} 0 1 leavestep
+T {info exists x} enterstep
+T {::tcl::info::exists x} enterstep
+T {::tcl::info::exists x} 0 1 leavestep
+T {info exists x} 0 1 leavestep
+T {info level} enterstep
+T ::tcl::info::level enterstep
+T ::tcl::info::level 0 1 leavestep
+T {info level} 0 1 leavestep
+T {namespace current} enterstep
+T ::tcl::namespace::current enterstep
+T ::tcl::namespace::current 0 :: leavestep
+T {namespace current} 0 :: leavestep
+T {string is integer 3} enterstep
+T {::tcl::string::is integer 3} enterstep
+T {::tcl::string::is integer 3} 0 1 leavestep
+T {string is integer 3} 0 1 leavestep
+T {file join a b} enterstep
+T {::tcl::file::join a b} enterstep
+T {::tcl::file::join a b} 0 a/b leavestep
+T {file join a b} 0 a/b leavestep
+T {binary format c 1} enterstep
+T {::tcl::binary::format c 1} enterstep
+T {::tcl::binary::format c 1} 0  leavestep
+T {binary format c 1} 0  leavestep
+T {string map {a b} abc} enterstep
+T {::tcl::string::map {a b} abc} enterstep
+T {::tcl::string::map {a b} abc} 0 bbc leavestep
+T {string map {a b} abc} 0 bbc leavestep
+-> bbc
+== enterstep leavestep 8
+T {eval {string length abc}} enterstep
+T {string length abc} enterstep
+T {::tcl::string::length abc} enterstep
+T {::tcl::string::length abc} 0 3 leavestep
+T {string length abc} 0 3 leavestep
+T {eval {string length abc}} 0 3 leavestep
+T {set c string} enterstep
+T {set c string} 0 string leavestep
+T {string length abc} enterstep
+T {::tcl::string::length abc} enterstep
+T {::tcl::string::length abc} 0 3 leavestep
+T {string length abc} 0 3 leavestep
+T {uplevel 0 {string length abc}} enterstep
+T {string length abc} enterstep
+T {::tcl::string::length abc} enterstep
+T {::tcl::string::length abc} 0 3 leavestep
+T {string length abc} 0 3 leavestep
+T {uplevel 0 {string length abc}} 0 3 leavestep
+-> 3
+== direct
+T {string length abc} enter
+T {string length abc} 0 3 leave
+T {::tcl::string::length abc} enterstep
+T {::tcl::string::length abc} 0 3 leavestep
+T {::tcl::string::length abc} enter
+T {::tcl::string::length abc} 0 3 leave
+T {::tcl::string::length abc} enter
+T {::tcl::string::length abc} 0 3 leave
+T {E one a} enter
+T {::E::one a} enterstep
+T {string toupper a} enterstep
+T {::tcl::string::toupper a} enterstep
+T {::tcl::string::toupper a} 0 A leavestep
+T {string toupper a} 0 A leavestep
+T {::E::one a} 0 A leavestep
+T {E one a} 0 A leave
+T {::E::one a} enter
+T {::E::one a} 0 A leave
+T {::E::one b} enter
+T {::E::one b} 0 B leave
+==== 9.0 file ====
+== enterstep 0
+T {string length Abc} enterstep
+T {::tcl::string::length Abc} enterstep
+T {return 3} enterstep
+-> 3
+== enterstep 1
+T {E one Abc} enterstep
+T {::E::one Abc} enterstep
+T {string toupper Abc} enterstep
+T {::tcl::string::toupper Abc} enterstep
+-> ABC
+== enterstep 2
+T {M len Abc} enterstep
+T {::string length Abc} enterstep
+T {::tcl::string::length Abc} enterstep
+T {M low Abc} enterstep
+T {::string tolower Abc} enterstep
+T {::tcl::string::tolower Abc} enterstep
+T {M deep Abc} enterstep
+T {::E one Abc} enterstep
+T {::E::one Abc} enterstep
+T {string toupper Abc} enterstep
+T {::tcl::string::toupper Abc} enterstep
+-> ABC
+== enterstep 3
+T {M p} enterstep
+T {::my_sub 1} enterstep
+T {return s1} enterstep
+-> s1
+== enterstep 4
+T {catch {E two}} enterstep
+T {E two} enterstep
+T ::E::two enterstep
+T {error bad} enterstep
+T {catch {E nosuch}} enterstep
+T {E nosuch} enterstep
+T {catch {string nosuch}} enterstep
+T {string nosuch} enterstep
+T {catch {string length}} enterstep
+T {string length} enterstep
+T ::tcl::string::length enterstep
+-> 1
+== enterstep 5
+T {U zzz Abc} enterstep
+T {::unk ::U zzz Abc} enterstep
+T {list ::my_sub} enterstep
+T {return ::my_sub} enterstep
+T {::my_sub Abc} enterstep
+T {return sAbc} enterstep
+-> sAbc
+== enterstep 6
+T {AL Abc} enterstep
+T {string length Abc} enterstep
+T {::tcl::string::length Abc} enterstep
+T {AE Abc} enterstep
+T {E one Abc} enterstep
+T {::E::one Abc} enterstep
+T {string toupper Abc} enterstep
+T {::tcl::string::toupper Abc} enterstep
+-> ABC
+== enterstep 7
+T {dict set d a 1} enterstep
+T {::tcl::dict::set d a 1} enterstep
+T {dict get {a 1} a} enterstep
+T {::tcl::dict::get {a 1} a} enterstep
+T {array set q {a 1}} enterstep
+T {::tcl::array::set q {a 1}} enterstep
+T {array size q} enterstep
+T {::tcl::array::size q} enterstep
+T {info exists x} enterstep
+T {::tcl::info::exists x} enterstep
+T {info level} enterstep
+T ::tcl::info::level enterstep
+T {namespace current} enterstep
+T ::tcl::namespace::current enterstep
+T {string is integer 3} enterstep
+T {::tcl::string::is integer 3} enterstep
+T {file join a b} enterstep
+T {::tcl::file::join a b} enterstep
+T {binary format c 1} enterstep
+T {::tcl::binary::format c 1} enterstep
+T {string map {a b} abc} enterstep
+T {::tcl::string::map {a b} abc} enterstep
+-> bbc
+== enterstep 8
+T {eval {string length abc}} enterstep
+T {string length abc} enterstep
+T {::tcl::string::length abc} enterstep
+T {set c string} enterstep
+T {string length abc} enterstep
+T {::tcl::string::length abc} enterstep
+T {uplevel 0 {string length abc}} enterstep
+T {string length abc} enterstep
+T {::tcl::string::length abc} enterstep
+-> 3
+== leavestep 0
+T {::tcl::string::length Abc} 0 3 leavestep
+T {string length Abc} 0 3 leavestep
+T {return 3} 2 3 leavestep
+-> 3
+== leavestep 1
+T {::tcl::string::toupper Abc} 0 ABC leavestep
+T {string toupper Abc} 0 ABC leavestep
+T {::E::one Abc} 0 ABC leavestep
+T {E one Abc} 0 ABC leavestep
+-> ABC
+== leavestep 2
+T {::tcl::string::length Abc} 0 3 leavestep
+T {::string length Abc} 0 3 leavestep
+T {M len Abc} 0 3 leavestep
+T {::tcl::string::tolower Abc} 0 abc leavestep
+T {::string tolower Abc} 0 abc leavestep
+T {M low Abc} 0 abc leavestep
+T {::tcl::string::toupper Abc} 0 ABC leavestep
+T {string toupper Abc} 0 ABC leavestep
+T {::E::one Abc} 0 ABC leavestep
+T {::E one Abc} 0 ABC leavestep
+T {M deep Abc} 0 ABC leavestep
+-> ABC
+== leavestep 3
+T {return s1} 2 s1 leavestep
+T {::my_sub 1} 0 s1 leavestep
+T {M p} 0 s1 leavestep
+-> s1
+== leavestep 4
+T {error bad} 1 bad leavestep
+T ::E::two 1 bad leavestep
+T {E two} 1 bad leavestep
+T {catch {E two}} 0 1 leavestep
+T {E nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be one, or two} leavestep
+T {catch {E nosuch}} 0 1 leavestep
+T {string nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be cat, compare, equal, first, index, insert, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart} leavestep
+T {catch {string nosuch}} 0 1 leavestep
+T ::tcl::string::length 1 {wrong # args: should be "string length string"} leavestep
+T {string length} 1 {wrong # args: should be "string length string"} leavestep
+T {catch {string length}} 0 1 leavestep
+-> 1
+== leavestep 5
+T {list ::my_sub} 0 ::my_sub leavestep
+T {return ::my_sub} 2 ::my_sub leavestep
+T {::unk ::U zzz Abc} 0 ::my_sub leavestep
+T {return sAbc} 2 sAbc leavestep
+T {::my_sub Abc} 0 sAbc leavestep
+T {U zzz Abc} 0 sAbc leavestep
+-> sAbc
+== leavestep 6
+T {::tcl::string::length Abc} 0 3 leavestep
+T {string length Abc} 0 3 leavestep
+T {AL Abc} 0 3 leavestep
+T {::tcl::string::toupper Abc} 0 ABC leavestep
+T {string toupper Abc} 0 ABC leavestep
+T {::E::one Abc} 0 ABC leavestep
+T {E one Abc} 0 ABC leavestep
+T {AE Abc} 0 ABC leavestep
+-> ABC
+== leavestep 7
+T {::tcl::dict::set d a 1} 0 {a 1} leavestep
+T {dict set d a 1} 0 {a 1} leavestep
+T {::tcl::dict::get {a 1} a} 0 1 leavestep
+T {dict get {a 1} a} 0 1 leavestep
+T {::tcl::array::set q {a 1}} 0 {} leavestep
+T {array set q {a 1}} 0 {} leavestep
+T {::tcl::array::size q} 0 1 leavestep
+T {array size q} 0 1 leavestep
+T {::tcl::info::exists x} 0 1 leavestep
+T {info exists x} 0 1 leavestep
+T ::tcl::info::level 0 1 leavestep
+T {info level} 0 1 leavestep
+T ::tcl::namespace::current 0 :: leavestep
+T {namespace current} 0 :: leavestep
+T {::tcl::string::is integer 3} 0 1 leavestep
+T {string is integer 3} 0 1 leavestep
+T {::tcl::file::join a b} 0 a/b leavestep
+T {file join a b} 0 a/b leavestep
+T {::tcl::binary::format c 1} 0  leavestep
+T {binary format c 1} 0  leavestep
+T {::tcl::string::map {a b} abc} 0 bbc leavestep
+T {string map {a b} abc} 0 bbc leavestep
+-> bbc
+== leavestep 8
+T {::tcl::string::length abc} 0 3 leavestep
+T {string length abc} 0 3 leavestep
+T {eval {string length abc}} 0 3 leavestep
+T {set c string} 0 string leavestep
+T {::tcl::string::length abc} 0 3 leavestep
+T {string length abc} 0 3 leavestep
+T {::tcl::string::length abc} 0 3 leavestep
+T {string length abc} 0 3 leavestep
+T {uplevel 0 {string length abc}} 0 3 leavestep
+-> 3
+== enterstep leavestep 0
+T {string length Abc} enterstep
+T {::tcl::string::length Abc} enterstep
+T {::tcl::string::length Abc} 0 3 leavestep
+T {string length Abc} 0 3 leavestep
+T {return 3} enterstep
+T {return 3} 2 3 leavestep
+-> 3
+== enterstep leavestep 1
+T {E one Abc} enterstep
+T {::E::one Abc} enterstep
+T {string toupper Abc} enterstep
+T {::tcl::string::toupper Abc} enterstep
+T {::tcl::string::toupper Abc} 0 ABC leavestep
+T {string toupper Abc} 0 ABC leavestep
+T {::E::one Abc} 0 ABC leavestep
+T {E one Abc} 0 ABC leavestep
+-> ABC
+== enterstep leavestep 2
+T {M len Abc} enterstep
+T {::string length Abc} enterstep
+T {::tcl::string::length Abc} enterstep
+T {::tcl::string::length Abc} 0 3 leavestep
+T {::string length Abc} 0 3 leavestep
+T {M len Abc} 0 3 leavestep
+T {M low Abc} enterstep
+T {::string tolower Abc} enterstep
+T {::tcl::string::tolower Abc} enterstep
+T {::tcl::string::tolower Abc} 0 abc leavestep
+T {::string tolower Abc} 0 abc leavestep
+T {M low Abc} 0 abc leavestep
+T {M deep Abc} enterstep
+T {::E one Abc} enterstep
+T {::E::one Abc} enterstep
+T {string toupper Abc} enterstep
+T {::tcl::string::toupper Abc} enterstep
+T {::tcl::string::toupper Abc} 0 ABC leavestep
+T {string toupper Abc} 0 ABC leavestep
+T {::E::one Abc} 0 ABC leavestep
+T {::E one Abc} 0 ABC leavestep
+T {M deep Abc} 0 ABC leavestep
+-> ABC
+== enterstep leavestep 3
+T {M p} enterstep
+T {::my_sub 1} enterstep
+T {return s1} enterstep
+T {return s1} 2 s1 leavestep
+T {::my_sub 1} 0 s1 leavestep
+T {M p} 0 s1 leavestep
+-> s1
+== enterstep leavestep 4
+T {catch {E two}} enterstep
+T {E two} enterstep
+T ::E::two enterstep
+T {error bad} enterstep
+T {error bad} 1 bad leavestep
+T ::E::two 1 bad leavestep
+T {E two} 1 bad leavestep
+T {catch {E two}} 0 1 leavestep
+T {catch {E nosuch}} enterstep
+T {E nosuch} enterstep
+T {E nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be one, or two} leavestep
+T {catch {E nosuch}} 0 1 leavestep
+T {catch {string nosuch}} enterstep
+T {string nosuch} enterstep
+T {string nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be cat, compare, equal, first, index, insert, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart} leavestep
+T {catch {string nosuch}} 0 1 leavestep
+T {catch {string length}} enterstep
+T {string length} enterstep
+T ::tcl::string::length enterstep
+T ::tcl::string::length 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+T {string length} 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+T {catch {string length}} 0 1 leavestep
+-> 1
+== enterstep leavestep 5
+T {U zzz Abc} enterstep
+T {::unk ::U zzz Abc} enterstep
+T {list ::my_sub} enterstep
+T {list ::my_sub} 0 ::my_sub leavestep
+T {return ::my_sub} enterstep
+T {return ::my_sub} 2 ::my_sub leavestep
+T {::unk ::U zzz Abc} 0 ::my_sub leavestep
+T {::my_sub Abc} enterstep
+T {return sAbc} enterstep
+T {return sAbc} 2 sAbc leavestep
+T {::my_sub Abc} 0 sAbc leavestep
+T {U zzz Abc} 0 sAbc leavestep
+-> sAbc
+== enterstep leavestep 6
+T {AL Abc} enterstep
+T {string length Abc} enterstep
+T {::tcl::string::length Abc} enterstep
+T {::tcl::string::length Abc} 0 3 leavestep
+T {string length Abc} 0 3 leavestep
+T {AL Abc} 0 3 leavestep
+T {AE Abc} enterstep
+T {E one Abc} enterstep
+T {::E::one Abc} enterstep
+T {string toupper Abc} enterstep
+T {::tcl::string::toupper Abc} enterstep
+T {::tcl::string::toupper Abc} 0 ABC leavestep
+T {string toupper Abc} 0 ABC leavestep
+T {::E::one Abc} 0 ABC leavestep
+T {E one Abc} 0 ABC leavestep
+T {AE Abc} 0 ABC leavestep
+-> ABC
+== enterstep leavestep 7
+T {dict set d a 1} enterstep
+T {::tcl::dict::set d a 1} enterstep
+T {::tcl::dict::set d a 1} 0 {a 1} leavestep
+T {dict set d a 1} 0 {a 1} leavestep
+T {dict get {a 1} a} enterstep
+T {::tcl::dict::get {a 1} a} enterstep
+T {::tcl::dict::get {a 1} a} 0 1 leavestep
+T {dict get {a 1} a} 0 1 leavestep
+T {array set q {a 1}} enterstep
+T {::tcl::array::set q {a 1}} enterstep
+T {::tcl::array::set q {a 1}} 0 {} leavestep
+T {array set q {a 1}} 0 {} leavestep
+T {array size q} enterstep
+T {::tcl::array::size q} enterstep
+T {::tcl::array::size q} 0 1 leavestep
+T {array size q} 0 1 leavestep
+T {info exists x} enterstep
+T {::tcl::info::exists x} enterstep
+T {::tcl::info::exists x} 0 1 leavestep
+T {info exists x} 0 1 leavestep
+T {info level} enterstep
+T ::tcl::info::level enterstep
+T ::tcl::info::level 0 1 leavestep
+T {info level} 0 1 leavestep
+T {namespace current} enterstep
+T ::tcl::namespace::current enterstep
+T ::tcl::namespace::current 0 :: leavestep
+T {namespace current} 0 :: leavestep
+T {string is integer 3} enterstep
+T {::tcl::string::is integer 3} enterstep
+T {::tcl::string::is integer 3} 0 1 leavestep
+T {string is integer 3} 0 1 leavestep
+T {file join a b} enterstep
+T {::tcl::file::join a b} enterstep
+T {::tcl::file::join a b} 0 a/b leavestep
+T {file join a b} 0 a/b leavestep
+T {binary format c 1} enterstep
+T {::tcl::binary::format c 1} enterstep
+T {::tcl::binary::format c 1} 0  leavestep
+T {binary format c 1} 0  leavestep
+T {string map {a b} abc} enterstep
+T {::tcl::string::map {a b} abc} enterstep
+T {::tcl::string::map {a b} abc} 0 bbc leavestep
+T {string map {a b} abc} 0 bbc leavestep
+-> bbc
+== enterstep leavestep 8
+T {eval {string length abc}} enterstep
+T {string length abc} enterstep
+T {::tcl::string::length abc} enterstep
+T {::tcl::string::length abc} 0 3 leavestep
+T {string length abc} 0 3 leavestep
+T {eval {string length abc}} 0 3 leavestep
+T {set c string} enterstep
+T {set c string} 0 string leavestep
+T {string length abc} enterstep
+T {::tcl::string::length abc} enterstep
+T {::tcl::string::length abc} 0 3 leavestep
+T {string length abc} 0 3 leavestep
+T {uplevel 0 {string length abc}} enterstep
+T {string length abc} enterstep
+T {::tcl::string::length abc} enterstep
+T {::tcl::string::length abc} 0 3 leavestep
+T {string length abc} 0 3 leavestep
+T {uplevel 0 {string length abc}} 0 3 leavestep
+-> 3
+== direct
+T {string length abc} enter
+T {string length abc} 0 3 leave
+T {::tcl::string::length abc} enterstep
+T {::tcl::string::length abc} 0 3 leavestep
+T {::tcl::string::length abc} enter
+T {::tcl::string::length abc} 0 3 leave
+T {::tcl::string::length abc} enter
+T {::tcl::string::length abc} 0 3 leave
+T {E one a} enter
+T {::E::one a} enterstep
+T {string toupper a} enterstep
+T {::tcl::string::toupper a} enterstep
+T {::tcl::string::toupper a} 0 A leavestep
+T {string toupper a} 0 A leavestep
+T {::E::one a} 0 A leavestep
+T {E one a} 0 A leave
+T {::E::one a} enter
+T {::E::one a} 0 A leave
+T {::E::one b} enter
+T {::E::one b} 0 B leave
+==== 9.0 stdin ====
+== enterstep 0
+T {string length Abc} enterstep
+T {::tcl::string::length Abc} enterstep
+T {return 3} enterstep
+-> 3
+== enterstep 1
+T {E one Abc} enterstep
+T {::E::one Abc} enterstep
+T {string toupper Abc} enterstep
+T {::tcl::string::toupper Abc} enterstep
+-> ABC
+== enterstep 2
+T {M len Abc} enterstep
+T {::string length Abc} enterstep
+T {::tcl::string::length Abc} enterstep
+T {M low Abc} enterstep
+T {::string tolower Abc} enterstep
+T {::tcl::string::tolower Abc} enterstep
+T {M deep Abc} enterstep
+T {::E one Abc} enterstep
+T {::E::one Abc} enterstep
+T {string toupper Abc} enterstep
+T {::tcl::string::toupper Abc} enterstep
+-> ABC
+== enterstep 3
+T {M p} enterstep
+T {::my_sub 1} enterstep
+T {return s1} enterstep
+-> s1
+== enterstep 4
+T {catch {E two}} enterstep
+T {E two} enterstep
+T ::E::two enterstep
+T {error bad} enterstep
+T {catch {E nosuch}} enterstep
+T {E nosuch} enterstep
+T {catch {string nosuch}} enterstep
+T {string nosuch} enterstep
+T {catch {string length}} enterstep
+T {string length} enterstep
+T ::tcl::string::length enterstep
+-> 1
+== enterstep 5
+T {U zzz Abc} enterstep
+T {::unk ::U zzz Abc} enterstep
+T {list ::my_sub} enterstep
+T {return ::my_sub} enterstep
+T {::my_sub Abc} enterstep
+T {return sAbc} enterstep
+-> sAbc
+== enterstep 6
+T {AL Abc} enterstep
+T {string length Abc} enterstep
+T {::tcl::string::length Abc} enterstep
+T {AE Abc} enterstep
+T {E one Abc} enterstep
+T {::E::one Abc} enterstep
+T {string toupper Abc} enterstep
+T {::tcl::string::toupper Abc} enterstep
+-> ABC
+== enterstep 7
+T {dict set d a 1} enterstep
+T {::tcl::dict::set d a 1} enterstep
+T {dict get {a 1} a} enterstep
+T {::tcl::dict::get {a 1} a} enterstep
+T {array set q {a 1}} enterstep
+T {::tcl::array::set q {a 1}} enterstep
+T {array size q} enterstep
+T {::tcl::array::size q} enterstep
+T {info exists x} enterstep
+T {::tcl::info::exists x} enterstep
+T {info level} enterstep
+T ::tcl::info::level enterstep
+T {namespace current} enterstep
+T ::tcl::namespace::current enterstep
+T {string is integer 3} enterstep
+T {::tcl::string::is integer 3} enterstep
+T {file join a b} enterstep
+T {::tcl::file::join a b} enterstep
+T {binary format c 1} enterstep
+T {::tcl::binary::format c 1} enterstep
+T {string map {a b} abc} enterstep
+T {::tcl::string::map {a b} abc} enterstep
+-> bbc
+== enterstep 8
+T {eval {string length abc}} enterstep
+T {string length abc} enterstep
+T {::tcl::string::length abc} enterstep
+T {set c string} enterstep
+T {string length abc} enterstep
+T {::tcl::string::length abc} enterstep
+T {uplevel 0 {string length abc}} enterstep
+T {string length abc} enterstep
+T {::tcl::string::length abc} enterstep
+-> 3
+== leavestep 0
+T {::tcl::string::length Abc} 0 3 leavestep
+T {string length Abc} 0 3 leavestep
+T {return 3} 2 3 leavestep
+-> 3
+== leavestep 1
+T {::tcl::string::toupper Abc} 0 ABC leavestep
+T {string toupper Abc} 0 ABC leavestep
+T {::E::one Abc} 0 ABC leavestep
+T {E one Abc} 0 ABC leavestep
+-> ABC
+== leavestep 2
+T {::tcl::string::length Abc} 0 3 leavestep
+T {::string length Abc} 0 3 leavestep
+T {M len Abc} 0 3 leavestep
+T {::tcl::string::tolower Abc} 0 abc leavestep
+T {::string tolower Abc} 0 abc leavestep
+T {M low Abc} 0 abc leavestep
+T {::tcl::string::toupper Abc} 0 ABC leavestep
+T {string toupper Abc} 0 ABC leavestep
+T {::E::one Abc} 0 ABC leavestep
+T {::E one Abc} 0 ABC leavestep
+T {M deep Abc} 0 ABC leavestep
+-> ABC
+== leavestep 3
+T {return s1} 2 s1 leavestep
+T {::my_sub 1} 0 s1 leavestep
+T {M p} 0 s1 leavestep
+-> s1
+== leavestep 4
+T {error bad} 1 bad leavestep
+T ::E::two 1 bad leavestep
+T {E two} 1 bad leavestep
+T {catch {E two}} 0 1 leavestep
+T {E nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be one, or two} leavestep
+T {catch {E nosuch}} 0 1 leavestep
+T {string nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be cat, compare, equal, first, index, insert, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart} leavestep
+T {catch {string nosuch}} 0 1 leavestep
+T ::tcl::string::length 1 {wrong # args: should be "string length string"} leavestep
+T {string length} 1 {wrong # args: should be "string length string"} leavestep
+T {catch {string length}} 0 1 leavestep
+-> 1
+== leavestep 5
+T {list ::my_sub} 0 ::my_sub leavestep
+T {return ::my_sub} 2 ::my_sub leavestep
+T {::unk ::U zzz Abc} 0 ::my_sub leavestep
+T {return sAbc} 2 sAbc leavestep
+T {::my_sub Abc} 0 sAbc leavestep
+T {U zzz Abc} 0 sAbc leavestep
+-> sAbc
+== leavestep 6
+T {::tcl::string::length Abc} 0 3 leavestep
+T {string length Abc} 0 3 leavestep
+T {AL Abc} 0 3 leavestep
+T {::tcl::string::toupper Abc} 0 ABC leavestep
+T {string toupper Abc} 0 ABC leavestep
+T {::E::one Abc} 0 ABC leavestep
+T {E one Abc} 0 ABC leavestep
+T {AE Abc} 0 ABC leavestep
+-> ABC
+== leavestep 7
+T {::tcl::dict::set d a 1} 0 {a 1} leavestep
+T {dict set d a 1} 0 {a 1} leavestep
+T {::tcl::dict::get {a 1} a} 0 1 leavestep
+T {dict get {a 1} a} 0 1 leavestep
+T {::tcl::array::set q {a 1}} 0 {} leavestep
+T {array set q {a 1}} 0 {} leavestep
+T {::tcl::array::size q} 0 1 leavestep
+T {array size q} 0 1 leavestep
+T {::tcl::info::exists x} 0 1 leavestep
+T {info exists x} 0 1 leavestep
+T ::tcl::info::level 0 1 leavestep
+T {info level} 0 1 leavestep
+T ::tcl::namespace::current 0 :: leavestep
+T {namespace current} 0 :: leavestep
+T {::tcl::string::is integer 3} 0 1 leavestep
+T {string is integer 3} 0 1 leavestep
+T {::tcl::file::join a b} 0 a/b leavestep
+T {file join a b} 0 a/b leavestep
+T {::tcl::binary::format c 1} 0  leavestep
+T {binary format c 1} 0  leavestep
+T {::tcl::string::map {a b} abc} 0 bbc leavestep
+T {string map {a b} abc} 0 bbc leavestep
+-> bbc
+== leavestep 8
+T {::tcl::string::length abc} 0 3 leavestep
+T {string length abc} 0 3 leavestep
+T {eval {string length abc}} 0 3 leavestep
+T {set c string} 0 string leavestep
+T {::tcl::string::length abc} 0 3 leavestep
+T {string length abc} 0 3 leavestep
+T {::tcl::string::length abc} 0 3 leavestep
+T {string length abc} 0 3 leavestep
+T {uplevel 0 {string length abc}} 0 3 leavestep
+-> 3
+== enterstep leavestep 0
+T {string length Abc} enterstep
+T {::tcl::string::length Abc} enterstep
+T {::tcl::string::length Abc} 0 3 leavestep
+T {string length Abc} 0 3 leavestep
+T {return 3} enterstep
+T {return 3} 2 3 leavestep
+-> 3
+== enterstep leavestep 1
+T {E one Abc} enterstep
+T {::E::one Abc} enterstep
+T {string toupper Abc} enterstep
+T {::tcl::string::toupper Abc} enterstep
+T {::tcl::string::toupper Abc} 0 ABC leavestep
+T {string toupper Abc} 0 ABC leavestep
+T {::E::one Abc} 0 ABC leavestep
+T {E one Abc} 0 ABC leavestep
+-> ABC
+== enterstep leavestep 2
+T {M len Abc} enterstep
+T {::string length Abc} enterstep
+T {::tcl::string::length Abc} enterstep
+T {::tcl::string::length Abc} 0 3 leavestep
+T {::string length Abc} 0 3 leavestep
+T {M len Abc} 0 3 leavestep
+T {M low Abc} enterstep
+T {::string tolower Abc} enterstep
+T {::tcl::string::tolower Abc} enterstep
+T {::tcl::string::tolower Abc} 0 abc leavestep
+T {::string tolower Abc} 0 abc leavestep
+T {M low Abc} 0 abc leavestep
+T {M deep Abc} enterstep
+T {::E one Abc} enterstep
+T {::E::one Abc} enterstep
+T {string toupper Abc} enterstep
+T {::tcl::string::toupper Abc} enterstep
+T {::tcl::string::toupper Abc} 0 ABC leavestep
+T {string toupper Abc} 0 ABC leavestep
+T {::E::one Abc} 0 ABC leavestep
+T {::E one Abc} 0 ABC leavestep
+T {M deep Abc} 0 ABC leavestep
+-> ABC
+== enterstep leavestep 3
+T {M p} enterstep
+T {::my_sub 1} enterstep
+T {return s1} enterstep
+T {return s1} 2 s1 leavestep
+T {::my_sub 1} 0 s1 leavestep
+T {M p} 0 s1 leavestep
+-> s1
+== enterstep leavestep 4
+T {catch {E two}} enterstep
+T {E two} enterstep
+T ::E::two enterstep
+T {error bad} enterstep
+T {error bad} 1 bad leavestep
+T ::E::two 1 bad leavestep
+T {E two} 1 bad leavestep
+T {catch {E two}} 0 1 leavestep
+T {catch {E nosuch}} enterstep
+T {E nosuch} enterstep
+T {E nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be one, or two} leavestep
+T {catch {E nosuch}} 0 1 leavestep
+T {catch {string nosuch}} enterstep
+T {string nosuch} enterstep
+T {string nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be cat, compare, equal, first, index, insert, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart} leavestep
+T {catch {string nosuch}} 0 1 leavestep
+T {catch {string length}} enterstep
+T {string length} enterstep
+T ::tcl::string::length enterstep
+T ::tcl::string::length 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+T {string length} 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+T {catch {string length}} 0 1 leavestep
+-> 1
+== enterstep leavestep 5
+T {U zzz Abc} enterstep
+T {::unk ::U zzz Abc} enterstep
+T {list ::my_sub} enterstep
+T {list ::my_sub} 0 ::my_sub leavestep
+T {return ::my_sub} enterstep
+T {return ::my_sub} 2 ::my_sub leavestep
+T {::unk ::U zzz Abc} 0 ::my_sub leavestep
+T {::my_sub Abc} enterstep
+T {return sAbc} enterstep
+T {return sAbc} 2 sAbc leavestep
+T {::my_sub Abc} 0 sAbc leavestep
+T {U zzz Abc} 0 sAbc leavestep
+-> sAbc
+== enterstep leavestep 6
+T {AL Abc} enterstep
+T {string length Abc} enterstep
+T {::tcl::string::length Abc} enterstep
+T {::tcl::string::length Abc} 0 3 leavestep
+T {string length Abc} 0 3 leavestep
+T {AL Abc} 0 3 leavestep
+T {AE Abc} enterstep
+T {E one Abc} enterstep
+T {::E::one Abc} enterstep
+T {string toupper Abc} enterstep
+T {::tcl::string::toupper Abc} enterstep
+T {::tcl::string::toupper Abc} 0 ABC leavestep
+T {string toupper Abc} 0 ABC leavestep
+T {::E::one Abc} 0 ABC leavestep
+T {E one Abc} 0 ABC leavestep
+T {AE Abc} 0 ABC leavestep
+-> ABC
+== enterstep leavestep 7
+T {dict set d a 1} enterstep
+T {::tcl::dict::set d a 1} enterstep
+T {::tcl::dict::set d a 1} 0 {a 1} leavestep
+T {dict set d a 1} 0 {a 1} leavestep
+T {dict get {a 1} a} enterstep
+T {::tcl::dict::get {a 1} a} enterstep
+T {::tcl::dict::get {a 1} a} 0 1 leavestep
+T {dict get {a 1} a} 0 1 leavestep
+T {array set q {a 1}} enterstep
+T {::tcl::array::set q {a 1}} enterstep
+T {::tcl::array::set q {a 1}} 0 {} leavestep
+T {array set q {a 1}} 0 {} leavestep
+T {array size q} enterstep
+T {::tcl::array::size q} enterstep
+T {::tcl::array::size q} 0 1 leavestep
+T {array size q} 0 1 leavestep
+T {info exists x} enterstep
+T {::tcl::info::exists x} enterstep
+T {::tcl::info::exists x} 0 1 leavestep
+T {info exists x} 0 1 leavestep
+T {info level} enterstep
+T ::tcl::info::level enterstep
+T ::tcl::info::level 0 1 leavestep
+T {info level} 0 1 leavestep
+T {namespace current} enterstep
+T ::tcl::namespace::current enterstep
+T ::tcl::namespace::current 0 :: leavestep
+T {namespace current} 0 :: leavestep
+T {string is integer 3} enterstep
+T {::tcl::string::is integer 3} enterstep
+T {::tcl::string::is integer 3} 0 1 leavestep
+T {string is integer 3} 0 1 leavestep
+T {file join a b} enterstep
+T {::tcl::file::join a b} enterstep
+T {::tcl::file::join a b} 0 a/b leavestep
+T {file join a b} 0 a/b leavestep
+T {binary format c 1} enterstep
+T {::tcl::binary::format c 1} enterstep
+T {::tcl::binary::format c 1} 0  leavestep
+T {binary format c 1} 0  leavestep
+T {string map {a b} abc} enterstep
+T {::tcl::string::map {a b} abc} enterstep
+T {::tcl::string::map {a b} abc} 0 bbc leavestep
+T {string map {a b} abc} 0 bbc leavestep
+-> bbc
+== enterstep leavestep 8
+T {eval {string length abc}} enterstep
+T {string length abc} enterstep
+T {::tcl::string::length abc} enterstep
+T {::tcl::string::length abc} 0 3 leavestep
+T {string length abc} 0 3 leavestep
+T {eval {string length abc}} 0 3 leavestep
+T {set c string} enterstep
+T {set c string} 0 string leavestep
+T {string length abc} enterstep
+T {::tcl::string::length abc} enterstep
+T {::tcl::string::length abc} 0 3 leavestep
+T {string length abc} 0 3 leavestep
+T {uplevel 0 {string length abc}} enterstep
+T {string length abc} enterstep
+T {::tcl::string::length abc} enterstep
+T {::tcl::string::length abc} 0 3 leavestep
+T {string length abc} 0 3 leavestep
+T {uplevel 0 {string length abc}} 0 3 leavestep
+-> 3
+== direct
+T {string length abc} enter
+T {string length abc} 0 3 leave
+T {::tcl::string::length abc} enterstep
+T {::tcl::string::length abc} 0 3 leavestep
+T {::tcl::string::length abc} enter
+T {::tcl::string::length abc} 0 3 leave
+T {::tcl::string::length abc} enter
+T {::tcl::string::length abc} 0 3 leave
+T {E one a} enter
+T {::E::one a} enterstep
+T {string toupper a} enterstep
+T {::tcl::string::toupper a} enterstep
+T {::tcl::string::toupper a} 0 A leavestep
+T {string toupper a} 0 A leavestep
+T {::E::one a} 0 A leavestep
+T {E one a} 0 A leave
+T {::E::one a} enter
+T {::E::one a} 0 A leave
+T {::E::one b} enter
+T {::E::one b} 0 B leave
+==== 9.1 file ====
+== enterstep 0
+T {string length Abc} enterstep
+T {::tcl::string::length Abc} enterstep
+T {return 3} enterstep
+-> 3
+== enterstep 1
+T {E one Abc} enterstep
+T {::E::one Abc} enterstep
+T {string toupper Abc} enterstep
+T {::tcl::string::toupper Abc} enterstep
+-> ABC
+== enterstep 2
+T {M len Abc} enterstep
+T {::string length Abc} enterstep
+T {::tcl::string::length Abc} enterstep
+T {M low Abc} enterstep
+T {::string tolower Abc} enterstep
+T {::tcl::string::tolower Abc} enterstep
+T {M deep Abc} enterstep
+T {::E one Abc} enterstep
+T {::E::one Abc} enterstep
+T {string toupper Abc} enterstep
+T {::tcl::string::toupper Abc} enterstep
+-> ABC
+== enterstep 3
+T {M p} enterstep
+T {::my_sub 1} enterstep
+T {return s1} enterstep
+-> s1
+== enterstep 4
+T {catch {E two}} enterstep
+T {E two} enterstep
+T ::E::two enterstep
+T {error bad} enterstep
+T {catch {E nosuch}} enterstep
+T {E nosuch} enterstep
+T {catch {string nosuch}} enterstep
+T {string nosuch} enterstep
+T {catch {string length}} enterstep
+T {string length} enterstep
+T ::tcl::string::length enterstep
+-> 1
+== enterstep 5
+T {U zzz Abc} enterstep
+T {::unk ::U zzz Abc} enterstep
+T {list ::my_sub} enterstep
+T {return ::my_sub} enterstep
+T {::my_sub Abc} enterstep
+T {return sAbc} enterstep
+-> sAbc
+== enterstep 6
+T {AL Abc} enterstep
+T {string length Abc} enterstep
+T {::tcl::string::length Abc} enterstep
+T {AE Abc} enterstep
+T {E one Abc} enterstep
+T {::E::one Abc} enterstep
+T {string toupper Abc} enterstep
+T {::tcl::string::toupper Abc} enterstep
+-> ABC
+== enterstep 7
+T {dict set d a 1} enterstep
+T {::tcl::dict::set d a 1} enterstep
+T {dict get {a 1} a} enterstep
+T {::tcl::dict::get {a 1} a} enterstep
+T {array set q {a 1}} enterstep
+T {::tcl::array::set q {a 1}} enterstep
+T {array size q} enterstep
+T {::tcl::array::size q} enterstep
+T {info exists x} enterstep
+T {::tcl::info::exists x} enterstep
+T {info level} enterstep
+T ::tcl::info::level enterstep
+T {namespace current} enterstep
+T ::tcl::namespace::current enterstep
+T {string is integer 3} enterstep
+T {::tcl::string::is integer 3} enterstep
+T {file join a b} enterstep
+T {::tcl::file::join a b} enterstep
+T {binary format c 1} enterstep
+T {::tcl::binary::format c 1} enterstep
+T {string map {a b} abc} enterstep
+T {::tcl::string::map {a b} abc} enterstep
+-> bbc
+== enterstep 8
+T {eval {string length abc}} enterstep
+T {string length abc} enterstep
+T {::tcl::string::length abc} enterstep
+T {set c string} enterstep
+T {string length abc} enterstep
+T {::tcl::string::length abc} enterstep
+T {uplevel 0 {string length abc}} enterstep
+T {string length abc} enterstep
+T {::tcl::string::length abc} enterstep
+-> 3
+== leavestep 0
+T {::tcl::string::length Abc} 0 3 leavestep
+T {string length Abc} 0 3 leavestep
+T {return 3} 2 3 leavestep
+-> 3
+== leavestep 1
+T {::tcl::string::toupper Abc} 0 ABC leavestep
+T {string toupper Abc} 0 ABC leavestep
+T {::E::one Abc} 0 ABC leavestep
+T {E one Abc} 0 ABC leavestep
+-> ABC
+== leavestep 2
+T {::tcl::string::length Abc} 0 3 leavestep
+T {::string length Abc} 0 3 leavestep
+T {M len Abc} 0 3 leavestep
+T {::tcl::string::tolower Abc} 0 abc leavestep
+T {::string tolower Abc} 0 abc leavestep
+T {M low Abc} 0 abc leavestep
+T {::tcl::string::toupper Abc} 0 ABC leavestep
+T {string toupper Abc} 0 ABC leavestep
+T {::E::one Abc} 0 ABC leavestep
+T {::E one Abc} 0 ABC leavestep
+T {M deep Abc} 0 ABC leavestep
+-> ABC
+== leavestep 3
+T {return s1} 2 s1 leavestep
+T {::my_sub 1} 0 s1 leavestep
+T {M p} 0 s1 leavestep
+-> s1
+== leavestep 4
+T {error bad} 1 bad leavestep
+T ::E::two 1 bad leavestep
+T {E two} 1 bad leavestep
+T {catch {E two}} 0 1 leavestep
+T {E nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be one, or two} leavestep
+T {catch {E nosuch}} 0 1 leavestep
+T {string nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be cat, compare, equal, first, index, insert, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart} leavestep
+T {catch {string nosuch}} 0 1 leavestep
+T ::tcl::string::length 1 {wrong # args: should be "string length string"} leavestep
+T {string length} 1 {wrong # args: should be "string length string"} leavestep
+T {catch {string length}} 0 1 leavestep
+-> 1
+== leavestep 5
+T {list ::my_sub} 0 ::my_sub leavestep
+T {return ::my_sub} 2 ::my_sub leavestep
+T {::unk ::U zzz Abc} 0 ::my_sub leavestep
+T {return sAbc} 2 sAbc leavestep
+T {::my_sub Abc} 0 sAbc leavestep
+T {U zzz Abc} 0 sAbc leavestep
+-> sAbc
+== leavestep 6
+T {::tcl::string::length Abc} 0 3 leavestep
+T {string length Abc} 0 3 leavestep
+T {AL Abc} 0 3 leavestep
+T {::tcl::string::toupper Abc} 0 ABC leavestep
+T {string toupper Abc} 0 ABC leavestep
+T {::E::one Abc} 0 ABC leavestep
+T {E one Abc} 0 ABC leavestep
+T {AE Abc} 0 ABC leavestep
+-> ABC
+== leavestep 7
+T {::tcl::dict::set d a 1} 0 {a 1} leavestep
+T {dict set d a 1} 0 {a 1} leavestep
+T {::tcl::dict::get {a 1} a} 0 1 leavestep
+T {dict get {a 1} a} 0 1 leavestep
+T {::tcl::array::set q {a 1}} 0 {} leavestep
+T {array set q {a 1}} 0 {} leavestep
+T {::tcl::array::size q} 0 1 leavestep
+T {array size q} 0 1 leavestep
+T {::tcl::info::exists x} 0 1 leavestep
+T {info exists x} 0 1 leavestep
+T ::tcl::info::level 0 1 leavestep
+T {info level} 0 1 leavestep
+T ::tcl::namespace::current 0 :: leavestep
+T {namespace current} 0 :: leavestep
+T {::tcl::string::is integer 3} 0 1 leavestep
+T {string is integer 3} 0 1 leavestep
+T {::tcl::file::join a b} 0 a/b leavestep
+T {file join a b} 0 a/b leavestep
+T {::tcl::binary::format c 1} 0  leavestep
+T {binary format c 1} 0  leavestep
+T {::tcl::string::map {a b} abc} 0 bbc leavestep
+T {string map {a b} abc} 0 bbc leavestep
+-> bbc
+== leavestep 8
+T {::tcl::string::length abc} 0 3 leavestep
+T {string length abc} 0 3 leavestep
+T {eval {string length abc}} 0 3 leavestep
+T {set c string} 0 string leavestep
+T {::tcl::string::length abc} 0 3 leavestep
+T {string length abc} 0 3 leavestep
+T {::tcl::string::length abc} 0 3 leavestep
+T {string length abc} 0 3 leavestep
+T {uplevel 0 {string length abc}} 0 3 leavestep
+-> 3
+== enterstep leavestep 0
+T {string length Abc} enterstep
+T {::tcl::string::length Abc} enterstep
+T {::tcl::string::length Abc} 0 3 leavestep
+T {string length Abc} 0 3 leavestep
+T {return 3} enterstep
+T {return 3} 2 3 leavestep
+-> 3
+== enterstep leavestep 1
+T {E one Abc} enterstep
+T {::E::one Abc} enterstep
+T {string toupper Abc} enterstep
+T {::tcl::string::toupper Abc} enterstep
+T {::tcl::string::toupper Abc} 0 ABC leavestep
+T {string toupper Abc} 0 ABC leavestep
+T {::E::one Abc} 0 ABC leavestep
+T {E one Abc} 0 ABC leavestep
+-> ABC
+== enterstep leavestep 2
+T {M len Abc} enterstep
+T {::string length Abc} enterstep
+T {::tcl::string::length Abc} enterstep
+T {::tcl::string::length Abc} 0 3 leavestep
+T {::string length Abc} 0 3 leavestep
+T {M len Abc} 0 3 leavestep
+T {M low Abc} enterstep
+T {::string tolower Abc} enterstep
+T {::tcl::string::tolower Abc} enterstep
+T {::tcl::string::tolower Abc} 0 abc leavestep
+T {::string tolower Abc} 0 abc leavestep
+T {M low Abc} 0 abc leavestep
+T {M deep Abc} enterstep
+T {::E one Abc} enterstep
+T {::E::one Abc} enterstep
+T {string toupper Abc} enterstep
+T {::tcl::string::toupper Abc} enterstep
+T {::tcl::string::toupper Abc} 0 ABC leavestep
+T {string toupper Abc} 0 ABC leavestep
+T {::E::one Abc} 0 ABC leavestep
+T {::E one Abc} 0 ABC leavestep
+T {M deep Abc} 0 ABC leavestep
+-> ABC
+== enterstep leavestep 3
+T {M p} enterstep
+T {::my_sub 1} enterstep
+T {return s1} enterstep
+T {return s1} 2 s1 leavestep
+T {::my_sub 1} 0 s1 leavestep
+T {M p} 0 s1 leavestep
+-> s1
+== enterstep leavestep 4
+T {catch {E two}} enterstep
+T {E two} enterstep
+T ::E::two enterstep
+T {error bad} enterstep
+T {error bad} 1 bad leavestep
+T ::E::two 1 bad leavestep
+T {E two} 1 bad leavestep
+T {catch {E two}} 0 1 leavestep
+T {catch {E nosuch}} enterstep
+T {E nosuch} enterstep
+T {E nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be one, or two} leavestep
+T {catch {E nosuch}} 0 1 leavestep
+T {catch {string nosuch}} enterstep
+T {string nosuch} enterstep
+T {string nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be cat, compare, equal, first, index, insert, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart} leavestep
+T {catch {string nosuch}} 0 1 leavestep
+T {catch {string length}} enterstep
+T {string length} enterstep
+T ::tcl::string::length enterstep
+T ::tcl::string::length 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+T {string length} 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+T {catch {string length}} 0 1 leavestep
+-> 1
+== enterstep leavestep 5
+T {U zzz Abc} enterstep
+T {::unk ::U zzz Abc} enterstep
+T {list ::my_sub} enterstep
+T {list ::my_sub} 0 ::my_sub leavestep
+T {return ::my_sub} enterstep
+T {return ::my_sub} 2 ::my_sub leavestep
+T {::unk ::U zzz Abc} 0 ::my_sub leavestep
+T {::my_sub Abc} enterstep
+T {return sAbc} enterstep
+T {return sAbc} 2 sAbc leavestep
+T {::my_sub Abc} 0 sAbc leavestep
+T {U zzz Abc} 0 sAbc leavestep
+-> sAbc
+== enterstep leavestep 6
+T {AL Abc} enterstep
+T {string length Abc} enterstep
+T {::tcl::string::length Abc} enterstep
+T {::tcl::string::length Abc} 0 3 leavestep
+T {string length Abc} 0 3 leavestep
+T {AL Abc} 0 3 leavestep
+T {AE Abc} enterstep
+T {E one Abc} enterstep
+T {::E::one Abc} enterstep
+T {string toupper Abc} enterstep
+T {::tcl::string::toupper Abc} enterstep
+T {::tcl::string::toupper Abc} 0 ABC leavestep
+T {string toupper Abc} 0 ABC leavestep
+T {::E::one Abc} 0 ABC leavestep
+T {E one Abc} 0 ABC leavestep
+T {AE Abc} 0 ABC leavestep
+-> ABC
+== enterstep leavestep 7
+T {dict set d a 1} enterstep
+T {::tcl::dict::set d a 1} enterstep
+T {::tcl::dict::set d a 1} 0 {a 1} leavestep
+T {dict set d a 1} 0 {a 1} leavestep
+T {dict get {a 1} a} enterstep
+T {::tcl::dict::get {a 1} a} enterstep
+T {::tcl::dict::get {a 1} a} 0 1 leavestep
+T {dict get {a 1} a} 0 1 leavestep
+T {array set q {a 1}} enterstep
+T {::tcl::array::set q {a 1}} enterstep
+T {::tcl::array::set q {a 1}} 0 {} leavestep
+T {array set q {a 1}} 0 {} leavestep
+T {array size q} enterstep
+T {::tcl::array::size q} enterstep
+T {::tcl::array::size q} 0 1 leavestep
+T {array size q} 0 1 leavestep
+T {info exists x} enterstep
+T {::tcl::info::exists x} enterstep
+T {::tcl::info::exists x} 0 1 leavestep
+T {info exists x} 0 1 leavestep
+T {info level} enterstep
+T ::tcl::info::level enterstep
+T ::tcl::info::level 0 1 leavestep
+T {info level} 0 1 leavestep
+T {namespace current} enterstep
+T ::tcl::namespace::current enterstep
+T ::tcl::namespace::current 0 :: leavestep
+T {namespace current} 0 :: leavestep
+T {string is integer 3} enterstep
+T {::tcl::string::is integer 3} enterstep
+T {::tcl::string::is integer 3} 0 1 leavestep
+T {string is integer 3} 0 1 leavestep
+T {file join a b} enterstep
+T {::tcl::file::join a b} enterstep
+T {::tcl::file::join a b} 0 a/b leavestep
+T {file join a b} 0 a/b leavestep
+T {binary format c 1} enterstep
+T {::tcl::binary::format c 1} enterstep
+T {::tcl::binary::format c 1} 0  leavestep
+T {binary format c 1} 0  leavestep
+T {string map {a b} abc} enterstep
+T {::tcl::string::map {a b} abc} enterstep
+T {::tcl::string::map {a b} abc} 0 bbc leavestep
+T {string map {a b} abc} 0 bbc leavestep
+-> bbc
+== enterstep leavestep 8
+T {eval {string length abc}} enterstep
+T {string length abc} enterstep
+T {::tcl::string::length abc} enterstep
+T {::tcl::string::length abc} 0 3 leavestep
+T {string length abc} 0 3 leavestep
+T {eval {string length abc}} 0 3 leavestep
+T {set c string} enterstep
+T {set c string} 0 string leavestep
+T {string length abc} enterstep
+T {::tcl::string::length abc} enterstep
+T {::tcl::string::length abc} 0 3 leavestep
+T {string length abc} 0 3 leavestep
+T {uplevel 0 {string length abc}} enterstep
+T {string length abc} enterstep
+T {::tcl::string::length abc} enterstep
+T {::tcl::string::length abc} 0 3 leavestep
+T {string length abc} 0 3 leavestep
+T {uplevel 0 {string length abc}} 0 3 leavestep
+-> 3
+== direct
+T {string length abc} enter
+T {string length abc} 0 3 leave
+T {::tcl::string::length abc} enterstep
+T {::tcl::string::length abc} 0 3 leavestep
+T {::tcl::string::length abc} enter
+T {::tcl::string::length abc} 0 3 leave
+T {::tcl::string::length abc} enter
+T {::tcl::string::length abc} 0 3 leave
+T {E one a} enter
+T {::E::one a} enterstep
+T {string toupper a} enterstep
+T {::tcl::string::toupper a} enterstep
+T {::tcl::string::toupper a} 0 A leavestep
+T {string toupper a} 0 A leavestep
+T {::E::one a} 0 A leavestep
+T {E one a} 0 A leave
+T {::E::one a} enter
+T {::E::one a} 0 A leave
+T {::E::one b} enter
+T {::E::one b} 0 B leave
+==== 9.1 stdin ====
+== enterstep 0
+T {string length Abc} enterstep
+T {::tcl::string::length Abc} enterstep
+T {return 3} enterstep
+-> 3
+== enterstep 1
+T {E one Abc} enterstep
+T {::E::one Abc} enterstep
+T {string toupper Abc} enterstep
+T {::tcl::string::toupper Abc} enterstep
+-> ABC
+== enterstep 2
+T {M len Abc} enterstep
+T {::string length Abc} enterstep
+T {::tcl::string::length Abc} enterstep
+T {M low Abc} enterstep
+T {::string tolower Abc} enterstep
+T {::tcl::string::tolower Abc} enterstep
+T {M deep Abc} enterstep
+T {::E one Abc} enterstep
+T {::E::one Abc} enterstep
+T {string toupper Abc} enterstep
+T {::tcl::string::toupper Abc} enterstep
+-> ABC
+== enterstep 3
+T {M p} enterstep
+T {::my_sub 1} enterstep
+T {return s1} enterstep
+-> s1
+== enterstep 4
+T {catch {E two}} enterstep
+T {E two} enterstep
+T ::E::two enterstep
+T {error bad} enterstep
+T {catch {E nosuch}} enterstep
+T {E nosuch} enterstep
+T {catch {string nosuch}} enterstep
+T {string nosuch} enterstep
+T {catch {string length}} enterstep
+T {string length} enterstep
+T ::tcl::string::length enterstep
+-> 1
+== enterstep 5
+T {U zzz Abc} enterstep
+T {::unk ::U zzz Abc} enterstep
+T {list ::my_sub} enterstep
+T {return ::my_sub} enterstep
+T {::my_sub Abc} enterstep
+T {return sAbc} enterstep
+-> sAbc
+== enterstep 6
+T {AL Abc} enterstep
+T {string length Abc} enterstep
+T {::tcl::string::length Abc} enterstep
+T {AE Abc} enterstep
+T {E one Abc} enterstep
+T {::E::one Abc} enterstep
+T {string toupper Abc} enterstep
+T {::tcl::string::toupper Abc} enterstep
+-> ABC
+== enterstep 7
+T {dict set d a 1} enterstep
+T {::tcl::dict::set d a 1} enterstep
+T {dict get {a 1} a} enterstep
+T {::tcl::dict::get {a 1} a} enterstep
+T {array set q {a 1}} enterstep
+T {::tcl::array::set q {a 1}} enterstep
+T {array size q} enterstep
+T {::tcl::array::size q} enterstep
+T {info exists x} enterstep
+T {::tcl::info::exists x} enterstep
+T {info level} enterstep
+T ::tcl::info::level enterstep
+T {namespace current} enterstep
+T ::tcl::namespace::current enterstep
+T {string is integer 3} enterstep
+T {::tcl::string::is integer 3} enterstep
+T {file join a b} enterstep
+T {::tcl::file::join a b} enterstep
+T {binary format c 1} enterstep
+T {::tcl::binary::format c 1} enterstep
+T {string map {a b} abc} enterstep
+T {::tcl::string::map {a b} abc} enterstep
+-> bbc
+== enterstep 8
+T {eval {string length abc}} enterstep
+T {string length abc} enterstep
+T {::tcl::string::length abc} enterstep
+T {set c string} enterstep
+T {string length abc} enterstep
+T {::tcl::string::length abc} enterstep
+T {uplevel 0 {string length abc}} enterstep
+T {string length abc} enterstep
+T {::tcl::string::length abc} enterstep
+-> 3
+== leavestep 0
+T {::tcl::string::length Abc} 0 3 leavestep
+T {string length Abc} 0 3 leavestep
+T {return 3} 2 3 leavestep
+-> 3
+== leavestep 1
+T {::tcl::string::toupper Abc} 0 ABC leavestep
+T {string toupper Abc} 0 ABC leavestep
+T {::E::one Abc} 0 ABC leavestep
+T {E one Abc} 0 ABC leavestep
+-> ABC
+== leavestep 2
+T {::tcl::string::length Abc} 0 3 leavestep
+T {::string length Abc} 0 3 leavestep
+T {M len Abc} 0 3 leavestep
+T {::tcl::string::tolower Abc} 0 abc leavestep
+T {::string tolower Abc} 0 abc leavestep
+T {M low Abc} 0 abc leavestep
+T {::tcl::string::toupper Abc} 0 ABC leavestep
+T {string toupper Abc} 0 ABC leavestep
+T {::E::one Abc} 0 ABC leavestep
+T {::E one Abc} 0 ABC leavestep
+T {M deep Abc} 0 ABC leavestep
+-> ABC
+== leavestep 3
+T {return s1} 2 s1 leavestep
+T {::my_sub 1} 0 s1 leavestep
+T {M p} 0 s1 leavestep
+-> s1
+== leavestep 4
+T {error bad} 1 bad leavestep
+T ::E::two 1 bad leavestep
+T {E two} 1 bad leavestep
+T {catch {E two}} 0 1 leavestep
+T {E nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be one, or two} leavestep
+T {catch {E nosuch}} 0 1 leavestep
+T {string nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be cat, compare, equal, first, index, insert, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart} leavestep
+T {catch {string nosuch}} 0 1 leavestep
+T ::tcl::string::length 1 {wrong # args: should be "string length string"} leavestep
+T {string length} 1 {wrong # args: should be "string length string"} leavestep
+T {catch {string length}} 0 1 leavestep
+-> 1
+== leavestep 5
+T {list ::my_sub} 0 ::my_sub leavestep
+T {return ::my_sub} 2 ::my_sub leavestep
+T {::unk ::U zzz Abc} 0 ::my_sub leavestep
+T {return sAbc} 2 sAbc leavestep
+T {::my_sub Abc} 0 sAbc leavestep
+T {U zzz Abc} 0 sAbc leavestep
+-> sAbc
+== leavestep 6
+T {::tcl::string::length Abc} 0 3 leavestep
+T {string length Abc} 0 3 leavestep
+T {AL Abc} 0 3 leavestep
+T {::tcl::string::toupper Abc} 0 ABC leavestep
+T {string toupper Abc} 0 ABC leavestep
+T {::E::one Abc} 0 ABC leavestep
+T {E one Abc} 0 ABC leavestep
+T {AE Abc} 0 ABC leavestep
+-> ABC
+== leavestep 7
+T {::tcl::dict::set d a 1} 0 {a 1} leavestep
+T {dict set d a 1} 0 {a 1} leavestep
+T {::tcl::dict::get {a 1} a} 0 1 leavestep
+T {dict get {a 1} a} 0 1 leavestep
+T {::tcl::array::set q {a 1}} 0 {} leavestep
+T {array set q {a 1}} 0 {} leavestep
+T {::tcl::array::size q} 0 1 leavestep
+T {array size q} 0 1 leavestep
+T {::tcl::info::exists x} 0 1 leavestep
+T {info exists x} 0 1 leavestep
+T ::tcl::info::level 0 1 leavestep
+T {info level} 0 1 leavestep
+T ::tcl::namespace::current 0 :: leavestep
+T {namespace current} 0 :: leavestep
+T {::tcl::string::is integer 3} 0 1 leavestep
+T {string is integer 3} 0 1 leavestep
+T {::tcl::file::join a b} 0 a/b leavestep
+T {file join a b} 0 a/b leavestep
+T {::tcl::binary::format c 1} 0  leavestep
+T {binary format c 1} 0  leavestep
+T {::tcl::string::map {a b} abc} 0 bbc leavestep
+T {string map {a b} abc} 0 bbc leavestep
+-> bbc
+== leavestep 8
+T {::tcl::string::length abc} 0 3 leavestep
+T {string length abc} 0 3 leavestep
+T {eval {string length abc}} 0 3 leavestep
+T {set c string} 0 string leavestep
+T {::tcl::string::length abc} 0 3 leavestep
+T {string length abc} 0 3 leavestep
+T {::tcl::string::length abc} 0 3 leavestep
+T {string length abc} 0 3 leavestep
+T {uplevel 0 {string length abc}} 0 3 leavestep
+-> 3
+== enterstep leavestep 0
+T {string length Abc} enterstep
+T {::tcl::string::length Abc} enterstep
+T {::tcl::string::length Abc} 0 3 leavestep
+T {string length Abc} 0 3 leavestep
+T {return 3} enterstep
+T {return 3} 2 3 leavestep
+-> 3
+== enterstep leavestep 1
+T {E one Abc} enterstep
+T {::E::one Abc} enterstep
+T {string toupper Abc} enterstep
+T {::tcl::string::toupper Abc} enterstep
+T {::tcl::string::toupper Abc} 0 ABC leavestep
+T {string toupper Abc} 0 ABC leavestep
+T {::E::one Abc} 0 ABC leavestep
+T {E one Abc} 0 ABC leavestep
+-> ABC
+== enterstep leavestep 2
+T {M len Abc} enterstep
+T {::string length Abc} enterstep
+T {::tcl::string::length Abc} enterstep
+T {::tcl::string::length Abc} 0 3 leavestep
+T {::string length Abc} 0 3 leavestep
+T {M len Abc} 0 3 leavestep
+T {M low Abc} enterstep
+T {::string tolower Abc} enterstep
+T {::tcl::string::tolower Abc} enterstep
+T {::tcl::string::tolower Abc} 0 abc leavestep
+T {::string tolower Abc} 0 abc leavestep
+T {M low Abc} 0 abc leavestep
+T {M deep Abc} enterstep
+T {::E one Abc} enterstep
+T {::E::one Abc} enterstep
+T {string toupper Abc} enterstep
+T {::tcl::string::toupper Abc} enterstep
+T {::tcl::string::toupper Abc} 0 ABC leavestep
+T {string toupper Abc} 0 ABC leavestep
+T {::E::one Abc} 0 ABC leavestep
+T {::E one Abc} 0 ABC leavestep
+T {M deep Abc} 0 ABC leavestep
+-> ABC
+== enterstep leavestep 3
+T {M p} enterstep
+T {::my_sub 1} enterstep
+T {return s1} enterstep
+T {return s1} 2 s1 leavestep
+T {::my_sub 1} 0 s1 leavestep
+T {M p} 0 s1 leavestep
+-> s1
+== enterstep leavestep 4
+T {catch {E two}} enterstep
+T {E two} enterstep
+T ::E::two enterstep
+T {error bad} enterstep
+T {error bad} 1 bad leavestep
+T ::E::two 1 bad leavestep
+T {E two} 1 bad leavestep
+T {catch {E two}} 0 1 leavestep
+T {catch {E nosuch}} enterstep
+T {E nosuch} enterstep
+T {E nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be one, or two} leavestep
+T {catch {E nosuch}} 0 1 leavestep
+T {catch {string nosuch}} enterstep
+T {string nosuch} enterstep
+T {string nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be cat, compare, equal, first, index, insert, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart} leavestep
+T {catch {string nosuch}} 0 1 leavestep
+T {catch {string length}} enterstep
+T {string length} enterstep
+T ::tcl::string::length enterstep
+T ::tcl::string::length 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+T {string length} 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+T {catch {string length}} 0 1 leavestep
+-> 1
+== enterstep leavestep 5
+T {U zzz Abc} enterstep
+T {::unk ::U zzz Abc} enterstep
+T {list ::my_sub} enterstep
+T {list ::my_sub} 0 ::my_sub leavestep
+T {return ::my_sub} enterstep
+T {return ::my_sub} 2 ::my_sub leavestep
+T {::unk ::U zzz Abc} 0 ::my_sub leavestep
+T {::my_sub Abc} enterstep
+T {return sAbc} enterstep
+T {return sAbc} 2 sAbc leavestep
+T {::my_sub Abc} 0 sAbc leavestep
+T {U zzz Abc} 0 sAbc leavestep
+-> sAbc
+== enterstep leavestep 6
+T {AL Abc} enterstep
+T {string length Abc} enterstep
+T {::tcl::string::length Abc} enterstep
+T {::tcl::string::length Abc} 0 3 leavestep
+T {string length Abc} 0 3 leavestep
+T {AL Abc} 0 3 leavestep
+T {AE Abc} enterstep
+T {E one Abc} enterstep
+T {::E::one Abc} enterstep
+T {string toupper Abc} enterstep
+T {::tcl::string::toupper Abc} enterstep
+T {::tcl::string::toupper Abc} 0 ABC leavestep
+T {string toupper Abc} 0 ABC leavestep
+T {::E::one Abc} 0 ABC leavestep
+T {E one Abc} 0 ABC leavestep
+T {AE Abc} 0 ABC leavestep
+-> ABC
+== enterstep leavestep 7
+T {dict set d a 1} enterstep
+T {::tcl::dict::set d a 1} enterstep
+T {::tcl::dict::set d a 1} 0 {a 1} leavestep
+T {dict set d a 1} 0 {a 1} leavestep
+T {dict get {a 1} a} enterstep
+T {::tcl::dict::get {a 1} a} enterstep
+T {::tcl::dict::get {a 1} a} 0 1 leavestep
+T {dict get {a 1} a} 0 1 leavestep
+T {array set q {a 1}} enterstep
+T {::tcl::array::set q {a 1}} enterstep
+T {::tcl::array::set q {a 1}} 0 {} leavestep
+T {array set q {a 1}} 0 {} leavestep
+T {array size q} enterstep
+T {::tcl::array::size q} enterstep
+T {::tcl::array::size q} 0 1 leavestep
+T {array size q} 0 1 leavestep
+T {info exists x} enterstep
+T {::tcl::info::exists x} enterstep
+T {::tcl::info::exists x} 0 1 leavestep
+T {info exists x} 0 1 leavestep
+T {info level} enterstep
+T ::tcl::info::level enterstep
+T ::tcl::info::level 0 1 leavestep
+T {info level} 0 1 leavestep
+T {namespace current} enterstep
+T ::tcl::namespace::current enterstep
+T ::tcl::namespace::current 0 :: leavestep
+T {namespace current} 0 :: leavestep
+T {string is integer 3} enterstep
+T {::tcl::string::is integer 3} enterstep
+T {::tcl::string::is integer 3} 0 1 leavestep
+T {string is integer 3} 0 1 leavestep
+T {file join a b} enterstep
+T {::tcl::file::join a b} enterstep
+T {::tcl::file::join a b} 0 a/b leavestep
+T {file join a b} 0 a/b leavestep
+T {binary format c 1} enterstep
+T {::tcl::binary::format c 1} enterstep
+T {::tcl::binary::format c 1} 0  leavestep
+T {binary format c 1} 0  leavestep
+T {string map {a b} abc} enterstep
+T {::tcl::string::map {a b} abc} enterstep
+T {::tcl::string::map {a b} abc} 0 bbc leavestep
+T {string map {a b} abc} 0 bbc leavestep
+-> bbc
+== enterstep leavestep 8
+T {eval {string length abc}} enterstep
+T {string length abc} enterstep
+T {::tcl::string::length abc} enterstep
+T {::tcl::string::length abc} 0 3 leavestep
+T {string length abc} 0 3 leavestep
+T {eval {string length abc}} 0 3 leavestep
+T {set c string} enterstep
+T {set c string} 0 string leavestep
+T {string length abc} enterstep
+T {::tcl::string::length abc} enterstep
+T {::tcl::string::length abc} 0 3 leavestep
+T {string length abc} 0 3 leavestep
+T {uplevel 0 {string length abc}} enterstep
+T {string length abc} enterstep
+T {::tcl::string::length abc} enterstep
+T {::tcl::string::length abc} 0 3 leavestep
+T {string length abc} 0 3 leavestep
+T {uplevel 0 {string length abc}} 0 3 leavestep
+-> 3
+== direct
+T {string length abc} enter
+T {string length abc} 0 3 leave
+T {::tcl::string::length abc} enterstep
+T {::tcl::string::length abc} 0 3 leavestep
+T {::tcl::string::length abc} enter
+T {::tcl::string::length abc} 0 3 leave
+T {::tcl::string::length abc} enter
+T {::tcl::string::length abc} 0 3 leave
+T {E one a} enter
+T {::E::one a} enterstep
+T {string toupper a} enterstep
+T {::tcl::string::toupper a} enterstep
+T {::tcl::string::toupper a} 0 A leavestep
+T {string toupper a} 0 A leavestep
+T {::E::one a} 0 A leavestep
+T {E one a} 0 A leave
+T {::E::one a} enter
+T {::E::one a} 0 A leave
+T {::E::one b} enter
+T {::E::one b} 0 B leave

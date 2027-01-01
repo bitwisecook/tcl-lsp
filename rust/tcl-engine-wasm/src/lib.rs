@@ -70,11 +70,10 @@ const EPOCH_TICK: Duration = Duration::from_millis(5);
 pub const FUEL_PER_COMMAND: u64 = 2_000_000;
 
 /// Fuel an instance's first evaluation has beside its commands' for what the
-/// runtime builds the first time it is used: the command tables of the release
-/// it runs, about 700 million instructions in a debug build. No count sees that
-/// work, and it is not the body's. A [`WasmEngine`] grants it once per instance,
+/// runtime builds the first time it is used, such as the command tables of the
+/// release it runs. No count sees that work, and it is not the body's. A [`WasmEngine`] grants it once per instance,
 /// to the first evaluation after the instance is built or rebuilt, so a later
-/// evaluation that is the first to use the tables pays for them from its own
+/// evaluation that is the first to need something pays for it from its own
 /// fuel; [`WasmExtensionHost`], whose every evaluation is on a fresh instance,
 /// grants it to each.
 pub const FIRST_USE_FUEL: u64 = 2_000_000_000;

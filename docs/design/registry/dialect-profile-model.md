@@ -316,7 +316,8 @@ is the specifier `b c`, so the parameter is `b` defaulting to `c`), while
 and 8.6 agree on every other field, but TIP 388 (8.6) capped `\x` at two
 hex digits, added `\UHHHHHHHH`, and stopped an octal escape taking a third
 digit once the first two reached `0x20`. 9.0 keeps 8.6's widths and raises
-`TCL_UTF_MAX` to 4. The decoder (`tcl_lexer::backslash_subst_in`) and its
+`TCL_UTF_MAX` to 4. BIG-IP reads two digits after `\x` and is otherwise
+8.4 (`EscapeSyntax::F5`, #3497). The decoder (`tcl_lexer::backslash_subst_in`) and its
 extent rule (`tcl_lexer::backslash_escape_end_in`) are one scan.
 
 There is **no `mathfunc_ceiling` field.** The mathfunc tier is derived per
@@ -713,7 +714,8 @@ lives with the analyser:
 - `tcl_syntax::format::version_gated_uses(fmt)` and
   `tcl_syntax::scan::version_gated_uses(fmt)` return each version-gated
   feature in a literal conversion string with its minimum Tcl version.
-  `parse_spec` / `parse_conversion` stay version-agnostic.
+  `parse_spec` / `parse_conversion` stay version-agnostic;
+  `scan::parse_conversion_for` reads a conversion as one release does.
 - The analyser **buffers** sites as `DslGateSite` during the walk
   (`record_dsl_format_sites`) and flushes them once at the end
   (`flush_dsl_gate_diagnostics`), because the effective version depends on

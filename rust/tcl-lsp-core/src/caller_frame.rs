@@ -1392,20 +1392,11 @@ mod caller_frame_navigation_tests {
     /// read.  Without a `VarDef` at the `otherVar` word every one of these
     /// anchors answers nothing — a silent miss.
     ///
-    /// The four references are the two spellings of the cell that this
-    /// document actually binds: the `upvar` `otherVar` word and the sibling
-    /// proc's `$::tk::FocusGrab($index)` read, plus the two occurrences of
-    /// the local alias `data` the `upvar` introduces for it — Find-
-    /// References unifies an alias with the cell it names.
-    ///
-    /// Deliberately asserted **by position**, not by count.  A count-only
-    /// assertion cannot tell those four apart from four other spans, and
-    /// this test's own earlier prose claimed a different four (the bareword
-    /// `info exists` / `unset` arguments) that the pass does not in fact
-    /// record: a *bareword* in a variable-role argument slot is a separate
-    /// anchor kind, and neither the cursor nor the reference set reaches it
-    /// yet.  That residual is real and stays visible here rather than being
-    /// asserted away.
+    /// The six references are the `upvar` `otherVar` word, the sibling proc's
+    /// `info exists`, `$::tk::FocusGrab($index)` and `unset`, and the two
+    /// occurrences of the local alias `data` that the `upvar` introduces.
+    /// They are asserted by position, because a count cannot tell them from
+    /// six other spans.
     #[test]
     fn a_fully_qualified_upvar_target_navigates_from_word_and_read() {
         let src = "\
@@ -1460,10 +1451,10 @@ proc RestoreFocusGrab {grab focus} {
                 .collect();
             assert_eq!(
                 spans,
-                vec![(2, 10), (8, 18), (2, 34), (3, 12)],
-                "{label}: the cell's own two spellings — the `upvar` otherVar word \
-                 and the sibling proc's read — then the two occurrences of the \
-                 `data` alias it introduces: {refs:?}"
+                vec![(2, 10), (2, 34), (3, 12), (7, 21), (8, 18), (9, 14)],
+                "{label}: in source order, the `upvar` otherVar word, the two \
+                 occurrences of the `data` alias it introduces and the sibling \
+                 proc's `info exists`, read and `unset`: {refs:?}"
             );
         }
     }

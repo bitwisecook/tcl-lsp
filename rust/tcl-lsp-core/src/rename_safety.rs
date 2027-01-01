@@ -119,6 +119,7 @@
 //! variable-name argument roles.  There is no command-name string match in
 //! this file.
 
+pub use crate::member_sites::ObjectHints;
 use rustc_hash::FxHashSet;
 use tcl_compiler::analyser::{AnalysisResult, MemberSide};
 use tcl_compiler::segmenter::SegmentedCommand;
@@ -127,7 +128,7 @@ use tcl_lexer::{LineIndex, Span, TokenType};
 use crate::definition::LspRange;
 use crate::definition::span_to_range;
 use crate::references::{
-    MAX_DISPATCH_SCAN_DEPTH, collect_member_bodies_scoped, dispatch_scan_regions,
+    DispatchScan, MAX_DISPATCH_SCAN_DEPTH, collect_member_bodies_scoped, dispatch_scan_regions,
     strip_outer_braces, strip_var_decoration,
 };
 
@@ -150,6 +151,22 @@ impl RenameRefusal {
         Self {
             reason,
             range: span.map(|s| span_to_range(source, line_index, s)),
+        }
+    }
+
+    /// The refusal with the file and the line of its site in the reason. The
+    /// site is in the document `uri`.
+    #[must_use]
+    pub fn placed_in(self, uri: &str) -> Self {
+        let Some(range) = self.range else {
+            return self;
+        };
+        let name = uri.rsplit('/').next().unwrap_or(uri);
+        let line = range.start_line + 1;
+        let reason = self.reason.trim_end_matches('.');
+        Self {
+            reason: format!("{reason} ({name}, line {line})."),
+            range: None,
         }
     }
 
@@ -181,6 +198,11 @@ pub struct MethodRenameTarget<'a> {
     /// the result is a class definition real Tcl refuses to run
     /// ([`renamed_member_would_abort`]).
     pub new_name: &'a str,
+    /// The analysis of this document alone, when the one that is checked also
+    /// holds the classes of other files.
+    pub alone: Option<&'a AnalysisResult>,
+    /// What the other files of the program do with objects.
+    pub elsewhere: &'a [&'a ObjectHints],
 }
 
 /// Whether renaming `target`'s member is unsafe **in this document**.
@@ -196,10 +218,193 @@ pub fn method_rename_hazard(
     target: MethodRenameTarget<'_>,
     line_index: &LineIndex,
 ) -> Option<RenameRefusal> {
-    unlocatable_member_reference(source, dialect, analysis, target, line_index)
+    computed_member_declaration(source, analysis, target, line_index)
+        .or_else(|| replaces_object_method(source, analysis, target, line_index))
+        .or_else(|| unlocatable_member_reference(source, dialect, analysis, target, line_index))
         .or_else(|| renamed_member_would_abort(source, analysis, target, line_index))
         .or_else(|| dispatch_hazard(source, dialect, analysis, target, line_index))
         .or_else(|| ambiguous_object_command(source, analysis, target, line_index))
+        .or_else(|| unproven_member_site(source, dialect, analysis, target, line_index))
+}
+
+/// A word that may name the member though nothing proves it
+/// ([`crate::member_sites`]).
+fn unproven_member_site(
+    source: &str,
+    dialect: &'static tcl_dialect::DialectProfile,
+    analysis: &AnalysisResult,
+    target: MethodRenameTarget<'_>,
+    line_index: &LineIndex,
+) -> Option<RenameRefusal> {
+    target.family.iter().find_map(|class_q| {
+        let member = crate::member_sites::Member {
+            class_q,
+            name: target.method,
+            is_classmethod: target.is_classmethod,
+        };
+        let (span, reason) =
+            crate::member_sites::method_sites(source, dialect, analysis, member, target.elsewhere)
+                .unclear?;
+        Some(RenameRefusal::new(
+            format!("cannot rename `{}`: {reason}", target.method),
+            source,
+            line_index,
+            Some(span),
+        ))
+    })
+}
+
+/// A word that may call the procedure though the analyser ties it to nothing:
+/// a word of a class definition that the grammar does not know, which Tcl
+/// looks up in the definition namespace, or a call by the same name in a
+/// program that sets a `namespace path` it computes.
+pub(crate) fn unproven_procedure_call(
+    source: &str,
+    analysis: &AnalysisResult,
+    proc_def: &tcl_compiler::analyser::ProcDef,
+    line_index: &LineIndex,
+) -> Option<RenameRefusal> {
+    let dialect = crate::profile_for_dialect(&analysis.dialect);
+    let document = crate::member_sites::Document::new(source, dialect, analysis);
+    let name = tcl_syntax::naming::key_tail(&proc_def.qualified_name);
+    let site = undefined_definition_word(document, name).or_else(|| {
+        let call = analysis
+            .command_invocations
+            .iter()
+            .find(|call| call.name == name && !document.is_known_command(name, call.range.start()))?
+            .range;
+        document
+            .commands()
+            .iter()
+            .any(|command| sets_computed_path(document, command))
+            .then_some(call)
+    })?;
+    Some(RenameRefusal::new(
+        format!(
+            "cannot rename `{name}`: another word `{name}` may call it, and nothing proves which \
+             command that word finds."
+        ),
+        source,
+        line_index,
+        Some(site),
+    ))
+}
+
+/// The first word `name` that stands where a class definition expects one of
+/// its own words, and is neither one nor a command that the document defines.
+fn undefined_definition_word(
+    document: crate::member_sites::Document<'_>,
+    name: &str,
+) -> Option<Span> {
+    let analysis = document.analysis;
+    analysis.all_classes.iter().find_map(|(class_q, class)| {
+        let grammar = document.grammar(class_q);
+        crate::references::class_definition_statements(
+            document.source,
+            document.dialect,
+            analysis,
+            class,
+        )
+        .into_iter()
+        .find_map(|(statement, at)| {
+            let (word, token) = crate::member_sites::literal(&statement, at)?;
+            (word == name
+                && grammar.is_none_or(|grammar| grammar.member(word).is_none())
+                && !document.is_known_command(word, token.span.start()))
+            .then_some(token.span)
+        })
+    })
+}
+
+/// Whether `command` is a `namespace path` whose list is not written out.
+fn sets_computed_path(
+    document: crate::member_sites::Document<'_>,
+    command: &SegmentedCommand,
+) -> bool {
+    let args: Vec<&str> = command.texts.iter().skip(1).map(String::as_str).collect();
+    document
+        .registry
+        .resolve_call(
+            command.name(),
+            &args,
+            Some(document.dialect.surface_query()),
+        )
+        .is_some_and(|call| {
+            call.analyser_hook == Some(tcl_registry::hooks::AnalyserHookId::NamespacePath)
+        })
+        && command
+            .argv
+            .iter()
+            .skip(2)
+            .any(|token| token.kind != TokenType::Str)
+        && args[1..]
+            .iter()
+            .any(|word| tcl_compiler::naming::is_dynamic_word(word))
+}
+
+/// A declaration whose name word is computed (`method $m …` in a loop over
+/// `{start stop}`): rewriting that word would rename every method it declares.
+fn computed_member_declaration(
+    source: &str,
+    analysis: &AnalysisResult,
+    target: MethodRenameTarget<'_>,
+    line_index: &LineIndex,
+) -> Option<RenameRefusal> {
+    let span = target.family.iter().find_map(|class_q| {
+        let class = analysis.all_classes.get(class_q)?;
+        let table = if target.is_classmethod {
+            &class.class_methods
+        } else {
+            &class.methods
+        };
+        table
+            .get(target.method)
+            .map(|m| m.name_span)
+            .filter(|span| crate::loop_names::is_computed_word(source, *span))
+    })?;
+    Some(RenameRefusal::new(
+        format!(
+            "cannot rename `{method}`: its declaration takes the name from a value computed at \
+             run time, so there is no written name to change.",
+            method = target.method,
+        ),
+        source,
+        line_index,
+        Some(span),
+    ))
+}
+
+/// The new name is already a method installed on the class's own object by
+/// `oo::objdefine C method …`; both live in one table, so one replaces the other.
+fn replaces_object_method(
+    source: &str,
+    analysis: &AnalysisResult,
+    target: MethodRenameTarget<'_>,
+    line_index: &LineIndex,
+) -> Option<RenameRefusal> {
+    if !target.is_classmethod {
+        return None;
+    }
+    let class_q = target.family.iter().find(|class_q| {
+        crate::workspace_index::class_object_method_names(analysis, class_q)
+            .iter()
+            .any(|name| name == target.new_name)
+    })?;
+    Some(RenameRefusal::new(
+        format!(
+            "`{new}` is already a method of the object `{class_q}`; renaming `{method}` to it \
+             would replace that method",
+            new = target.new_name,
+            method = target.method,
+        ),
+        source,
+        line_index,
+        analysis
+            .all_classes
+            .get(class_q)
+            .and_then(|class| class.class_methods.get(target.method))
+            .map(|m| m.name_span),
+    ))
 }
 
 /// The requested new name would turn a `renamemethod` in this document into one
@@ -346,6 +551,8 @@ fn unlocatable_member_reference(
     target: MethodRenameTarget<'_>,
     line_index: &LineIndex,
 ) -> Option<RenameRefusal> {
+    // A word that another file writes is found when that file is checked.
+    let analysis = target.alone.unwrap_or(analysis);
     for class_q in target.family {
         let Some(class_def) = analysis.all_classes.get(class_q) else {
             continue;
@@ -571,9 +778,11 @@ pub(crate) fn walk_document(
     analysis: &AnalysisResult,
     visit: &mut impl FnMut(&SegmentedCommand),
 ) {
-    walk_region(source, dialect, 0, source.len(), 0, visit);
-    for proc_def in analysis.all_procs.values() {
-        walk_body(source, dialect, proc_def.body_span, visit);
+    let document = DispatchScan::new(source, dialect);
+    walk_region(&document, 0, source.len(), 0, visit);
+    let replaced = analysis.superseded_procs.values().flatten();
+    for proc_def in analysis.all_procs.values().chain(replaced) {
+        walk_body(&document, proc_def.body_span, visit);
     }
     for class_def in analysis.all_classes.values() {
         for m in class_def
@@ -583,7 +792,7 @@ pub(crate) fn walk_document(
             .chain(class_def.constructors.iter())
             .chain(class_def.destructor.iter())
         {
-            walk_body(source, dialect, m.body_span, visit);
+            walk_body(&document, m.body_span, visit);
         }
     }
 }
@@ -599,13 +808,14 @@ fn walk_self_dispatch(
     target: MethodRenameTarget<'_>,
     hit: &mut impl FnMut(Span),
 ) {
+    let document = DispatchScan::new(source, dialect);
     let mut found: Option<Span> = None;
     for class_q in target.family {
         let Some(class_def) = analysis.all_classes.get(class_q) else {
             continue;
         };
         for body in collect_member_bodies_scoped(class_def, target.is_classmethod) {
-            walk_body(source, dialect, body, &mut |cmd: &SegmentedCommand| {
+            walk_body(&document, body, &mut |cmd: &SegmentedCommand| {
                 if found.is_some() {
                     return;
                 }
@@ -631,51 +841,51 @@ fn walk_self_dispatch(
     }
 }
 
-fn walk_body(
-    source: &str,
-    dialect: &'static tcl_dialect::DialectProfile,
+pub(crate) fn walk_body(
+    document: &DispatchScan<'_>,
     body_span: Span,
     visit: &mut impl FnMut(&SegmentedCommand),
 ) {
     if body_span.is_empty() {
         return;
     }
-    let (start, end) = strip_outer_braces(source, body_span);
+    let (start, end) = strip_outer_braces(document.source, body_span);
     if start >= end {
         return;
     }
-    walk_region(source, dialect, start, end, 0, visit);
+    walk_region(document, start, end, 0, visit);
 }
 
 fn walk_region(
-    source: &str,
-    dialect: &'static tcl_dialect::DialectProfile,
+    document: &DispatchScan<'_>,
     start: usize,
     end: usize,
     depth: u32,
     visit: &mut impl FnMut(&SegmentedCommand),
 ) {
     use tcl_compiler::segmenter::segment_commands_with_offset_and_config;
-    if start >= end || end > source.len() || MAX_DISPATCH_SCAN_DEPTH.exceeded(depth) {
+    let source = document.source;
+    if start >= end || MAX_DISPATCH_SCAN_DEPTH.exceeded(depth) {
         return;
     }
+    let Some(region) = source.get(start..end) else {
+        return;
+    };
     let commands = segment_commands_with_offset_and_config(
-        &source[start..end],
+        region,
         u32::try_from(start).unwrap_or(0),
-        tcl_lexer::LexerConfig::from_grammar(dialect.grammar),
+        tcl_lexer::LexerConfig::from_grammar(document.dialect.grammar),
     );
     for cmd in &commands {
         visit(cmd);
-        for (inner_start, inner_end) in dispatch_scan_regions(source, dialect, cmd) {
-            walk_region(source, dialect, inner_start, inner_end, depth + 1, visit);
+        for (inner_start, inner_end) in dispatch_scan_regions(document, cmd) {
+            walk_region(document, inner_start, inner_end, depth + 1, visit);
         }
     }
 }
 
 fn slice(source: &str, span: Span) -> Option<&str> {
-    let start = span.start() as usize;
-    let end = span.end() as usize;
-    (start <= end && end <= source.len()).then(|| &source[start..end])
+    source.get(span.start() as usize..span.end() as usize)
 }
 
 /// Whether a **namespace-variable** rename must be refused because this
@@ -924,34 +1134,53 @@ pub(crate) fn export_pattern_rename_refusal(
         })
         .find_map(|inv| {
             let in_force = namespace_exports::in_force_surely_at(analysis, ns, inv.range.start());
-            // A pattern naming the old proc is rewritten with it.
-            let admits = |pattern: &str| {
-                if namespace_exports::names_one_command(pattern) {
-                    pattern == old_tail || pattern == new_tail
-                } else {
-                    namespace_exports::admits(pattern, new_tail)
-                }
-            };
-            let reaching = in_force
-                .iter()
-                .map(|&(pattern, _)| pattern)
-                .find(|pattern| namespace_exports::admits(pattern, old_tail) && !admits(pattern))?;
-            let admitted = in_force
-                .iter()
-                .any(|&(pattern, sure)| sure && admits(pattern));
-            (!admitted).then(|| {
-                RenameRefusal::new(
-                    format!(
-                        "`{ns}` exports `{old_tail}` to its ensemble through `namespace export \
-                         {reaching}`, which does not match `{new_tail}`, so this ensemble call \
-                         would fail after the rename"
-                    ),
-                    source,
-                    line_index,
-                    Some(inv.range),
-                )
-            })
+            let pattern = namespace_exports::pattern_lost_by_rename(&in_force, old_tail, new_tail)?;
+            Some(RenameRefusal::new(
+                format!(
+                    "`{ns}` exports `{old_tail}` to its ensemble through `namespace export \
+                     {pattern}`, which does not match `{new_tail}`, so this ensemble call would \
+                     fail after the rename"
+                ),
+                source,
+                line_index,
+                Some(inv.range),
+            ))
         })
+}
+
+/// [`export_pattern_rename_refusal`] over the whole workspace: the export, the
+/// ensemble and the call may each be in a different document. Refuses too when
+/// a document calls the command through an ensemble in a way that only the
+/// ensemble's own document can follow.
+#[must_use]
+pub fn workspace_export_pattern_rename_refusal(
+    index: &crate::workspace_index::WorkspaceIndex,
+    qualified: &str,
+    new_name: &str,
+) -> Option<RenameRefusal> {
+    if let Some(uri) = index.unfollowed_ensemble_call(qualified) {
+        return Some(RenameRefusal {
+            reason: format!(
+                "`{qualified}` is a subcommand of an ensemble that {} calls through `-parameters` \
+                 or through another ensemble, and the calls there cannot be followed, so the \
+                 rename could miss one",
+                uri.rsplit('/').next().unwrap_or(uri)
+            ),
+            range: None,
+        });
+    }
+    let lost = index.export_rename_break(qualified, new_name)?;
+    let (ns, old_tail) = tcl_syntax::naming::key_holder_and_tail(qualified);
+    let new_tail = new_name.rsplit("::").next().unwrap_or(new_name);
+    Some(RenameRefusal {
+        reason: format!(
+            "`{ns}` exports `{old_tail}` to its ensemble through `namespace export {}`, which does \
+             not match `{new_tail}`, so the ensemble call in {} would fail after the rename",
+            lost.pattern,
+            lost.uri.rsplit('/').next().unwrap_or(&lost.uri)
+        ),
+        range: None,
+    })
 }
 
 #[cfg(test)]
@@ -969,6 +1198,29 @@ mod tests {
     fn analyse_as(source: &str, dialect: &'static tcl_dialect::DialectProfile) -> AnalysisResult {
         let mut a = Analyser::new();
         a.analyse(source, dialect.name).clone()
+    }
+
+    /// The body of an older text can end inside a letter of the newer one, or
+    /// after its end.
+    #[test]
+    fn a_body_that_the_text_does_not_have_is_skipped() {
+        let old = "oo::class create C {\n  method m {} {my other}\n}\n";
+        let analysis = analyse(old);
+        let dialect = crate::profile_for_dialect("tcl8.6");
+        let end = analysis.all_classes["::C"].methods["m"].body_span.end() as usize;
+        let inside_a_letter = format!("puts {{{}é}}\n", "x".repeat(end - 7));
+        assert!(!inside_a_letter.is_char_boundary(end));
+        for text in [inside_a_letter.as_str(), "puts 1\n"] {
+            let mut heads = Vec::new();
+            walk_document(text, dialect, &analysis, &mut |command| {
+                heads.push(command.name().to_owned());
+            });
+            assert_eq!(heads, ["puts"], "{text}");
+            let _ = ObjectHints::of(text, dialect, &analysis);
+        }
+        let body = Span::new(0, u32::try_from(end).unwrap());
+        assert_eq!(slice(&inside_a_letter, body), None);
+        assert_eq!(strip_outer_braces(&inside_a_letter, body), (0, 0));
     }
 
     fn hazard(source: &str, family: &[&str], method: &str, is_classmethod: bool) -> Option<String> {
@@ -1004,6 +1256,8 @@ mod tests {
                 method,
                 is_classmethod,
                 new_name,
+                alone: None,
+                elsewhere: &[],
             },
             &LineIndex::new(source),
         )

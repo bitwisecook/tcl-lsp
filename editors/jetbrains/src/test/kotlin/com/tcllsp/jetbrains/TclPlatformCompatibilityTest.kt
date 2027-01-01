@@ -20,10 +20,26 @@ package com.tcllsp.jetbrains
 
 import com.intellij.openapi.wm.StatusBarWidget
 import com.intellij.openapi.wm.ToolWindowFactory
+import javax.xml.parsers.DocumentBuilderFactory
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class TclPlatformCompatibilityTest {
+    @Test
+    fun `the plugin needs the LSP module and no subscription`() {
+        val descriptor = checkNotNull(javaClass.classLoader.getResourceAsStream("META-INF/plugin.xml"))
+            .use { DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(it) }
+        val dependencies = descriptor.getElementsByTagName("depends")
+        val required = (0 until dependencies.length).map(dependencies::item)
+            .filter { it.attributes.getNamedItem("optional") == null }
+            .map { it.textContent.trim() }
+            .toSet()
+        assertEquals(
+            setOf("com.intellij.modules.platform", "com.intellij.modules.lsp", "org.jetbrains.plugins.textmate"),
+            required,
+        )
+    }
+
     @Test
     fun `tool window factories inherit platform defaults without compatibility forwarding methods`() {
         val factories = listOf(

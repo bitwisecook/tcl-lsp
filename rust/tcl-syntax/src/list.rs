@@ -56,7 +56,8 @@
 use std::borrow::Cow;
 use std::ops::Range;
 
-use tcl_dialect::EscapeSyntax;
+use crate::expr::errors::{BAD_OCTAL_NOTE, check_bad_octal};
+use tcl_dialect::{EscapeSyntax, TclVersion};
 use tcl_lexer::{backslash_subst, backslash_subst_in};
 
 /// Why splitting a string as a Tcl list failed (the `tclUtil.c` error set).
@@ -532,6 +533,13 @@ pub fn split_list_jim(s: &str) -> Vec<Cow<'_, str>> {
 /// `in` estimates) that would rather see a partial list than nothing.
 #[must_use]
 pub fn split_list_lenient(s: &str) -> Vec<Cow<'_, str>> {
+    split_list_lenient_in(s, EscapeSyntax::default())
+}
+
+/// [`split_list_lenient`] under the escape grammar of the release, as
+/// [`split_list_in`] reads it.
+#[must_use]
+pub fn split_list_lenient_in(s: &str, escapes: EscapeSyntax) -> Vec<Cow<'_, str>> {
     let mut out = Vec::new();
     let mut pos = 0;
     while let Ok(Some(el)) = find_element(s, pos) {
@@ -539,7 +547,7 @@ pub fn split_list_lenient(s: &str) -> Vec<Cow<'_, str>> {
         out.push(if el.literal {
             Cow::Borrowed(raw)
         } else {
-            Cow::Owned(backslash_subst(raw).into_owned())
+            Cow::Owned(backslash_subst_in(raw, escapes).into_owned())
         });
         pos = el.next;
     }
@@ -589,15 +597,41 @@ pub fn max_list_length(s: &str) -> usize {
 /// Describe a value that failed a numeric/boolean coercion, for the
 /// `expected <type> but got <here>` error. Matches C (`tclStrToD.c` `formaterr`
 /// and `tclObj.c` `TclSetBooleanFromAny`): a multi-token, well-formed list is
-/// reported as `a list`; any other value is quoted, truncated to 50 bytes with
-/// no ellipsis (`Tcl_AppendLimitedToObj(..., 50, "")`).
+/// reported as `a list` from 9.0; any other value is quoted, truncated to 50
+/// bytes with no ellipsis (`Tcl_AppendLimitedToObj(..., 50, "")`).
 #[must_use]
 pub fn describe_bad_value(s: &str) -> String {
-    if max_list_length(s) > 1 && split_list(s).is_ok() {
+    describe(s, crate::number::runtime_release())
+}
+
+fn describe(s: &str, release: Option<TclVersion>) -> String {
+    let names_lists = release.is_none_or(|release| release >= TclVersion::V9_0);
+    if names_lists && max_list_length(s) > 1 && split_list(s).is_ok() {
         "a list".to_string()
     } else {
         quoted_head(s)
     }
+}
+
+/// [`describe_bad_value`] for a refused integer read, which in 8.4 also notes
+/// a leading-zero octal's bad digit (`TclCheckBadOctal`).
+#[must_use]
+pub fn describe_bad_integer(s: &str) -> String {
+    let release = crate::number::runtime_release();
+    let bad_octal = release == Some(TclVersion::V8_4) && check_bad_octal(s, false);
+    let note = if bad_octal { BAD_OCTAL_NOTE } else { "" };
+    format!("{}{note}", describe(s, release))
+}
+
+/// [`describe_bad_value`] under `release` for a refused read of a number of
+/// any kind, which in 8.5 and 8.6 also notes a leading-zero octal's bad digit
+/// (`TclParseNumber`'s `BAD_OCTAL`).
+#[must_use]
+pub fn describe_bad_number(s: &str, release: Option<TclVersion>) -> String {
+    let bad_octal = matches!(release, Some(TclVersion::V8_5 | TclVersion::V8_6))
+        && crate::number::stops_at_bad_octal(s);
+    let note = if bad_octal { BAD_OCTAL_NOTE } else { "" };
+    format!("{}{note}", describe(s, release))
 }
 
 /// `s` quoted and cut to its first 50 bytes at a character boundary, as C
@@ -784,8 +818,11 @@ fn convert_element(b: &[u8], quote: Quote, leading_hash_unsafe: bool, out: &mut 
 ///
 /// `leading_hash_unsafe` is the `TCL_DONT_QUOTE_HASH` inverse: pass `true` for
 /// the first element of a list or a command word, where a bare leading `#`
-/// would be read as a comment.
+/// would be read as a comment. A thread running Tcl 8.4, which quotes none,
+/// leaves it bare there too.
 pub fn append_list_element(out: &mut Vec<u8>, elem: &[u8], leading_hash_unsafe: bool) {
+    let leading_hash_unsafe =
+        leading_hash_unsafe && crate::number::runtime_release() != Some(TclVersion::V8_4);
     convert_element(
         elem,
         scan_element(elem, leading_hash_unsafe),
@@ -1267,6 +1304,12 @@ mod tests {
         // element's leading `#` needs no protection.
         assert_eq!(render(b"#c", false), b"#c".to_vec());
         assert_eq!(render(b"#c", true), b"{#c}".to_vec());
+
+        let numbers = crate::number::runtime_numbers();
+        crate::number::set_runtime_release(TclVersion::V8_4);
+        let bare = (render(b"#c", true), render(b"#\\{", true));
+        crate::number::restore_runtime_numbers(numbers);
+        assert_eq!(bare, (b"#c".to_vec(), b"{#\\{}".to_vec()));
     }
 
     #[test]

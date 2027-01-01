@@ -64,11 +64,12 @@ for binary in "${binaries[@]}"; do
 	fi
 done
 
+# macOS's bash 3.2 takes an empty array for an unset variable under `set -u`.
 run_binary() {
 	if command -v timeout >/dev/null 2>&1; then
-		timeout 30 "${runner[@]}" "$@"
+		timeout 30 ${runner[@]+"${runner[@]}"} "$@"
 	else
-		"${runner[@]}" "$@"
+		${runner[@]+"${runner[@]}"} "$@"
 	fi
 }
 

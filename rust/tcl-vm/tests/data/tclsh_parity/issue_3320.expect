@@ -1,0 +1,70 @@
+==== 8.4 file ====
+can't read "q": no such variable
+    while executing
+"switch -- $q {a {puts a} default {puts b}}"
+    (procedure "p" line 2)
+    invoked from within
+"p"
+==== 8.4 stdin ====
+can't read "q": no such variable
+    while executing
+"switch -- $q {a {puts a} default {puts b}}"
+    (procedure "p" line 2)
+    invoked from within
+"p"
+==== 8.5 file ====
+can't read "q": no such variable
+    while executing
+"switch -- $q {a {puts a} default {puts b}}"
+    (procedure "p" line 2)
+    invoked from within
+"p"
+==== 8.5 stdin ====
+can't read "q": no such variable
+    while executing
+"switch -- $q {a {puts a} default {puts b}}"
+    (procedure "p" line 2)
+    invoked from within
+"p"
+==== 8.6 file ====
+can't read "q": no such variable
+    while executing
+"switch -- $q {a {puts a} default {puts b}}"
+    (procedure "p" line 2)
+    invoked from within
+"p"
+==== 8.6 stdin ====
+can't read "q": no such variable
+    while executing
+"switch -- $q {a {puts a} default {puts b}}"
+    (procedure "p" line 2)
+    invoked from within
+"p"
+==== 9.0 file ====
+can't read "q": no such variable
+    while executing
+"switch -- $q {a {puts a} default {puts b}}"
+    (procedure "p" line 2)
+    invoked from within
+"p"
+==== 9.0 stdin ====
+can't read "q": no such variable
+    while executing
+"switch -- $q {a {puts a} default {puts b}}"
+    (procedure "p" line 2)
+    invoked from within
+"p"
+==== 9.1 file ====
+can't read "q": no such variable
+    while executing
+"switch -- $q {a {puts a} default {puts b}}"
+    (procedure "p" line 2)
+    invoked from within
+"p"
+==== 9.1 stdin ====
+can't read "q": no such variable
+    while executing
+"switch -- $q {a {puts a} default {puts b}}"
+    (procedure "p" line 2)
+    invoked from within
+"p"

@@ -195,7 +195,7 @@ pub const GAPS: &[Gap] = &[
     // genuinely opaque: a function pointer, or a reference to a shared
     // registry constant a pack can only name.
     Gap {
-        key: "ordered_caller_scripts",
+        key: "test_call",
         spelling: "",
         kind: GapKind::Excluded,
     },
@@ -1942,7 +1942,10 @@ fn tk_geometry_row(out: &mut Out, ctx: &Ctx<'_>, draft: &Draft) {
 
 /// Whether a flag-set field holds dialect members, which take the shorthands.
 fn is_dialect_set(key: &str) -> bool {
-    matches!(key, "surface" | "safe_on_uninit")
+    matches!(
+        key,
+        "surface" | "safe_on_uninit" | "reserved_trailing_surface"
+    )
 }
 
 /// Emit a `&'static [&'static str]` property.
@@ -2332,6 +2335,15 @@ fn arg_row_statements(out: &mut Out, ctx: &mut Ctx<'_>, draft: &Draft) {
             row.push("-plus-appends".to_owned());
         }
         emit_row(out, "arg_values", &row, lost, "-detail");
+        // A row holds one role, so a word that is both read and written takes
+        // a further row for each further role.
+        for entry in roles
+            .iter()
+            .filter(|entry| entry["index"].as_u64() == Some(index))
+            .skip(1)
+        {
+            out.line(&format!("arg {index} -role {}", str_of(&entry["role"])));
+        }
     }
 }
 
@@ -2471,6 +2483,9 @@ fn option_row(out: &mut Out, ctx: &mut Ctx<'_>, option: &Value) {
         );
         if value["closed"].as_bool() == Some(true) {
             row.push("-closed".to_owned());
+        }
+        if value["accept_prefix"].as_bool() == Some(true) {
+            row.push("-accept-prefix".to_owned());
         }
         if let Some(domain) = integer_domain_word(&value["integer"]) {
             row.push("-integer".to_owned());
@@ -2710,6 +2725,7 @@ fn command_body(out: &mut Out, ctx: &mut Ctx<'_>, draft: &Draft) {
         }
     }
     count(out, ctx, draft, "reserved_trailing_words");
+    flag(out, ctx, draft, "arg_values_accept_prefix");
     count(out, ctx, draft, "body_arg_implicit_args");
     if ctx.set(draft, "assigns_variable_at") {
         scalar(
@@ -2844,7 +2860,7 @@ fn command_body(out: &mut Out, ctx: &mut Ctx<'_>, draft: &Draft) {
     // Descriptors.
     out.gap();
     definition_body_block(out, ctx, draft);
-    gap_todo(out, ctx, draft, "ordered_caller_scripts");
+    gap_todo(out, ctx, draft, "test_call");
     manufacturer_rows(out, draft);
     gap_todo(out, ctx, draft, "case_list");
     object_class_block(out, ctx, draft);
@@ -3829,6 +3845,8 @@ fn subcommand_block(out: &mut Out, parent: &mut Ctx<'_>, sub: &Draft, keyword: &
             sub["max_leading_option_words"]
         ));
     }
+    count(out_body, ctx, sub, "reserved_trailing_words");
+    set_word(out_body, ctx, sub, "reserved_trailing_surface");
     if ctx.set(sub, "min_abbrev") {
         out_body.line(&format!("min_abbrev {}", sub["min_abbrev"]));
     }
@@ -3914,6 +3932,17 @@ fn subcommand_block(out: &mut Out, parent: &mut Ctx<'_>, sub: &Draft, keyword: &
         push_lifecycle_flags(&mut words, &mut lost, row);
         if row["returns_object_class"].as_bool() == Some(true) {
             words.push("-returns-object-class".to_owned());
+        }
+        if let Some(owner) = row["names_method_of"].as_str() {
+            push_flag(
+                &mut words,
+                &mut lost,
+                "-names-method-of",
+                Some(owner.to_owned()),
+            );
+        }
+        if row["lists_member_names"].as_bool() == Some(true) {
+            words.push("-lists-member-names".to_owned());
         }
         // A second-level operation with its own option table (`namespace
         // ensemble create` vs `configure`) takes a block body,

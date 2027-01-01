@@ -39,6 +39,7 @@ mod class_object;
 mod foreign_classes;
 mod method_result;
 mod properties;
+mod registry_class;
 mod self_arity;
 mod visibility;
 
@@ -47,7 +48,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use crate::analyser::indirection;
 use crate::analyser::state::Analyser;
 use crate::analyser::state::ReceiverKind;
-use crate::analyser::types::Severity;
+use crate::analyser::types::{ObjectMemberState, Severity};
 
 /// The command inside a recorded `[…]` head, brackets and padding removed.
 fn substitution_inner(cmd_text: &str) -> &str {
@@ -201,9 +202,9 @@ impl Analyser {
     fn harvest_constructor_object_types(
         &self,
         cu: &crate::compilation_unit::CompilationUnit,
-        out: &mut HashMap<String, HashSet<String>>,
-    ) {
+    ) -> Vec<(String, tcl_lexer::Span, String)> {
         use crate::ir::Statement;
+        let mut found = Vec::new();
         let units = std::iter::once(&cu.top_level).chain(cu.procedures.values());
         for fu in units {
             for block in fu.cfg.blocks.values() {
@@ -268,11 +269,12 @@ impl Analyser {
                         );
                     }
                     if let Some(class_qn) = class_qn {
-                        out.entry(name.clone()).or_default().insert(class_qn);
+                        found.push((name.clone(), *span, class_qn));
                     }
                 }
             }
         }
+        found
     }
 
     /// The `$class`-headed indirection counterpart of the literal-bareword
@@ -365,6 +367,7 @@ impl Analyser {
     fn aggregate_object_types(
         &self,
         cu: &crate::compilation_unit::CompilationUnit,
+        constructed: &[(String, tcl_lexer::Span, String)],
     ) -> std::collections::HashMap<String, HashSet<String>> {
         use crate::types::TypeKind;
         let mut all_object_types: std::collections::HashMap<String, HashSet<String>> =
@@ -397,8 +400,52 @@ impl Analyser {
         for fu in cu.methods.values() {
             collect_object_types(fu, &mut all_object_types);
         }
-        self.harvest_constructor_object_types(cu, &mut all_object_types);
+        // The lattice types `[C new]` from the class name alone. Where `C`'s
+        // own object may answer `new`, only a site the harvest below proves
+        // counts.
+        if let Some(registry) = self.registry.as_deref() {
+            let unproved = self.result.classes_answering_construction(registry);
+            if !unproved.is_empty() {
+                all_object_types.retain(|_, classes| {
+                    classes.retain(|class| !unproved.contains(class));
+                    !classes.is_empty()
+                });
+            }
+        }
+        for (name, _, class) in constructed {
+            let classes = all_object_types.entry(name.clone()).or_default();
+            classes.insert(class.clone());
+        }
         all_object_types
+    }
+
+    /// Whether the document's record of `cls` answers `method` itself, by a
+    /// member, an `unknown` handler or what its class system supplies.
+    ///
+    /// The built-in object methods come from the registry — the same query
+    /// `validate_method_on_class` uses, so the `$obj m` and `[cmd] m` paths
+    /// cannot disagree about what `TclOO` / snit / itcl supplies for free.
+    fn class_record_answers(
+        &self,
+        cd: &super::types::ClassDef,
+        cls: &str,
+        method: &str,
+        site: &crate::analyser::state::VarCommandSite,
+        hierarchy: &super::class_hierarchy::ClassHierarchy,
+    ) -> bool {
+        let unknown = self
+            .class_definer_grammar(cls)
+            .and_then(|grammar| grammar.unknown_dispatch_method);
+        cd.methods.contains_key(method)
+            || cd.class_methods.contains_key(method)
+            || self.builtin_object_method_reachable(
+                cd,
+                method,
+                site.receiver.method_reach(),
+                site.receiver.receiver_kind(),
+                Some(hierarchy),
+            )
+            || unknown.is_some_and(|name| cd.methods.contains_key(name))
     }
 
     /// W308 method validation for a `$var method` dispatch where `var` is
@@ -427,6 +474,11 @@ impl Analyser {
         let Some(method_name) = site.method_name.as_ref() else {
             return self.e001_for_bare_object_dispatch(site, class_names);
         };
+        if let Some(diagnostic) =
+            self.registry_instance_diagnostic(site, class_names, objdefined_vars)
+        {
+            return Some(diagnostic);
+        }
         let hierarchy = hierarchy?;
         if class_names
             .iter()
@@ -473,27 +525,20 @@ impl Analyser {
                 }
                 break;
             }
+            if let Some(method) = self.inherited_registry_method(cls, method_name, Some(hierarchy))
+            {
+                let checked = class_names.len() == 1
+                    && !objdefined_vars.contains(&site.var_name)
+                    && !self.method_set_unknowable(cls, Some(hierarchy), reach);
+                if checked && let Some(diag) = Self::registry_call_arity(site, method) {
+                    return Some(diag);
+                }
+                found = true;
+                break;
+            }
             if let Some(cd) = self.result.all_classes.get(cls) {
                 has_local_class = true;
-                // The class system's own built-in object methods come from
-                // the registry — the same query
-                // `validate_method_on_class` uses, so the `$obj m` and
-                // `[cmd] m` paths cannot disagree about what `TclOO` /
-                // snit / itcl supplies for free.
-                let unknown = self
-                    .class_definer_grammar(cls)
-                    .and_then(|grammar| grammar.unknown_dispatch_method);
-                if cd.methods.contains_key(method_name)
-                    || cd.class_methods.contains_key(method_name)
-                    || self.builtin_object_method_reachable(
-                        cd,
-                        method_name,
-                        site.receiver.method_reach(),
-                        site.receiver.receiver_kind(),
-                        Some(hierarchy),
-                    )
-                    || unknown.is_some_and(|name| cd.methods.contains_key(name))
-                {
+                if self.class_record_answers(cd, cls, method_name, site, hierarchy) {
                     found = true;
                     break;
                 }
@@ -504,25 +549,19 @@ impl Analyser {
                 class_names,
                 method_name,
                 hierarchy,
+                reach,
                 has_local_class,
             );
         }
-        // ``oo::objdefine`` adds per-instance methods we can't see at the
-        // class level.
-        if !found && objdefined_vars.contains(&site.var_name) {
-            found = true;
-        }
+        found |= objdefined_vars.contains(&site.var_name)
+            && self.redefined_object_may_answer(method_name);
         // Some class systems have open-ended dispatch (for example wildcard
         // delegation).  The registry declares that property, so method
         // validation abstains without recognising the family by name.
-        if !found
-            && class_names.iter().any(|cls| {
-                self.class_definer_grammar(cls)
-                    .is_some_and(|grammar| grammar.dynamic_method_dispatch)
-            })
-        {
-            found = true;
-        }
+        found |= class_names.iter().any(|cls| {
+            self.class_definer_grammar(cls)
+                .is_some_and(|grammar| grammar.dynamic_method_dispatch)
+        });
         if !found
             && has_local_class
             && Self::method_word_is_literal(method_name)
@@ -578,6 +617,18 @@ impl Analyser {
             if let Some(h) = hierarchy {
                 candidates.extend(h.known_methods(self.registry.as_deref(), cls));
             }
+            let ancestors = hierarchy.and_then(|h| h.mro_map.get(*cls));
+            candidates.extend(
+                ancestors
+                    .into_iter()
+                    .flatten()
+                    .map(String::as_str)
+                    .chain([*cls])
+                    .filter(|class| !self.result.all_classes.contains_key(*class))
+                    .filter_map(|class| self.registry_class_methods(class))
+                    .flatten()
+                    .map(|method| method.name.to_owned()),
+            );
             if let Some(cd) = self.result.all_classes.get(*cls) {
                 candidates.extend(cd.methods.keys().cloned());
                 candidates.extend(cd.class_methods.keys().cloned());
@@ -968,6 +1019,7 @@ impl Analyser {
         class_names: &HashSet<String>,
         method_name: &str,
         hierarchy: &super::class_hierarchy::ClassHierarchy,
+        reach: tcl_registry::definer::MethodReach,
         has_local_class: bool,
     ) -> bool {
         // Inherited fallback handler via MRO.  Its name belongs to the
@@ -985,16 +1037,43 @@ impl Analyser {
         let unknowable = has_local_class
             && class_names.iter().any(|cls| {
                 self.result.all_classes.contains_key(cls)
-                    && self.method_set_unknowable(cls, Some(hierarchy))
+                    && self.method_set_unknowable(cls, Some(hierarchy), reach)
             });
         // A method the class system generates from the class's declared
         // properties (`oo::configurable`'s `configure`); no member table or
         // MRO provider entry carries one.
         inherited_fallback
             || unknowable
+            || self.unread_definition_may_add(class_names, method_name, hierarchy)
             || class_names.iter().any(|cls| {
                 hierarchy.is_property_accessor(self.registry.as_deref(), cls, method_name)
+                    || self.exports_unlisted_method(cls, method_name, Some(hierarchy))
+                    || self.registry_class_supplies_method(cls, method_name, hierarchy)
             })
+    }
+
+    /// Whether `class_q`, or a class it inherits from, is a registry class
+    /// that declares `method`. A document that extends such a class with
+    /// `oo::define` records only the members it adds.
+    fn registry_class_supplies_method(
+        &self,
+        class_q: &str,
+        method: &str,
+        hierarchy: &super::class_hierarchy::ClassHierarchy,
+    ) -> bool {
+        let Some(registry) = self.registry.as_deref() else {
+            return false;
+        };
+        hierarchy.mro_map.get(class_q).is_some_and(|mro| {
+            mro.iter().any(|ancestor| {
+                let name = ancestor.trim_start_matches("::");
+                self.result
+                    .all_classes
+                    .get(ancestor)
+                    .is_some_and(|record| record.via_define)
+                    && registry.instance_method(name, method).is_some()
+            })
+        })
     }
 
     /// Whether a bareword instance command (`Cc create E`) also names a class
@@ -1092,8 +1171,84 @@ impl Analyser {
             .chain(lattice)
             .flatten()
             .filter(|cls| self.class_live_by_name_for_call(cls, call_off))
-            .cloned()
+            .map(|cls| self.recorded_class_name(cls))
             .collect()
+    }
+
+    /// Whether an object of `class` can be the result of a procedure that a
+    /// file which the document runs defines again.
+    fn is_unsure_result(&self, class: &str) -> bool {
+        let facts = &self.result.object_handle_facts;
+        facts.runs_files && facts.implicit_results(class).next().is_some()
+    }
+
+    /// `diag`, about an object of one of `classes` that a command returned.
+    fn with_result_subject<'a>(
+        &self,
+        diag: super::types::Diagnostic,
+        classes: impl IntoIterator<Item = &'a String>,
+    ) -> super::types::Diagnostic {
+        let facts = &self.result.object_handle_facts;
+        let mut procedures: Vec<Box<str>> = classes
+            .into_iter()
+            .flat_map(|class| facts.implicit_results(class))
+            .map(Box::from)
+            .collect();
+        procedures.sort_unstable();
+        if procedures.is_empty() {
+            return diag;
+        }
+        diag.with_subject(super::types::DiagnosticSubject::ProcedureResult(
+            procedures.into(),
+        ))
+    }
+
+    /// An object can have been destroyed and another one made under its name
+    /// (`$o destroy; B create $o`).
+    fn add_classes_made_again(&self, classes: &mut HashSet<String>) {
+        let facts = &self.result.object_handle_facts;
+        for (offset, variable, class) in &facts.made_again {
+            let known = facts.classes_in_scope(*offset, variable).into_iter();
+            if known
+                .flatten()
+                .any(|class| classes.contains(&self.recorded_class_name(class)))
+            {
+                classes.insert(self.recorded_class_name(class));
+            }
+        }
+    }
+
+    /// Whether a call can run something else when the word in front of `method`
+    /// is empty: the handler for unknown commands, a command with an empty
+    /// name, or after `{*}` the command that `method` names.
+    fn empty_head_runs(&self, is_expanded: bool, method: Option<&str>) -> bool {
+        let Some(registry) = self.registry.as_deref() else {
+            return false;
+        };
+        let is_command = |name: &str| {
+            let mut procedures = self.result.all_procs.keys();
+            registry.get(name).is_some()
+                || self.extra_commands.contains(name)
+                || procedures.any(|known| tcl_syntax::naming::key_tail(known) == name)
+        };
+        self.result.object_handle_facts.runs_unresolved
+            || self
+                .extra_commands
+                .iter()
+                .any(|name| crate::alias::is_unresolved_handler(registry, name))
+            || is_expanded && method.is_some_and(is_command)
+    }
+
+    /// The `all_classes` key for a lattice class name. The registry spells
+    /// its classes without the leading `::` that an `oo::define` record has.
+    fn recorded_class_name(&self, class: &str) -> String {
+        let qualified = crate::naming::normalise_qualified_name(class);
+        if !self.result.all_classes.contains_key(class)
+            && self.result.all_classes.contains_key(&qualified)
+        {
+            return qualified;
+        }
+        class.to_owned()
     }
 
     /// Whether the class `name` is still live at `call_off` — the
@@ -1152,23 +1307,35 @@ impl Analyser {
     /// that calling it still fails "invalid command name".  Reuses
     /// `fact_live_for_call` rather than re-deriving the same question.
     fn is_known_command(&self, known: &W307KnownNames, v: &str, call_off: u32) -> bool {
-        let live_at = |qualified: &str, off: u32| self.fact_live_for_call(qualified, off, call_off);
+        let live_at =
+            |qualified: &str, off: u32| self.fact_may_be_live_for_call(qualified, off, call_off);
         let by_tail_live = |defs_by_tail: &HashMap<String, Vec<(String, u32)>>| {
             defs_by_tail
                 .get(v)
                 .is_some_and(|defs| defs.iter().any(|(qn, off)| live_at(qn, *off)))
+        };
+        // A class created again after a `destroy` is live from its own latest
+        // creation, not from the one its merged record names.
+        let class_live = |qualified: &str, latest: u32| {
+            live_at(
+                qualified,
+                self.establishment_in_effect_at(qualified, call_off, latest),
+            )
         };
         let global = format!("::{v}");
         known.cmds.contains(v)
             || known.procs.get(v).is_some_and(|&off| live_at(v, off))
             || by_tail_live(&known.proc_by_tail)
             || known.procs.get(&global).is_some_and(|&off| live_at(&global, off))
-            || by_tail_live(&known.class_by_tail)
+            || known
+                .class_by_tail
+                .get(v)
+                .is_some_and(|defs| defs.iter().any(|(qn, off)| class_live(qn, *off)))
             || self
                 .result
                 .all_classes
                 .get(&global)
-                .is_some_and(|c| live_at(&global, c.name_span.start()))
+                .is_some_and(|c| class_live(&global, c.name_span.start()))
             // A command bound by `CLASS create NAME`.
             || self.result.created_instance_commands.contains(v)
     }
@@ -1512,7 +1679,14 @@ impl Analyser {
         let displaced = self.admit_foreign_classes();
         // Aggregate type-lattice knowledge (var name → class qualified names)
         // so W308 can validate methods against the class hierarchy.
-        let all_object_types = self.aggregate_object_types(cu);
+        let constructed = self.harvest_constructor_object_types(cu);
+        let all_object_types = self.aggregate_object_types(cu, &constructed);
+        let sets = self.result.object_handle_facts.sets.values_mut();
+        for set in sets.flatten().filter(|set| set.classes.is_empty()) {
+            let mut same = constructed.iter().filter(|(_, span, _)| *span == set.span);
+            set.classes
+                .extend(same.next().map(|(.., class)| class.clone()));
+        }
 
         // Build the class hierarchy once for W308 method
         // resolution (uses the ``ClassHierarchy``).
@@ -1647,7 +1821,7 @@ impl Analyser {
         self.var_command_sites = sites;
 
         // ``[cmd] method`` sites — W307/W308 on command-substitution heads.
-        self.emit_cmd_command_diagnostics((cu, &all_object_types), registry, hierarchy.as_ref());
+        self.emit_cmd_command_diagnostics(&all_object_types, registry, hierarchy.as_ref());
         // ``Cls method`` sites — W308 on a class object.
         self.emit_class_command_diagnostics(hierarchy.as_ref());
         self.restore_local_classes(displaced);
@@ -1680,13 +1854,62 @@ impl Analyser {
             return self.w308_for_self_dispatch(site, hierarchy);
         }
 
-        let live_classes = self.live_classes_at_dispatch(all_object_types, site);
+        let last_set = (site.receiver == crate::analyser::state::DispatchReceiver::Variable)
+            .then(|| {
+                let facts = &self.result.object_handle_facts;
+                facts.set_before(site.cmd_span.start(), &site.var_name)
+            })
+            .flatten();
+        let mut live_classes = self.live_classes_at_dispatch(all_object_types, site);
+        if let Some((set, is_only)) = last_set
+            && !live_classes.is_empty()
+        {
+            // The classes of the other sets say nothing about this value.
+            if set.classes.is_empty() && !is_only {
+                return None;
+            }
+            live_classes.extend(
+                set.classes
+                    .iter()
+                    .map(|class| self.recorded_class_name(class)),
+            );
+        }
+        let head = site.cmd_span.start() as usize;
+        let is_expanded = [head, head + 3].iter().any(|&end| {
+            self.source
+                .get(..end)
+                .is_some_and(|text| text.ends_with("{*}"))
+        });
+        if site.receiver == crate::analyser::state::DispatchReceiver::Variable
+            && last_set.map_or_else(
+                || self.result.object_handle_facts.can_be_empty("$"),
+                |(set, _)| set.can_be_empty,
+            )
+            && !live_classes.is_empty()
+            && self.empty_head_runs(is_expanded, site.method_name.as_deref())
+        {
+            return None;
+        }
+        let is_result = last_set.is_none_or(|(set, _)| set.is_result);
+        if is_result
+            && live_classes
+                .iter()
+                .any(|class| self.is_unsure_result(class))
+        {
+            return None;
+        }
+        self.add_classes_made_again(&mut live_classes);
         if !live_classes.is_empty() {
-            return self
+            let diag = self
                 .w308_for_object_var(site, &live_classes, hierarchy, objdefined_vars)
                 .or_else(|| {
                     self.property_option_diagnostic(site, &live_classes, hierarchy, objdefined_vars)
-                });
+                })?;
+            return Some(if is_result {
+                self.with_result_subject(diag, &live_classes)
+            } else {
+                diag
+            });
         }
 
         // A named receiver already supplies a literal command word.
@@ -1746,10 +1969,7 @@ impl Analyser {
     )]
     fn emit_cmd_command_diagnostics(
         &mut self,
-        (cu, all_object_types): (
-            &crate::compilation_unit::CompilationUnit,
-            &HashMap<String, HashSet<String>>,
-        ),
+        all_object_types: &HashMap<String, HashSet<String>>,
         registry: &tcl_registry::CommandRegistry,
         hierarchy: Option<&super::class_hierarchy::ClassHierarchy>,
     ) {
@@ -1846,7 +2066,7 @@ impl Analyser {
             {
                 match self.method_call_result(
                     (head, &arg_strs, site.cmd_span.start()),
-                    cu,
+                    registry,
                     all_object_types,
                     hierarchy,
                 ) {
@@ -1877,12 +2097,29 @@ impl Analyser {
                         (site.method_name.as_ref(), ret_type.class_name().as_ref())
                 {
                     let cls_qn = self.canonicalise_class_name(class_name);
-                    if self.class_record_postdates(&cls_qn, site.cmd_span.start()) {
+                    let is_result = !arg_strs
+                        .first()
+                        .is_some_and(|word| registry.is_manufacturer_method(word));
+                    if self.class_record_postdates(&cls_qn, site.cmd_span.start())
+                        || is_result && self.is_unsure_result(&cls_qn)
+                        || self
+                            .result
+                            .object_handle_facts
+                            .can_be_empty(&format!("[{inner}]"))
+                            && self.empty_head_runs(site.head_expanded, Some(method))
+                    {
                         continue;
                     }
                     let cd = self.result.all_classes.get(&cls_qn).cloned();
                     // `[Dog new] m` dispatches through the produced object's
                     // own command, so only its exported surface is reachable.
+                    let words = self.method_argument_words(site.cmd_span.start());
+                    if let Some(hierarchy) = hierarchy
+                        && let Some(diag) =
+                            self.class_property_diagnostic(&words, (&cls_qn, method), hierarchy)
+                    {
+                        self.result.diagnostics.push(diag);
+                    }
                     let verdict = self.validate_method_on_class(
                         &cls_qn,
                         method,
@@ -1912,9 +2149,24 @@ impl Analyser {
                                 w308_site,
                             ),
                         };
+                        let diag = self.with_result_subject(diag, is_result.then_some(&cls_qn));
                         self.result.diagnostics.push(diag);
                     }
                 }
+                continue;
+            }
+
+            // `[C new]` where `C` was destroyed and may exist again: nothing
+            // types the object, but the class name was readable.
+            let class_may_be_back = self
+                .command_written_at(site.cmd_span.start() + 1)
+                .and_then(|command| command.texts.into_iter().next())
+                .is_some_and(|head| {
+                    let class = self.canonicalise_class_name(&head);
+                    self.result.all_classes.contains_key(&class)
+                        && self.retired_name_may_be_back(&class, site.cmd_span.start())
+                });
+            if class_may_be_back {
                 continue;
             }
 
@@ -2087,6 +2339,14 @@ impl Analyser {
         }
         let class_def = self.enclosing_class_at_offset(cmd_span.start())?;
         let cls_qn = class_def.qualified_name.as_str();
+        // In a `self method` the receiver is the class, `self forward` included.
+        let at = cmd_span.start();
+        if class_def.class_forwards.iter().any(|name| name == method)
+            && (class_def.class_methods.values())
+                .any(|body| body.body_span.start() <= at && at < body.body_span.end())
+        {
+            return None;
+        }
         let Err(hidden) = self.validate_method_on_class(
             cls_qn,
             method,
@@ -2189,6 +2449,14 @@ impl Analyser {
             .get(&format!("::{}", head.trim_start_matches("::")))
         {
             return crate::types::TypeLattice::object_of(factory_class.clone());
+        }
+        if arg_strs
+            .first()
+            .is_some_and(|word| registry.exported_manufacturer_method(head, word).is_some())
+            && self.registry_class_methods(head).is_some()
+            && let Some(class) = registry.object_class(head)
+        {
+            return crate::types::TypeLattice::object_of(class.class_name.to_owned());
         }
         // The constructor case is handled above using the analyser's
         // authoritative class set, so the registry fallback only needs to
@@ -2419,6 +2687,8 @@ impl Analyser {
                 existence_probe: false,
                 is_mathfunc_call: false,
                 ensemble_dispatch: None,
+                subcommand_word: None,
+                command_end: None,
             });
         }
         self.result.command_invocations.extend(new_invocations);
@@ -2499,9 +2769,17 @@ impl Analyser {
             return true;
         }
         let Some(cd) = cd else {
-            // External class — can't validate.
-            return true;
+            // External class — can't validate unless the registry lists it.
+            return self
+                .registry_class_methods(class_name)
+                .is_none_or(|methods| methods.iter().any(|known| known.name == method));
         };
+        if self
+            .inherited_registry_method(class_name, method, hierarchy)
+            .is_some()
+        {
+            return true;
+        }
         if hidden.is_none()
             && (cd.methods.contains_key(method) || cd.class_methods.contains_key(method))
         {
@@ -2537,7 +2815,11 @@ impl Analyser {
         }
         // Unknowable method set (external base, opaque inheritance, or
         // reflectively-installed members) ⇒ skip W308.
-        self.method_set_unknowable(class_name, hierarchy)
+        self.exports_unlisted_method(class_name, method, hierarchy)
+            || self.method_set_unknowable(class_name, hierarchy, reach)
+            || hierarchy.is_some_and(|hierarchy| {
+                self.unread_definition_may_add(std::iter::once(class_name), method, hierarchy)
+            })
     }
 
     /// Whether `method` is one `cd`'s **class system** gives every object,
@@ -2610,7 +2892,7 @@ impl Analyser {
     /// its MRO is a `TclOO` metaclass the registry knows (`oo::class`), as in
     /// `oo::class create Meta { superclass oo::class }`.  With no
     /// linearisation, the direct superclasses are asked.
-    fn instances_are_classes(
+    pub(super) fn instances_are_classes(
         &self,
         class_q: &str,
         hierarchy: Option<&super::class_hierarchy::ClassHierarchy>,
@@ -2662,10 +2944,11 @@ impl Analyser {
     ///
     /// [`ClassDef::inheritance_unknown`]: super::types::ClassDef::inheritance_unknown
     /// [`ClassDef::member_set_incomplete`]: super::types::ClassDef::member_set_incomplete
-    fn method_set_unknowable(
+    pub(super) fn method_set_unknowable(
         &self,
         class_q: &str,
         hierarchy: Option<&super::class_hierarchy::ClassHierarchy>,
+        reach: tcl_registry::definer::MethodReach,
     ) -> bool {
         let Some(mro) = hierarchy.and_then(|h| h.mro_map.get(class_q)) else {
             return true;
@@ -2675,7 +2958,237 @@ impl Analyser {
                 Some(cd) => {
                     cd.inheritance_unknown || cd.member_set_incomplete || !cd.filters.is_empty()
                 }
-                None => !is_oo_base(ancestor),
+                // The registry lists the exported methods of its classes, not
+                // the others `my` reaches.
+                None => {
+                    !is_oo_base(ancestor)
+                        && (reach == tcl_registry::definer::MethodReach::SelfDispatch
+                            || self.registry_class_methods(ancestor).is_none())
+                }
+            })
+    }
+
+    /// Whether a definition of a class or object that is not known by name may
+    /// give an object of one of `classes` the method `method`. `oo::define
+    /// $cls …` may define any class, and `oo::objdefine [self] …` in a method
+    /// defines an object of the method's class.
+    pub(super) fn unread_definition_may_add(
+        &self,
+        classes: impl IntoIterator<Item = impl AsRef<str>>,
+        method: &str,
+        hierarchy: &super::class_hierarchy::ClassHierarchy,
+    ) -> bool {
+        let any_class = self.result.all_classes.iter().any(|(name, class)| {
+            crate::naming::key_tail(name).starts_with(super::state::DYNAMIC_CLASS_MARKER)
+                && (class.member_set_incomplete
+                    || class.inheritance_unknown
+                    || !class.superclasses.is_empty()
+                    || !class.mixins.is_empty()
+                    || class.methods.contains_key(method)
+                    || class.class_methods.contains_key(method))
+        });
+        let mut makes_classes = false;
+        let defines_own_objects = classes.into_iter().any(|class| {
+            makes_classes |= self.instances_are_classes(class.as_ref(), Some(hierarchy));
+            hierarchy
+                .mro_or_self(class.as_ref())
+                .iter()
+                .any(|ancestor| self.gives_own_objects(ancestor, method, hierarchy))
+        });
+        any_class || defines_own_objects || self.object_definition_adds(method, makes_classes)
+    }
+
+    /// Whether a definition that this document computes may give `class` the
+    /// method or property `member`: `oo::define $c …`, a computed member word,
+    /// or an alias of the definer.
+    pub(in crate::analyser) fn unread_code_may_define_member(
+        &self,
+        class: &str,
+        member: &str,
+    ) -> bool {
+        let unread = |name: &str, def: &super::types::ClassDef| {
+            def.member_set_incomplete
+                || crate::naming::key_tail(name).starts_with(super::state::DYNAMIC_CLASS_MARKER)
+                    && (def.inheritance_unknown
+                        || def.methods.contains_key(member)
+                        || def.class_methods.contains_key(member)
+                        || def
+                            .properties
+                            .keys()
+                            .any(|name| name == member || crate::naming::is_dynamic_word(name)))
+        };
+        let is_open = |name: &str| {
+            name == class
+                || crate::naming::key_tail(name).starts_with(super::state::DYNAMIC_CLASS_MARKER)
+        };
+        self.result
+            .all_classes
+            .iter()
+            .any(|(name, def)| is_open(name) && unread(name, def))
+            || self
+                .result
+                .command_aliases
+                .values()
+                .any(|alias| self.definition_grammar(&alias.target).is_some())
+    }
+
+    /// Whether a file is loaded between the creation of `class` and `offset`:
+    /// its code may define the class too.
+    pub(in crate::analyser) fn loads_a_file_before(&self, class: &str, offset: u32) -> bool {
+        let Some((registry, class)) = self
+            .registry
+            .as_deref()
+            .zip(self.result.all_classes.get(class))
+        else {
+            return false;
+        };
+        let between = class.name_span.end()..offset;
+        self.result.command_invocations.iter().any(|call| {
+            between.contains(&call.range.start())
+                && registry.get(&call.name).is_some_and(|spec| {
+                    spec.traits
+                        .contains(tcl_registry::Traits::LOADS_EXTERNAL_UNIT)
+                })
+        })
+    }
+
+    /// Whether some `oo::objdefine` may add `method` to an object that this
+    /// document also reaches by another variable: any block that names the
+    /// method, or an unreadable one in a procedure. `oo::objdefine C …` of a
+    /// class changes the class's own command and none of its objects, so it
+    /// counts only where the object itself is a class.
+    fn object_definition_adds(&self, method: &str, object_is_a_class: bool) -> bool {
+        let states = &self.result.object_member_state;
+        let of_a_class = |receiver: &String, state: &ObjectMemberState| {
+            !object_is_a_class && self.defines_a_class_object(receiver, state)
+        };
+        let declares = self
+            .result
+            .object_methods
+            .iter()
+            .any(|(receiver, methods)| {
+                methods.iter().any(|declared| {
+                    let mut states = states.get(receiver).into_iter().flatten();
+                    declared.def.name == method
+                        && !states.any(|state| {
+                            state.block_offsets.contains(&declared.objdefine_offset)
+                                && of_a_class(receiver, state)
+                        })
+                })
+            });
+        declares
+            || states
+                .iter()
+                .flat_map(|(receiver, states)| states.iter().map(move |state| (receiver, state)))
+                .any(|(receiver, state)| {
+                    (state.methods.contains_key(method) || state.exports.contains(method))
+                        && !of_a_class(receiver, state)
+                        || state.members_unread
+                            && !crate::naming::is_dynamic_word(receiver)
+                            && self.result.all_procs.values().any(|proc| {
+                                proc.body_span.start() <= state.anchor_offset
+                                    && state.anchor_offset <= proc.body_span.end()
+                            })
+                })
+    }
+
+    /// Whether every block of `state` is an `oo::objdefine C …` that names a
+    /// class of this document and runs once, as the file loads.
+    fn defines_a_class_object(&self, receiver: &str, state: &ObjectMemberState) -> bool {
+        !state.conditional
+            && !self.command_name_disturbed(receiver)
+            && state.block_offsets.iter().all(|&offset| {
+                let is_written = self
+                    .source
+                    .get(offset as usize..)
+                    .is_some_and(|text| text.starts_with(receiver));
+                let namespace = crate::analyser::scope::command_resolution_namespace_at(
+                    &self.result.global_scope,
+                    offset,
+                );
+                let class = if receiver.starts_with("::") {
+                    receiver.to_owned()
+                } else {
+                    format!("{}::{receiver}", namespace.trim_end_matches("::"))
+                };
+                is_written
+                    && !self.result.offset_is_inside_any_definition_body(offset)
+                    && self.class_live_for_call(&class, offset)
+            })
+    }
+
+    /// Whether some `oo::objdefine` declares `method`. A later one may delete it
+    /// again, which an object's final state no longer shows.
+    fn object_definition_declares(&self, method: &str) -> bool {
+        self.result
+            .object_methods
+            .values()
+            .flatten()
+            .any(|declared| declared.def.name == method)
+    }
+
+    /// Whether a method of `class` runs an `oo::objdefine [self] …` whose
+    /// unread members may answer `method`. A mixin whose methods are all known
+    /// and are others does not.
+    fn gives_own_objects(
+        &self,
+        class: &str,
+        method: &str,
+        hierarchy: &super::class_hierarchy::ClassHierarchy,
+    ) -> bool {
+        let fallback = self
+            .class_definer_grammar(class)
+            .and_then(|grammar| grammar.unknown_dispatch_method);
+        let words: Vec<&str> = std::iter::once(method).chain(fallback).collect();
+        let mixin_answers = |name: &String| {
+            let mixin = format!("::{}", name.trim_start_matches("::"));
+            (hierarchy.mro_or_self(&mixin).iter())
+                .any(|class| self.unread_states_in(class).next().is_some())
+                || hierarchy.is_property_accessor(self.registry.as_deref(), &mixin, method)
+        };
+        self.unread_states_in(class).any(|state| {
+            !self.result.known_mixins_lack(state, "", &words)
+                || state.mixins.iter().any(mixin_answers)
+        })
+    }
+
+    /// The unread `oo::objdefine` states of computed objects, such as `[self]`,
+    /// in the methods of `class`.
+    fn unread_states_in<'a>(
+        &'a self,
+        class: &'a str,
+    ) -> impl Iterator<Item = &'a ObjectMemberState> + 'a {
+        self.result
+            .object_member_state
+            .iter()
+            .filter(|(receiver, _)| crate::naming::is_dynamic_word(receiver))
+            .flat_map(|(_, states)| states)
+            .filter(|state| state.members_unread)
+            .filter(move |state| {
+                self.result.class_body_spans.iter().any(|(owner, body)| {
+                    owner == class
+                        && body.start() <= state.anchor_offset
+                        && state.anchor_offset <= body.end()
+                })
+            })
+    }
+
+    /// Whether an `oo::objdefine` of one of the document's objects may answer
+    /// `method`: by its name, an `unknown` handler or an unreadable block.
+    fn redefined_object_may_answer(&self, method: &str) -> bool {
+        let unknown = self
+            .definition_grammar("oo::objdefine")
+            .and_then(|grammar| grammar.unknown_dispatch_method);
+        self.result
+            .object_member_state
+            .values()
+            .flatten()
+            .any(|state| {
+                state.members_unread
+                    || self.object_definition_declares(method)
+                    || state.methods.contains_key(method)
+                    || state.exports.contains(method)
+                    || unknown.is_some_and(|name| state.methods.contains_key(name))
             })
     }
 
@@ -2806,12 +3319,12 @@ impl Analyser {
             let proc_tail_live = |name: &str| {
                 proc_defs_by_tail.get(name).is_some_and(|defs| {
                     defs.iter()
-                        .any(|(qn, off)| self.fact_live_for_call(qn, *off, call_off))
+                        .any(|(qn, off)| self.fact_may_be_live_for_call(qn, *off, call_off))
                 })
             };
             let proc_qualified_live = |qualified: &str| {
                 self.result.all_procs.get(qualified).is_some_and(|p| {
-                    self.fact_live_for_call(qualified, p.name_span.start(), call_off)
+                    self.fact_may_be_live_for_call(qualified, p.name_span.start(), call_off)
                 })
             };
             let all_known = resolved.iter().all(|name| {
@@ -3386,7 +3899,7 @@ fn return_values_of(cfg: &crate::cfg::Function) -> Vec<String> {
 const OO_BASE: [&str; 2] = ["oo::object", "oo::class"];
 
 /// Whether `name`, as written or `::`-qualified, is one of [`OO_BASE`].
-fn is_oo_base(name: &str) -> bool {
+pub(super) fn is_oo_base(name: &str) -> bool {
     OO_BASE.contains(&name.trim_start_matches("::"))
 }
 

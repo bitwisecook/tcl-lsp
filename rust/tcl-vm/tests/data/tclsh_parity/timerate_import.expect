@@ -1,0 +1,86 @@
+==== 8.4 file ====
+info commands timerate: 0 
+namespace origin timerate: 1 invalid command name "timerate"
+timerate {set x 1} 1 1: 1 invalid command name "timerate"
+info commands timerate: 0 
+namespace eval a {timerate {set x 3} 1 1}: 1 invalid command name "timerate"
+namespace eval a {namespace which timerate}: 0 
+::a::timerate {} 1: 1 invalid command name "::a::timerate"
+==== 8.4 stdin ====
+info commands timerate: 0 
+namespace origin timerate: 1 invalid command name "timerate"
+timerate {set x 1} 1 1: 1 invalid command name "timerate"
+info commands timerate: 0 
+namespace eval a {timerate {set x 3} 1 1}: 1 invalid command name "timerate"
+namespace eval a {namespace which timerate}: 0 
+::a::timerate {} 1: 1 invalid command name "::a::timerate"
+==== 8.5 file ====
+info commands timerate: 0 
+namespace origin timerate: 1 invalid command name "timerate"
+timerate {set x 1} 1 1: 1 invalid command name "timerate"
+info commands timerate: 0 
+namespace eval a {timerate {set x 3} 1 1}: 1 invalid command name "timerate"
+namespace eval a {namespace which timerate}: 0 
+::a::timerate {} 1: 1 invalid command name "::a::timerate"
+==== 8.5 stdin ====
+info commands timerate: 0 
+namespace origin timerate: 1 invalid command name "timerate"
+timerate {set x 1} 1 1: 1 invalid command name "timerate"
+info commands timerate: 0 
+namespace eval a {timerate {set x 3} 1 1}: 1 invalid command name "timerate"
+namespace eval a {namespace which timerate}: 0 
+::a::timerate {} 1: 1 invalid command name "::a::timerate"
+==== 8.6 file ====
+info commands timerate: 0 
+namespace origin timerate: 1 invalid command name "timerate"
+timerate {set x 1} 1 1: 0 1
+info commands timerate: 0 timerate
+namespace origin timerate: 0 ::tcl::unsupported::timerate
+timerate {set x 2} 1 1: 0 1
+
+namespace eval a {timerate {set x 3} 1 1}: 0 1
+namespace eval a {namespace which timerate}: 0 ::timerate
+::a::timerate {} 1: 1 invalid command name "::a::timerate"
+==== 8.6 stdin ====
+info commands timerate: 0 
+namespace origin timerate: 1 invalid command name "timerate"
+timerate {set x 1} 1 1: 0 1
+info commands timerate: 0 timerate
+namespace origin timerate: 0 ::tcl::unsupported::timerate
+timerate {set x 2} 1 1: 0 1
+
+namespace eval a {timerate {set x 3} 1 1}: 0 1
+namespace eval a {namespace which timerate}: 0 ::timerate
+::a::timerate {} 1: 1 invalid command name "::a::timerate"
+==== 9.0 file ====
+info commands timerate: 0 timerate
+timerate {set x 1} 1 1: 0 1
+info commands timerate: 0 timerate
+timerate
+namespace eval a {timerate {set x 3} 1 1}: 1 invalid command name "timerate"
+namespace eval a {namespace which timerate}: 0 
+::a::timerate {} 1: 1 invalid command name "::a::timerate"
+==== 9.0 stdin ====
+info commands timerate: 0 timerate
+timerate {set x 1} 1 1: 0 1
+info commands timerate: 0 timerate
+timerate
+namespace eval a {timerate {set x 3} 1 1}: 1 invalid command name "timerate"
+namespace eval a {namespace which timerate}: 0 
+::a::timerate {} 1: 1 invalid command name "::a::timerate"
+==== 9.1 file ====
+info commands timerate: 0 timerate
+timerate {set x 1} 1 1: 0 1
+info commands timerate: 0 timerate
+timerate
+namespace eval a {timerate {set x 3} 1 1}: 1 invalid command name "timerate"
+namespace eval a {namespace which timerate}: 0 
+::a::timerate {} 1: 1 invalid command name "::a::timerate"
+==== 9.1 stdin ====
+info commands timerate: 0 timerate
+timerate {set x 1} 1 1: 0 1
+info commands timerate: 0 timerate
+timerate
+namespace eval a {timerate {set x 3} 1 1}: 1 invalid command name "timerate"
+namespace eval a {namespace which timerate}: 0 
+::a::timerate {} 1: 1 invalid command name "::a::timerate"

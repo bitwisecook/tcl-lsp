@@ -22,13 +22,13 @@
 //! [`ExprNode`] tree and produces the corresponding bytecode
 //! instructions.
 
-use tcl_lexer::backslash_subst_in;
+use tcl_lexer::{Span, backslash_subst_in};
 use tcl_registry::expr_surface::{MathFunctionCallTarget, RuntimeExprSurface};
 
 use super::values::parse_simple_var_ref;
 use super::{CodegenCtx, Op, Operand, bytecode_imm};
 use crate::depth_guard::MAX_EXPR_NODE_DEPTH;
-use crate::expr_ast::{BinOp, ExprNode, render_expr};
+use crate::expr_ast::{BinOp, ExprNode, ExprOffset, render_expr};
 use crate::tcl_expr_eval::{Env, FoldPolicy, TclValue, eval_tcl_expr_with_policy};
 
 /// Whether `text` begins the way a numeral does — an optional sign then an
@@ -153,7 +153,7 @@ impl CodegenCtx<'_> {
     /// Emit a `String` expression — strips surrounding `"..."` or
     /// `{...}` delimiters and processes backslash escapes.  Returns
     /// `false` (string isn't necessarily numeric).
-    fn emit_expr_string(&mut self, text: &str) -> bool {
+    fn emit_expr_string(&mut self, text: &str, start: ExprOffset) -> bool {
         // A whole braced operand `{…}` is a literal — no substitution, which is
         // both halves of this arm.
         //
@@ -188,12 +188,13 @@ impl CodegenCtx<'_> {
                 // Decoded here, so this is the operand's finished value and
                 // must not be read back as source: `expr {"{abc}"}` answered
                 // `abc` because the value `{abc}` was pushed substituting and
-                // the VM took it for a braced literal.
-                self.push_word_value(&backslash_subst_in(inner, self.escapes));
+                // the VM took it for a braced literal. A `${` or `[` in it came
+                // from an escape (`"\x24{a}"`), so it is text too.
+                self.push_lit_exact(&backslash_subst_in(inner, self.escapes));
                 return false;
             }
             match super::helpers::parse_subst_template(inner, self.word_config()) {
-                Some(parts) => self.emit_subst_parts(&parts),
+                Some(parts) => self.emit_subst_parts(&parts, text, start),
                 // Unparseable template (e.g. a bare `$` with no name): literal.
                 None => self.push_lit(&backslash_subst_in(inner, self.escapes)),
             }
@@ -213,12 +214,18 @@ impl CodegenCtx<'_> {
     /// the stack: each part pushes its value (literal / variable load / command
     /// substitution), and >1 part is joined with `strConcat`. Mirrors the
     /// command-argument interpolation path, reused for `"…"` expr operands.
-    fn emit_subst_parts(&mut self, parts: &[super::helpers::SubstPart]) {
+    fn emit_subst_parts(
+        &mut self,
+        parts: &[super::helpers::SubstPart],
+        word: &str,
+        start: ExprOffset,
+    ) {
         use super::helpers::SubstPart;
         if parts.is_empty() {
             self.push_lit("");
             return;
         }
+        let mut searched = 0;
         for part in parts {
             match part {
                 // A decoded fragment is finished text, never source — see
@@ -226,7 +233,15 @@ impl CodegenCtx<'_> {
                 SubstPart::Lit(t) => self.push_lit_exact(t),
                 SubstPart::EscapedLit(t) => self.push_escaped_word(t),
                 SubstPart::Var(name) => self.load_var(name),
-                SubstPart::Cmd(cmd_text) => self.emit_inline_cmd_subst(cmd_text),
+                SubstPart::BracedElement(name) => self.load_braced_var(name),
+                SubstPart::Cmd(cmd_text) => {
+                    let at = word[searched..].find(cmd_text).map(|at| searched + at);
+                    searched = at.map_or(searched, |at| at + cmd_text.len());
+                    let site = at
+                        .and_then(|at| ExprOffset::try_from(at).ok())
+                        .and_then(|at| self.condition_site(start.saturating_add(at), cmd_text));
+                    self.emit_inline_cmd_subst_at(cmd_text, site);
+                }
             }
         }
         if parts.len() > 1 {
@@ -346,6 +361,39 @@ impl CodegenCtx<'_> {
         emitted
     }
 
+    /// Where `text`, at `start` of the condition being emitted, is in the
+    /// source.
+    fn condition_site(&self, start: ExprOffset, text: &str) -> Option<Span> {
+        let start = self.condition_base?.checked_add(start)?;
+        let end = start.checked_add(u32::try_from(text.len()).ok()?)?;
+        let held = self.source.get(start as usize..end as usize) == Some(text);
+        held.then(|| Span::new(start, end))
+    }
+
+    /// Record the operand `text` emitted from `begin` as evaluated by an
+    /// expression apart from its command, where the release runs that command.
+    fn mark_expression_operand(&mut self, begin: usize, start: ExprOffset, text: &str) {
+        let line = if self.condition_runs_apart {
+            self.condition_base.map_or(1, |base| {
+                let end = base.saturating_add(start) as usize;
+                // C counts the lines ahead of the expression's first operand.
+                let before = self.source.get(base as usize..end).unwrap_or("");
+                let blank = before.len() - before.trim_start().len();
+                1 + before[..blank].matches('\n').count()
+            })
+        } else if self.in_direct_statement() {
+            let first = self.span_line();
+            let line = self.statement_line_of(text).unwrap_or(first);
+            1 + line.saturating_sub(first) as usize
+        } else {
+            return;
+        };
+        let line = u32::try_from(line).unwrap_or(1);
+        for instruction in &mut self.instructions[begin..] {
+            instruction.expression_line = line;
+        }
+    }
+
     /// Leave `node` to `exprStk`, which substitutes an operand only when it
     /// evaluates it. The text is pushed as it stands: a substituting push
     /// would run every `[…]` in it first, those of an operand `||`, `&&` or
@@ -440,18 +488,14 @@ impl CodegenCtx<'_> {
                 eval_tcl_expr_with_policy(node, &Env::new(), self.fold_policy())
             && let Some(text) = tcl_syntax::number::spell_wide(i, self.fold_policy().spelling())
         {
-            self.push_lit(&text);
+            self.push_lit_integer(&text);
             return true;
         }
         // A constant operator subexpression left unfolded may still be one C
         // folds and fails to: mark its operations so an error they raise is
         // reported as that fold failure. A statement evaluated directly
         // evaluates its expressions as it runs, with no fold to fail.
-        if foldable
-            && self.vm_release().raises_folded_expr_errors()
-            && node.is_constant()
-            && !self.in_direct_statement()
-        {
+        if foldable && node.is_constant() && self.folds_constants() {
             let start = self.instructions.len();
             let emitted = self.emit_expr_operation(node, depth);
             for instruction in &mut self.instructions[start..] {
@@ -462,40 +506,39 @@ impl CodegenCtx<'_> {
         self.emit_expr_operation(node, depth)
     }
 
+    /// Whether the release runs a constant of the expression being emitted as
+    /// it compiles.
+    fn folds_constants(&self) -> bool {
+        self.vm_release().raises_folded_expr_errors() && !self.in_direct_statement()
+    }
+
     /// [`Self::emit_expr_at`] past constant folding.
     fn emit_expr_operation(&mut self, node: &ExprNode, depth: u32) -> bool {
         match node {
             ExprNode::Literal { text, .. } => self.emit_expr_literal(text),
 
-            ExprNode::String { text, .. } => self.emit_expr_string(text),
-            // A word already reduced to its value: pushed by the word-value
-            // rule, not re-read as expression source. A braced word's value is
-            // literal outright; anything else keeps whatever substitution the
-            // runtime still owns.
+            ExprNode::String { text, start, .. } => self.emit_expr_string(text, *start),
+            // A word, never expression source: a braced one is its value, and
+            // any other is substituted as a word of a command is.
             ExprNode::CompiledWord { text, braced } => {
                 if *braced {
                     self.push_lit_verbatim(text);
-                } else if tcl_syntax::word_rules::whole_braced_word(text).is_some() {
-                    // The value looks like a braced word, so deferring it to
-                    // the runtime is not an option in either direction: the
-                    // VM's `subst_word` would strip a layer that was never
-                    // source *and* suppress the substitution the word still
-                    // owes. Resolve it here instead — `emit_value` decomposes
-                    // the word into its literal / `$var` / `[cmd]` parts and
-                    // concatenates, which is the only reading that gets both
-                    // halves right. `switch -- "{$x}"` is the case: value
-                    // `{${x}}`, which must compare as `{7}`.
-                    self.emit_value(text, true);
                 } else {
-                    self.push_word_value(text);
+                    self.emit_value_word(text, false);
                 }
-                false
+                self.folds_constants()
             }
 
             ExprNode::Var { text, name, .. } => {
-                let var_ref = tcl_lexer::whole_var_ref(text, self.lexer_config())
+                let extent = tcl_lexer::whole_var_ref(text, self.lexer_config());
+                let var_ref = extent
+                    .as_ref()
                     .map_or(name.as_str(), |extent| extent.variable_in(text));
-                self.load_var(var_ref);
+                if extent.as_ref().is_some_and(|extent| extent.braced) {
+                    self.load_braced_var(var_ref);
+                } else {
+                    self.load_var(var_ref);
+                }
                 false
             }
 
@@ -523,19 +566,23 @@ impl CodegenCtx<'_> {
                 let end_lbl = self.fresh_label("tern_end");
                 self.emit_expr_at(condition, depth + 1);
                 self.emit(Op::JUMP_FALSE4, vec![Operand::Label(false_lbl.clone())]);
-                self.emit_expr_at(true_branch, depth + 1);
+                let settled = self.emit_expr_at(true_branch, depth + 1);
                 self.emit(Op::JUMP4, vec![Operand::Label(end_lbl.clone())]);
                 self.place_label(&false_lbl);
-                self.emit_expr_at(false_branch, depth + 1);
+                let settled = self.emit_expr_at(false_branch, depth + 1) && settled;
                 self.place_label(&end_lbl);
-                false
+                // `CompileExprTree` converts a choice when either of its
+                // results would be converted.
+                settled && self.folds_constants()
             }
 
             ExprNode::Raw { text } => {
                 if let Some(var_name) = parse_simple_var_ref(text, self.braced_var) {
-                    self.load_var(var_name);
+                    self.load_braced_var(var_name);
                 } else {
-                    self.push_lit(text);
+                    // Text that does not parse: the runtime reports it, before
+                    // any substitution in it is made (#3396).
+                    self.push_lit_verbatim(text);
                     self.emit(Op::EXPR_STK, vec![]);
                     return false;
                 }
@@ -546,7 +593,9 @@ impl CodegenCtx<'_> {
                 self.emit_expr_call(node, function, args, depth)
             }
 
-            ExprNode::Command { text, .. } => {
+            ExprNode::Command { text, start, .. } => {
+                let begin = self.instructions.len();
+                let site = self.condition_site(*start, text);
                 // A `[…]` operand is a *word*: C compiles it with
                 // `TclCompileTokens` and takes the command's result as the
                 // operand value (`tclCompExpr.c`'s `OT_TOKENS` leaf) — it never
@@ -559,10 +608,18 @@ impl CodegenCtx<'_> {
                 // `exprStk` handed an unparsable expression back unchanged).
                 // A `catch` or `info exists` operand compiles in place, as C
                 // compiles it and as an assigned value does here.
-                if self.whole_cmd_subst_in_place_hook(text).is_some() {
-                    self.emit_condition_cmd_subst(text);
+                if let Some(word) = node.substituted_word_source() {
+                    // `TclCompileExprWords`: the word's value is the expression.
+                    self.emit_cmd_word(&word, false);
+                    self.emit(Op::EXPR_STK, vec![]);
+                } else if self.whole_cmd_subst_in_place_hook(text).is_some() {
+                    self.emit_condition_cmd_subst(text, site);
                 } else {
                     self.push_lit(text);
+                    if let Some(site) = site {
+                        self.instructions[begin].nested_script_line = self.source_line(site);
+                    }
+                    self.mark_expression_operand(begin, *start, text);
                 }
                 // Place the deferred `<cond>` startCommand
                 // end label after the command-substitution instructions

@@ -38,6 +38,8 @@
 
 use std::borrow::Cow;
 
+use tcl_dialect::Characters;
+
 pub use tcl_dialect::EscapeSyntax;
 pub use tcl_lexer::backslash_escape_end as escape_end;
 pub use tcl_lexer::backslash_escape_end_in as escape_end_in;
@@ -68,6 +70,22 @@ pub fn decode_bytes_in(raw: &[u8], escapes: EscapeSyntax) -> Cow<'_, [u8]> {
         Cow::Borrowed(b) => Cow::Borrowed(b.as_bytes()),
         Cow::Owned(o) => Cow::Owned(o.into_bytes()),
     }
+}
+
+/// The escape grammar of the release this thread's runtime emulates
+/// ([`crate::number::runtime_escapes`]), which value text such as a list
+/// element is read with.
+#[must_use]
+pub fn runtime_escapes() -> EscapeSyntax {
+    crate::number::runtime_escapes().unwrap_or_default()
+}
+
+/// The character tables of the release this thread's runtime emulates, the
+/// current ones where no runtime is installed.
+#[must_use]
+pub fn runtime_characters() -> Characters {
+    crate::number::runtime_release()
+        .map_or_else(Characters::default, tcl_dialect::TclVersion::characters)
 }
 
 /// Decode backslashes in value text, including isolated surrogates.
@@ -231,9 +249,37 @@ fn collapsed_bytes_to_str<'s>(text: &'s str, collapsed: Cow<'s, [u8]>) -> Cow<'s
     }
 }
 
+/// `script` without the blanks around it. A last blank that a backslash
+/// escapes is part of a word and stays.
+#[must_use]
+pub fn trim_blanks(script: &str) -> &str {
+    let script = script.trim_start();
+    let end = script.trim_end().len();
+    let escapes = script[..end]
+        .bytes()
+        .rev()
+        .take_while(|byte| *byte == b'\\')
+        .count();
+    let blank = script[end..].chars().next().filter(|_| escapes % 2 == 1);
+    &script[..end + blank.map_or(0, char::len_utf8)]
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn trim_blanks_keeps_an_escaped_last_blank() {
+        for (script, trimmed) in [
+            (" id a \n", "id a"),
+            (r" id a\  ", r"id a\ "),
+            (r"id a\\  ", r"id a\\"),
+            (r"\ ", r"\ "),
+            (" \n", ""),
+        ] {
+            assert_eq!(trim_blanks(script), trimmed);
+        }
+    }
 
     #[test]
     fn brace_continuations_collapse_like_tcl9() {

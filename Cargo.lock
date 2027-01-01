@@ -369,6 +369,12 @@ dependencies = [
  "flate2",
  "glomar",
  "glomar-pgp",
+ "p256",
+ "p384",
+ "p521",
+ "pkcs1",
+ "pkcs8",
+ "sec1",
  "sha2 0.11.3",
  "tar",
  "thiserror 2.0.21",
@@ -522,6 +528,18 @@ dependencies = [
  "cookie",
  "form_urlencoded",
  "scraper",
+]
+
+[[package]]
+name = "bigip-estate"
+version = "0.1.0"
+dependencies = [
+ "bigip-object",
+ "ipnet",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -1682,6 +1700,7 @@ dependencies = [
  "bigip-call",
  "bigip-conf",
  "bigip-conf-tree",
+ "bigip-estate",
  "bigip-object",
  "csv",
  "indexmap",
@@ -2353,6 +2372,9 @@ name = "ipnet"
 version = "2.12.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "007d6e6b91097094791302ccc6cd0588e0700ddac5c6829035bcd71eff4dc433"
+dependencies = [
+ "serde",
+]
 
 [[package]]
 name = "is_terminal_polyfill"
@@ -2958,6 +2980,19 @@ dependencies = [
  "primefield",
  "primeorder",
  "sha2 0.11.3",
+]
+
+[[package]]
+name = "p521"
+version = "0.14.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8e6634cd83c1e13e476d1ffefb06c9c070ec60c3f556cd6f5191fe495759dc08"
+dependencies = [
+ "base16ct",
+ "ecdsa",
+ "elliptic-curve",
+ "primefield",
+ "primeorder",
 ]
 
 [[package]]
@@ -4596,9 +4631,11 @@ dependencies = [
  "tcl-spec-studio",
  "tcl-spectcl",
  "tcl-syntax",
+ "tcl-test-runner",
  "tcl-test-support",
  "tcl-version",
  "tcl-vm",
+ "tempfile",
  "zip",
 ]
 
@@ -4715,6 +4752,9 @@ dependencies = [
 [[package]]
 name = "tcl-dialect"
 version = "0.1.0"
+dependencies = [
+ "tcl-core-types",
+]
 
 [[package]]
 name = "tcl-engine-api"
@@ -4892,6 +4932,8 @@ dependencies = [
  "tcl-lsp-db",
  "tcl-registry",
  "tcl-spectcl",
+ "tcl-test-runner",
+ "tcl-test-support",
  "tcl-version",
  "temp-env",
  "tokio",
@@ -5132,6 +5174,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "tcl-test-runner"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "tcl-compiler",
+ "tcl-dialect",
+ "tcl-lexer",
+ "tcl-registry",
+ "tcl-syntax",
+]
+
+[[package]]
 name = "tcl-test-support"
 version = "0.1.0"
 dependencies = [
@@ -5195,6 +5250,19 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "96374855068f47402c3121c6eed88d29cb1de8f3ab27090e273e420bdabcf050"
 dependencies = [
  "parking_lot 0.12.5",
+]
+
+[[package]]
+name = "tempfile"
+version = "3.27.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
+dependencies = [
+ "fastrand",
+ "getrandom 0.4.4",
+ "once_cell",
+ "rustix",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

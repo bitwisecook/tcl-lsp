@@ -2638,6 +2638,7 @@ pub fn serialise_bounds(result: &ExplorerResult) -> Value {
     let profile = crate::environment::profile_for_dialect(&result.dialect);
     let numbers = tcl_dialect::NumberSyntax::of_profile(Some(profile));
     let grammar = profile.grammar;
+    let registry = registry_for_dialect(&result.dialect);
     let funcs: Vec<Value> = result
         .all_snapshots()
         .iter()
@@ -2662,7 +2663,7 @@ pub fn serialise_bounds(result: &ExplorerResult) -> Value {
                         ),
                     }
                 },
-                grammar,
+                (grammar, &registry),
             )
             .iter()
             .map(|f| {
@@ -2782,6 +2783,7 @@ pub fn serialise_interproc(
             "calls": s.calls,
             "hasBarrier": s.has_barrier,
             "hasUnknownCalls": s.has_unknown_calls,
+            "callsComputedName": s.calls_computed_name,
             "writesGlobal": s.writes_global,
             // What a call does to its caller's places, or nothing where a
             // call to the procedure is a barrier.
@@ -2817,6 +2819,7 @@ pub fn serialise_interproc(
             "calls": m.base.calls,
             "hasBarrier": m.base.has_barrier,
             "hasUnknownCalls": m.base.has_unknown_calls,
+            "callsComputedName": m.base.calls_computed_name,
             "writesGlobal": m.base.writes_global,
             "writesInstanceVars": writes_instance,
         }));

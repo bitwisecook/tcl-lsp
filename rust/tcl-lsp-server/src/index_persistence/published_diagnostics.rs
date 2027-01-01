@@ -231,7 +231,10 @@ impl Access {
             && saved.needs_call_site_evidence(&context, text).await
         {
             let handles = crate::EvidenceHandles::from_inputs(inputs);
-            let changed = crate::sync_cross_file_evidence(&handles).await.changed;
+            let changed = crate::sync_cross_file_evidence(&handles, None)
+                .await
+                .expect("nothing else writes")
+                .changed;
             crate::reschedule_peers(&inputs.diag_slots, uri, changed).await;
             context = Context::capture(inputs, job, &cache, false).await?;
         }
@@ -813,7 +816,7 @@ impl Context {
                 .as_deref()
                 .map_or(Some(0), persistence::diagnostic_class_fingerprint)?;
             let semantic_key = fingerprint(&(
-                config.spec_pack_key(db),
+                tcl_lsp_db::command_overlay(db, file, config),
                 config.disabled_diagnostics(db),
                 format!("{:?}", config.non_ascii_mode(db)),
                 config.extra_commands(db),
@@ -821,6 +824,7 @@ impl Context {
                 config.bigip_version(db),
                 config.targets(db),
                 config.package_provides(db),
+                tcl_lsp_db::session_source_encoding(db).map(tcl_dialect::DeclaredEncoding::name),
                 format!("{:?}", file.workspace_class_factories(db)),
                 format!("{:?}", file.workspace_subclass_methods(db)),
                 classes,
@@ -834,7 +838,8 @@ impl Context {
                 && file.source_binding_snapshot(db).is_none()
                 && file.workspace_class_factories(db).is_none()
                 && file.workspace_subclass_methods(db).is_none()
-                && file.workspace_class_defs(db).is_none();
+                && file.workspace_class_defs(db).is_none()
+                && file.loaded_imports(db).is_empty();
             drop(snapshot);
             let own = ProbeStore::new(provider.as_ref());
             tcl_compiler::analyser::utils::find_sidecar_stubs(

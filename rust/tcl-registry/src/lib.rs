@@ -116,6 +116,7 @@ pub mod runtime_backing;
 pub mod scoped;
 pub mod security_floor;
 pub mod semantic_operation;
+pub mod shipped_ensembles;
 pub mod side_effects;
 pub mod snapshot;
 pub mod spec;
@@ -125,15 +126,19 @@ pub mod state_transition;
 pub mod substitution;
 pub mod symbol_def;
 pub mod taint;
+pub mod test_call;
+pub mod test_shell;
 pub mod tk_geometry;
 pub mod traits;
 pub mod types;
+pub mod usage;
 pub mod value_transfer;
 pub mod version;
 pub mod version_range;
 pub mod world_effect;
 
 pub use crate::hover::{first_positional_index, leading_option_specs};
+pub use test_shell::test_shell_of_package;
 
 /// Convenience prelude for command spec files.
 ///
@@ -225,14 +230,15 @@ pub mod prelude {
     pub use crate::spec::{
         BytePayloadSpec, CaseForceListShape, CaseListSpec, CaseMatchMode, CommandSpec,
         ConstraintReport, ConstraintSlot, ConstraintsHook, ContextGate, DefaultFormFirstWord,
-        ExpectedCompletion, InlineCaseClause, ObjectClassSpec, OoContextFact, OptionFacts,
-        OptionPlacement, OptionRelation, OptionScope, OptionTerm, ScriptTimingResolver, SubCommand,
-        SubSubCommand, VersionedArgValue, leading_option_word_count,
-        leading_option_word_count_with, resolve_option_prefix, resolve_option_prefix_with,
+        ExpectedCompletion, InlineCaseClause, MethodSubject, ObjectClassSpec, OoContextFact,
+        OptionFacts, OptionPlacement, OptionRelation, OptionScope, OptionTerm,
+        ScriptTimingResolver, SubCommand, SubSubCommand, VersionedArgValue,
+        leading_option_word_count, leading_option_word_count_with, resolve_option_prefix,
+        resolve_option_prefix_with,
     };
     pub use crate::state_transition::{
         CallerFrameSelection, ChildInterpreterSafety, CommandBindingDefinitionKind,
-        CommandBindingTransition, CommandResolutionImpact, InterpreterTransition,
+        CommandBindingTransition, CommandResolutionImpact, EnsembleCommand, InterpreterTransition,
         NamespaceTransition, NamespaceTransitionTarget, ObjectDispatchKind, ObjectDispatchLayer,
         ObjectDispatchTarget, ObjectDispatchTransition, ObjectPrivateNamespace, StateTransition,
         StateTransitionArgumentShape, StateTransitionCommit, StateTransitionComposition,
@@ -268,8 +274,9 @@ pub use bigip::{BigipObjectSpec, BigipPropertySpec, BigipRegistry, ValueKind};
 pub use body_kind::{BodyInterpreter, BodyKind};
 pub use byte_array_effect::ByteArrayEffect;
 pub use cache::{
-    core_surface_generation, default_registry, overlay_epoch, register_core_surface_specs,
-    register_overlay_builder, registry_for_profile_with_overlay, safe_interp_hidden_commands,
+    core_surface_generation, default_registry, overlay_epoch, overlay_with_imports,
+    register_core_surface_specs, register_overlay_builder, registry_for_profile_with_overlay,
+    safe_interp_hidden_commands,
 };
 pub use clause_grammar::{
     ClauseAbstention, ClauseGrammarSpec, ClauseKeyword, ClausePlan, ClauseRow, ClauseRowId,
@@ -341,9 +348,9 @@ pub use side_effects::SideSwitchTarget;
 pub use spec::{
     BytePayloadSpec, CaseForceListShape, CaseListSpec, CaseMatchMode, ClassObjectReceiver,
     CommandSpec, ConstraintReport, ConstraintSlot, ConstraintsHook, ContextGate,
-    DefaultFormFirstWord, ExpectedCompletion, InlineCaseClause, ObjectClassSpec, OoContextFact,
-    OptionFacts, OptionPlacement, OptionRelation, OptionScope, OptionTerm, ScriptTimingResolver,
-    SubCommand, SubSubCommand, VersionedArgValue,
+    DefaultFormFirstWord, ExpectedCompletion, InlineCaseClause, MethodSubject, ObjectClassSpec,
+    OoContextFact, OptionFacts, OptionPlacement, OptionRelation, OptionScope, OptionTerm,
+    ScriptTimingResolver, SubCommand, SubSubCommand, VersionedArgValue,
 };
 pub use special_vars::{
     SPECIAL_VARS, SpecialVarKey, SpecialVarKind, SpecialVarSpec, StartupBinding, VarAccess,
@@ -354,18 +361,19 @@ pub use special_vars::{
 pub use state_transition::{
     AbruptTransitionTransfer, AliasWords, CallerFrameSelection, ChildInterpreterSafety,
     CommandBindingDefinitionKind, CommandBindingTransition, CommandResolutionImpact,
-    InterpreterTransition, NamespaceTransition, NamespaceTransitionTarget, ObjectDispatchKind,
-    ObjectDispatchLayer, ObjectDispatchTarget, ObjectDispatchTransition, ObjectPrivateNamespace,
-    ResolvedStateTransitions, StateTransition, StateTransitionArgumentShape, StateTransitionCommit,
-    StateTransitionComposition, StateTransitionDescriptor, StateTransitionDomain,
-    StateTransitionFact, StateTransitionKnowledge, StateTransitionOperandLayout,
-    StateTransitionResolver, StateTransitionWidening, StateTransitionWideningRule,
-    StateTransitions, TraceOperation, TraceOperationSet, TraceTarget, TraceTransition,
-    TransitionSubject, VariableAliasTarget, VariableCellAliasTransition,
+    EnsembleCommand, InterpreterTransition, NamespaceTransition, NamespaceTransitionTarget,
+    ObjectDispatchKind, ObjectDispatchLayer, ObjectDispatchTarget, ObjectDispatchTransition,
+    ObjectPrivateNamespace, ResolvedStateTransitions, StateTransition,
+    StateTransitionArgumentShape, StateTransitionCommit, StateTransitionComposition,
+    StateTransitionDescriptor, StateTransitionDomain, StateTransitionFact,
+    StateTransitionKnowledge, StateTransitionOperandLayout, StateTransitionResolver,
+    StateTransitionWidening, StateTransitionWideningRule, StateTransitions, TraceOperation,
+    TraceOperationSet, TraceTarget, TraceTransition, TransitionSubject, VariableAliasTarget,
+    VariableCellAliasTransition,
 };
 pub use symbol_def::{DefinedSymbolKind, SymbolDef};
 pub use taint::{SetterConstraint, TaintColour, TaintColourAtom};
-pub use traits::{FRAME_REACH_TRAITS, Traits, UNIT_LINKAGE_TRAITS};
+pub use traits::{FRAME_REACH_TRAITS, Traits, UNIT_LINKAGE_TRAITS, WRAPPED_PREFIX_RUNNER};
 pub use types::{ReturnElements, TclType, VarElementsEffect, VarWriteTyping};
 pub use world_effect::{
     CallbackEffect, CallbackKinds, EffectAccess, EffectAccessMode, EffectFootprint,

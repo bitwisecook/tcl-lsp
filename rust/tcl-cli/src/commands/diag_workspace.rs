@@ -30,15 +30,19 @@
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
-use tcl_cli_support::InputDocument;
+use tcl_cli_support::{InputDocument, registry_for_dialect};
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
 use tcl_compiler::auto_path_eval::PathConstantWrite;
 use tcl_compiler::command_binding::{SourceBindingFiles, closed_source_entry_peer};
-use tcl_dialect::DialectProfile;
+use tcl_dialect::{DeclaredEncoding, DialectProfile};
 use tcl_lsp_core::bigip::is_bigip_dialect;
 use tcl_lsp_core::cross_file_calls::WorkspaceView;
+use tcl_lsp_core::registry_with_imports;
+use tcl_lsp_core::source_decode::read_source_file;
 use tcl_lsp_core::source_graph::resolve_analysed_source_target;
 use tcl_lsp_core::workspace_index::WorkspaceIndex;
+
+use crate::parallel::in_parallel;
 
 /// How many files `source` may pull in beyond the inputs: a bound on a
 /// runaway graph, far above any real program's.
@@ -53,32 +57,51 @@ pub struct DiagWorkspace {
 
 impl DiagWorkspace {
     /// The workspace over the inputs and their statically resolved source
-    /// targets, or `None` when there is only one document.
+    /// targets, or `None` when there is only one document. `sole` is the
+    /// analysis of the only input when the caller already has it; where a loaded
+    /// file imports commands into that input, the caller analyses it again and
+    /// gives the result to [`Self::replace_sole`].
     pub fn build(
         documents: &[InputDocument],
         profiles: &[&'static DialectProfile],
-    ) -> Option<Self> {
+        sole: Option<&AnalysisResult>,
+    ) -> anyhow::Result<Option<Self>> {
+        debug_assert!(sole.is_none() || documents.len() == 1);
+        // One invocation declares one encoding.
+        let encoding = documents
+            .first()
+            .and_then(|document| document.decode.declared);
         let mut index = WorkspaceIndex::new();
         index.set_source_resolver(resolve_source_edge, fold_document_constants);
         index.set_source_entry_path(source_entry_path);
+        let inputs: Vec<_> = documents.iter().zip(profiles.iter().copied()).collect();
+        let read = in_parallel(&inputs, |(document, dialect)| {
+            (sole.is_none() && !is_bigip_dialect(dialect.name)).then(|| {
+                let file_path = document.path.as_deref().and_then(Path::to_str);
+                analyse(&document.analysis_source(), file_path, dialect, encoding)
+            })
+        })?;
         let mut keys = Vec::with_capacity(documents.len());
         let mut dialects = HashMap::new();
-        for (i, (document, &dialect)) in documents.iter().zip(profiles).enumerate() {
-            if is_bigip_dialect(dialect.name) {
+        for (i, ((document, dialect), own)) in inputs.iter().zip(&read).enumerate() {
+            let Some(analysis) = sole.or(own.as_ref()) else {
                 keys.push(None);
                 continue;
-            }
+            };
             let key = document_key(document, i);
-            let file_path = document.path.as_deref().and_then(Path::to_str);
-            let analysis = analyse(&document.analysis_source(), file_path, dialect);
-            index.add_document(&key, &analysis);
-            dialects.insert(key.clone(), dialect);
+            index.add_document(&key, analysis);
+            dialects.insert(key.clone(), *dialect);
             keys.push(Some(key));
         }
-        follow_sources(&mut index, &mut dialects);
-        (dialects.len() > 1).then(|| {
+        follow_sources(&mut index, &mut dialects, encoding);
+        let texts = (keys.iter().zip(documents))
+            .filter_map(|(key, document)| Some((key.as_deref()?, document)))
+            .collect();
+        let left = sole.and(keys.first()).and_then(Option::as_deref);
+        read_with_imports(&mut index, &texts, &dialects, encoding, left);
+        Ok((dialects.len() > 1).then(|| {
             let source_binding_files = if keys.iter().all(Option::is_some) {
-                source_binding_files(&index, &dialects)
+                source_binding_files(&index, &dialects, encoding)
             } else {
                 HashMap::new()
             };
@@ -87,7 +110,14 @@ impl DiagWorkspace {
                 keys,
                 source_binding_files,
             }
-        })
+        }))
+    }
+
+    /// Index the only input from `analysis`.
+    pub fn replace_sole(&mut self, analysis: &AnalysisResult) {
+        if let [Some(key)] = self.keys.as_slice() {
+            self.index.replace_document(key, analysis);
+        }
     }
 
     /// The view of input `i` (in the order [`Self::build`] was given).
@@ -100,12 +130,45 @@ impl DiagWorkspace {
     }
 }
 
+/// Analyse again each document whose loaded files import commands: what a
+/// `test` body there calls was not read as script before. `left` is left to
+/// the caller.
+fn read_with_imports(
+    index: &mut WorkspaceIndex,
+    inputs: &HashMap<&str, &InputDocument>,
+    dialects: &HashMap<String, &'static DialectProfile>,
+    encoding: Option<DeclaredEncoding>,
+    left: Option<&str>,
+) {
+    let documents = (dialects.iter())
+        .filter(|(key, _)| left != Some(key.as_str()))
+        .map(|(key, dialect)| (key.clone(), dialect.name.to_owned()))
+        .collect();
+    let imports = index.imports_of(documents, 0, |name| Some(registry_for_dialect(name)));
+    for (key, imports) in imports.iter() {
+        let dialect = dialects[key];
+        let registry =
+            registry_with_imports(&registry_for_dialect(dialect.name), dialect.name, imports);
+        let text = match inputs.get(key.as_str()) {
+            Some(document) => document.analysis_source(),
+            None => match read_source_file(Path::new(key), encoding) {
+                Ok((text, _)) => tcl_lexer::normalise_lone_cr(&text).into_owned().into(),
+                Err(_) => continue,
+            },
+        };
+        let overlay = registry.overlay_generation().unwrap_or(0);
+        let analysis = analyse_with(&text, Some(key), dialect, encoding, overlay);
+        index.replace_document(key, &analysis);
+    }
+}
+
 /// Read an exact absolute dependency of a closed workspace entry. Unlike
 /// discovery, this proof cannot replace Tcl's runtime working directory
 /// with the parent's directory or simplify a spelling across symlinks.
 fn source_binding_files(
     index: &WorkspaceIndex,
     dialects: &HashMap<String, &'static DialectProfile>,
+    encoding: Option<DeclaredEncoding>,
 ) -> HashMap<String, SourceBindingFiles> {
     index
         .sources()
@@ -117,7 +180,10 @@ fn source_binding_files(
             if source.raw_path != dependency || !path.is_absolute() || !path.is_file() {
                 return None;
             }
-            let text = std::fs::read_to_string(path).ok()?;
+            let (text, decode) = read_source_file(path, encoding).ok()?;
+            if decode.first_error.is_some() {
+                return None;
+            }
             Some((
                 source.uri.clone(),
                 SourceBindingFiles::from([(dependency.to_owned(), text)]),
@@ -135,10 +201,27 @@ fn document_key(document: &InputDocument, i: usize) -> String {
 }
 
 /// The report's analyser and dialect, with no cross-file view of its own.
-fn analyse(source: &str, path: Option<&str>, dialect: &'static DialectProfile) -> AnalysisResult {
+fn analyse(
+    source: &str,
+    path: Option<&str>,
+    dialect: &'static DialectProfile,
+    encoding: Option<DeclaredEncoding>,
+) -> AnalysisResult {
+    let packs = tcl_cli_support::spec_pack_key(dialect.name);
+    analyse_with(source, path, dialect, encoding, packs)
+}
+
+fn analyse_with(
+    source: &str,
+    path: Option<&str>,
+    dialect: &'static DialectProfile,
+    encoding: Option<DeclaredEncoding>,
+    overlay: u64,
+) -> AnalysisResult {
     Analyser::new()
+        .with_source_encoding(encoding)
         .with_file_path(path.map(str::to_owned))
-        .with_pack_overlay(tcl_cli_support::spec_pack_key(dialect.name))
+        .with_pack_overlay(overlay)
         .analyse(source, dialect.name)
 }
 
@@ -147,6 +230,7 @@ fn analyse(source: &str, path: Option<&str>, dialect: &'static DialectProfile) -
 fn follow_sources(
     index: &mut WorkspaceIndex,
     dialects: &mut HashMap<String, &'static DialectProfile>,
+    encoding: Option<DeclaredEncoding>,
 ) {
     let limit = dialects.len() + MAX_SOURCED_FILES;
     let mut attempted = HashSet::new();
@@ -158,7 +242,7 @@ fn follow_sources(
             .collect();
         let seen = dialects.len();
         for (dialect, child) in targets {
-            if add_sourced_document(index, &child, dialect) {
+            if add_sourced_document(index, &child, dialect, encoding) {
                 dialects.insert(child, dialect);
                 if dialects.len() == limit {
                     break;
@@ -175,16 +259,21 @@ fn add_sourced_document(
     index: &mut WorkspaceIndex,
     child: &str,
     dialect: &'static DialectProfile,
+    encoding: Option<DeclaredEncoding>,
 ) -> bool {
     let path = Path::new(child);
     if !path.is_file() {
         return false;
     }
-    let Ok(bytes) = std::fs::read(path) else {
+    let Ok((text, _)) = read_source_file(path, encoding) else {
         return false;
     };
-    let (text, _) = tcl_lsp_core::source_decode::decode_source(&bytes);
-    let analysis = analyse(&tcl_lexer::normalise_lone_cr(&text), Some(child), dialect);
+    let analysis = analyse(
+        &tcl_lexer::normalise_lone_cr(&text),
+        Some(child),
+        dialect,
+        encoding,
+    );
     index.add_document(child, &analysis);
     true
 }
@@ -242,6 +331,51 @@ fn fold_document_constants(
 mod tests {
     use super::*;
 
+    /// A lone input is indexed from the caller's analysis, not analysed again
+    /// (#2961): the file it names comes from the analysis handed in, which
+    /// here is of a different text.
+    #[test]
+    fn a_sole_input_is_read_from_the_analysis_the_caller_has() {
+        let dir = std::env::temp_dir().join(format!("tcl-diag-sole-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("temporary directory");
+        let library = dir.join("lib.tcl");
+        std::fs::write(&library, "proc helper {} {}\n").expect("library");
+        let main = dir.join("main.tcl");
+        let document = InputDocument {
+            label: "main.tcl".to_owned(),
+            source: "set x 1\n".to_owned(),
+            path: Some(main.clone()),
+            decode: tcl_lsp_core::source_decode::DecodeReport::default(),
+        };
+        let profile = tcl_cli_support::environment::profile_for_dialect("tcl8.6");
+        let sourcing = analyse("source lib.tcl\n", main.to_str(), profile, None);
+        let documents = std::slice::from_ref(&document);
+        let build = |sole| DiagWorkspace::build(documents, &[profile], sole).expect("threads");
+        assert!(build(None).is_none());
+        assert!(build(Some(&sourcing)).is_some());
+
+        // Nor when the file gives it commands: that is the caller's to do.
+        std::fs::write(
+            &library,
+            "package require tcltest\nnamespace import ::tcltest::*\n",
+        )
+        .expect("library");
+        let sourcing = analyse(
+            "source lib.tcl\nproc mine {} {}\n",
+            main.to_str(),
+            profile,
+            None,
+        );
+        let workspace = build(Some(&sourcing)).expect("a sourced file");
+        let view = workspace.view(0).expect("the input");
+        let imports = (view.index)
+            .loaded_imports(view.uri, &registry_for_dialect(profile.name))
+            .len();
+        assert!(imports > 0);
+        assert!(view.index.command_names().contains("mine"));
+        std::fs::remove_dir_all(&dir).expect("temporary directory");
+    }
+
     #[test]
     fn pathless_inputs_have_no_source_edges() {
         let documents = [
@@ -259,7 +393,9 @@ mod tests {
             },
         ];
         let profile = tcl_cli_support::environment::profile_for_dialect("tcl8.6");
-        let workspace = DiagWorkspace::build(&documents, &[profile, profile]).expect("two inputs");
+        let workspace = DiagWorkspace::build(&documents, &[profile, profile], None)
+            .expect("threads")
+            .expect("two inputs");
         assert!(
             resolve_source_edge(
                 workspace.keys[1].as_deref().unwrap(),

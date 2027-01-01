@@ -54,11 +54,13 @@ use tcl_lexer::ExprTokenType;
 
 use crate::compilation_unit::FunctionUnit;
 use crate::depth_guard::MAX_EXPR_NODE_DEPTH;
-use crate::expr_ast::{BinOp, ExprNode, ExprOffset, render_expr};
-use crate::expr_parser::parse_expr_for_profile;
+use crate::expr_ast::{BinOp, ExprNode, ExprOffset, render_expr, render_result_expr};
+use crate::expr_parser::{parse_expr_for_profile, parse_result_expr_for_profile};
 use crate::naming::normalise_var_name;
 use crate::sccp::BuiltinFoldInputs;
-use crate::tcl_expr_eval::{FoldPolicy, leading_zero_is_octal};
+use crate::tcl_expr_eval::{
+    FoldPolicy, TclValue, leading_zero_is_octal, parse_integer_operand_with_policy,
+};
 use crate::types::{TclType, TypeKind, TypeLattice};
 use tcl_registry::value_transfer::ExactValue;
 
@@ -79,6 +81,9 @@ use tcl_registry::value_transfer::ExactValue;
 pub struct OperandTypes {
     numeric: HashSet<String>,
     integer: HashSet<String>,
+    /// Those that may hold a double which the target reads otherwise from a
+    /// variable than from its text ([`raises_only_in_a_variable`]).
+    out_of_range: HashSet<String>,
 }
 
 #[cfg(test)]
@@ -87,7 +92,7 @@ impl OperandTypes {
     fn numeric_only(names: &[&str]) -> Self {
         Self {
             numeric: names.iter().map(|s| (*s).to_owned()).collect(),
-            integer: HashSet::new(),
+            ..Self::default()
         }
     }
 
@@ -97,6 +102,7 @@ impl OperandTypes {
         Self {
             numeric: set.clone(),
             integer: set,
+            ..Self::default()
         }
     }
 }
@@ -116,18 +122,27 @@ pub type NumericCtx<'a> = Option<&'a OperandTypes>;
 /// find without a value (`unset a`, or a branch that never set it) is in
 /// neither set: that read raises.
 #[must_use]
-pub fn operand_types(fu: &FunctionUnit) -> OperandTypes {
+pub fn operand_types(
+    cu: &crate::compilation_unit::CompilationUnit,
+    fu: &FunctionUnit,
+    dialect: Option<&'static tcl_dialect::DialectProfile>,
+) -> OperandTypes {
     use std::collections::HashMap;
     // symbol → (all-versions-numeric, all-versions-integer).
     let mut acc: HashMap<crate::ssa::Symbol, (bool, bool)> = HashMap::new();
-    // NaN is typed as a double, and a copy of it is too.
-    let holds_nan = fu.sccp.values.values().any(|value| {
-        matches!(value, crate::analyses::LatticeValue::Const(constant)
-            if super::literals::format_constant(constant)
-                .is_some_and(|text| is_nan_string_in_any_release(&text)))
-    });
+    let holds = |found: fn(&str) -> bool| {
+        fu.sccp.values.values().any(|value| {
+            matches!(value, crate::analyses::LatticeValue::Const(constant)
+                if super::literals::format_constant(constant).is_some_and(|text| found(&text)))
+        })
+    };
+    // NaN is typed as a double and `true` as a boolean, and a copy is too.
+    let holds_nan = holds(is_nan_string_in_any_release);
+    let holds_word = holds(tcl_syntax::boolean::is_boolean_word);
     for ((sym, _ver), lattice) in fu.types.iter() {
-        let is_num = lattice_is_numeric(lattice) && (!holds_nan || lattice_is_integer(lattice));
+        let is_num = lattice_is_numeric(lattice)
+            && (!holds_nan || lattice_is_integer(lattice))
+            && !(holds_word && lattice.tcl_type() == Some(TclType::Boolean));
         let is_int = lattice_is_integer(lattice);
         acc.entry(*sym)
             .and_modify(|v| {
@@ -136,11 +151,23 @@ pub fn operand_types(fu: &FunctionUnit) -> OperandTypes {
             })
             .or_insert((is_num, is_int));
     }
-    let mut out = OperandTypes::default();
+    let mut out = OperandTypes {
+        out_of_range: defaults_out_of_range(cu, fu, dialect),
+        ..OperandTypes::default()
+    };
+    for ((symbol, _), value) in &fu.sccp.values {
+        if let crate::analyses::LatticeValue::Const(constant) = value
+            && super::literals::format_constant(constant)
+                .is_some_and(|text| raises_only_in_a_variable(&text, dialect))
+        {
+            out.out_of_range.insert(fu.ssa.var_name(*symbol).to_owned());
+            acc.remove(symbol);
+        }
+    }
     if fu.dynamic_names.destroys {
         return out;
     }
-    for symbol in read_without_a_value(fu) {
+    for (symbol, _) in read_without_a_value(fu) {
         acc.remove(&symbol);
     }
     for (sym, (is_num, is_int)) in acc {
@@ -155,9 +182,35 @@ pub fn operand_types(fu: &FunctionUnit) -> OperandTypes {
     out
 }
 
-/// The variables an executed read may find with no typed value: what `unset`
-/// leaves, or the version at entry, directly or through a phi.
-fn read_without_a_value(fu: &FunctionUnit) -> HashSet<crate::ssa::Symbol> {
+/// The parameters of `fu` whose default a variable reads otherwise than its text
+/// does ([`raises_only_in_a_variable`]).
+fn defaults_out_of_range(
+    cu: &crate::compilation_unit::CompilationUnit,
+    fu: &FunctionUnit,
+    dialect: Option<&'static tcl_dialect::DialectProfile>,
+) -> HashSet<String> {
+    let Some(procedure) = cu.ir_module.procedures.get(&fu.name) else {
+        return HashSet::new();
+    };
+    let escapes = tcl_lexer::LexerConfig::for_profile(dialect).escapes;
+    let parameters = tcl_syntax::list::split_list_in(&procedure.params_raw, escapes);
+    let parameters = parameters.unwrap_or_default();
+    (parameters.iter())
+        .filter_map(|parameter| tcl_syntax::list::split_list_in(parameter, escapes).ok())
+        .filter_map(|words| match words.as_slice() {
+            [name, default] if raises_only_in_a_variable(default, dialect) => {
+                Some(name.clone().into_owned())
+            }
+            _ => None,
+        })
+        .collect()
+}
+
+/// The versions an executed read may find with no typed value: what `unset`
+/// leaves, or version 0, the one at entry, directly or through a phi.
+pub(in crate::optimiser) fn read_without_a_value(
+    fu: &FunctionUnit,
+) -> HashSet<crate::ssa::ValueKey> {
     use crate::def_use::UseKind;
 
     let phis: std::collections::HashMap<_, _> = fu
@@ -175,10 +228,13 @@ fn read_without_a_value(fu: &FunctionUnit) -> HashSet<crate::ssa::Symbol> {
         .chains
         .values()
         .filter(|chain| {
-            chain
-                .uses
-                .iter()
-                .any(|site| matches!(site.kind, UseKind::Operand | UseKind::Terminator))
+            chain.uses.iter().any(|site| {
+                matches!(site.kind, UseKind::Operand | UseKind::Terminator)
+                    && fu
+                        .cfg
+                        .block_id(&site.block)
+                        .is_none_or(|block| fu.sccp.executable_blocks.contains(&block))
+            })
         })
         .filter_map(|chain| Some((fu.ssa.var_symbol(&chain.key.0)?, chain.key.1)))
         .collect();
@@ -200,7 +256,7 @@ fn read_without_a_value(fu: &FunctionUnit) -> HashSet<crate::ssa::Symbol> {
             .get(&key)
             .is_none_or(|t| t.kind() == TypeKind::Unknown)
         {
-            missing.insert(key.0);
+            missing.insert(key);
         }
     }
     missing
@@ -232,7 +288,9 @@ fn node_provably_numeric(node: &ExprNode, numeric: NumericCtx<'_>) -> bool {
         return true;
     };
     match node {
-        ExprNode::Literal { text, .. } => !is_nan_string_in_any_release(text),
+        ExprNode::Literal { text, .. } => {
+            !is_nan_string_in_any_release(text) && !tcl_syntax::boolean::is_boolean_word(text)
+        }
         ExprNode::String { text, .. } => fixed_operand_text(text).is_some_and(|value| {
             is_numeric_string_in_every_release(value) && !is_nan_string_in_any_release(value)
         }),
@@ -429,7 +487,7 @@ pub fn try_fold_expr(expr: &str, folds: BuiltinFoldInputs<'_>) -> Option<String>
     if trimmed.is_empty() {
         return None;
     }
-    let node = parse_expr_for_profile(trimmed, folds.dialect);
+    let node = parse_result_expr_for_profile(trimmed, folds.dialect);
     if matches!(node, ExprNode::Raw { .. }) {
         return None;
     }
@@ -467,7 +525,7 @@ pub fn try_fold_expr_with_constants<S: std::hash::BuildHasher>(
     if trimmed.is_empty() {
         return None;
     }
-    let node = parse_expr_for_profile(trimmed, folds.dialect);
+    let node = parse_result_expr_for_profile(trimmed, folds.dialect);
     if matches!(node, ExprNode::Raw { .. }) {
         return None;
     }
@@ -620,7 +678,9 @@ pub fn substitute_expr_constants<S: std::hash::BuildHasher>(
 
         if tok.kind == ExprTokenType::Variable {
             let name = normalise_var_name(&tok.text).to_owned();
-            if let Some(value) = constants.get(&name) {
+            let value =
+                (constants.get(&name)).filter(|value| !raises_only_in_a_variable(value, dialect));
+            if let Some(value) = value {
                 if is_operand_as_written(value) {
                     pieces.push(value.clone());
                 } else {
@@ -656,6 +716,31 @@ pub fn substitute_expr_constants<S: std::hash::BuildHasher>(
 #[must_use]
 pub fn is_numeric_literal(text: &str) -> bool {
     is_numeric_string_in_every_release(text)
+}
+
+/// Whether an expression of `dialect` reads `value` otherwise from a variable
+/// than from its own text. Tcl 8.4 has no infinity and no NaN: `if {$b}`
+/// raises an error where `b` holds `Inf`, and `if {Inf}` does not. The reverse
+/// holds for `1e400` and an integer past 64 bits, and `"08"` is a string to
+/// `if`, but an error to `&&` where it is written.
+fn raises_only_in_a_variable(
+    value: &str,
+    dialect: Option<&'static tcl_dialect::DialectProfile>,
+) -> bool {
+    if crate::tcl_expr_eval::widens_past_a_wide(dialect) {
+        return false;
+    }
+    let number = value.trim();
+    let numbers = tcl_dialect::NumberSyntax::of_profile(dialect);
+    number
+        .parse::<f64>()
+        .is_ok_and(|number| !number.is_finite())
+        || tcl_syntax::number::is_out_of_range_double(number, numbers)
+        || tcl_syntax::number::stops_at_bad_octal(number)
+        || matches!(
+            parse_integer_operand_with_policy(number, FoldPolicy::for_profile(Some(true), dialect)),
+            Some(TclValue::Big(_))
+        )
 }
 
 /// Whether `value` written bare in an expression is the operand `value`.
@@ -701,12 +786,19 @@ pub fn instcombine_expr_typed(
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> (String, bool) {
     let trimmed = expr.trim();
-    let parsed = crate::expr_parser::parse_expr_for_profile(trimmed, dialect);
+    let parsed = if bool_context {
+        parse_expr_for_profile(trimmed, dialect)
+    } else {
+        parse_result_expr_for_profile(trimmed, dialect)
+    };
     if matches!(parsed, ExprNode::Raw { .. }) || expr_has_command_subst(&parsed) {
         return (expr.to_owned(), false);
     }
     let simplified = simplify_to_fixpoint(&parsed, bool_context, numeric);
-    let rendered = render_expr(&simplified);
+    if respells_a_result(&parsed, &simplified) {
+        return (expr.to_owned(), false);
+    }
+    let rendered = render_result_expr(&simplified);
     // Suppress O110 noise. When the canonical re-render differs from the
     // input only in whitespace (e.g. `$x<0` → `$x < 0`), it is a spacing
     // preference, not a real finding — report no change. Structural
@@ -847,6 +939,77 @@ fn drops_the_computation(node: &ExprNode, rewritten: &ExprNode) -> bool {
                 .parse::<i64>()
                 .map_or(true, |value| value.to_string() != *text)
     })
+}
+
+/// Whether a result of the choice `node` reads the same converted or not.
+fn is_canonical(node: &ExprNode) -> bool {
+    match node {
+        ExprNode::Unary { .. } => true,
+        ExprNode::Binary { op, .. } => *op != BinOp::Pow,
+        ExprNode::Literal { text, .. } => !tcl_syntax::expr::parser::is_respelled(text),
+        _ => false,
+    }
+}
+
+/// Whether the choice `node` spells a result otherwise once constants are in
+/// it (`substituted`): `$a ? (1e3) : $b ? 5 : "a"` is `1000.0`, and with `5`
+/// for `$b` the inner choice is a constant and the result `1e3`.
+///
+/// A constant that is itself a result is written as it was
+/// ([`respells_a_result`] would take its new text for another value).
+pub(in crate::optimiser) fn constants_respell_a_result(
+    node: &ExprNode,
+    substituted: &ExprNode,
+) -> bool {
+    if !matches!(node, ExprNode::Ternary { .. }) {
+        return false;
+    }
+    let mut results = Vec::new();
+    choice_results(substituted, &mut results, 0);
+    node.is_computed() != substituted.is_computed() && !results.into_iter().all(is_canonical)
+}
+
+/// Whether a result of the choice `node` may be spelled otherwise once it is
+/// `rewritten`. Tcl converts all results to numbers or none
+/// ([`ExprNode::is_computed`]): `$a ? (5.) : -$a` may be `5.`, and
+/// `$a ? (5.) : $a` is `5.0`.
+fn respells_a_result(node: &ExprNode, rewritten: &ExprNode) -> bool {
+    if !matches!(node, ExprNode::Ternary { .. }) {
+        return false;
+    }
+    let mut after = Vec::new();
+    choice_results(rewritten, &mut after, 0);
+    if after.iter().all(|result| is_canonical(result)) {
+        return false;
+    }
+    let as_written = rewritten.is_computed() || matches!(rewritten, ExprNode::CompiledWord { .. });
+    match (node.is_computed(), as_written) {
+        (false, false) => false,
+        (true, true) => {
+            let mut before = Vec::new();
+            choice_results(node, &mut before, 0);
+            let before: Vec<String> = before.into_iter().map(render_expr).collect();
+            after
+                .iter()
+                .any(|result| !is_canonical(result) && !before.contains(&render_expr(result)))
+        }
+        _ => true,
+    }
+}
+
+/// The expressions one of which gives the value of `node`.
+fn choice_results<'n>(node: &'n ExprNode, out: &mut Vec<&'n ExprNode>, depth: u32) {
+    match node {
+        ExprNode::Ternary {
+            true_branch,
+            false_branch,
+            ..
+        } if !MAX_EXPR_NODE_DEPTH.exceeded(depth) => {
+            choice_results(true_branch, out, depth + 1);
+            choice_results(false_branch, out, depth + 1);
+        }
+        _ => out.push(node),
+    }
 }
 
 /// The operands `node` may return as they are written.
@@ -1125,7 +1288,7 @@ pub fn try_strength_reduce_expr_typed(
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> (String, bool) {
     let trimmed = expr.trim();
-    let parsed = crate::expr_parser::parse_expr_for_profile(trimmed, dialect);
+    let parsed = parse_result_expr_for_profile(trimmed, dialect);
     if matches!(parsed, ExprNode::Raw { .. }) || expr_has_command_subst(&parsed) {
         return (expr.to_owned(), false);
     }
@@ -1134,7 +1297,10 @@ pub fn try_strength_reduce_expr_typed(
     let Some(rewritten) = strength_reduce_node(&parsed, false, numeric) else {
         return (expr.to_owned(), false);
     };
-    let rendered = render_expr(&rewritten);
+    if respells_a_result(&parsed, &rewritten) {
+        return (expr.to_owned(), false);
+    }
+    let rendered = render_result_expr(&rewritten);
     let changed = rendered != trimmed;
     (rendered, changed)
 }
@@ -1294,7 +1460,8 @@ fn reduce_unary(
     // `!!x` → `x` / `not not x` → `x` — only sound when `x` already yields a
     // `0`/`1` boolean or the result is consumed in a boolean context;
     // otherwise the double-negation is the very normalisation that turns a
-    // non-`0`/`1` value into `0`/`1` (`expr {!!2}` is `1`).
+    // non-`0`/`1` value into `0`/`1` (`expr {!!2}` is `1`). In Tcl 8.4 `!$x`
+    // accepts an `Inf` that `if {$x}` does not.
     if matches!(op, UnaryOp::Not | UnaryOp::WordNot)
         && let ExprNode::Unary {
             op: inner_op,
@@ -1302,18 +1469,19 @@ fn reduce_unary(
         } = operand
         && matches!(inner_op, UnaryOp::Not | UnaryOp::WordNot)
         && (bool_context || is_boolean_expr(inner_operand))
+        && !needs_its_operator(inner_operand, numeric)
     {
         return Some((**inner_operand).clone());
     }
 
-    // `~~x` → `x` — drops both bitwise negations, so `x` must be provably
-    // numeric or the coercion error would be lost.
+    // `~~x` → `x` — `~` takes integers only (`~1.5` raises), so `x` must be
+    // provably one or the error would be lost.
     if matches!(op, UnaryOp::BitNot)
         && let ExprNode::Unary {
             op: UnaryOp::BitNot,
             operand: inner_operand,
         } = operand
-        && node_provably_numeric(inner_operand, numeric)
+        && node_provably_integer(inner_operand, numeric)
     {
         return Some((**inner_operand).clone());
     }
@@ -1528,12 +1696,14 @@ fn reduce_arith_identity(
     }
 }
 
-/// `x ** 0 → 1`, `x ** 1 → x`, `x ** 2 → x * x` for integer literal exponents.
+/// `x ** 0 → 1` and `x ** 2 → x * x` for integer literal exponents.
 ///
 /// `** 0` folds to the integer literal 1, so `x` must be provably *integer*
-/// (a double base yields `1.0`). `** 1 → x` keeps `x` under an operator that
-/// accepts doubles, so *numeric* suffices. `** 2 → x * x` keeps `x` on both
-/// sides, preserving error semantics without a guard.
+/// (a double base yields `1.0`). `** 1` returns an integer as it is spelt
+/// (`0x10`), which neither `expr {$x}` nor `expr {abs($x)}` does, so `** 1 → x`
+/// needs `x` to be an operator's result: always a number, with no spelling to
+/// keep. `** 2 → x * x` keeps `x` on both sides, preserving error semantics
+/// without a guard.
 fn reduce_pow(
     op: BinOp,
     left: &ExprNode,
@@ -1545,11 +1715,8 @@ fn reduce_pow(
         return None;
     }
     match lit_right? {
-        // `x ** 0 → 1` folds to the integer literal 1 — needs integer, not just
-        // numeric (`expr {1.5 ** 0}` is `1.0`). `x ** 1 → x` keeps `x`, and
-        // `**` accepts doubles, so numeric suffices there.
         0 if node_provably_integer(left, numeric) => Some(make_int_literal(1)),
-        1 if node_provably_numeric(left, numeric) => Some(left.clone()),
+        1 if matches!(left, ExprNode::Binary { .. } | ExprNode::Unary { .. }) => Some(left.clone()),
         2 => Some(ExprNode::Binary {
             op: BinOp::Mul,
             left: Box::new(left.clone()),
@@ -1671,10 +1838,10 @@ fn reduce_logical(
             {
                 return Some(make_int_literal(0));
             }
-            if lit_right == Some(1) {
+            if lit_right == Some(1) && !needs_its_operator(left, numeric) {
                 return Some(normalise_bool(left, bool_context));
             }
-            if lit_left == Some(1) {
+            if lit_left == Some(1) && !needs_its_operator(right, numeric) {
                 return Some(normalise_bool(right, bool_context));
             }
             None
@@ -1686,16 +1853,23 @@ fn reduce_logical(
             {
                 return Some(make_int_literal(1));
             }
-            if lit_right == Some(0) {
+            if lit_right == Some(0) && !needs_its_operator(left, numeric) {
                 return Some(normalise_bool(left, bool_context));
             }
-            if lit_left == Some(0) {
+            if lit_left == Some(0) && !needs_its_operator(right, numeric) {
                 return Some(normalise_bool(right, bool_context));
             }
             None
         }
         _ => None,
     }
+}
+
+/// Whether `node` is a variable whose value the target accepts under some
+/// operators and not under others ([`OperandTypes::out_of_range`]).
+fn needs_its_operator(node: &ExprNode, numeric: NumericCtx<'_>) -> bool {
+    matches!((node, numeric), (ExprNode::Var { name, .. }, Some(types))
+        if types.out_of_range.contains(name.as_str()))
 }
 
 /// Whether evaluating `node` as an operand of `&&` / `||` always succeeds, so
@@ -1730,6 +1904,10 @@ fn evaluates_as_boolean(node: &ExprNode, numeric: NumericCtx<'_>) -> bool {
 fn normalise_bool(node: &ExprNode, bool_context: bool) -> ExprNode {
     if bool_context || is_boolean_expr(node) {
         node.clone()
+    } else if let ExprNode::Literal { text, .. } = node
+        && let Some(truth) = tcl_syntax::boolean::parse_boolean_word(text.trim())
+    {
+        make_int_literal(i64::from(truth))
     } else {
         boolify(node)
     }
@@ -1748,17 +1926,15 @@ fn boolify(node: &ExprNode) -> ExprNode {
 }
 
 /// Whether `node` is known to produce a boolean (`0`/`1`) result — a
-/// comparison / logical operator, a logical negation, or a boolean
-/// literal.
+/// comparison / logical operator, a logical negation, or one of the two
+/// numbers. A word such as `true` is returned as it is written.
 fn is_boolean_expr(node: &ExprNode) -> bool {
     match node {
         ExprNode::Binary { op, .. } => op.yields_boolean(),
         ExprNode::Unary { op, .. } => op.yields_boolean(),
         ExprNode::Literal { text, .. } => {
             let t = text.trim();
-            // Full spellings only, deliberately conservative for rewrite
-            // safety — the canonical vocabulary, not a private word list.
-            t == "0" || t == "1" || tcl_syntax::boolean::is_boolean_full_word(t)
+            t == "0" || t == "1"
         }
         _ => false,
     }
@@ -1898,8 +2074,8 @@ fn expr_has_command_subst_at(node: &ExprNode, depth: u32) -> bool {
         // `expr {"[incr x]" && 0}` to `0`, losing the `incr` (#2227, found in
         // review).
         ExprNode::String { text, .. } => crate::word_subst::quoted_operand_body(text).is_some(),
+        ExprNode::Var { text, .. } => crate::word_subst::indexed_operand(text).is_some(),
         ExprNode::Literal { .. }
-        | ExprNode::Var { .. }
         | ExprNode::Raw { .. }
         // A word, not an expression: it holds no command substitution.
         | ExprNode::CompiledWord { .. } => false,

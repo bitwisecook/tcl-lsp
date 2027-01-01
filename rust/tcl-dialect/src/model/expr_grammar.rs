@@ -352,8 +352,8 @@ const JIM_WORDS_0_80: &[WordOperator] = &[
 // Binding powers for the Tcl family, transcribed from `binary_bp` in
 // `rust/tcl-syntax/src/expr/parser.rs` so the parser can later source
 // them from here. C Tcl merges the comparisons into two levels
-// (`tclCompExpr.c`): `== != eq ne` at one, the relationals and
-// membership at the other. `**` is right-associative (right == left).
+// (`tclCompExpr.c`): `== != eq ne in ni` at one, the relationals at the
+// other. `**` is right-associative (right == left).
 const TCL_PRECEDENCE_ROWS: &[(&str, u16, u16)] = &[
     ("||", 4, 5),
     ("&&", 6, 7),
@@ -364,12 +364,12 @@ const TCL_PRECEDENCE_ROWS: &[(&str, u16, u16)] = &[
     ("!=", 14, 15),
     ("eq", 14, 15),
     ("ne", 14, 15),
+    ("in", 14, 15),
+    ("ni", 14, 15),
     ("<", 16, 17),
     (">", 16, 17),
     ("<=", 16, 17),
     (">=", 16, 17),
-    ("in", 16, 17),
-    ("ni", 16, 17),
     ("lt", 16, 17),
     ("le", 16, 17),
     ("gt", 16, 17),
@@ -798,7 +798,7 @@ const EXPR_F5_TCL: ExprGrammar = ExprGrammar {
     precedence: F5_TCL_PRECEDENCE,
     // BIG-IP 21.1 groups `!` and its word spelling `not` before `contains`
     // and `starts_with` (bigip-irule-parser-measurements.md, §4a).
-    measured_word_comparison_prefixes: &["!"],
+    measured_word_comparison_prefixes: &["!", "~", "-", "+"],
     symbolic_operators: &[],
     mathfuncs: tcl_set(Release::TCL_8_4),
     arity: ExprArity::Concatenating,
@@ -933,7 +933,8 @@ mod tests {
         assert_eq!(t.lookup("&&"), Some((6, 7)));
         assert_eq!(t.lookup("eq"), Some((14, 15)));
         assert_eq!(t.lookup("=="), Some((14, 15)));
-        assert_eq!(t.lookup("in"), Some((16, 17)));
+        assert_eq!(t.lookup("in"), Some((14, 15)));
+        assert_eq!(t.lookup("ni"), Some((14, 15)));
         assert_eq!(t.lookup("lt"), Some((16, 17)));
         assert_eq!(t.lookup("+"), Some((20, 21)));
         assert_eq!(t.lookup("**"), Some((23, 23)), "** is right-associative");
@@ -1000,13 +1001,11 @@ mod tests {
                 .collect();
         assert_eq!(levels.len(), 5, "Jim splits what Tcl merges");
         assert_eq!(
-            [
-                TCL_PRECEDENCE.lookup("eq").unwrap().0,
-                TCL_PRECEDENCE.lookup("in").unwrap().0,
-            ]
-            .into_iter()
-            .collect::<std::collections::BTreeSet<u16>>()
-            .len(),
+            ["in", "eq", "==", "lt", "<"]
+                .into_iter()
+                .map(|op| TCL_PRECEDENCE.lookup(op).unwrap().0)
+                .collect::<std::collections::BTreeSet<u16>>()
+                .len(),
             2,
             "C Tcl has exactly two"
         );

@@ -67,7 +67,10 @@ use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 use crate::expr_ast::ExprNode;
 use crate::ir::{Script, Statement, SwitchArm};
 use crate::sccp::BranchFactKind;
-use crate::tcl_expr_eval::{Env, EnvValue, FoldPolicy, leading_zero_is_octal};
+use crate::tcl_expr_eval::{
+    Env, EnvValue, FoldPolicy, leading_zero_is_octal, may_keep_its_spelling,
+};
+use tcl_registry::hooks::LoweringHookId;
 use tcl_registry::value_transfer::ExactValue;
 
 use super::helpers::spans::full_rewrite_span;
@@ -89,19 +92,28 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
     let registry = ctx
         .registry
         .unwrap_or_else(|| tcl_registry::default_registry());
-    let if_binding_trusted = registry
-        .command_names_for_semantic_operation(
-            tcl_registry::SemanticOperationId::StructuredLowering(
-                tcl_registry::hooks::LoweringHookId::If,
-            ),
-        )
-        .all(|name| cu.command_mutations.observed_binding_is_the_builtin(name));
+    let builtin: Vec<LoweringHookId> = [
+        LoweringHookId::If,
+        LoweringHookId::While,
+        LoweringHookId::For,
+        LoweringHookId::Switch,
+    ]
+    .into_iter()
+    .filter(|&hook| {
+        registry
+            .command_names_for_semantic_operation(
+                tcl_registry::SemanticOperationId::StructuredLowering(hook),
+            )
+            .all(|name| cu.command_mutations.observed_binding_is_the_builtin(name))
+    })
+    .collect();
     // Top-level script.
     let top_env = sccp_env_for(&cu.top_level);
     let top = Facts {
         env: &top_env,
         fu: &cu.top_level,
-        if_binding_trusted,
+        is_program: true,
+        builtin: &builtin,
     };
     walk_script(ctx, &cu.ir_module.top_level, &top, true, 0);
 
@@ -114,7 +126,8 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
         let facts = Facts {
             env: &env,
             fu,
-            if_binding_trusted,
+            is_program: false,
+            builtin: &builtin,
         };
         // An iRule event's result goes nowhere.
         let result_read = !qname.starts_with("::when::");
@@ -128,7 +141,10 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
 struct Facts<'a> {
     env: &'a Env,
     fu: &'a FunctionUnit,
-    if_binding_trusted: bool,
+    /// The unit is the program itself, not a procedure.
+    is_program: bool,
+    /// The compound commands that are the builtin, with no trace on them.
+    builtin: &'a [LoweringHookId],
 }
 
 /// Project a function's SCCP lattice into an [`Env`] keyed by
@@ -200,6 +216,9 @@ struct Position {
     /// A command runs before it there, so removing the statement would show
     /// that command's result.
     follows_command: bool,
+    /// The statement is one of the program's own, which Tcl evaluates without
+    /// compiling where it compiles the bodies of the statement.
+    evaluated_directly: bool,
 }
 
 impl Position {
@@ -228,6 +247,7 @@ fn walk_script(
         let position = Position {
             gives_result: result_read && index + 1 == script.statements.len(),
             follows_command: index > 0,
+            evaluated_directly: facts.is_program && depth == 0,
         };
         walk_statement(ctx, stmt, facts, position, depth);
     }
@@ -240,13 +260,20 @@ fn walk_statement(
     position: Position,
     depth: u32,
 ) {
+    let is_builtin = |hook| facts.builtin.contains(&hook);
     match stmt {
-        Statement::If { .. } if facts.if_binding_trusted => {
+        Statement::If { .. } if is_builtin(LoweringHookId::If) => {
             visit_if(ctx, stmt, facts, position, depth);
         }
-        Statement::While { .. } => visit_while(ctx, stmt, facts, position, depth),
-        Statement::For { .. } => visit_for(ctx, stmt, facts, position, depth),
-        Statement::Switch { .. } => visit_switch(ctx, stmt, facts, position, depth),
+        Statement::While { .. } if is_builtin(LoweringHookId::While) => {
+            visit_while(ctx, stmt, facts, position, depth);
+        }
+        Statement::For { .. } if is_builtin(LoweringHookId::For) => {
+            visit_for(ctx, stmt, facts, position, depth);
+        }
+        Statement::Switch { .. } if is_builtin(LoweringHookId::Switch) => {
+            visit_switch(ctx, stmt, facts, position, depth);
+        }
         Statement::Catch {
             body, result_var, ..
         } => walk_script(ctx, body, facts, result_var.is_some(), depth + 1),
@@ -363,7 +390,8 @@ fn visit_for(
     } else {
         !position.gives_result
     };
-    if keeps_result && decide(ctx, condition, facts.env) == Some(false) {
+    let moves_init = !(position.evaluated_directly && prints_a_compiled_spelling(ctx, init));
+    if keeps_result && moves_init && decide(ctx, condition, facts.env) == Some(false) {
         if init.statements.is_empty() {
             ctx.report(Optimisation::new(
                 DiagCode::O112,
@@ -424,13 +452,9 @@ fn try_eliminate_if(
             return;
         };
         if truth {
-            let Some(replacement) = selected_body_text(
-                ctx.source,
-                &clause.body,
-                clause.body_span,
-                stmt_span,
-                position,
-            ) else {
+            let Some(replacement) =
+                selected_body_text(ctx, &clause.body, clause.body_span, stmt_span, position)
+            else {
                 return;
             };
             ctx.report(Optimisation::new(
@@ -444,8 +468,7 @@ fn try_eliminate_if(
     }
     // Every clause folded to false.
     if let (Some(body), Some(span)) = (else_body, else_span) {
-        let Some(replacement) = selected_body_text(ctx.source, body, span, stmt_span, position)
-        else {
+        let Some(replacement) = selected_body_text(ctx, body, span, stmt_span, position) else {
             return;
         };
         ctx.report(Optimisation::new(
@@ -466,16 +489,45 @@ fn try_eliminate_if(
 
 /// The text of the body that runs, to stand in its statement's place, or
 /// `None` where the body has no command (it is empty, or a comment) and the
-/// statement's own empty result is read.
+/// statement's own empty result is read, or where the body has another value
+/// outside the statement ([`prints_a_compiled_spelling`]).
 fn selected_body_text(
-    source: &str,
+    ctx: &PassContext<'_>,
     body: &Script,
     body_span: tcl_lexer::Span,
     stmt_span: tcl_lexer::Span,
     position: Position,
 ) -> Option<String> {
+    if position.evaluated_directly && prints_a_compiled_spelling(ctx, body) {
+        return None;
+    }
     (!body.statements.is_empty() || position.may_vanish())
-        .then(|| extract_body_text(source, body, body_span, stmt_span))
+        .then(|| extract_body_text(ctx.source, body, body_span, stmt_span))
+}
+
+/// Whether a command of `script` itself has an `expr` whose value is a
+/// parenthesised number: `expr {(1.50)}` is `1.50` where Tcl compiles it and
+/// `1.5` where it evaluates it directly, from 8.5 (#3639).
+fn prints_a_compiled_spelling(ctx: &PassContext<'_>, script: &Script) -> bool {
+    let registry = ctx
+        .registry
+        .unwrap_or_else(|| tcl_registry::default_registry());
+    let config = tcl_lexer::LexerConfig::for_profile(ctx.dialect);
+    script.statements.iter().any(|stmt| {
+        let own = match stmt {
+            Statement::AssignExpr { expr, .. } | Statement::ExprEval { expr, .. } => Some(expr),
+            Statement::Return { expr, .. } => expr.as_ref(),
+            _ => None,
+        };
+        own.is_some_and(may_keep_its_spelling)
+            || crate::ssa::nested_word_expressions(
+                crate::unit_scope::statement_tokens(stmt),
+                registry,
+                config,
+            )
+            .iter()
+            .any(|(_, expr)| may_keep_its_spelling(expr))
+    })
 }
 
 /// What the solver decided about a `switch`, in the statement's own arm
@@ -595,23 +647,6 @@ fn describe(subject: &str, decided: &Decided, arms: &[SwitchArm]) -> String {
     }
 }
 
-/// Whether the last word of the `switch` at `span` is an unbraced one with a
-/// backslash: the clause list or body Tcl sees is then not the text in the
-/// source (#3339).
-fn arms_are_decoded(ctx: &PassContext<'_>, span: tcl_lexer::Span) -> bool {
-    let config = tcl_lexer::LexerConfig::for_profile(ctx.dialect);
-    let text = ctx.source.get(span.as_range()).unwrap_or_default();
-    crate::segmenter::segment_commands_with_offset_and_config(text, 0, config)
-        .first()
-        .and_then(|command| command.argv.last())
-        .is_none_or(|word| {
-            word.kind != tcl_lexer::TokenType::Str
-                && text
-                    .get(word.span.start() as usize..)
-                    .is_some_and(|word| word.contains('\\'))
-        })
-}
-
 /// Replace the `switch` `stmt` with the body the solver decided it always
 /// runs, or delete it when it decided none does. A selection the solver did
 /// not make — an undecided subject or pattern, a fact declined, members that
@@ -628,6 +663,7 @@ fn try_eliminate_switch(
         arms,
         default_body,
         default_span,
+        patterns_braced,
         ..
     } = stmt
     else {
@@ -636,7 +672,14 @@ fn try_eliminate_switch(
     let Some(decided) = decided(fu, stmt) else {
         return;
     };
-    if arms_are_decoded(ctx, *span) {
+    // `switch` substitutes the words of every pattern before it compares one,
+    // and nothing decided those past the arm that matched.
+    if let Some(&last) = decided.selected.iter().flatten().min()
+        && arms
+            .iter()
+            .skip(last + 1)
+            .any(|arm| !patterns_braced && !arm.pattern_braced && arm.pattern.contains(['$', '[']))
+    {
         return;
     }
     let replacement = match decided.body {
@@ -647,7 +690,7 @@ fn try_eliminate_switch(
                 (&arm.body, arm.body_span)
             });
             let Some(replacement) = body.as_ref().zip(body_span).and_then(|(body, body_span)| {
-                selected_body_text(ctx.source, body, body_span, *span, position)
+                selected_body_text(ctx, body, body_span, *span, position)
             }) else {
                 return;
             };

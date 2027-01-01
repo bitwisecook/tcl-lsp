@@ -1,13 +1,33 @@
 # exec: the WASM runtime registers it as unsupported (no subprocesses).
 exec_child_failure
-# TclOO: the WASM runtime lacks `self filter` and `next` into the built-in `destroy`.
-tcloo_unknown_filter
-# Variable errors: the WASM runtime sets no C errorCode for a failed variable lookup or access, and words an unset of a missing element as a missing variable (#2342).
-variable_error_codes
-# Interpreter paths: the WASM runtime sets no TCL LOOKUP INTERP code and does not resolve every subcommand's path (#2342).
-interp_lookup_error_codes
-# Traced reads: the WASM runtime sets no C errorCode for a read its traces leave without a value (#2342).
-traced_read_miss
+disk_exec_pipelines
+disk_open_pipelines
+process_names
+# The WASM runtime stops at 128 nested native evaluations, which 30 nested method calls
+# pass (#3530).
+coroutine_methods
+method_errors
+# `regexp` in a procedure: the WASM runtime runs the command where C compiles it, and so reads a dynamic pattern's dash as a switch.
+regexp_switch_words
+# The interpreter has no bytecode, so the `INNER` entries of `-errorstack` lack C's opcode names.
+audit_sourced_errorstack 8.6
+audit_sourced_errorstack 9.0
+audit_sourced_errorstack 9.1
+audit_fold_failure 8.6
+audit_fold_failure 9.0
+audit_fold_failure 9.1
+# In Tcl 8.4 a builtin compiled into a running script outlives its rename; the interpreter runs commands and sees the rename at once.
+audit_loop_rebinding 8.4
+audit_nested_rebinding 8.4 stdin
+audit_nested_value_rebinding 8.4 stdin
+# A coroutine that `tclsh` resumes from standard input settles an unusual code as at the top level.
+audit_sourced_return stdin
+# Only a compiled `switch` of 9.1 takes `-nocase` with `-integer`; the runtime
+# interprets its commands.
+issue_2616_a
+issue_2616_c
 # tcl_precision: the WASM runtime prints every double at the release's default
 # precision, and its foreach reads the list's string without converting it.
 double_string_reread_precision
+# Tcl 8.4 refuses to compile a body with a parse fault before it runs any of it; the interpreter runs the commands before the fault.
+body_with_an_open_quote 8.4

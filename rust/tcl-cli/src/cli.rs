@@ -26,13 +26,15 @@
 //! added alongside. New flags slot into the existing structs without reshaping
 //! the tree.
 
+use std::ffi::{OsStr, OsString};
 use std::path::PathBuf;
 
-use std::ffi::OsStr;
-
-use clap::builder::{NonEmptyStringValueParser, PossibleValue, TypedValueParser};
+use clap::builder::{
+    NonEmptyStringValueParser, PossibleValue, PossibleValuesParser, TypedValueParser,
+};
 use clap::{Arg, Args, Command as ClapCommand, Parser, Subcommand};
 use tcl_dialect::model::{DEFAULT_ENVIRONMENT_ID, EnvironmentRegistry};
+use tcl_lsp_core::source_decode::{declarable, declare};
 
 /// The value parser of every `--dialect` argument: any non-empty string,
 /// unchanged, that advertises the compiled selectable ids.
@@ -154,6 +156,23 @@ pub struct InputArgs {
     )]
     pub dialect: Option<String>,
 
+    /// Encoding the target reads script files in. `auto` reads the inputs as
+    /// UTF-8 and lets the release decide: Tcl 9 reads scripts as UTF-8, and
+    /// Tcl 8 in the system encoding, so a rewrite that depends on a non-ASCII
+    /// literal is left alone for Tcl 8. A named encoding reads the inputs in
+    /// it, writes rewritten Tcl back in it, and makes those rewrites exact
+    /// for every release.
+    #[arg(
+        long = "source-encoding",
+        value_name = "ENCODING",
+        default_value = AUTO_ENCODING,
+        hide_possible_values = true,
+        value_parser = PossibleValuesParser::new(
+            std::iter::once(AUTO_ENCODING).chain(declarable())
+        )
+    )]
+    pub source_encoding: String,
+
     /// Do not recurse into input directories.
     #[arg(long = "no-recursive")]
     pub no_recursive: bool,
@@ -163,7 +182,32 @@ pub struct InputArgs {
     pub output: Option<PathBuf>,
 }
 
+/// The `--source-encoding` that declares none.
+const AUTO_ENCODING: &str = "auto";
+
 impl InputArgs {
+    /// The encoding `--source-encoding` declares, `None` for `auto`.
+    #[must_use]
+    pub fn declared_encoding(&self) -> Option<tcl_dialect::DeclaredEncoding> {
+        declare(&self.source_encoding)
+    }
+
+    /// Read every input in the declared encoding.
+    ///
+    /// # Errors
+    ///
+    /// As [`tcl_cli_support::read_input_documents`].
+    pub fn read_documents(
+        &self,
+    ) -> Result<Vec<tcl_cli_support::InputDocument>, tcl_cli_support::CliError> {
+        tcl_cli_support::read_input_documents(
+            &self.inputs,
+            &self.source,
+            !self.no_recursive,
+            self.declared_encoding(),
+        )
+    }
+
     /// Resolve the optional CLI spelling once at the ingest boundary.
     ///
     /// Every verb receives the canonical profile, so aliases such as
@@ -576,6 +620,13 @@ pub enum Command {
         /// repeatable).
         #[arg(long = "enable", value_name = "CODE")]
         enable: Vec<String>,
+        /// State that PATH and the inputs are all the iRules that can run
+        /// together (repeatable). PATH is an iRule, a directory, a BIG-IP
+        /// configuration, or @FILE, a list with one path per line. Without
+        /// it, a variable or proc that another iRule may use is kept, with a
+        /// comment.
+        #[arg(long = "all-irules", value_name = "PATH")]
+        all_irules: Vec<String>,
         #[command(flatten)]
         colour: ColourArgs,
     },
@@ -665,6 +716,13 @@ pub enum Command {
         #[command(subcommand)]
         action: PkgCommand,
     },
+
+    /// Run tcltest files in a real Tcl shell and report each test.
+    ///
+    /// The files run with your permissions, as `tclsh FILE` would run them.
+    /// Exit status: 0 when every test passed or was skipped, 1 when one failed
+    /// or a file stopped early, 2 when nothing could be run.
+    Test(TestArgs),
 
     /// Manage isolated Tcl package virtual environments.
     Venv {
@@ -831,6 +889,59 @@ pub enum SpecCommand {
     /// package in is the operator's project's, found from the working
     /// directory. Nothing here runs at editor load.
     Test(SpecTestArgs),
+}
+
+/// Flags of `tcl test`.
+#[derive(Debug, Args)]
+pub struct TestArgs {
+    /// Test files, or directories whose `*.test` files to run.
+    #[arg(value_name = "PATH", required = true)]
+    pub paths: Vec<PathBuf>,
+
+    /// The kind of shell to run the tests in: the newest one in `TCL_VENV` or
+    /// on `PATH`. `tcltest` and `tktest` are the shells `make tcltest` and
+    /// `make tktest` build from the Tcl and Tk sources, with the C test
+    /// commands (`testobj`, …) that Tcl's own tests use.
+    #[arg(
+        long,
+        value_name = "NAME",
+        value_parser = ["tclsh", "tcltest", "wish", "tktest"],
+        default_value = "tclsh"
+    )]
+    pub shell: String,
+
+    /// Run the tests in this shell, of any of the four kinds.
+    #[arg(long, value_name = "PATH", conflicts_with = "shell")]
+    pub tclsh: Option<PathBuf>,
+
+    /// Start the shell in this directory.
+    #[arg(long, value_name = "DIR")]
+    pub cwd: Option<PathBuf>,
+
+    /// Run only the test with this exact name. Repeatable.
+    #[arg(long, value_name = "NAME")]
+    pub name: Vec<String>,
+
+    /// Run only the tests whose name matches this glob pattern. Repeatable.
+    #[arg(long = "match", value_name = "PATTERN")]
+    pub matching: Vec<String>,
+
+    /// Leave out the tests whose name matches this glob pattern. Repeatable.
+    #[arg(long, value_name = "PATTERN")]
+    pub skip: Vec<String>,
+
+    /// Write one JSON object per line, as each test ends.
+    #[arg(long)]
+    pub json: bool,
+
+    /// Stop the shell and exit when standard input closes, for a program that
+    /// starts this one.
+    #[arg(long)]
+    pub stop_on_eof: bool,
+
+    /// Further tcltest options, such as `-- -constraints knownBug`.
+    #[arg(last = true, value_name = "TCLTEST-OPTION")]
+    pub tcltest: Vec<OsString>,
 }
 
 /// Flags of `tcl spec test`.
@@ -1094,6 +1205,10 @@ pub struct IssueReportArgs {
     /// requests again, and print the differences.
     #[arg(long, value_name = "REPORT")]
     pub replay: Option<PathBuf>,
+    /// Where the workspace stood when it was first reported on; `--replay`
+    /// passes it to the run it starts.
+    #[arg(long, value_name = "DIR", hide = true, conflicts_with = "replay")]
+    pub recorded_root: Option<PathBuf>,
     /// Output path ('-' or omitted for stdout).
     #[arg(long, short, value_name = "PATH")]
     pub output: Option<PathBuf>,

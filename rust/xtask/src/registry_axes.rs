@@ -248,7 +248,7 @@ const RATCHET: &[(&str, usize)] = &[
         "rust/tcl-compiler/src/analyser/diagnostics/version_gate.rs",
         1,
     ),
-    ("rust/tcl-compiler/src/analyser/handlers.rs", 8),
+    ("rust/tcl-compiler/src/analyser/handlers.rs", 4),
     ("rust/tcl-compiler/src/analyser/irules_event_checks.rs", 6),
     ("rust/tcl-compiler/src/analyser/oo.rs", 3),
     ("rust/tcl-compiler/src/analyser/per_item.rs", 4),
@@ -269,7 +269,7 @@ const RATCHET: &[(&str, usize)] = &[
     ("rust/tcl-compiler/src/interval_bounds.rs", 5),
     ("rust/tcl-compiler/src/ir.rs", 2),
     ("rust/tcl-compiler/src/irules_checks.rs", 5),
-    ("rust/tcl-compiler/src/lowering/mod.rs", 18),
+    ("rust/tcl-compiler/src/lowering/mod.rs", 16),
     ("rust/tcl-compiler/src/lowering/structured.rs", 8),
     ("rust/tcl-compiler/src/lowering_hooks.rs", 2),
     ("rust/tcl-compiler/src/object_types.rs", 2),
@@ -639,6 +639,33 @@ fn upstream_waiver(rel: &str, snippet: &str) -> Option<Result<Waiver, String>> {
             "rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/objects.rs",
             r#"if name.starts_with('/') || name == "none" || name.is_empty() {"#,
         ) => "irreducible — tmsh unset object link value; until never",
+        (
+            "rust/.deps/bigip-conf-rs/crates/bigip-conf/src/hide.rs",
+            r#""key" => matches!(kind, "sys dynad key" | "sys/dynad/key"),"#
+            | r#""key","#
+            | r#""keys","#
+            | r#""pass","#
+            | r#""pwd","#
+            | r#""key" => matches!(kind, "gtm persist" | "ltm persistence persist-records"),"#
+            | r#"if matches!(value, "" | "none" | HIDDEN) {"#
+            | r#""none" | "yes" | "no" | "enabled" | "disabled" | "true" | "false" | "default" | HIDDEN"#
+            | r#"settings.filter(|one| matches!(one.key.as_str(), "send" | "args" | "run"));"#,
+        ) => "irreducible — names and values of BIG-IP fields that can hold a secret; until never",
+        (
+            "rust/.deps/bigip-conf-rs/crates/bigip-conf/src/view_text.rs",
+            r#""snat" => object.kind().as_str() == "ltm virtual","#
+            | r#""snatpool" => translation,"#
+            | r#"(FieldState::Opaque(text), _) if text.trim() != "none" => {"#
+            | r#"let from_name = object.parent().is_some() && &*field.name == "node";"#
+            | r#"&& ["session", "state"].contains(&field)"#
+            | r#"ValueKind::List => !matches!(text, "" | "none" | "true") && !text.starts_with(['{', '[']),"#
+            | r#"const IDENTITY: &[&str] = &["name", "partition", "subPath", "fullPath", "generation"];"#
+            | r#"Json::String(side) if name == "context" && side == "all" => None,"#,
+        ) => "irreducible — names and values of BIG-IP fields; until never",
+        (
+            "rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/objects.rs",
+            r#"if many && !value.starts_with('{') && value != "none" {"#,
+        ) => "irreducible — tmsh unset value; until never",
         _ => return None,
     };
     Some(parse_waiver(reason))

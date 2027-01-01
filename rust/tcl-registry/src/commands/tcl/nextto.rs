@@ -75,11 +75,11 @@ pub fn spec() -> CommandSpec {
             return_value: "The result returned by `class`'s method implementation.",
         }),
         forms: FORMS,
-        // The leading `class` word is a symbolic name, structurally marking
+        // The leading word names a class command, structurally marking
         // this form as carrying an explicit MRO-search-start class — how
         // the analyser's `queue_next_arity_candidate` tells `nextto` apart
         // from bare `next` without matching on the command name.
-        arg_roles: &[(0, ArgRole::Name)],
+        arg_roles: &[(0, ArgRole::CommandName)],
         traits: Traits::LANGUAGE_KEYWORD
             .union(Traits::TCLOO_NEXT_CHAIN)
             .union(Traits::TCLOO_METHOD_CONTEXT)

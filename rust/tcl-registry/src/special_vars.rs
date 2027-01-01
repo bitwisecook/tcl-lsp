@@ -176,6 +176,11 @@ pub struct SpecialVarSpec {
     /// environment, precision, and error-context variables; false for pure
     /// read-only info globals whose value the runtime never re-consumes.
     pub externally_read: bool,
+    /// The runtime or its script library writes this variable while a script
+    /// runs, through no command that names it: a failing command sets
+    /// `errorInfo` and `errorCode`, and the auto-loader fills `auto_index`.
+    /// What a script stored in the global is not what it reads back later.
+    pub runtime_written: bool,
     /// iRules only: accessing this variable as a plain global demotes the
     /// virtual server from CMP (clustered multiprocessing) to a single TMM.
     /// The CMP-safe form is the `static::` alias (e.g.
@@ -214,6 +219,13 @@ impl SpecialVarSpec {
     pub fn readable_at_startup_in(&self, dialect: Option<SurfaceQuery<'_>>) -> bool {
         surface_admits(self.initially_bound, dialect.as_ref())
             || surface_admits(self.lazily_readable, dialect.as_ref())
+    }
+
+    /// Whether a command that fails gives this variable a value. An error is
+    /// all that makes the interpreter core write a variable no command names.
+    #[must_use]
+    pub fn records_errors(&self) -> bool {
+        self.runtime_written && self.origin == VarOrigin::Interpreter
     }
 
     /// The known keys of this array that are present in `dialect`.
@@ -438,6 +450,7 @@ pub const SPECIAL_VARS: &[SpecialVarSpec] = &[
         startup_binding: StartupBinding::TclMain,
         keys: &[],
         externally_read: true,
+        runtime_written: false,
         cmp_unsafe: false,
         write_effect: None,
         read_taint: None,
@@ -454,6 +467,7 @@ pub const SPECIAL_VARS: &[SpecialVarSpec] = &[
         startup_binding: StartupBinding::TclMain,
         keys: &[],
         externally_read: true,
+        runtime_written: false,
         cmp_unsafe: false,
         write_effect: None,
         read_taint: Some(TaintColour::TAINTED),
@@ -470,6 +484,7 @@ pub const SPECIAL_VARS: &[SpecialVarSpec] = &[
         startup_binding: StartupBinding::TclMain,
         keys: &[],
         externally_read: true,
+        runtime_written: false,
         cmp_unsafe: false,
         write_effect: None,
         read_taint: Some(TaintColour::TAINTED),
@@ -487,6 +502,7 @@ pub const SPECIAL_VARS: &[SpecialVarSpec] = &[
         startup_binding: StartupBinding::TclInit,
         keys: &[],
         externally_read: true,
+        runtime_written: false,
         cmp_unsafe: false,
         write_effect: Some(SideEffectTarget::InterpState),
         read_taint: None,
@@ -504,6 +520,7 @@ pub const SPECIAL_VARS: &[SpecialVarSpec] = &[
         startup_binding: StartupBinding::None,
         keys: &[],
         externally_read: true,
+        runtime_written: true,
         cmp_unsafe: false,
         write_effect: Some(SideEffectTarget::InterpState),
         read_taint: None,
@@ -520,6 +537,7 @@ pub const SPECIAL_VARS: &[SpecialVarSpec] = &[
         startup_binding: StartupBinding::None,
         keys: &[],
         externally_read: true,
+        runtime_written: true,
         cmp_unsafe: false,
         write_effect: Some(SideEffectTarget::InterpState),
         read_taint: None,
@@ -536,6 +554,7 @@ pub const SPECIAL_VARS: &[SpecialVarSpec] = &[
         startup_binding: StartupBinding::None,
         keys: &[],
         externally_read: true,
+        runtime_written: false,
         cmp_unsafe: false,
         write_effect: Some(SideEffectTarget::InterpState),
         read_taint: None,
@@ -552,6 +571,7 @@ pub const SPECIAL_VARS: &[SpecialVarSpec] = &[
         startup_binding: StartupBinding::None,
         keys: &[],
         externally_read: true,
+        runtime_written: false,
         cmp_unsafe: false,
         write_effect: Some(SideEffectTarget::InterpState),
         read_taint: None,
@@ -569,6 +589,7 @@ pub const SPECIAL_VARS: &[SpecialVarSpec] = &[
         startup_binding: StartupBinding::Interpreter,
         keys: &[],
         externally_read: true,
+        runtime_written: false,
         cmp_unsafe: false,
         write_effect: Some(SideEffectTarget::InterpState),
         read_taint: Some(TaintColour::TAINTED),
@@ -590,6 +611,7 @@ pub const SPECIAL_VARS: &[SpecialVarSpec] = &[
         startup_binding: StartupBinding::TclInit,
         keys: &[],
         externally_read: true,
+        runtime_written: true,
         cmp_unsafe: false,
         write_effect: Some(SideEffectTarget::InterpState),
         read_taint: None,
@@ -606,6 +628,7 @@ pub const SPECIAL_VARS: &[SpecialVarSpec] = &[
         startup_binding: StartupBinding::TclInit,
         keys: &[],
         externally_read: true,
+        runtime_written: true,
         cmp_unsafe: false,
         write_effect: Some(SideEffectTarget::InterpState),
         read_taint: None,
@@ -623,6 +646,7 @@ pub const SPECIAL_VARS: &[SpecialVarSpec] = &[
         startup_binding: StartupBinding::Interpreter,
         keys: &[],
         externally_read: false,
+        runtime_written: false,
         cmp_unsafe: true,
         write_effect: None,
         read_taint: None,
@@ -639,6 +663,7 @@ pub const SPECIAL_VARS: &[SpecialVarSpec] = &[
         startup_binding: StartupBinding::Interpreter,
         keys: &[],
         externally_read: false,
+        runtime_written: false,
         cmp_unsafe: true,
         write_effect: None,
         read_taint: None,
@@ -655,6 +680,7 @@ pub const SPECIAL_VARS: &[SpecialVarSpec] = &[
         startup_binding: StartupBinding::TclInit,
         keys: &[],
         externally_read: true,
+        runtime_written: false,
         cmp_unsafe: false,
         write_effect: Some(SideEffectTarget::InterpState),
         read_taint: None,
@@ -675,6 +701,7 @@ pub const SPECIAL_VARS: &[SpecialVarSpec] = &[
         startup_binding: StartupBinding::TclInit,
         keys: &[],
         externally_read: true,
+        runtime_written: false,
         cmp_unsafe: false,
         write_effect: Some(SideEffectTarget::InterpState),
         read_taint: None,
@@ -692,6 +719,7 @@ pub const SPECIAL_VARS: &[SpecialVarSpec] = &[
         startup_binding: StartupBinding::Interpreter,
         keys: &[],
         externally_read: true,
+        runtime_written: false,
         cmp_unsafe: false,
         write_effect: Some(SideEffectTarget::InterpState),
         read_taint: None,
@@ -708,6 +736,7 @@ pub const SPECIAL_VARS: &[SpecialVarSpec] = &[
         startup_binding: StartupBinding::Interpreter,
         keys: TCL_PLATFORM_KEYS,
         externally_read: false,
+        runtime_written: false,
         cmp_unsafe: true,
         write_effect: None,
         read_taint: None,
@@ -725,6 +754,7 @@ pub const SPECIAL_VARS: &[SpecialVarSpec] = &[
         startup_binding: StartupBinding::ReadTrace,
         keys: &[],
         externally_read: true,
+        runtime_written: false,
         cmp_unsafe: false,
         write_effect: Some(SideEffectTarget::InterpState),
         read_taint: None,
@@ -741,6 +771,7 @@ pub const SPECIAL_VARS: &[SpecialVarSpec] = &[
         startup_binding: StartupBinding::AppInit,
         keys: &[],
         externally_read: true,
+        runtime_written: false,
         cmp_unsafe: false,
         write_effect: Some(SideEffectTarget::InterpState),
         read_taint: None,
@@ -757,6 +788,7 @@ pub const SPECIAL_VARS: &[SpecialVarSpec] = &[
         startup_binding: StartupBinding::TclMain,
         keys: &[],
         externally_read: true,
+        runtime_written: false,
         cmp_unsafe: false,
         write_effect: Some(SideEffectTarget::InterpState),
         read_taint: None,
@@ -773,6 +805,7 @@ pub const SPECIAL_VARS: &[SpecialVarSpec] = &[
         startup_binding: StartupBinding::None,
         keys: &[],
         externally_read: true,
+        runtime_written: false,
         cmp_unsafe: false,
         write_effect: Some(SideEffectTarget::InterpState),
         read_taint: None,
@@ -789,6 +822,7 @@ pub const SPECIAL_VARS: &[SpecialVarSpec] = &[
         startup_binding: StartupBinding::None,
         keys: &[],
         externally_read: true,
+        runtime_written: false,
         cmp_unsafe: false,
         write_effect: Some(SideEffectTarget::InterpState),
         read_taint: None,
@@ -805,6 +839,7 @@ pub const SPECIAL_VARS: &[SpecialVarSpec] = &[
         startup_binding: StartupBinding::None,
         keys: &[],
         externally_read: true,
+        runtime_written: false,
         cmp_unsafe: false,
         write_effect: Some(SideEffectTarget::InterpState),
         read_taint: None,
@@ -821,6 +856,7 @@ pub const SPECIAL_VARS: &[SpecialVarSpec] = &[
         startup_binding: StartupBinding::None,
         keys: &[],
         externally_read: true,
+        runtime_written: false,
         cmp_unsafe: false,
         write_effect: Some(SideEffectTarget::InterpState),
         read_taint: None,
@@ -837,6 +873,7 @@ pub const SPECIAL_VARS: &[SpecialVarSpec] = &[
         startup_binding: StartupBinding::None,
         keys: &[],
         externally_read: true,
+        runtime_written: false,
         cmp_unsafe: false,
         write_effect: Some(SideEffectTarget::InterpState),
         read_taint: None,
@@ -853,6 +890,7 @@ pub const SPECIAL_VARS: &[SpecialVarSpec] = &[
         startup_binding: StartupBinding::None,
         keys: &[],
         externally_read: true,
+        runtime_written: false,
         cmp_unsafe: false,
         write_effect: Some(SideEffectTarget::InterpState),
         read_taint: None,
@@ -870,6 +908,7 @@ pub const SPECIAL_VARS: &[SpecialVarSpec] = &[
         startup_binding: StartupBinding::None,
         keys: &[],
         externally_read: true,
+        runtime_written: false,
         cmp_unsafe: false,
         write_effect: None,
         read_taint: None,

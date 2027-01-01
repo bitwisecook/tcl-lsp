@@ -62,7 +62,7 @@ const OPTIONS: &[OptionSpec] = &[
     },
     OptionSpec {
         name: "-orient",
-        value: OptionValue::enumerated(ORIENT, true, "orientation"),
+        value: OptionValue::keyword(ORIENT, "orientation"),
         detail: "Orientation of the scrollbar: horizontal or vertical.",
         ..OptionSpec::DEFAULT
     },

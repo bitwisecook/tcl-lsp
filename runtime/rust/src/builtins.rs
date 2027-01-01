@@ -30,8 +30,11 @@ use tcl_syntax::expr::operators::{ALL_BIN_OPS, ALL_UNARY_OPS};
 
 use crate::frame::{split_array_ref, VarError};
 use crate::interp::drop_fresh;
-use crate::interp::{obj_bytes, Code, Interp};
+#[cfg(have_tommath)]
+use crate::interp::ExpressionPlace;
+use crate::interp::{obj_bytes, Code, Interp, SubstPlace};
 use crate::obj::{self, TclObj};
+use tcl_cmd_core::{error::VarLookup, VarMiss, VarOp};
 use tcl_runtime_api::error_stack::{validate_error_stack, ErrorStackValueError};
 
 /// Register the starter builtins on a fresh interp.
@@ -91,6 +94,7 @@ pub fn install(interp: &mut Interp) {
     crate::cmd_unicode::install(interp);
     // `string` last, as the registration order has always had it.
     crate::cmd_string::install(interp);
+    crate::cmd_ensemble::install(interp);
     // With the handler table complete, attach the registry's identities to the
     // builtins in it.
     interp.attach_identities();
@@ -168,6 +172,34 @@ pub(crate) fn mathfunc_names() -> Vec<&'static str> {
         .collect()
 }
 
+/// The error of a loop that could not store into its variable `name`, the
+/// `position`th of its group.
+pub(crate) fn loop_store_failed(
+    interp: &mut Interp,
+    (command, position, name): (&str, usize, &[u8]),
+    e: VarError,
+    compiled: bool,
+) -> Code {
+    use tcl_cmd_core::var::{loop_store_failure, LoopStoreFailure};
+    let failed = var_error(interp, name, e);
+    let name = String::from_utf8_lossy(name);
+    let release = interp.runtime_version();
+    match loop_store_failure(command, position, &name, release, compiled) {
+        LoopStoreFailure::Replaced(message) => replaced_error(interp, &message),
+        LoopStoreFailure::Traced(frame) => {
+            interp.append_frame_noline(frame.as_bytes());
+            failed
+        }
+        LoopStoreFailure::Plain => failed,
+    }
+}
+
+/// `message` as a new error, without the trace of the one it replaces.
+pub(crate) fn replaced_error(interp: &mut Interp, message: &str) -> Code {
+    interp.keep_new_error_only();
+    interp.set_error(message.as_bytes())
+}
+
 pub(crate) fn var_error(interp: &mut Interp, name: &[u8], e: VarError) -> Code {
     // A write-trace error: wrap the trace's own message (stashed in pending_err)
     // as `can't set "name": <msg>` (C's TclObjVarErrMsg), *keeping* the
@@ -181,43 +213,31 @@ pub(crate) fn var_error(interp: &mut Interp, name: &[u8], e: VarError) -> Code {
             .unwrap_or_default();
         return interp.var_trace_error(name, b"write", &reason);
     }
-    if e == VarError::Confined {
-        return interp.confined_store_error(name);
-    }
-    if e == VarError::DetachedElement {
-        return interp.report_variable_miss(
-            tcl_cmd_core::VarOp::Set,
-            name,
-            None,
-            tcl_cmd_core::VarMiss::DetachedElement,
-        );
-    }
-    let verb = match e {
-        VarError::IsArray => &b"\": variable is array"[..],
-        VarError::IsScalar => &b"\": variable isn't array"[..],
-        VarError::NoSuchNamespace => &b"\": parent namespace doesn't exist"[..],
-        VarError::IsConstant => &b"\": variable is a constant"[..],
-        VarError::TraceError | VarError::Confined | VarError::DetachedElement => {
-            unreachable!("handled above")
+    let (base, elem) = split_array_ref(name);
+    let miss = match e {
+        VarError::Confined => return interp.confined_store_error(name),
+        VarError::DetachedElement => {
+            return interp.report_variable_miss(VarOp::Set, name, None, VarMiss::DetachedElement);
         }
+        VarError::IsArray => VarMiss::IsArray,
+        VarError::IsScalar => VarMiss::NotArray,
+        VarError::NoSuchNamespace => VarMiss::ParentNamespace,
+        VarError::IsConstant => VarMiss::Constant,
+        VarError::TraceError => unreachable!("handled above"),
     };
-    let mut msg = b"can't set \"".to_vec();
-    msg.extend_from_slice(name);
-    msg.extend_from_slice(verb);
-    interp.set_error(&msg)
+    interp.report_variable_miss(VarOp::Set, &base, elem.as_deref(), miss)
 }
 
 /// Publish a failed `set`/`incr` store from the split spelling already used by
 /// the lookup. Trace and confinement errors retain their existing metadata.
 pub(crate) fn split_store_error(
     interp: &mut Interp,
+    lookup: VarLookup,
     name: &[u8],
     base: &[u8],
     index: Option<&[u8]>,
     error: VarError,
 ) -> Code {
-    use tcl_cmd_core::{VarMiss, VarOp};
-
     let miss = match error {
         VarError::IsArray => VarMiss::IsArray,
         VarError::IsScalar => VarMiss::NotArray,
@@ -226,7 +246,7 @@ pub(crate) fn split_store_error(
         VarError::DetachedElement => VarMiss::DetachedElement,
         VarError::TraceError | VarError::Confined => return var_error(interp, name, error),
     };
-    interp.report_variable_miss(VarOp::Set, base, index, miss)
+    interp.report_variable_miss_as(VarOp::Set, base, index, miss, lookup)
 }
 
 /// `can't incr "name": variable is a constant` when `incr` targets a `const`
@@ -238,10 +258,7 @@ fn incr_constant_error(
     name: &[u8],
 ) -> Option<Code> {
     if elem.is_none() && interp.is_constant(base) {
-        let mut msg = b"can't incr \"".to_vec();
-        msg.extend_from_slice(name);
-        msg.extend_from_slice(b"\": variable is a constant");
-        return Some(interp.set_error(&msg));
+        return Some(interp.report_variable_miss(VarOp::Incr, name, None, VarMiss::Constant));
     }
     None
 }
@@ -255,6 +272,9 @@ fn const_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     }
     let name = obj_bytes(argv[1]);
     let (base, elem) = split_array_ref(&name);
+    if !interp.parent_namespace_exists(&base) {
+        return crate::cmd_var::no_namespace(interp, b"const", &name);
+    }
     // `const X(a)` — a constant may not be an array element.
     if elem.is_some() {
         return make_constant_error(interp, &name, b"name refers to an element in an array");
@@ -289,7 +309,7 @@ fn make_constant_error(interp: &mut Interp, name: &[u8], reason: &[u8]) -> Code 
     msg.extend_from_slice(name);
     msg.extend_from_slice(b"\": ");
     msg.extend_from_slice(reason);
-    interp.set_error(&msg)
+    interp.error_with_code(&msg, b"TCL LOOKUP CONST")
 }
 
 // set
@@ -300,7 +320,7 @@ pub(crate) fn set(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         2 => {
             let name = obj_bytes(argv[1]);
             let (base, elem) = split_array_ref(&name);
-            interp.read_variable_result(&base, elem.as_deref())
+            interp.read_variable_result(argv, &base, elem.as_deref())
         }
         3 => {
             let name = obj_bytes(argv[1]);
@@ -315,7 +335,10 @@ pub(crate) fn set(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                     interp.set_result(value);
                     Code::Ok
                 }
-                Err(e) => split_store_error(interp, &name, &base, elem.as_deref(), e),
+                Err(e) => {
+                    let lookup = interp.variable_lookup(argv, 1, &base);
+                    split_store_error(interp, lookup, &name, &base, elem.as_deref(), e)
+                }
             }
         }
         _ => interp.wrong_args(b"set varName ?newValue?"),
@@ -348,7 +371,7 @@ pub(crate) fn incr(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     // `read` and then `write`. A read trace that *errors* leaves
     // the fetch NULL, which C counts as 0 — so the error is swallowed here too,
     // exactly as `lappend` does.
-    let cur = match interp.read_for_incr(&base, elem.as_deref()) {
+    let cur = match interp.read_for_incr(argv, &base, elem.as_deref()) {
         Ok(cur) => cur,
         Err(code) => return code,
     };
@@ -374,7 +397,10 @@ pub(crate) fn incr(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     // caller (the codegen ABI was one) must not be able to reach a use-after-free.
     match interp.store_var_result(&base, elem.as_deref(), sum) {
         Ok(()) => Code::Ok,
-        Err(e) => split_store_error(interp, &name, &base, elem.as_deref(), e),
+        Err(e) => {
+            let lookup = interp.variable_lookup(argv, 1, &base);
+            split_store_error(interp, lookup, &name, &base, elem.as_deref(), e)
+        }
     }
 }
 
@@ -391,7 +417,7 @@ pub(crate) fn incr(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         return c;
     }
 
-    let cur = match interp.read_for_incr(&base, elem.as_deref()) {
+    let cur = match interp.read_for_incr(argv, &base, elem.as_deref()) {
         Ok(cur) => cur.map(obj_bytes),
         Err(code) => return code,
     };
@@ -423,7 +449,10 @@ pub(crate) fn incr(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                                           // what C returns.
     match interp.store_var_result(&base, elem.as_deref(), obj) {
         Ok(()) => Code::Ok,
-        Err(e) => split_store_error(interp, &name, &base, elem.as_deref(), e),
+        Err(e) => {
+            let lookup = interp.variable_lookup(argv, 1, &base);
+            split_store_error(interp, lookup, &name, &base, elem.as_deref(), e)
+        }
     }
 }
 
@@ -477,16 +506,10 @@ fn exit_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     let code: i32 = match argv.len() {
         1 => 0,
         2 => {
-            let bytes = obj_bytes(argv[1]);
-            match tcl_cmd_core::sort::parse_wide(&bytes) {
-                // C truncates an out-of-`int`-range exit status.
-                Some(n) => i32::try_from(n).unwrap_or(n as i32),
-                None => {
-                    let mut m = b"expected integer but got \"".to_vec();
-                    m.extend_from_slice(&bytes);
-                    m.push(b'"');
-                    return interp.error_with_code(&m, b"TCL VALUE NUMBER");
-                }
+            let release = interp.runtime_version();
+            match tcl_cmd_core::index::read_c_int(interp, &argv[1], release) {
+                Ok(status) => status,
+                Err(error) => return interp.report_cmd_error(error),
             }
         }
         _ => return interp.set_error(b"wrong # args: should be \"exit ?returnCode?\""),
@@ -605,6 +628,12 @@ pub(crate) fn ret(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             }
         },
     };
+    // `return -code return` is a plain return from one level further out.
+    let (code, level) = if code == Code::Return {
+        (Code::Ok, level.saturating_add(1))
+    } else {
+        (code, level)
+    };
     // Validate -errorcode / -errorstack (`TclMergeReturnOptions`). A malformed
     // value errors before the return takes effect, with a specific `-errorcode`.
     if let Some(ec) = &errorcode {
@@ -670,55 +699,50 @@ fn unset(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     // `unset ?-nocomplain? ?--? ?name name ...?`. `-nocomplain` suppresses the
     // no-such-variable error; `--` ends option parsing (so a var literally named
     // `-nocomplain` can still be unset).
-    let mut i = 1;
-    let mut nocomplain = false;
-    while i < argv.len() {
-        match obj_bytes(argv[i]).as_slice() {
-            b"-nocomplain" => {
-                nocomplain = true;
-                i += 1;
-            }
-            b"--" => {
-                i += 1;
-                break;
-            }
-            _ => break,
-        }
-    }
-    for &a in &argv[i..] {
+    let is = |index: usize, option: &[u8]| argv.get(index).is_some_and(|&w| obj_bytes(w) == option);
+    // Each option is read once, in this order: any other word is a name.
+    let nocomplain = is(1, b"-nocomplain");
+    let mut i = 1 + usize::from(nocomplain);
+    i += usize::from(is(i, b"--"));
+    // The release's bytecode names an element's array and key apart, and a
+    // procedure's compiled local by its slot (`TclCompileUnsetCmd`, which
+    // before 9.0 compiles none outside a procedure body).
+    let named = interp.compiled_variable_words(argv).filter(|_| {
+        let release = interp.runtime_version();
+        release >= tcl_dialect::TclVersion::V9_0
+            || (release == tcl_dialect::TclVersion::V8_6 && interp.compiles_locals())
+    });
+    for (index, &a) in argv.iter().enumerate().skip(i) {
         let name = obj_bytes(a);
         let (base, elem) = split_array_ref(&name);
+        let compiled = named.as_ref().is_some_and(|named| named[index]);
+        let lookup = if elem.is_some() || compiled {
+            interp.variable_lookup(argv, index, &base)
+        } else {
+            VarLookup::Name
+        };
         // Confined stores refuse the removal of a variable outside the
         // activation; `-nocomplain` quiets only a missing one.
         if interp.store_escapes(&base) {
             return interp.confined_unset_error(&name);
         }
-        // A constant cannot be unset; `-nocomplain` leaves it in place silently
-        // (var-26.11/26.12), otherwise it is an error.
-        if elem.is_none() && interp.is_constant(&base) {
-            if nocomplain {
-                continue;
-            }
-            let mut msg = b"can't unset \"".to_vec();
-            msg.extend_from_slice(&name);
-            msg.extend_from_slice(b"\": variable is a constant");
-            return interp.set_error(&msg);
-        }
-        if let Some(key) = elem.as_deref() {
-            let result = interp.var_unset_elem_result(&base, None, key);
-            if let (Err(miss), false) = (result, nocomplain) {
-                return interp.report_variable_miss(
-                    tcl_cmd_core::VarOp::Unset,
-                    &base,
-                    Some(key),
-                    miss,
-                );
-            }
-        } else if !interp.var_unset(&base) && !nocomplain {
-            let mut msg = b"can't unset \"".to_vec();
-            msg.extend_from_slice(&name);
-            msg.extend_from_slice(b"\": no such variable");
-            return interp.set_error(&msg);
+        // A constant cannot be unset (var-26.11/26.12).
+        let missing = if elem.is_none() && interp.is_constant(&base) {
+            Some(VarMiss::Constant)
+        } else if let Some(key) = elem.as_deref() {
+            let reported = compiled.then_some(base.as_slice());
+            interp.var_unset_elem_result(&base, reported, key).err()
+        } else {
+            interp.unset_miss(&base)
+        };
+        if let Some(miss) = missing.filter(|_| !nocomplain) {
+            return interp.report_variable_miss_as(
+                VarOp::Unset,
+                &base,
+                elem.as_deref(),
+                miss,
+                lookup,
+            );
         }
     }
     interp.set_result_bytes(b"");
@@ -743,8 +767,21 @@ fn subst_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     let src = obj_bytes(last);
     // TIP 280: a `[...]` inside the substituted string reports the line it sits
     // on, derived from the argument word's recorded source location.
-    let loc = interp.arg_location(last);
-    match interp.do_subst_located(&src, flags, loc) {
+    // One the release does not compile runs it as code of its own.
+    let compiled = version >= tcl_dialect::TclVersion::V8_6
+        && interp
+            .compiled_words(argv)
+            .is_some_and(|literal| literal.iter().all(|&word| word));
+    let place = if compiled {
+        interp
+            .literal_arg_loc(last, true)
+            .map_or(SubstPlace::Enclosing, |(file, line)| {
+                SubstPlace::Inline(file, line)
+            })
+    } else {
+        SubstPlace::Own
+    };
+    match interp.do_subst_placed(&src, flags, place) {
         Ok(bytes) => {
             interp.set_result_bytes(&bytes);
             Code::Ok
@@ -805,6 +842,13 @@ fn parse_i64(bytes: &[u8]) -> Option<i64> {
 #[cfg(have_tommath)]
 struct InterpExprCtx<'a> {
     interp: &'a mut Interp,
+    source: &'a str,
+    /// Whether the command holding the expression is compiled, the
+    /// expression with it. One that is run evaluates its expression as code
+    /// of its own, with its own `info frame` level.
+    compiled: bool,
+    place: ExpressionPlace,
+    operand_start: usize,
     /// Set when a completion code propagated out of a sub-evaluation (`[cmd]`, a
     /// math function, or a `$arr(idx)` index subst) rather than originating in
     /// `expr` itself. For an *error* the inner command already built the
@@ -821,7 +865,46 @@ struct InterpExprCtx<'a> {
 }
 
 #[cfg(have_tommath)]
+impl<'a> InterpExprCtx<'a> {
+    fn new(interp: &'a mut Interp, source: &'a str, compiled: bool) -> Self {
+        Self {
+            interp,
+            source,
+            compiled,
+            place: if compiled {
+                ExpressionPlace::Inline
+            } else {
+                ExpressionPlace::Own
+            },
+            operand_start: 0,
+            propagated: false,
+            propagated_code: Code::Error,
+        }
+    }
+
+    /// Run `evaluate` for the operand about to be evaluated, at its own line.
+    fn at_operand<T>(&mut self, evaluate: impl FnOnce(&mut Interp) -> T) -> T {
+        let mut before = self.source.get(..self.operand_start).unwrap_or("");
+        if !self.compiled {
+            // `info frame` counts the lines ahead of the first operand.
+            before = &before[..before.len() - before.trim_start().len()];
+        }
+        let lines = before.bytes().filter(|&byte| byte == b'\n').count() as u32;
+        self.interp
+            .eval_expression_operand(lines, self.place, evaluate)
+    }
+}
+
+#[cfg(have_tommath)]
 impl crate::expr::ExprCtx for InterpExprCtx<'_> {
+    fn operand_at(&mut self, start: u32) {
+        self.operand_start = start as usize;
+    }
+
+    fn turns_negated_jumps(&self) -> bool {
+        self.compiled && self.interp.runtime_version().optimises_bytecode()
+    }
+
     fn read_var(&mut self, name: &str) -> Result<crate::expr::Owned, crate::expr::ExprError> {
         let (base, elem) = split_array_ref(name.as_bytes());
         // `expr {$arr($i)}`: the array index is itself substituted (Tcl parses
@@ -847,6 +930,13 @@ impl crate::expr::ExprCtx for InterpExprCtx<'_> {
             }
             other => other,
         };
+        if let Some(code) = self.interp.fire_read_trace(&base, elem.as_deref()) {
+            self.propagated = true;
+            self.propagated_code = code;
+            return Err(crate::expr::ExprError::from_bytes(obj_bytes(
+                self.interp.get_obj_result(),
+            )));
+        }
         let obj = match &elem {
             Some(k) => self.interp.var_get_elem(&base, k),
             None => self.interp.var_get(&base),
@@ -854,8 +944,8 @@ impl crate::expr::ExprCtx for InterpExprCtx<'_> {
         match obj {
             Some(o) => Ok(crate::expr::Owned::retain(o)),
             None => {
-                let m = self.interp.read_miss_msg(&base, elem.as_deref());
-                Err(crate::expr::ExprError::from_bytes(m))
+                let (message, code) = self.interp.read_miss(&base, elem.as_deref());
+                Err(crate::expr::ExprError::from_parts(message, code))
             }
         }
     }
@@ -867,8 +957,17 @@ impl crate::expr::ExprCtx for InterpExprCtx<'_> {
         // returns the code, which unwinds the `expr`-bearing command. For an
         // error the interp result already holds the message + `::errorInfo`; for
         // the others it holds the substitution's result value.
-        let code = self.interp.eval_str(script.as_bytes());
+        let code = self.at_operand(|interp| interp.eval_shared_script(script.as_bytes()));
         if code != Code::Ok {
+            if code == Code::Error
+                && !self.compiled
+                && self
+                    .interp
+                    .runtime_version()
+                    .keeps_expression_substitution_errors_logged()
+            {
+                self.interp.keep_error_logged();
+            }
             self.propagated = true;
             self.propagated_code = code;
             return Err(crate::expr::ExprError::from_bytes(obj_bytes(
@@ -880,10 +979,15 @@ impl crate::expr::ExprCtx for InterpExprCtx<'_> {
 
     fn subst_string(&mut self, inner: &str) -> Result<crate::expr::Owned, crate::expr::ExprError> {
         // A `"…"` operand substitutes like a double-quoted word ($var/[cmd]/\).
-        match self
-            .interp
-            .do_subst(inner.as_bytes(), crate::subst::SubstFlags::default())
-        {
+        let substituted = if inner.contains('[') {
+            self.at_operand(|interp| {
+                interp.do_subst(inner.as_bytes(), crate::subst::SubstFlags::default())
+            })
+        } else {
+            self.interp
+                .do_subst(inner.as_bytes(), crate::subst::SubstFlags::default())
+        };
+        match substituted {
             Ok(v) => Ok(crate::expr::Owned::fresh(crate::obj::new_string_bytes(&v))),
             // A `"…"` operand whose `[cmd]` completed non-OK carries that code
             // (error, or `return`/`break`/`continue`) out of the expression.
@@ -961,18 +1065,27 @@ fn expr_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     // on that object. A multi-word `expr` concatenates into fresh text that
     // belongs to no object, and re-parses.
     let cached_on = (argv.len() == 2).then(|| argv[1]);
-    let node = match parse_runtime_expr_cached(interp, cached_on, src) {
+    // One literal word is compiled with the command.
+    let words = interp.compiled_words(argv);
+    let compiled = argv.len() == 2 && words.as_ref().is_some_and(|literal| literal[1]);
+    let node = match parse_runtime_expr_cached(interp, cached_on, src, compiled) {
         Ok(node) => node,
         Err(e) => return raise_expr_parse_error(interp, src, &e),
     };
-    let mut ctx = InterpExprCtx {
-        interp: &mut *interp,
-        propagated: false,
-        propagated_code: Code::Error,
-    };
+    let replaces = words.is_some() && interp.runtime_version() < tcl_dialect::TclVersion::V8_6;
+    let saved = cached_on
+        .and_then(|word| interp.arg_line(word))
+        .and_then(|line| interp.push_cond_line_base(line));
+    let mut ctx = InterpExprCtx::new(&mut *interp, src, compiled);
+    if replaces && !compiled {
+        ctx.place = ExpressionPlace::Replacing;
+    }
     let result = crate::expr::eval_expr(&node, &mut ctx);
     let propagated = ctx.propagated;
     let propagated_code = ctx.propagated_code;
+    if let Some(old) = saved {
+        interp.restore_line_base(old);
+    }
     match result {
         Ok(r) => {
             // `set_result` takes its own `+1`; `r` drops its reference after.
@@ -982,27 +1095,31 @@ fn expr_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         // A propagated sub-eval code already set the interp result at the inner
         // command — preserve it (an error keeps its `::errorInfo`; a
         // `return`/`break`/`continue` keeps the substitution's value).
-        Err(_) if propagated => propagated_code,
-        Err(e) => raise_expr_error(interp, &node, &e),
+        Err(_) if propagated => {
+            // Only a compiled operand is part of the command itself.
+            if !compiled {
+                interp.clear_error_logged();
+            }
+            propagated_code
+        }
+        Err(e) => raise_expr_error(interp, &node, &e, compiled),
     }
 }
 
 /// Raise `error`, which evaluating `node` failed with: where it is the error C
-/// raises folding a constant operation of the expression as it compiles it
-/// (from 8.5), its message already starts the trace, as C's does.
+/// raises folding a constant operation of an expression `compiled` with its
+/// command (from 8.5), its message already starts the trace, as C's does.
 #[cfg(have_tommath)]
 fn raise_expr_error(
     interp: &mut Interp,
     node: &tcl_syntax::expr::ExprNode,
     error: &crate::expr::ExprError,
+    compiled: bool,
 ) -> Code {
-    let folded = interp.runtime_version().raises_folded_expr_errors()
+    let folded = compiled
+        && interp.runtime_version().raises_folded_expr_errors()
         && node.folded_operations().into_iter().any(|operation| {
-            let mut ctx = InterpExprCtx {
-                interp: &mut *interp,
-                propagated: false,
-                propagated_code: Code::Error,
-            };
+            let mut ctx = InterpExprCtx::new(&mut *interp, "", true);
             matches!(crate::expr::eval_expr(operation, &mut ctx), Err(e) if e.msg == error.msg)
         });
     let code = match &error.code {
@@ -1025,18 +1142,14 @@ pub(crate) fn eval_expr_obj(interp: &mut Interp, src: &[u8]) -> Result<*mut TclO
         return Err(interp.set_error(b"expr operand is not valid UTF-8"));
     };
     let node = parse_runtime_expr(interp, s).map_err(|e| raise_expr_parse_error(interp, s, &e))?;
-    let mut ctx = InterpExprCtx {
-        interp: &mut *interp,
-        propagated: false,
-        propagated_code: Code::Error,
-    };
+    let mut ctx = InterpExprCtx::new(&mut *interp, s, false);
     let result = crate::expr::eval_expr(&node, &mut ctx);
     let propagated = ctx.propagated;
     let propagated_code = ctx.propagated_code;
     match result {
         Ok(r) => Ok(r.into_raw()), // transfer the +1 to the caller
         Err(_) if propagated => Err(propagated_code),
-        Err(e) => Err(raise_expr_error(interp, &node, &e)),
+        Err(e) => Err(raise_expr_error(interp, &node, &e, false)),
     }
 }
 
@@ -1045,18 +1158,23 @@ pub(crate) fn eval_expr_obj(interp: &mut Interp, src: &[u8]) -> Result<*mut TclO
 /// carries the completion code (with the interp result already set to the error
 /// message). A located-literal condition shifts the shared frame's `line_base` to
 /// the condition word so a `[cmd]` substitution inside reports its file-absolute
-/// line (TIP 280); the base is restored afterward.
+/// line (TIP 280); the base is restored afterward. `compiled` says whether the
+/// release compiles the command holding the condition.
 #[cfg(have_tommath)]
-pub(crate) fn eval_bool_expr(interp: &mut Interp, cond: *mut TclObj) -> Result<bool, Code> {
+pub(crate) fn eval_bool_expr(
+    interp: &mut Interp,
+    cond: *mut TclObj,
+    compiled: bool,
+) -> Result<bool, Code> {
     let src = obj_bytes(cond);
     let Ok(s) = core::str::from_utf8(&src) else {
         return Err(interp.set_error(b"expr operand is not valid UTF-8"));
     };
-    let saved = match interp.arg_location(cond) {
-        Some((_, line)) => interp.push_cond_line_base(line),
+    let saved = match interp.arg_line(cond) {
+        Some(line) => interp.push_cond_line_base(line),
         None => None,
     };
-    let node = match parse_runtime_expr_cached(interp, Some(cond), s) {
+    let node = match parse_runtime_expr_cached(interp, Some(cond), s, false) {
         Ok(node) => node,
         Err(e) => {
             if let Some(old) = saved {
@@ -1065,12 +1183,14 @@ pub(crate) fn eval_bool_expr(interp: &mut Interp, cond: *mut TclObj) -> Result<b
             return Err(raise_expr_parse_error(interp, s, &e));
         }
     };
-    let mut ctx = InterpExprCtx {
-        interp: &mut *interp,
-        propagated: false,
-        propagated_code: Code::Error,
+    let mut ctx = InterpExprCtx::new(&mut *interp, s, compiled);
+    let turns = crate::expr::ExprCtx::turns_negated_jumps(&ctx);
+    let (operand, negated) = tcl_syntax::expr::jump_operand(&node, turns);
+    let result = if turns {
+        crate::expr::eval_condition(operand, &mut ctx)
+    } else {
+        crate::expr::eval_expr(&node, &mut ctx)
     };
-    let result = crate::expr::eval_expr(&node, &mut ctx);
     let propagated = ctx.propagated;
     let propagated_code = ctx.propagated_code;
     if let Some(old) = saved {
@@ -1080,15 +1200,23 @@ pub(crate) fn eval_bool_expr(interp: &mut Interp, cond: *mut TclObj) -> Result<b
         // The boolean-context refusal keeps its own `-errorcode` (tclsh:
         // `set x o; if {$x} {}` is `TCL VALUE NUMBER`, a NaN condition is
         // `TCL VALUE DOUBLE NAN`), exactly as the eval failure below does.
-        Ok(r) => crate::expr::to_bool(r.as_ptr()).map_err(|e| match e.code {
-            Some(c) => interp.error_with_code(&e.msg, &c),
-            None => interp.set_error(&e.msg),
-        }),
+        Ok(r) => match crate::expr::to_bool(r.as_ptr()) {
+            Ok(holds) => Ok(holds != negated),
+            Err(e) => Err(match e.code {
+                Some(c) => interp.error_with_code(&e.msg, &c),
+                None => interp.set_error(&e.msg),
+            }),
+        },
         // A propagated sub-eval code unwinds the condition: an error keeps its
         // trace (no condition `expr` frame); a `return`/`break`/`continue` from a
         // `[cmd]` substitution carries that code out of the loop/`if`.
-        Err(_) if propagated => Err(propagated_code),
-        Err(e) => Err(raise_expr_error(interp, &node, &e)),
+        Err(_) if propagated => {
+            if !compiled && propagated_code == Code::Error {
+                interp.clear_error_logged();
+            }
+            Err(propagated_code)
+        }
+        Err(e) => Err(raise_expr_error(interp, &node, &e, compiled)),
     }
 }
 
@@ -1175,7 +1303,8 @@ fn parse_runtime_expr(
 /// Without this the condition of every `if`/`while`/`for` iteration is re-lexed,
 /// re-parsed, and re-validated from its text on every evaluation. `cached_on`
 /// is `None` where the text belongs to no single object (a multi-word
-/// `expr`), which simply re-parses.
+/// `expr`), which simply re-parses. `compiled_result` is said of the word of
+/// an `expr` the release compiles.
 ///
 /// Only a *successful* parse is cached: an invalid expression must raise its
 /// error on every evaluation, and caching a failure would need the message to be
@@ -1185,16 +1314,27 @@ fn parse_runtime_expr_cached(
     interp: &Interp,
     cached_on: Option<*mut TclObj>,
     source: &str,
+    compiled_result: bool,
 ) -> Result<std::rc::Rc<tcl_syntax::expr::ExprNode>, crate::expr::ExprError> {
     let version = interp.runtime_version();
+    let reading = crate::expr::ExprReading {
+        version,
+        result: compiled_result && version.raises_folded_expr_errors(),
+    };
     if let Some(obj) = cached_on {
-        if let Some(node) = crate::expr::cached_expr(obj, version) {
+        if let Some(node) = crate::expr::cached_expr(obj, reading) {
             return Ok(node);
         }
     }
-    let node = std::rc::Rc::new(parse_runtime_expr(interp, source)?);
+    let mut node = parse_runtime_expr(interp, source)?;
+    if reading.result {
+        node = crate::expr::keep_result_spellings(node, source, &|text| {
+            tcl_syntax::expr::parse_expr(text, None)
+        });
+    }
+    let node = std::rc::Rc::new(node);
     if let Some(obj) = cached_on {
-        crate::expr::cache_expr(obj, version, &node);
+        crate::expr::cache_expr(obj, reading, &node);
     }
     Ok(node)
 }
@@ -1261,7 +1401,7 @@ mod tests {
             unsafe { crate::obj::incr_ref_count(cond) };
 
             crate::expr::reset_expr_parse_count();
-            assert_eq!(crate::builtins::eval_bool_expr(i, cond), Ok(true));
+            assert_eq!(crate::builtins::eval_bool_expr(i, cond, true), Ok(true));
             assert_eq!(crate::expr::expr_parse_count(), 1);
             assert!(
                 core::ptr::eq(crate::obj::obj_type_ptr(cond), &crate::expr::TCL_EXPR_TYPE),
@@ -1273,7 +1413,7 @@ mod tests {
                 "the spelling survives the shimmer"
             );
 
-            assert_eq!(crate::builtins::eval_bool_expr(i, cond), Ok(true));
+            assert_eq!(crate::builtins::eval_bool_expr(i, cond, true), Ok(true));
             assert_eq!(
                 crate::expr::expr_parse_count(),
                 1,
@@ -1287,7 +1427,7 @@ mod tests {
                 crate::obj::obj_type_ptr(cond),
                 &crate::expr::TCL_EXPR_TYPE
             ));
-            assert_eq!(crate::builtins::eval_bool_expr(i, cond), Ok(true));
+            assert_eq!(crate::builtins::eval_bool_expr(i, cond, true), Ok(true));
             assert_eq!(crate::expr::expr_parse_count(), 2);
 
             // SAFETY: balances the reference taken above.
@@ -1307,11 +1447,11 @@ mod tests {
             unsafe { crate::obj::incr_ref_count(cond) };
 
             crate::expr::reset_expr_parse_count();
-            assert_eq!(crate::builtins::eval_bool_expr(i, cond), Ok(true));
+            assert_eq!(crate::builtins::eval_bool_expr(i, cond, true), Ok(true));
             assert_eq!(crate::expr::expr_parse_count(), 1);
 
             i.set_runtime_version(tcl_dialect::TclVersion::V8_6);
-            assert_eq!(crate::builtins::eval_bool_expr(i, cond), Ok(true));
+            assert_eq!(crate::builtins::eval_bool_expr(i, cond, true), Ok(true));
             assert_eq!(
                 crate::expr::expr_parse_count(),
                 2,

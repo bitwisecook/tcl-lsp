@@ -184,10 +184,9 @@ fn leading_arity_option_words(
     args: &[String],
     expanded: impl Fn(usize) -> bool,
     prefix: tcl_registry::abbrev::PrefixMatching,
-    reserved_trailing_words: usize,
 ) -> usize {
     let mut index = 0;
-    let scan_end = args.len().saturating_sub(reserved_trailing_words);
+    let scan_end = args.len().saturating_sub(sig.reserved_trailing_words);
     let option_words = &args[..scan_end];
     while let Some(arg) = option_words.get(index) {
         if expanded(index) {
@@ -201,7 +200,9 @@ fn leading_arity_option_words(
             arg,
             prefix,
         ) {
-            index += 1 + option.value_word_count(option_words, index);
+            // A value runs into the reserved words, which leaves too few:
+            // `string compare -length 10 10` is an error.
+            index += 1 + option.value_word_count(args, index);
         } else if sig.leading_options.contains(arg) {
             index += 1;
         } else {
@@ -767,23 +768,27 @@ fn option_keyword_table(
     )
 }
 
-/// The arity of the invocation form whose literal argument prefix the
-/// call spells exactly (`socket -server cmd port`), the longest such prefix
-/// winning. An expanded word in the prefix selects nothing.
+/// The arity of the invocation form the call selects, the longest selector
+/// winning. A selector matches the words the call starts with, or, when it is
+/// one of the command's own options, that option anywhere the command reads
+/// options (`socket -myaddr h -server cmd port`, `set_property -quiet -dict
+/// …`). An expanded word selects nothing.
 fn literal_form_arity(
     sig: &super::dispatch::CommandSig,
     args: &[String],
     arg_expand: &[bool],
+    options: &[SeenOption],
 ) -> Option<Arity> {
     sig.command_forms
         .iter()
         .filter_map(|form| {
             let words = form.literal_argument_prefix?.words;
-            let matches = words.len() <= args.len()
+            let starts = words.len() <= args.len()
                 && words.iter().enumerate().all(|(i, word)| {
                     !arg_expand.get(i).copied().unwrap_or(false) && args[i] == *word
                 });
-            matches.then_some((words.len(), form.arity))
+            let option = matches!(words, [word] if options.iter().any(|seen| seen.name == *word));
+            (starts || option).then_some((words.len(), form.arity))
         })
         .max_by_key(|(len, _)| *len)
         .map(|(_, arity)| arity)
@@ -973,7 +978,7 @@ fn dialect_availability_suffix_for_rows(rows: &[SpecSurface]) -> String {
 /// a bare `Esc` word (`content_offset == 0`). Shared by the W001 diagnostic
 /// span and its "did you mean" [`CodeFix`](super::types::CodeFix) span so the
 /// squiggle and the quick-fix target the same text.
-fn subcommand_content_span(tok: tcl_lexer::Token) -> tcl_lexer::Span {
+pub(in crate::analyser) fn subcommand_content_span(tok: tcl_lexer::Token) -> tcl_lexer::Span {
     let content_start = tok.span.start() + u32::from(tok.content_offset);
     tcl_lexer::Span::new(content_start, tok.span.end())
 }
@@ -986,7 +991,7 @@ fn subcommand_content_span(tok: tcl_lexer::Token) -> tcl_lexer::Span {
 /// candidate order — and, via [`crate::naming::bareword_resolution_candidates`],
 /// the identical order the optimiser's interprocedural proc resolution uses,
 /// so a fix to the rule can't drift between the two.
-fn qualify_candidates(ns: &str, cmd_name: &str) -> Vec<String> {
+pub(super) fn qualify_candidates(ns: &str, cmd_name: &str) -> Vec<String> {
     crate::naming::bareword_resolution_candidates(ns, cmd_name)
 }
 
@@ -1041,13 +1046,31 @@ pub(super) struct UserResolutionFacts {
     /// remembers the second), so a call between the two still suppresses the
     /// builtin-mismatch diagnostic it shadows.
     proc_offsets: FxHashMap<String, u32>,
-    /// Qualified *new* name (a static `rename OLD NEW`) → the `rename`
-    /// statement's token offset. `rename` moves an existing command's
+    /// Qualified name another command establishes → the earliest offset it
+    /// does so at: a static `rename OLD NEW`, `coroutine NAME`, `interp create
+    /// NAME`. `rename` moves an existing command's
     /// identity onto `NEW`, so once in effect `NEW` is a real command
     /// exactly like a proc definition — order-gated the same way.
-    rename_offsets: FxHashMap<String, u32>,
+    established: FxHashMap<String, u32>,
     /// Document-global `# tcl-lsp: stub` command names (unqualified).
     stub_names: std::collections::HashSet<String>,
+}
+
+/// Registry classes whose class object gains members from an `oo::objdefine`
+/// here or an `oo::define` in another workspace document. Their registry
+/// subcommand table no longer lists everything the class answers to.
+fn extended_registry_classes(a: &Analyser) -> impl Iterator<Item = String> + '_ {
+    let elsewhere = a.workspace_class_defs.iter().flat_map(|defs| defs.keys());
+    a.objdefined_vars
+        .iter()
+        .chain(a.result.object_member_state.keys())
+        .chain(elsewhere)
+        .filter(|name| {
+            a.registry
+                .as_deref()
+                .is_some_and(|r| r.object_class(name).is_some())
+        })
+        .map(|name| crate::naming::normalise_qualified_name(name))
 }
 
 impl UserResolutionFacts {
@@ -1056,6 +1079,7 @@ impl UserResolutionFacts {
         non_proc_qnames.extend(a.result.all_classes.keys().cloned());
         non_proc_qnames.extend(a.result.command_aliases.keys().cloned());
         non_proc_qnames.extend(a.ensemble_namespaces.iter().cloned());
+        non_proc_qnames.extend(extended_registry_classes(a));
         let proc_offsets: FxHashMap<String, u32> = a
             .result
             .all_procs
@@ -1070,7 +1094,7 @@ impl UserResolutionFacts {
                 (qname.clone(), earliest)
             })
             .collect();
-        let rename_offsets: FxHashMap<String, u32> = a
+        let mut established: FxHashMap<String, u32> = a
             .result
             .renamed_commands
             .keys()
@@ -1080,11 +1104,19 @@ impl UserResolutionFacts {
                     .map(|&off| (new_qname.clone(), off))
             })
             .collect();
+        for (name, offsets) in &a.command_establishments {
+            for &at in offsets {
+                established
+                    .entry(name.clone())
+                    .and_modify(|first| *first = (*first).min(at))
+                    .or_insert(at);
+            }
+        }
         let stub_names = super::utils::scan_stub_command_names(&a.source);
         Self {
             non_proc_qnames,
             proc_offsets,
-            rename_offsets,
+            established,
             stub_names,
         }
     }
@@ -1121,10 +1153,11 @@ impl UserResolutionFacts {
                     .get(c.as_str())
                     .is_some_and(|&off| !enforce_order || off < call_off)
                 || self
-                    .rename_offsets
+                    .established
                     .get(c.as_str())
                     .is_some_and(|&off| !enforce_order || off < call_off)
         }) || self.stub_names.contains(bare)
+            || super::utils::names_a_stub(&self.stub_names, &candidates)
     }
 
     /// Whether **any** of an invocation's already-resolved command-resolution
@@ -1146,8 +1179,9 @@ impl UserResolutionFacts {
         candidates.iter().any(|c| {
             self.non_proc_qnames.contains(c.as_str())
                 || self.proc_offsets.contains_key(c.as_str())
-                || self.rename_offsets.contains_key(c.as_str())
+                || self.established.contains_key(c.as_str())
         }) || self.stub_names.contains(bare)
+            || super::utils::names_a_stub(&self.stub_names, candidates)
     }
 }
 
@@ -1615,7 +1649,12 @@ impl Analyser {
         // runtime error with its own diagnostic (W145) rather than an
         // "unknown subcommand" guess.
         match sig.resolve_word(first_arg) {
-            tcl_registry::abbrev::KeywordMatch::Unique(_) => return,
+            tcl_registry::abbrev::KeywordMatch::Unique(_) => {
+                self.emit_w001_unknown_operation(
+                    cmd_name, args, arg_tokens, arg_expand, scope_path,
+                );
+                return;
+            }
             tcl_registry::abbrev::KeywordMatch::Ambiguous(candidates) => {
                 let candidates: Vec<String> = candidates.iter().map(|s| (*s).to_string()).collect();
                 self.emit_w145_ambiguous_abbreviation(
@@ -1654,7 +1693,61 @@ impl Analyser {
             return;
         }
         self.push_w001_unknown_subcommand(
-            cmd_name, first_arg, &sig, cmd_tok, arg_tokens, scope_path,
+            (cmd_name, cmd_name),
+            first_arg,
+            sig.subcommands.keys().map(String::as_str),
+            arg_tokens.first().copied().unwrap_or(cmd_tok),
+            scope_path,
+        );
+    }
+
+    /// W001 for the operation of a nested ensemble, `info class OPERATION`.
+    ///
+    /// Only for the ensembles that Tcl ships, whose operations the registry
+    /// lists completely. A word that another release knows, or that fits
+    /// several operations, belongs to other checks.
+    fn emit_w001_unknown_operation(
+        &mut self,
+        cmd_name: &str,
+        args: &[String],
+        arg_tokens: &[tcl_lexer::Token],
+        arg_expand: &[bool],
+        scope_path: &[usize],
+    ) {
+        use tcl_registry::shipped_ensembles::{shipped_ensemble_members, shipped_ensemble_name};
+
+        let ([written, word, ..], [_, token, ..]) = (args, arg_tokens) else {
+            return;
+        };
+        if arg_expand.get(1).copied().unwrap_or(false) || has_substitution(word, token) {
+            return;
+        }
+        let Some((command, sub, available)) = self.registry.as_deref().and_then(|registry| {
+            let spec = registry.get(cmd_name)?;
+            let sub = spec.resolve_subcommand(written)?;
+            let available = sub.available_sub_subcommands(registry.own_surface_query(), None);
+            Some((spec.name, sub.clone(), available))
+        }) else {
+            return;
+        };
+        let ensemble = format!("{command} {}", sub.name);
+        // Code that names the ensemble's own command may give it operations.
+        let may_be_extended = self.source.contains("ensemble")
+            || shipped_ensemble_members(&ensemble)
+                .filter_map(|(_, target)| target.trim_start_matches("::").rsplit_once("::"))
+                .any(|(namespace, _)| self.source.contains(namespace));
+        if shipped_ensemble_name(&ensemble).is_none()
+            || may_be_extended
+            || (sub.sub_subcommands.iter()).any(|known| known.name.starts_with(word.as_str()))
+        {
+            return;
+        }
+        self.push_w001_unknown_subcommand(
+            (cmd_name, &ensemble),
+            word,
+            available.iter().map(|known| known.name),
+            *token,
+            scope_path,
         );
     }
 
@@ -1663,33 +1756,24 @@ impl Analyser {
     ///
     /// Split out of [`Self::emit_w001_unknown_subcommand`], which is all
     /// abstention checks up to this point.
-    fn push_w001_unknown_subcommand(
+    fn push_w001_unknown_subcommand<'n>(
         &mut self,
-        cmd_name: &str,
-        first_arg: &str,
-        sig: &super::dispatch::SubcommandSig,
-        cmd_tok: tcl_lexer::Token,
-        arg_tokens: &[tcl_lexer::Token],
+        (cmd_name, shown): (&str, &str),
+        word: &str,
+        known: impl Iterator<Item = &'n str>,
+        token: tcl_lexer::Token,
         scope_path: &[usize],
     ) {
         let ns = self.command_resolution_namespace(scope_path);
         let enforce_order = !self.scope_path_in_proc_body(scope_path);
-        let mut message = format!("Unknown subcommand '{first_arg}' for '{cmd_name}'");
-        let candidates: Vec<&str> = sig.subcommands.keys().map(String::as_str).collect();
-        let suggestions = crate::text::suggest_similar(
-            first_arg,
-            candidates.iter().copied(),
-            1,
-            crate::text::scaled_max_distance(first_arg),
-        );
+        let mut message = format!("Unknown subcommand '{word}' for '{shown}'");
+        let suggestions =
+            crate::text::suggest_similar(word, known, 1, crate::text::scaled_max_distance(word));
         let mut fixes: Vec<super::types::CodeFix> = Vec::new();
         // Anchor the squiggle at the subcommand token's content range only —
         // not the command name — so it sits tightly on the one word that is
         // actually wrong; the "did you mean" fix targets the identical range.
-        let span = match arg_tokens.first() {
-            Some(sub_tok) => subcommand_content_span(*sub_tok),
-            None => cmd_tok.span,
-        };
+        let span = subcommand_content_span(token);
         if let Some(best) = suggestions.first() {
             use std::fmt::Write as _;
             let _ = write!(message, "; did you mean '{best}'?");
@@ -1948,6 +2032,7 @@ impl Analyser {
                     .ensemble_subcommand_targets
                     .get(&cand)
                     .is_some_and(|subs| subs.contains_key(subcommand_name))
+                    || self.exports_ensemble_subcommand(&cand, subcommand_name)
             })
     }
 
@@ -2348,23 +2433,6 @@ impl Analyser {
             .map_or(tcl_registry::abbrev::PrefixMatching::Strict, |spec| {
                 spec.prefix_matching
             });
-        let reserved_trailing_words = spec
-            .filter(|spec| spec.case_list.is_none() && spec.subcommands.is_empty())
-            .map_or(0, |spec| spec.reserved_trailing_words);
-        let raw_arity = self.raw_command_arity(resolution_name, words);
-        let arity = raw_arity
-            .or_else(|| literal_form_arity(sig, args, arg_expand))
-            .unwrap_or(sig.arity);
-        let positional_start = if raw_arity.is_some()
-            || self.case_list_starts_with_subject(resolution_name, words)
-        {
-            0
-        } else {
-            leading_arity_option_words(sig, args, expanded, case_prefix, reserved_trailing_words)
-        };
-        let (mut nargs_min, positional_any_expand) =
-            count_positionals(args, arg_expand, positional_start);
-
         // The relation checker reads its own walk rather than reusing the
         // arity skip above: the arity question is "where do the positionals
         // start", which stops at the first unclassifiable word, while a
@@ -2380,6 +2448,19 @@ impl Analyser {
             &source,
             cmd_tok.span,
         );
+        let raw_arity = self.raw_command_arity(resolution_name, words);
+        let arity = raw_arity
+            .or_else(|| literal_form_arity(sig, args, arg_expand, &call.options))
+            .unwrap_or(sig.arity);
+        let positional_start =
+            if raw_arity.is_some() || self.case_list_starts_with_subject(resolution_name, words) {
+                0
+            } else {
+                leading_arity_option_words(sig, args, expanded, case_prefix)
+            };
+        let (mut nargs_min, positional_any_expand) =
+            count_positionals(args, arg_expand, positional_start);
+
         // Options found after a positional word (`interp create a -safe`)
         // are not positionals either; only that walk sees them.
         if sig.option_placement == tcl_registry::OptionPlacement::Anywhere
@@ -3245,6 +3326,10 @@ impl Analyser {
             positional_any_expand: positional_any_expand && expanded.is_none(),
             arg_spans,
             head_end: widen_token_end_in(&source_map, cmd_tok),
+            may_have_options: args
+                .iter()
+                .zip(arg_tokens)
+                .any(|(arg, token)| arg.starts_with('-') || has_substitution(arg, token)),
         });
     }
 
@@ -3301,7 +3386,7 @@ impl Analyser {
     /// itself ("next may only be called from inside a method"), not an
     /// arity mismatch, and no other diagnostic here models that shape.
     ///
-    /// `nextto`'s explicit target-class word (marked [`ArgRole::Name`] at
+    /// `nextto`'s explicit target-class word (marked [`ArgRole::CommandName`] at
     /// index 0 in the registry — see `tcl-registry/src/commands/tcl/nextto.rs`)
     /// is read directly off `words.args`, structurally, never by
     /// comparing `cmd_name` against the literal string `"nextto"`.
@@ -3328,7 +3413,7 @@ impl Analyser {
             .is_some_and(|sig| {
                 sig.arg_roles
                     .iter()
-                    .any(|&(i, role)| i == 0 && role == ArgRole::Name)
+                    .any(|&(i, role)| i == 0 && role == ArgRole::CommandName)
             });
         let target_class = has_target_class.then(|| args.first().cloned()).flatten();
         // A `nextto` with no target word at all has nothing to resolve —
@@ -3368,26 +3453,17 @@ impl Analyser {
         !cand.enforce_order || established_off < cand.call_off
     }
 
-    /// Whether `name`'s most recent recorded deletion supersedes a
-    /// specific fact (a proc definition, a `rename` target, or an
-    /// `interp alias` target) that was itself established at
-    /// `fact_off`.
+    /// Whether a recorded deletion of `name` supersedes a specific fact (a
+    /// proc definition, a `rename` target, or an `interp alias` target) that
+    /// was itself established at `fact_off`.
     ///
-    /// `deleted_commands` holds only the *last* deletion offset seen for
-    /// `name` during the walk (a later `HashMap` insert overwrites an
-    /// earlier one) — but since the walk visits top-level statements in
-    /// source order, "last inserted" and "highest offset" coincide, so
-    /// that single stored offset is always the most recent deletion.
-    /// Comparing it against `fact_off` (not just against the call site,
-    /// as [`Self::fact_in_effect`] alone would) is what makes a
-    /// re-establishment after a deletion resolve correctly: a name
-    /// deleted at offset 7 and then given a fresh `proc`/`rename`/`interp
-    /// alias` at offset 50 is live again for any call after 50, because
-    /// the deletion (7) predates the fact (50) — only a deletion whose
-    /// offset falls *between* the fact and the call still shadows it
-    /// (confirmed against tclsh 9.0.4: `proc p {} {}`, `rename p {}`,
-    /// `proc p {a b} {}`, `p 1 2` succeeds — the second `proc` overrides
-    /// the deletion).
+    /// Every deletion counts, not only the last one: a name can be deleted,
+    /// taken by something else and deleted again (each test of a suite that
+    /// makes and removes its own `foo`). Comparing each against `fact_off`,
+    /// not just against the call site, keeps a re-established name live: a
+    /// name deleted at offset 7 and given a fresh `proc` at offset 50 is live
+    /// for any call after 50 (confirmed against tclsh 9.0.4: `proc p {} {}`,
+    /// `rename p {}`, `proc p {a b} {}`, `p 1 2` succeeds).
     ///
     /// A deletion recorded *inside* a proc/class/method body is itself
     /// conditional — it executes only if and when that body is ever
@@ -3405,11 +3481,16 @@ impl Analyser {
         fact_off: u32,
         cand: &PendingUserCallArity,
     ) -> bool {
-        self.deleted_commands.get(name).is_some_and(|&del_off| {
-            del_off > fact_off
-                && !self.result.offset_is_inside_any_definition_body(del_off)
-                && Self::fact_in_effect(cand, del_off)
-        })
+        let retired = self.result.retired_commands.get(name);
+        self.deleted_commands
+            .get(name)
+            .into_iter()
+            .chain(retired.into_iter().flatten())
+            .any(|&del_off| {
+                del_off > fact_off
+                    && !self.result.offset_is_inside_any_definition_body(del_off)
+                    && Self::fact_in_effect(cand, del_off)
+            })
     }
 
     /// Chase `cand.cmd_name` (as it resolves at `cand.ns`) through
@@ -3455,12 +3536,62 @@ impl Analyser {
         qualified: &str,
         cand: &PendingUserCallArity,
     ) -> Option<&'a super::super::types::ProcDef> {
+        let winner = self.result.all_procs.get(qualified)?;
+        if let Some(test) = self.result.enclosing_test_span(cand.call_off) {
+            return self.proc_definition_reached_in_test(qualified, test, cand);
+        }
         if !cand.enforce_order {
-            return self.result.all_procs.get(qualified);
+            return Some(winner);
         }
         self.result
             .proc_declarations(qualified)
             .rfind(|def| Self::fact_in_effect(cand, def.name_span.start()))
+    }
+
+    /// The declaration that a call inside `test` is checked against. The
+    /// test's own declarations count alone. Without one, tests before it may
+    /// have run or not, so the call is checked against a declaration that takes
+    /// its arguments, if any that can exist by then does.
+    fn proc_definition_reached_in_test<'a>(
+        &'a self,
+        qualified: &str,
+        test: tcl_lexer::Span,
+        cand: &PendingUserCallArity,
+    ) -> Option<&'a super::super::types::ProcDef> {
+        let at = |def: &super::super::types::ProcDef| def.name_span.start();
+        let in_effect = || {
+            self.result
+                .proc_declarations(qualified)
+                .filter(|def| Self::fact_in_effect(cand, at(def)))
+        };
+        let own =
+            |def: &&super::super::types::ProcDef| test.start() <= at(def) && at(def) < test.end();
+        let fits = |def: &&super::super::types::ProcDef| {
+            let (arity, expand) = (def.arity(), cand.positional_any_expand);
+            arity_verdict(
+                "",
+                arity,
+                cand.nargs_min,
+                expand,
+                cand.full_span,
+                None,
+                None,
+            )
+            .is_none()
+        };
+        if let Some(last) = in_effect().rfind(own) {
+            // The test's own script runs in order; a body may run between two
+            // declarations.
+            let fitting = in_effect().rfind(|def| own(def) && fits(def));
+            return Some(fitting.filter(|_| !cand.enforce_order).unwrap_or(last));
+        }
+        let reachable = |def: &&super::super::types::ProcDef| {
+            at(def) < test.start() || self.result.enclosing_test_span(at(def)).is_none()
+        };
+        in_effect()
+            .rfind(|def| reachable(def) && fits(def))
+            .or_else(|| in_effect().rfind(|def| at(def) < test.start()))
+            .or_else(|| in_effect().rfind(reachable))
     }
 
     fn import_fact_precedes(&self, established: u32, at: u32) -> bool {
@@ -3518,7 +3649,8 @@ impl Analyser {
     fn imported_procedure_arity(
         &self,
         qualified: &str,
-        direct_offset: Option<u32>,
+        occupied_at: Option<u32>,
+        slot: &PendingUserCallArity,
         cand: &PendingUserCallArity,
     ) -> Option<Arity> {
         if self.result.namespace_imports.is_empty() {
@@ -3541,11 +3673,11 @@ impl Analyser {
                 if import.conjectured
                     || import.conditional
                     || import.ns != namespace
-                    || !self.import_fact_precedes(at, cand.call_off)
-                    || direct_offset.is_some_and(|off| {
+                    || !self.import_fact_precedes(at, slot.call_off)
+                    || occupied_at.is_some_and(|off| {
                         (!import.forced && !by_name) || !self.import_fact_precedes(off, at)
                     })
-                    || self.fact_superseded_by_deletion(qualified, at, cand)
+                    || self.fact_superseded_by_deletion(qualified, at, slot)
                 {
                     return None;
                 }
@@ -3563,7 +3695,7 @@ impl Analyser {
                             && forget.source_ns.as_deref().is_none_or(|ns| ns == origin)
                             && tcl_syntax::glob::string_match(&forget.pattern, name)
                             && self.import_fact_precedes(at, forget.range.start())
-                            && self.import_fact_precedes(forget.range.start(), cand.call_off)
+                            && self.import_fact_precedes(forget.range.start(), slot.call_off)
                     })
                 };
                 if origin == namespace || !by_name && (!exported() || forgotten()) {
@@ -3573,32 +3705,138 @@ impl Analyser {
             })
     }
 
+    /// The arity of the procedure `name` holds for `cand`'s call. `renamed`
+    /// stands for the `rename` that moved the command away from `name`: what
+    /// counts is what the name held then.
     fn local_procedure_arity(
         &self,
         name: &str,
+        renamed: Option<&PendingUserCallArity>,
         cand: &PendingUserCallArity,
-        via_rename_hop: bool,
     ) -> Option<Arity> {
-        let direct = self.proc_definition_reached_by(name, cand).filter(|def| {
-            // A rename keeps referring to the original object after the old
-            // name is vacated. A direct or ordinary alias call needs a live name.
-            via_rename_hop || !self.fact_superseded_by_deletion(name, def.name_span.start(), cand)
-        });
-        if !via_rename_hop
-            && self
-                .rename_offsets
-                .get(name)
-                .is_none_or(|&at| !Self::fact_in_effect(cand, at))
-            && self
-                .alias_offsets
-                .get(name)
-                .is_none_or(|&at| !Self::fact_in_effect(cand, at))
-            && let Some(arity) =
-                self.imported_procedure_arity(name, direct.map(|def| def.name_span.start()), cand)
-        {
+        let slot = renamed.unwrap_or(cand);
+        let rebound = [&self.rename_offsets, &self.alias_offsets]
+            .into_iter()
+            .filter_map(|offsets| offsets.get(name).copied())
+            .filter(|&at| Self::fact_in_effect(slot, at))
+            .max();
+        let direct = if renamed.is_some() {
+            self.result
+                .proc_def_in_effect_at(name, slot.call_off)
+                .filter(|def| {
+                    let at = def.name_span.start();
+                    self.import_fact_precedes(at, slot.call_off)
+                        && rebound.is_none_or(|rebound| rebound < at)
+                })
+        } else {
+            // A later `interp alias` takes the name from the procedure.
+            self.proc_definition_reached_by(name, cand).filter(|def| {
+                rebound.is_none_or(|rebound| {
+                    rebound < def.name_span.start()
+                        || !self.import_fact_precedes(rebound, cand.call_off)
+                })
+            })
+        }
+        .filter(|def| !self.fact_superseded_by_deletion(name, def.name_span.start(), slot));
+        let occupied = rebound
+            .filter(|&at| !self.fact_superseded_by_deletion(name, at, slot))
+            .max(direct.map(|def| def.name_span.start()));
+        if let Some(arity) = self.imported_procedure_arity(name, occupied, slot, cand) {
             return Some(arity);
         }
         direct.map(super::super::types::ProcDef::arity)
+    }
+
+    /// Whether the rename `slot` stands for runs in a body, and `name` may hold
+    /// commands of different arities when that body is called.
+    fn renamed_command_is_unsettled(
+        &self,
+        name: &str,
+        slot: &PendingUserCallArity,
+        cand: &PendingUserCallArity,
+    ) -> bool {
+        let Some(body) = self.result.innermost_definition_body_span(slot.call_off) else {
+            return false;
+        };
+        let in_body = |def: &&super::super::types::ProcDef| {
+            let at = def.name_span.start();
+            body.start() <= at && at < body.end()
+        };
+        let declarations = || self.result.proc_declarations(name);
+        if declarations().any(|def| in_body(&def) && def.name_span.start() < slot.call_off) {
+            return false;
+        }
+        let rebound = [&self.rename_offsets, &self.alias_offsets]
+            .into_iter()
+            .any(|offsets| offsets.contains_key(name));
+        let mut held = declarations()
+            .filter(|def| !in_body(def))
+            .map(super::super::types::ProcDef::arity)
+            .chain(self.imported_procedure_arity(name, None, slot, cand));
+        held.next()
+            .is_some_and(|first| rebound || held.any(|other| other != first))
+    }
+
+    /// The words `spec` takes, its options counted: `puts` has at most two
+    /// arguments, but three words with `-nonewline`.
+    fn arity_with_options(&self, spec: &tcl_registry::CommandSpec) -> Arity {
+        let context = self.analysis_context();
+        let options = context.context().available_option_specs(spec);
+        if spec.arity.is_unlimited() || options.is_empty() {
+            return spec.arity;
+        }
+        let flags_only = options
+            .iter()
+            .all(|option| matches!(option.value, tcl_registry::hover::OptionValue::Flag));
+        let max = u16::try_from(options.len())
+            .ok()
+            .filter(|_| flags_only)
+            .and_then(|flags| spec.arity.max.checked_add(flags))
+            .unwrap_or(Arity::UNLIMITED);
+        Arity::new(spec.arity.min, max)
+    }
+
+    /// `cand` as if it were made where the rename of `old` at `at` runs.
+    fn at_rename(&self, cand: &PendingUserCallArity, old: &str, at: u32) -> PendingUserCallArity {
+        let run = self.sole_load_call_running(cand, old, at).unwrap_or(at);
+        PendingUserCallArity {
+            enforce_order: !self.result.offset_is_inside_any_definition_body(run),
+            call_off: run,
+            ..cand.clone()
+        }
+    }
+
+    /// The call that runs the procedure body holding the rename of `old` at
+    /// `at`, when it is the only one in the file, made as the file loads.
+    /// `None` too when the body gives `old` a definition of its own first.
+    fn sole_load_call_running(
+        &self,
+        cand: &PendingUserCallArity,
+        old: &str,
+        at: u32,
+    ) -> Option<u32> {
+        let body = self.result.innermost_definition_body_span(at)?;
+        let holds = |off: u32| body.start() <= off && off < body.end();
+        let defined_here = qualify_candidates(&cand.ns, old)
+            .iter()
+            .flat_map(|name| self.result.proc_declarations(name))
+            .any(|def| holds(def.name_span.start()));
+        if defined_here {
+            return None;
+        }
+        let name = self.result.enclosing_definition_qualified_name(at)?;
+        self.result.all_procs.get(name)?;
+        let tail = |name: &str| name.rsplit("::").next().map(str::to_owned);
+        let mut calls = self
+            .result
+            .command_invocations
+            .iter()
+            .filter(|call| !call.existence_probe && tail(&call.name) == tail(name));
+        let call = calls.next()?;
+        let run = call.range.start();
+        let as_it_loads =
+            call.callback_arity.is_none() && !self.result.offset_is_inside_any_definition_body(run);
+        (as_it_loads && calls.next().is_none()).then_some(run)
     }
 
     fn resolve_indirect_call_target(&self, cand: &PendingUserCallArity) -> Option<Arity> {
@@ -3606,81 +3844,55 @@ impl Analyser {
         let mut cur = cand.cmd_name.clone();
         let mut prepended_total: u16 = 0;
         let mut hopped = false;
-        // Whether `cur` was just reached via a *rename* hop (as opposed
-        // to being the original call name or an alias hop's target).
-        // `rename OLD NEW` moves the command's identity to `NEW` once
-        // and for all, so chasing `NEW` back to `OLD` to read its
-        // original `all_procs` entry is always valid regardless of
-        // `OLD`'s own deletion — `OLD` being deleted is precisely what
-        // freed it up to serve as this rename's source. An *alias*
-        // target, by contrast, is re-resolved by name every time it's
-        // invoked (confirmed against tclsh 9.0.4: `interp alias {} bar
-        // {} foo` then `rename foo baz` — or `rename foo {}` — makes
-        // `bar` fail too, "invalid command name foo"), so the deletion
-        // check applies there exactly as it does to the original call
-        // name.
-        let mut via_rename_hop = false;
+        // The rename that `cur` was just reached through, if any. `rename OLD
+        // NEW` hands `NEW` the command `OLD` held at that moment, so `OLD` is
+        // read as of the rename: its own deletion and a later `proc OLD` do
+        // not count. An *alias* target, by contrast, is re-resolved by name
+        // every time it's invoked (confirmed against tclsh 9.0.4: `interp
+        // alias {} bar {} foo` then `rename foo baz` — or `rename foo {}` —
+        // makes `bar` fail too, "invalid command name foo").
+        let mut renamed: Option<PendingUserCallArity> = None;
         for _ in 0..MAX_HOPS {
             let candidates = qualify_candidates(&cand.ns, &cur);
+            let slot = renamed.as_ref().unwrap_or(cand);
+            if renamed.is_some()
+                && candidates
+                    .iter()
+                    .any(|c| self.renamed_command_is_unsettled(c, slot, cand))
+            {
+                return None;
+            }
             for c in &candidates {
-                if let Some(arity) = self.local_procedure_arity(c, cand, via_rename_hop) {
+                if let Some(arity) = self.local_procedure_arity(c, renamed.as_ref(), cand) {
                     return Some(shift_arity(arity, prepended_total));
                 }
             }
-            if let Some(old) = candidates.iter().find_map(|c| {
-                let old = self.renamed_commands.get(c)?;
-                let off = *self.rename_offsets.get(c)?;
-                if !Self::fact_in_effect(cand, off) {
-                    return None;
+            // A later deletion of `c` shadows the statement that established
+            // it. In `rename a b; rename b c`, `b` is read as of the second
+            // rename, which is before that rename deletes it.
+            let live = |c: &str, at: &u32| {
+                Self::fact_in_effect(slot, *at) && !self.fact_superseded_by_deletion(c, *at, slot)
+            };
+            // The later of a name's `rename` and `interp alias` holds it.
+            let hop = candidates.iter().find_map(|c| {
+                let offset = |offsets: &std::collections::HashMap<String, u32>| {
+                    offsets.get(c).copied().filter(|at| live(c, at))
+                };
+                let renamed_at = offset(&self.rename_offsets);
+                let aliased_at = offset(&self.alias_offsets);
+                if renamed_at > aliased_at {
+                    let old = self.renamed_commands.get(c)?;
+                    return Some((old, 0, renamed_at));
                 }
-                // The rename that established `c` (the target name) can
-                // itself be superseded by a later deletion of `c` — but
-                // only when `c` wasn't just reached via a rename hop
-                // (`via_rename_hop`): a chain like `rename a b; rename b
-                // c` records `b` as "deleted" by the *second* rename as a
-                // pure side effect of moving it onward, not because the
-                // first rename's `b -> a` mapping stopped holding — that
-                // deletion is exactly what freed `b` up to serve as this
-                // hop's source, same convention as the proc branch above.
-                // An unrelated, later `rename c {}` on the name we have
-                // NOT yet hopped through must still shadow it, though
-                // (`same_file_call_to_renamed_away_name_does_not_false_positive`'s
-                // shape one level up the chain).
-                if !via_rename_hop && self.fact_superseded_by_deletion(c, off, cand) {
-                    return None;
-                }
-                Some(old)
-            }) {
-                cur.clone_from(old);
+                let (target, prepended) = aliased_at.and(self.command_aliases.get(c))?;
+                Some((target, prepended.len(), None))
+            });
+            if let Some((source, prepended, renamed_at)) = hop {
+                prepended_total =
+                    prepended_total.saturating_add(u16::try_from(prepended).unwrap_or(u16::MAX));
+                cur.clone_from(source);
                 hopped = true;
-                via_rename_hop = true;
-                continue;
-            }
-            if let Some((target, prepended)) = candidates.iter().find_map(|c| {
-                // An alias is re-resolved by name on every call (never
-                // chased back through a rename the way a proc's original
-                // definition is), so its own establishing offset — not a
-                // blanket per-name check — decides whether a later
-                // deletion of `c` shadows it. Exempted when `c` was just
-                // reached via a rename hop, for the same reason as the
-                // rename branch above: `rename a b` then chasing `b` back
-                // to alias `a` must not be defeated by `b`'s own deletion
-                // record (a side effect of that very rename).
-                let alias = self.command_aliases.get(c)?;
-                let off = *self.alias_offsets.get(c)?;
-                if !Self::fact_in_effect(cand, off) {
-                    return None;
-                }
-                if !via_rename_hop && self.fact_superseded_by_deletion(c, off, cand) {
-                    return None;
-                }
-                Some(alias)
-            }) {
-                prepended_total = prepended_total
-                    .saturating_add(u16::try_from(prepended.len()).unwrap_or(u16::MAX));
-                cur.clone_from(target);
-                hopped = true;
-                via_rename_hop = false;
+                renamed = renamed_at.map(|at| self.at_rename(cand, &cur, at));
                 continue;
             }
             if hopped {
@@ -3691,7 +3903,13 @@ impl Analyser {
                 if !bare.contains("::")
                     && let Some(sig) = self.registry.as_deref().and_then(|r| r.get(bare))
                 {
-                    return Some(shift_arity(sig.arity, prepended_total));
+                    let options = cand.may_have_options || prepended_total > 0;
+                    let arity = if options {
+                        self.arity_with_options(sig)
+                    } else {
+                        sig.arity
+                    };
+                    return Some(shift_arity(arity, prepended_total));
                 }
             }
             return None;
@@ -3741,17 +3959,34 @@ impl Analyser {
     pub(in crate::analyser) fn emit_e004_clause_shape_diagnostic(
         &mut self,
         cmd_name: &str,
-        error: tcl_registry::ClauseShapeError,
         args: &[String],
         cmd_tok: tcl_lexer::Token,
         arg_tokens: &[tcl_lexer::Token],
+        arg_expand_in: &[bool],
     ) {
         use tcl_registry::ClauseShapeError;
 
+        let arg_expand = arg_expand_in.get(1..).unwrap_or(&[]);
+        let Some((error, words)) =
+            self.clause_shape_defect_of_call(cmd_name, args, arg_tokens, arg_expand)
+        else {
+            return;
+        };
+        let binding = self
+            .head_identities
+            .binding_at(cmd_name, cmd_tok.span.start());
+        if binding == crate::realm::RealmBindingFact::Rebound {
+            return;
+        }
+
+        let written = |i: usize| words.get(i).map(|&(written, _)| written);
+        let word_text = |i: usize| words.get(i).map_or("", |(_, text)| text.as_str());
         let word_span = |i: usize| {
-            arg_tokens.get(i).map_or(cmd_tok.span, |t| {
-                super::super::utils::full_word_span(*t, &self.source)
-            })
+            written(i)
+                .and_then(|i| arg_tokens.get(i))
+                .map_or(cmd_tok.span, |t| {
+                    super::super::utils::full_word_span(*t, &self.source)
+                })
         };
 
         let (span, message) = match error {
@@ -3761,20 +3996,16 @@ impl Analyser {
             ),
             ClauseShapeError::MissingExpr { after: Some(i) } => (
                 word_span(i),
-                format!(
-                    "No expression after \"{}\" argument",
-                    args.get(i).map_or("", String::as_str)
-                ),
+                format!("No expression after \"{}\" argument", word_text(i)),
             ),
             ClauseShapeError::MissingBody { after: i } => (
                 word_span(i),
-                format!(
-                    "No script following \"{}\" argument",
-                    args.get(i).map_or("", String::as_str)
-                ),
+                format!("No script following \"{}\" argument", word_text(i)),
             ),
             ClauseShapeError::ExtraWords { first_extra } => {
-                let start = arg_tokens.get(first_extra).map(|t| t.span.start());
+                let start = written(first_extra)
+                    .and_then(|i| arg_tokens.get(i))
+                    .map(|t| t.span.start());
                 let end = arg_tokens.last().map(|t| widen_token_end(*t, &self.source));
                 let span = match (start, end) {
                     (Some(s), Some(e)) => tcl_lexer::Span::new(s, e),
@@ -3791,12 +4022,52 @@ impl Analyser {
             }
         };
 
-        let fixes = self.e004_fixes(args, arg_tokens, error);
+        // The edits cut between written words, which an expansion splits.
+        let fixes = if arg_expand.contains(&true) {
+            Vec::new()
+        } else {
+            self.e004_fixes(args, arg_tokens, error)
+        };
 
         self.result.diagnostics.push(
             crate::analyser::types::Diagnostic::new(DiagCode::E004, span, message, Severity::Error)
                 .with_fixes(fixes),
         );
+    }
+
+    /// The clause-shape defect of a call as Tcl receives it, with the words it
+    /// was read from: each paired with the index of the written word that
+    /// supplies it.
+    ///
+    /// `{*}` over a literal list supplies that list's elements. Any other
+    /// expansion may supply any number of words, so the walk stops there and
+    /// only words already surplus before it count as a defect.
+    fn clause_shape_defect_of_call(
+        &self,
+        cmd_name: &str,
+        args: &[String],
+        arg_tokens: &[tcl_lexer::Token],
+        arg_expand: &[bool],
+    ) -> Option<(tcl_registry::ClauseShapeError, Vec<(usize, String)>)> {
+        let registry = self.registry.as_deref()?;
+        if !arg_expand.contains(&true) {
+            let words: Vec<&str> = args.iter().map(String::as_str).collect();
+            let error = registry.clause_shape_defect(cmd_name, &words)?;
+            return Some((error, args.iter().cloned().enumerate().collect()));
+        }
+        let delivered = super::delivered::DeliveredWords::read(
+            args,
+            arg_tokens,
+            arg_expand,
+            &self.lexer_config(),
+        )?;
+        let known = delivered.known();
+        let texts: Vec<&str> = delivered.args[..known].iter().map(String::as_str).collect();
+        let error = registry.clause_shape_defect(cmd_name, &texts)?;
+        let certain = delivered.is_complete()
+            || matches!(error, tcl_registry::ClauseShapeError::ExtraWords { .. });
+        let words = delivered.written.into_iter().zip(delivered.args);
+        certain.then(|| (error, words.take(known).collect()))
     }
 
     /// **W142.** Runs a resolved command's [`tcl_registry::CommandSpec::context_gate`]
@@ -3970,6 +4241,11 @@ impl Analyser {
         let Some(profile) = registry.resolve_option_terminator(cmd_name, &arg_strs, None) else {
             return;
         };
+
+        let context = self.analysis_context();
+        if !profile.is_supported(context.context().authoring_query()) {
+            return;
+        }
 
         let Some(positional_idx) = first_positional_without_terminator(args, &profile) else {
             return;

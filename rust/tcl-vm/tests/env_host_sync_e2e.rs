@@ -289,15 +289,18 @@ fn element_reads_refresh_from_the_host() {
             ok(&mut vm, "proc r {} {global env; return $env(ADDED)}; r"),
             "added"
         );
-        // A read of an element the host lost removes the cached value and
-        // reports an error. `info exists` then reports the element absent.
+        // A read of an element the host lost reports an error, and only 9.0
+        // drops the element with it.
+        let exists = i32::from(!version.failed_env_read_unsets_element());
         assert_eq!(
             ok(
                 &mut vm,
                 "list [catch {set env(DROPPED)} m o] $m [dict get $o -errorcode] \
                  [info exists env(DROPPED)] [info exists env(NEVER)]"
             ),
-            "1 {can't read \"env(DROPPED)\": no such variable} {TCL READ VARNAME} 0 0"
+            format!(
+                "1 {{can't read \"env(DROPPED)\": no such variable}} {{TCL READ VARNAME}} {exists} 0"
+            )
         );
         assert_eq!(
             ok(&mut vm, "catch {set env(DROPPED)}; set ::errorInfo"),

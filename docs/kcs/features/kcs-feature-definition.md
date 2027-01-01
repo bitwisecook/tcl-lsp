@@ -19,7 +19,17 @@ all-editors, MCP, analyser
 
 ## Operational context
 
-Resolves proc calls, variable references, namespace-qualified names, and BIG-IP cross-object references to their definition locations. Proc-reference matching is shared with Find References, so the two always agree.
+Resolves proc calls, variable references, namespace-qualified names, and BIG-IP cross-object references to their definition locations. Proc-reference matching is shared with Find References, so the two always agree. The subcommand of an ensemble call (`tool work`) jumps to the proc the ensemble runs, also when the ensemble is in another file.
+
+In `TclOO` code four more words have a target. The first two also find a
+class in another file:
+
+- `new` and `create` go to the constructor of the class, or to the inherited
+  one. Without a constructor there is no target.
+- The option of `$obj configure -size` goes to the `property` declaration.
+- The first word of `renamemethod` goes to the method it renames.
+- A name after `classvariable` goes to the `variable` in the `initialise`
+  body of the class.
 
 ## Failure modes
 

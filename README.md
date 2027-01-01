@@ -77,7 +77,7 @@ curl -fsSL https://github.com/bitwisecook/tcl-lsp/releases/latest/download/insta
 | [Emacs](editors/emacs/) | Config snippet (Elisp) | Add to `init.el` for eglot or lsp-mode | Works with built-in eglot (Emacs 29+) |
 | [Helix](editors/helix/) | Config snippet (TOML) | Add to `~/.config/helix/languages.toml` | Minimal pure-TOML setup |
 | [Sublime Text](editors/sublime-text/) | LSP helper package (.sublime-package) | Install LSP and LSP-Tcl from Package Control | Uses Sublime's built-in Tcl syntax and snippets; downloads the matching native server |
-| [JetBrains](editors/jetbrains/) | Full plugin (.zip) | Settings > Plugins > Install from Disk | Compiler explorer tool window, settings UI panel, dynamic file-type registration for pack-claimed extensions, IntelliJ IDEA Ultimate 2025.3+ |
+| [JetBrains](editors/jetbrains/) | Full plugin (.zip) | Settings > Plugins > Install from Disk | Compiler explorer tool window, settings UI panel, dynamic file-type registration for pack-claimed extensions, IntelliJ IDEA 2025.3+, no subscription needed |
 
 All editors connect to the native Rust binary `tcl-lsp-server` over stdio
 (build it with `make rust-server`, or `cargo build -p tcl-lsp-server`).
@@ -156,7 +156,7 @@ analyser compiled to WebAssembly, running in a Web Worker in the page.
 What is the same: diagnostics, semantic highlighting, hover, completion,
 formatting, folding, optimisations, and the LSP-driven commands. What is
 not: anything that needs a process or a filesystem — runtime validation
-(`tclsh`), the compiler explorer, the spec studio, the Tk preview, and the
+(`tclsh`), the test panel, the compiler explorer, the spec studio, the Tk preview, and the
 Copilot chat participants stay desktop-only, and cross-file analysis is
 limited on a virtual workspace (see
 [INSTALL-editors.md](INSTALL-editors.md#vs-code-for-the-web)).
@@ -194,8 +194,9 @@ on first use.
 
 **Settings > Plugins > gear > Install Plugin from Disk…**, select
 `tcl-lsp-jetbrains-<version>.zip`, restart. The plugin bundles the native
-server for every platform. Requires IntelliJ IDEA Ultimate 2025.3+ (or
-another paid JetBrains IDE).
+server for every platform. Requires IntelliJ IDEA 2025.3+ or another
+JetBrains IDE with LSP support; IntelliJ IDEA and PyCharm work without a
+subscription.
 
 ## The seven you will use most
 
@@ -828,6 +829,7 @@ Every feature has a KCS note: what it does, how to use it, and its settings.
 | Semantic Graphs | [`semantic-graphs`](docs/kcs/features/kcs-feature-semantic-graphs.md) |
 | Control-Flow Diagrams | [`control-flow-diagrams`](docs/kcs/features/kcs-feature-control-flow-diagrams.md) |
 | Runtime Validation | [`runtime-validation`](docs/kcs/features/kcs-feature-runtime-validation.md) |
+| Test Panel | [`test-panel`](docs/kcs/features/kcs-feature-test-panel.md) |
 
 **Changing code**
 
@@ -2132,7 +2134,7 @@ an INI file you can commit alongside the project.
 ## Building and contributing
 
 - A Rust toolchain via [rustup](https://rustup.rs/); the workspace tracks the
-  floating `stable` channel (currently 1.100.1).
+  floating `stable` channel (currently 1.101.0).
 - Node.js 26+ with npm (pinned via `packageManager`; run `npm install -g corepack && corepack enable npm`)
 - VS Code 1.95+
 

@@ -41,6 +41,7 @@ pub mod helpers;
 pub mod peephole;
 pub mod statements;
 pub mod structured;
+mod try_command;
 pub mod values;
 pub mod wasm;
 
@@ -53,10 +54,12 @@ pub use emitter::{codegen_function, codegen_module, codegen_module_with_command_
 pub use tcl_bytecode::*;
 pub use tcl_bytecode::{format, layout};
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeSet, HashMap, HashSet};
+use std::rc::Rc;
 
 use tcl_lexer::Span;
 use tcl_registry::CommandRegistry;
+use tcl_registry::shipped_ensembles::literal_member_word;
 
 // Emission context.
 
@@ -197,6 +200,11 @@ pub struct CodegenCtx<'r> {
     pub start_cmd_end_label: Option<String>,
     /// Loop break target label (set by the emitter loop).
     pub break_target: Option<String>,
+    /// The end of the stream where a compiled `break` or `continue` has just
+    /// left it.
+    pub(crate) escaped_at: Option<usize>,
+    /// Where the instructions of the statement being emitted begin.
+    pub(crate) statement_start: usize,
     /// Loop continue target label (set by the emitter loop).
     pub continue_target: Option<String>,
     /// Whether the innermost exception range is a catch range rather than a
@@ -207,6 +215,9 @@ pub struct CodegenCtx<'r> {
     pub(crate) inline_loops: Vec<InlineLoop>,
     /// Catch nesting depth for `beginCatch4` operand.
     pub catch_depth: u32,
+    /// Lines between the enclosing command's start and that of the script
+    /// command being emitted inline in it.
+    pub(crate) inline_line: u32,
     /// Whether a generic invoke (`invokeStk1`) has been seen.
     pub seen_generic_invoke: bool,
     /// Whether a generic invoke was actually used (for peephole).
@@ -286,7 +297,7 @@ pub struct CodegenCtx<'r> {
     /// The spans of the commands the release evaluates without compiling
     /// them: the top level's own commands where the module says so
     /// ([`crate::ir::Module::top_level_evaluation`]), and none elsewhere.
-    pub(crate) direct_commands: Vec<Span>,
+    pub(crate) direct_commands: Rc<HashSet<Span>>,
     /// Whether the block being emitted runs a script body the release
     /// evaluates without compiling it (8.4's `eval` and `uplevel`).
     pub(crate) direct_body: bool,
@@ -297,6 +308,10 @@ pub struct CodegenCtx<'r> {
     /// compiles an expression, and the commands in it, even in a command it
     /// evaluates without compiling.
     expr_depth: u32,
+    /// Where the text of the condition being emitted starts in the source.
+    condition_base: Option<u32>,
+    /// Whether the release runs the command holding that condition.
+    condition_runs_apart: bool,
     /// Per command span, under a release that keeps the commands running
     /// bytecode compiled: where it compiled every command whose binding the
     /// command's specialised instructions retain
@@ -337,6 +352,15 @@ impl<'r> CodegenCtx<'r> {
         }
     }
 
+    /// [`Self::parse_compile_expr`] for the word of an `expr` command.
+    pub(crate) fn parse_result_expr(&self, source: &str) -> crate::expr_ast::ExprNode {
+        crate::expr_parser::keep_grouped_spellings(
+            self.parse_compile_expr(source),
+            source,
+            &|text| self.parse_compile_expr(text),
+        )
+    }
+
     /// Create a new emission context.
     ///
     /// When `is_proc` is true, variable references use LVT-based
@@ -364,10 +388,13 @@ impl<'r> CodegenCtx<'r> {
             cmd_index: 0,
             start_cmd_end_label: None,
             break_target: None,
+            escaped_at: None,
+            statement_start: 0,
             continue_target: None,
             in_catch_range: false,
             inline_loops: Vec::new(),
             catch_depth: 0,
+            inline_line: 0,
             seen_generic_invoke: false,
             used_generic_invoke: false,
             used_inline_cmd_subst: false,
@@ -386,10 +413,12 @@ impl<'r> CodegenCtx<'r> {
             source: "".into(),
             line_index: None,
             current_span_is_command: false,
-            direct_commands: Vec::new(),
+            direct_commands: Rc::default(),
             direct_body: false,
             direct_body_commands: Vec::new(),
             expr_depth: 0,
+            condition_base: None,
+            condition_runs_apart: false,
             release_holds: HashMap::new(),
             current_command_namespace: String::new(),
             cmd_arg_braced: Vec::new(),
@@ -690,43 +719,17 @@ impl<'r> CodegenCtx<'r> {
     pub(crate) fn stamped_binding(
         &self,
         cmd: &str,
+        args: &[&str],
         resolved: &tcl_registry::registry::ResolvedCall<'_>,
         stamp: tcl_registry::codegen_stamp::CodegenStamp,
     ) -> SiteBinding {
-        let binding =
-            self.command_binding_identity(cmd, resolved.stamp_identity(self.registry, stamp));
+        let identity = resolved.stamp_identity(self.registry, stamp);
+        let member = literal_member_word(identity, args);
+        let binding = self
+            .command_binding_identity(cmd, identity)
+            .with_member(member);
         let claim = crate::site_claims::builtin_alias_claim(self.registry, resolved, &binding);
         SiteBinding { binding, claim }
-    }
-
-    /// Resolve a registry-described lowering specialisation for an inline
-    /// emitter which operates below the normal IR lowering boundary.
-    ///
-    /// The returned identity is the dependency the caller must retain if it
-    /// consumes the command head. Keeping the proof and its identity together
-    /// prevents ad-hoc nested-body emitters from specialising on a raw command
-    /// name without participating in runtime command-table revalidation.
-    pub(crate) fn inline_lowering_hook(
-        &self,
-        command: &str,
-        args: &[&str],
-    ) -> Option<(
-        tcl_registry::hooks::LoweringHookId,
-        tcl_runtime_api::CommandBindingIdentity,
-    )> {
-        if self.plain_command_dispatch || !self.trusts_builtin(command) {
-            return None;
-        }
-        let resolved =
-            self.registry
-                .resolve_call(command, args, self.registry.own_surface_query())?;
-        if resolved.spec.name != command {
-            return None;
-        }
-        Some((
-            resolved.lowering_hook?,
-            self.command_binding_identity(command, resolved.spec.name),
-        ))
     }
 
     /// Clear source ownership before emitting compiler-generated block
@@ -868,6 +871,12 @@ impl<'r> CodegenCtx<'r> {
         end
     }
 
+    /// Whether the next command gets a `startCommand`: C leaves it out where
+    /// the command begins the bytecode, where entry has just checked it.
+    pub(crate) fn past_entry(&self) -> bool {
+        !self.instructions.is_empty()
+    }
+
     /// Begin a compiled nested command as C's `TclCompileScript` does: where
     /// no instruction has been emitted yet, or the last one is already a
     /// `startCommand`, the command starts on that instruction (C's
@@ -896,25 +905,24 @@ impl<'r> CodegenCtx<'r> {
         }
     }
 
+    /// The construct that instructions emitted now belong to, for
+    /// [`Self::set_current_command`] after an inline body.
+    pub(crate) const fn current_command(&self) -> (Option<Span>, bool) {
+        (self.current_span, self.current_span_is_command)
+    }
+
+    pub(crate) const fn set_current_command(&mut self, command: (Option<Span>, bool)) {
+        (self.current_span, self.current_span_is_command) = command;
+    }
+
     /// The surface text of the construct at `current_span`, for `errorInfo`.
     /// Empty when no span is set or no source was supplied.
     ///
-    /// A command ending in a quoted (`"…"`) word has its `current_span` end at
-    /// the word's inner end — [`segmenter::widen_word_end`] deliberately does not
-    /// widen quoted words (other `cmd.range` consumers rely on the inner end), so
-    /// the closing `"` sits one byte past `span.end()`. The `errorInfo` frame must
-    /// quote the *whole* command (`"error "test error""`, eval-2.5), so include a
-    /// trailing `"` here — the analogue of `widen_word_end`'s brace/bracket widen,
-    /// scoped to error reporting.
+    /// The whole command, with the closer its span leaves out
+    /// ([`structured::command_text`]).
     fn span_text(&self) -> String {
         match self.current_span {
-            Some(sp) => {
-                let (s, mut e) = (sp.start() as usize, sp.end() as usize);
-                if self.source.as_bytes().get(e) == Some(&b'"') {
-                    e += 1;
-                }
-                self.source.get(s..e).unwrap_or("").to_string()
-            }
+            Some(span) => structured::command_text(&self.source, span).to_owned(),
             None => String::new(),
         }
     }
@@ -938,6 +946,16 @@ impl<'r> CodegenCtx<'r> {
     /// this dialect's grammar.
     fn space_after(&self, span: Span) -> &str {
         let separators = self.lexer_config().word_separators;
+        // A bare word's script ends with the word: `bad` in `if 1 bad ; list`.
+        let before = self.source.get(..span.start() as usize).unwrap_or("");
+        let before = before.trim_end_matches(|c: char| {
+            u8::try_from(c).is_ok_and(|byte| separators.is_separator(byte))
+        });
+        if before.ends_with("\\\n")
+            || !(before.is_empty() || before.ends_with(['\n', '\r', ';', '{', '[', '"']))
+        {
+            return "";
+        }
         let rest = self.source.get(self.command_end(span)..).unwrap_or("");
         let end = rest
             .bytes()
@@ -954,15 +972,9 @@ impl<'r> CodegenCtx<'r> {
         format!("{text}{}", self.space_after(span))
     }
 
-    /// Where the command at `span` ends: a quoted last word's span ends inside
-    /// its closing `"` (see [`Self::span_text`]).
+    /// Where the command at `span` ends, its last word's closer included.
     fn command_end(&self, span: Span) -> usize {
-        let end = span.end() as usize;
-        if self.source.as_bytes().get(end) == Some(&b'"') {
-            end + 1
-        } else {
-            end
-        }
+        span.start() as usize + structured::command_text(&self.source, span).len()
     }
 
     /// Name the command inside the substitution `spelling` (`[cmd …]`) in
@@ -1088,7 +1100,7 @@ impl<'r> CodegenCtx<'r> {
         }
     }
 
-    fn command_span_text(&self) -> String {
+    pub(crate) fn command_span_text(&self) -> String {
         if self.current_span_is_command {
             self.span_text()
         } else {
@@ -1188,12 +1200,13 @@ impl<'r> CodegenCtx<'r> {
         self.instructions[instruction].completion_option_scope = Some(policy.activation);
     }
 
-    /// Generate a unique label name with the given prefix.
+    /// Generate a unique label name with the given prefix. The `.` keeps it apart
+    /// from the CFG's block names, `<prefix>_<n>`, which are labels too.
     #[must_use]
     pub fn fresh_label(&mut self, prefix: &str) -> String {
         let n = self.label_counter;
         self.label_counter += 1;
-        format!("{prefix}_{n}")
+        format!("{prefix}.{n}")
     }
 
     /// Record that a label points to the *next* instruction to be emitted.

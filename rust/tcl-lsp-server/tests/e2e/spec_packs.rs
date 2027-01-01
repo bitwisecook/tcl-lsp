@@ -1920,6 +1920,14 @@ fn a_workspace_pack_subcommand_arity_error_is_published() {
     assert_eq!(arity.len(), 1, "{diagnostics:#?}");
     assert_eq!(arity[0]["range"]["start"]["line"], 2, "{arity:#?}");
 
+    // #2957: a pack command without authored hover text still says what it is.
+    let command = hover_text(&lsp.hover(&uri, 2, 0));
+    assert!(command.contains("`cad`"), "{command}");
+    assert!(command.contains("`cad` pack"), "{command}");
+    assert!(command.contains("Arguments: 1 or more"), "{command}");
+    let subcommand = hover_text(&lsp.hover(&uri, 2, 4));
+    assert!(subcommand.contains("cad box x y z"), "{subcommand}");
+
     let _ = std::fs::remove_dir_all(&root);
 }
 
@@ -1977,6 +1985,118 @@ fn a_workspace_proc_implementing_a_pack_command_keeps_the_pack_spec() {
     lsp.open_ready(&file_uri(&root.join("lib.tcl")), library);
     assert_pack_tokens(&mut lsp, "after the library is indexed");
 
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// #2955: the formals and body of a pack procedure-definer are one frame, as
+/// `proc`'s are. A name the body never receives is still reported.
+#[test]
+fn a_pack_procedure_definer_binds_its_formal_parameters() {
+    let root = workspace("pack-formals");
+    write(&root.join(".tcl-lsp/definer.tclspec"), KEYWORD_DEFINER_PACK);
+    let source = "MyDef foo {a {b 2} args} { puts $a$b$args }\n\
+                  MyDef bar {a} { puts $a$absent }\n\
+                  set c 1\nputs $c\nMyDef baz {} { puts $c }\n";
+    let doc = root.join("use.tcl");
+    write(&doc, source);
+
+    let mut lsp = Lsp::with_config_at_root(json!({}), &root);
+    await_pack_named(&mut lsp, "definer");
+    let uri = file_uri(&doc);
+    lsp.open_ready(&uri, source);
+    let unset = |diagnostics: &[Value]| -> Vec<(u64, String)> {
+        diagnostics
+            .iter()
+            .filter(|d| d["code"] == "W210")
+            .map(|d| {
+                (
+                    d["range"]["start"]["line"].as_u64().unwrap_or_default(),
+                    d["message"].as_str().unwrap_or_default().to_owned(),
+                )
+            })
+            .collect()
+    };
+    let diagnostics =
+        lsp.await_diagnostics_settled(&uri, std::time::Duration::from_secs(5), |diagnostics| {
+            unset(diagnostics).len() >= 2
+        });
+    let found = unset(&diagnostics);
+    assert_eq!(found.len(), 2, "{diagnostics:#?}");
+    assert!(
+        found[0].0 == 1 && found[0].1.contains("'absent'"),
+        "{found:?}"
+    );
+    assert!(found[1].0 == 4 && found[1].1.contains("'c'"), "{found:?}");
+
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// #2955: a pack procedure-definer inside a procedure keeps its body's
+/// findings in the final publication, which reads the outer body from the
+/// incremental lowering.
+#[test]
+fn a_pack_procedure_definer_inside_a_procedure_reports_an_unset_name() {
+    let root = workspace("pack-formals-nested");
+    write(&root.join(".tcl-lsp/definer.tclspec"), KEYWORD_DEFINER_PACK);
+    let source = "proc host {} { MyDef q {a} { puts $a$absent } }\n";
+    let doc = root.join("use.tcl");
+    write(&doc, source);
+
+    let mut lsp = Lsp::with_config_at_root(json!({}), &root);
+    await_pack_named(&mut lsp, "definer");
+    let uri = file_uri(&doc);
+    let since = lsp.notification_cursor();
+    lsp.open_document(&uri, source);
+    let diagnostics = lsp.await_deep_diagnostics(&uri, std::time::Duration::from_secs(20), since);
+    let unset: Vec<&Value> = diagnostics.iter().filter(|d| d["code"] == "W210").collect();
+    assert_eq!(unset.len(), 1, "{diagnostics:#?}");
+    assert!(
+        unset[0]["message"]
+            .as_str()
+            .is_some_and(|message| message.contains("'absent'")),
+        "{unset:?}"
+    );
+
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// #3555: a command that a pack's definer creates is known to the calls after
+/// it, wherever in the file the definer runs.
+#[test]
+fn a_command_a_pack_definer_creates_is_known_in_its_own_file() {
+    let root = workspace("pack-definer-created");
+    write(&root.join(".tcl-lsp/definer.tclspec"), KEYWORD_DEFINER_PACK);
+    let mut lsp = Lsp::with_config_at_root(json!({}), &root);
+    await_pack_named(&mut lsp, "definer");
+    for (name, source) in [
+        ("top", "MyDef q {} { puts hi }\nq\nmissing\n"),
+        (
+            "branch",
+            "if {$argc} { MyDef q {} { puts hi } }\nq\nmissing\n",
+        ),
+        (
+            "body",
+            "proc host {} { MyDef q {} { puts hi }; q }\nq\nmissing\n",
+        ),
+    ] {
+        let doc = root.join(format!("{name}.tcl"));
+        write(&doc, source);
+        let uri = file_uri(&doc);
+        let since = lsp.notification_cursor();
+        lsp.open_document(&uri, source);
+        let diagnostics =
+            lsp.await_deep_diagnostics(&uri, std::time::Duration::from_secs(20), since);
+        let unknown: Vec<&Value> = diagnostics.iter().filter(|d| d["code"] == "W123").collect();
+        assert_eq!(unknown.len(), 1, "{name}: {unknown:#?}");
+        assert!(
+            unknown[0]["message"]
+                .as_str()
+                .is_some_and(|message| message.contains("'missing'")),
+            "{name}: {unknown:?}"
+        );
+        lsp.close_document(&uri);
+        let _ = std::fs::remove_file(&doc);
+    }
     let _ = std::fs::remove_dir_all(&root);
 }
 

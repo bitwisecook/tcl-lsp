@@ -637,10 +637,11 @@ mod list_quoted_script_arguments {
         );
         let up = scope_named(&r.global_scope, tcl_compiler::analyser::ScopeKind::Uplevel)
             .expect("uplevel scope opens");
-        assert!(
-            up.body_span.is_none(),
-            "a list-built uplevel body must not claim the substitution bytes: {:?}",
-            up.body_span
+        let claimed = up.body_span.expect("the command word runs in the frame");
+        assert_eq!(
+            &src[claimed.start() as usize..claimed.end() as usize],
+            "source",
+            "a list-built uplevel body must not claim the substitution bytes"
         );
     }
 
@@ -723,10 +724,14 @@ namespace eval :: [list source [file join $::tk_library $file.tcl]]\n\
             .iter()
             .find(|c| c.kind == tcl_compiler::analyser::ScopeKind::Namespace)
             .expect("the `namespace eval ::` scope exists");
-        assert!(
-            ns.body_span.is_none(),
-            "a `[…]` body is evaluated in the calling frame, so the namespace \
-scope must not own its bytes — owning them made the scope-chain lookup stop \
+        let claimed = ns
+            .body_span
+            .expect("the command word runs in the namespace");
+        assert_eq!(
+            &src[claimed.start() as usize..claimed.end() as usize],
+            "source",
+            "the words after it are substituted in the calling frame, so the \
+namespace scope must not own their bytes: a scope-chain lookup would stop \
 there and answer nothing for `$file`"
         );
     }
@@ -4247,7 +4252,7 @@ mod oo_helpers_scoping {
     fn method_body_use_is_clean() {
         for (word, dialect) in FAMILY {
             let src = format!(
-                "oo::class create C {{\n    method foo {{}} {{ return 1 }}\n    method m {{}} {{ {word} foo }}\n}}\n"
+                "oo::class create C {{\n    method foo {{}} {{ return 1 }}\n    method m {{}} {{ {word} C }}\n}}\n"
             );
             assert!(
                 !fires(&src, dialect, "W123"),
@@ -4265,16 +4270,16 @@ mod oo_helpers_scoping {
         for (word, dialect) in FAMILY {
             for body in [
                 format!(
-                    "oo::class create C {{\n    method foo {{}} {{ return 1 }}\n    constructor {{}} {{ {word} foo }}\n}}\n"
+                    "oo::class create C {{\n    method foo {{}} {{ return 1 }}\n    constructor {{}} {{ {word} C }}\n}}\n"
                 ),
                 format!(
-                    "oo::class create C {{\n    method foo {{}} {{ return 1 }}\n    destructor {{ {word} foo }}\n}}\n"
+                    "oo::class create C {{\n    method foo {{}} {{ return 1 }}\n    destructor {{ {word} C }}\n}}\n"
                 ),
                 format!(
-                    "oo::class create C {{\n    method foo {{}} {{ return 1 }}\n    self method cm {{}} {{ {word} foo }}\n}}\n"
+                    "oo::class create C {{\n    method foo {{}} {{ return 1 }}\n    self method cm {{}} {{ {word} C }}\n}}\n"
                 ),
                 format!(
-                    "oo::class create C {{}}\nC create c1\noo::objdefine c1 {{\n    method om {{}} {{ {word} foo }}\n}}\n"
+                    "oo::class create C {{}}\nC create c1\noo::objdefine c1 {{\n    method om {{}} {{ {word} C }}\n}}\n"
                 ),
             ] {
                 assert!(
@@ -4293,7 +4298,7 @@ mod oo_helpers_scoping {
         // `apply {{} { link Helper }}` -> `invalid command name "link"`).
         for (word, dialect) in FAMILY {
             let src = format!(
-                "oo::class create C {{\n    method foo {{}} {{ return 1 }}\n    method m {{}} {{ apply {{{{}} {{ {word} foo }}}} }}\n}}\n"
+                "oo::class create C {{\n    method foo {{}} {{ return 1 }}\n    method m {{}} {{ apply {{{{}} {{ {word} C }}}} }}\n}}\n"
             );
             assert!(
                 fires(&src, dialect, "W123"),
@@ -4336,7 +4341,7 @@ mod oo_helpers_scoping {
         // TP — an ordinary proc is not a method context, however it is
         // nested.
         for (word, dialect) in FAMILY {
-            let src = format!("proc helper {{}} {{ {word} foo }}\n");
+            let src = format!("proc helper {{}} {{ {word} C }}\n");
             assert!(fires(&src, dialect, "W123"), "`{word}` in a plain proc");
         }
     }
@@ -4373,7 +4378,7 @@ mod oo_helpers_scoping {
     /// A class-level `initialise` / `initialize` body, both spellings.
     fn init_body(word: &str, spelling: &str) -> String {
         format!(
-            "oo::class create C {{\n    {spelling} {{\n        {word} foo\n    }}\n    method m {{}} {{ return 1 }}\n}}\n"
+            "oo::class create C {{\n    {spelling} {{\n        {word} C\n    }}\n    method m {{}} {{ return 1 }}\n}}\n"
         )
     }
 
@@ -4416,7 +4421,7 @@ mod oo_helpers_scoping {
         let src = init_body("link", "initialize");
         let mut a = Analyser::new();
         let result = a.analyse(&src, "tcl9.0").clone();
-        let init_off = u32::try_from(src.find("link foo").expect("the init-body call")).unwrap();
+        let init_off = u32::try_from(src.find("link C").expect("the init-body call")).unwrap();
         let method_off = u32::try_from(src.find("return 1").expect("the method body")).unwrap();
         assert!(
             innermost_scope_reaches_oo_helpers(&result.global_scope, init_off),
@@ -6796,6 +6801,35 @@ mod class_factories {
         );
     }
 
+    /// #3108: a command substitution that raises before the creation stops the
+    /// script, at load level and inside the factory procedure. tclsh 8.6.18,
+    /// 9.0.5 and 9.1.0 never create `::T::D::class` where `false` is expected.
+    #[test]
+    fn an_error_in_an_earlier_substitution_stops_the_factory() {
+        let created = |source: &str| {
+            analysis(source, "tcl9.0")
+                .class_factories()
+                .contains_key("::T::D::class")
+        };
+        let call = "::T::mkdialect ::T::D\n";
+        let creation = "    ::T::Mother create ${NSPACE}::class";
+        for (statement, reaches) in [
+            ("set y [error stop]", false),
+            ("set y \"a[error stop]\"", false),
+            ("set y [string length [error stop]]", false),
+            ("if {[error stop]} {}", false),
+            ("set y {[error stop]}", true),
+            ("set y [string length abc]", true),
+            ("set y [string length {[error stop]}]", true),
+        ] {
+            let load = COMPUTED_METACLASS.replace(call, &format!("{statement}\n{call}"));
+            assert_eq!(created(&load), reaches, "load level: {statement}");
+            let inside =
+                COMPUTED_METACLASS.replace(creation, &format!("    {statement}\n{creation}"));
+            assert_eq!(created(&inside), reaches, "in the procedure: {statement}");
+        }
+    }
+
     #[test]
     fn clay_prefix_accepts_a_normal_conditional_return() {
         let prefix = "proc ::T::known {} {}\n\
@@ -7188,9 +7222,8 @@ mod class_factories {
         // `apply` and `inscope` refuse a missing namespace, and a declaration
         // elsewhere in the document is no proof it exists here (tclsh 8.5.19
         // and 9.1.0: `::Missing`, declared only in the never-called `setup`,
-        // is `not found`). This walk has no path-sensitive namespace-existence
-        // fact, so a namespace other than `::` that the command does not
-        // itself create abstains, even where Tcl completes (`::T`, `::Empty`).
+        // is `not found`). An earlier `namespace eval` creates a namespace and
+        // its ancestors, before its own body runs.
         for (prefix_name, body, reaches_factory) in [
             ("::T::prefix", "apply {{} {return done} ::Missing}", false),
             ("::T::prefix", "foreach x {1} {set y [helper]}", true),
@@ -7199,8 +7232,8 @@ mod class_factories {
             ("::T::prefix", "foreach x {1} {set y [stopper]}", false),
             ("::T::prefix", "apply {{x y} {set q 1}} 1 2", true),
             ("::T::prefix", "apply {{{x y z}} {set q 1}} 1", false),
-            ("::T::prefix", "apply {{} {set q [helper]} ::T}", false),
-            ("::T::prefix", "apply {{} {set q [helper]} T}", false),
+            ("::T::prefix", "apply {{} {set q [helper]} ::T}", true),
+            ("::T::prefix", "apply {{} {set q [helper]} T}", true),
             ("::T::prefix", "apply {{} {set q [helper]}}", false),
             ("::T::prefix", "apply {{} {set q 1} ::Nope}", false),
             ("::prefix", "namespace eval ::T {set q [helper]}", true),
@@ -7209,13 +7242,31 @@ mod class_factories {
             (
                 "::T::prefix",
                 "namespace inscope ::T {set q [helper]}",
-                false,
+                true,
             ),
             ("::prefix", "namespace inscope ::Nope {set q 1}", false),
             ("::T::prefix", "uplevel #0 {set q [helper2]}", true),
             ("::T::prefix", "uplevel #0 {set q [helper]}", false),
-            ("::T::prefix", "apply {{} {set q 1} ::Empty}", false),
-            ("::T::prefix", "namespace inscope ::Empty {set q 1}", false),
+            ("::T::prefix", "apply {{} {set q 1} ::Empty}", true),
+            ("::T::prefix", "namespace inscope ::Empty {set q 1}", true),
+            ("::T::prefix", "namespace inscope Empty {set q 1}", false),
+            (
+                "::T::prefix",
+                "namespace eval Nest {namespace inscope ::T::Nest {set q 1}}",
+                true,
+            ),
+            (
+                "::T::prefix",
+                "foreach x {} {namespace eval ::Maybe {}}; apply {{} {return done} ::Maybe}",
+                false,
+            ),
+            (
+                "::T::prefix",
+                "namespace eval ::Gone {}; namespace delete ::Gone; apply {{} {return done} ::Gone}",
+                false,
+            ),
+            ("::T::prefix", "set x", false),
+            ("::T::prefix", "set x 1; set x", true),
             (
                 "::T::prefix",
                 "namespace inscope :: {set q [helper2]}",
@@ -10858,6 +10909,117 @@ mod export_derived_ensemble {
         assert_eq!(subs.len(), 1);
         assert!(subs.contains_key("run"));
     }
+
+    /// `(line, target)` of each ensemble call recorded in `src`, by both
+    /// walks.
+    fn dispatches(src: &str, dialect: &str) -> Vec<(usize, String)> {
+        let calls = |r: &tcl_compiler::analyser::AnalysisResult| {
+            let mut out: Vec<(usize, String)> = r
+                .command_invocations
+                .iter()
+                .filter(|i| i.ensemble_dispatch.is_some())
+                .map(|i| {
+                    let line = src[..i.range.start() as usize].matches('\n').count();
+                    (line, i.resolved_qualified_name.clone().unwrap())
+                })
+                .collect();
+            out.sort();
+            out
+        };
+        let whole = calls(&Analyser::new().analyse(src, dialect));
+        let per_item = calls(&Analyser::new().analyse_per_item(src, dialect));
+        assert_eq!(whole, per_item, "{src}");
+        whole
+    }
+
+    /// A call is settled at the point it runs, so a proc body sees all that
+    /// the file loads and a load-level call only what is above it. tclsh
+    /// 8.5.19, 8.6.18, 9.0.5 and 9.1.0 run `work` for each recorded call and
+    /// for no other.
+    #[test]
+    fn a_call_is_settled_where_it_runs_2992() {
+        let tool = "namespace eval tool {\n    proc work {} { return w }\n    namespace export wo*\n    namespace ensemble create\n}\n";
+        let work = || "::tool::work".to_owned();
+        let rows: &[(String, Vec<(usize, String)>)] = &[
+            // C203: the body is written above the ensemble.
+            (
+                format!("proc main {{}} {{ tool work }}\n{tool}puts [main]\n"),
+                vec![(0, work())],
+            ),
+            (format!("catch {{tool work}}\n{tool}"), vec![]),
+            // C209: the ensemble is called from inside its own namespace.
+            (
+                format!("{tool}proc tool::main {{}} {{ tool work }}\n"),
+                vec![(5, work())],
+            ),
+            // C209 guard: a command of the namespace itself comes first.
+            (
+                format!("{tool}proc tool::tool {{x}} {{}}\nproc tool::main {{}} {{ tool work }}\n"),
+                vec![],
+            ),
+            // C210: nothing proves that `reset` ran.
+            (
+                format!(
+                    "{tool}proc reset {{}} {{ namespace eval tool {{ namespace export -clear }} }}\nputs [tool work]\n"
+                ),
+                vec![(6, work())],
+            ),
+            // C210 guard: a load-level clear does run.
+            (
+                format!(
+                    "{tool}puts [tool work]\nnamespace eval tool {{ namespace export -clear }}\ncatch {{tool work}}\n"
+                ),
+                vec![(5, work())],
+            ),
+            // An abbreviation runs the same proc; a quoted word is a word.
+            (
+                format!("{tool}tool wo\ntool {{work}}\ntool \"work\"\n"),
+                vec![(5, work()), (6, work()), (7, work())],
+            ),
+        ];
+        for dialect in ["tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
+            for (src, want) in rows {
+                assert_eq!(&dispatches(src, dialect), want, "{dialect}: {src}");
+            }
+        }
+    }
+
+    /// A call whose word only looks like a subcommand once it is substituted
+    /// has no text a rename could rewrite.
+    #[test]
+    fn a_computed_subcommand_word_is_not_recorded_2992() {
+        let tool = "namespace eval tool {\n    proc work {} {}\n    namespace export *\n    namespace ensemble create\n}\n";
+        for call in [
+            "tool $x",
+            "tool {*}work",
+            "tool wor\\x6b",
+            "tool",
+            "tool {}",
+        ] {
+            let src = format!("{tool}set x work\n{call}\n");
+            assert_eq!(dispatches(&src, D), vec![], "{call}");
+        }
+    }
+
+    /// What this document cannot explain is published for the workspace; a
+    /// builtin, a proc and a settled call are not.
+    #[test]
+    fn unexplained_calls_are_published_as_open_2992() {
+        let src = "namespace eval tool {\n    proc work {} {}\n    namespace export *\n    namespace ensemble create\n}\nproc p {x} {}\nproc main {} {\n    tool work\n    p a\n    string length x\n    other go\n    other $x\n}\n";
+        let r = Analyser::new().analyse(src, D).clone();
+        let open: Vec<(&str, &[String])> = r
+            .open_ensemble_dispatches
+            .iter()
+            .map(|o| (o.subcommand.as_str(), o.heads.as_slice()))
+            .collect();
+        assert_eq!(open, vec![("go", &["::other".to_owned()][..])]);
+        assert_eq!(
+            &Analyser::new()
+                .analyse_per_item(src, D)
+                .open_ensemble_dispatches,
+            &r.open_ensemble_dispatches
+        );
+    }
 }
 
 #[test]
@@ -10867,6 +11029,18 @@ fn a_for_step_that_jumps_draws_no_false_warning() {
         "proc p {} {foreach j {1 2} {for {set i 0} {$i<5} {incr i; continue} {set v $j}; puts no}; puts $v}",
     ] {
         for code in ["W210", "W241"] {
+            assert!(!fires(source, "tcl8.6", code), "{code}: {source}");
+        }
+    }
+}
+
+#[test]
+fn a_switch_with_only_a_default_reads_its_subject() {
+    for source in [
+        "proc p {} {set x 5; switch -- $x {default {puts hi}}}",
+        "proc p {x} {switch -- $x {default {set y 1}}; puts $y}",
+    ] {
+        for code in ["W220", "W210", "I231"] {
             assert!(!fires(source, "tcl8.6", code), "{code}: {source}");
         }
     }

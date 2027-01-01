@@ -20,6 +20,7 @@
 
 use crate::hooks::InlineCodegenHookId;
 use crate::prelude::*;
+use tcl_cmd_core::CmdError;
 use tcl_dialect::TclVersion;
 use tcl_dialect::model::{Family, SpecSurface};
 
@@ -97,6 +98,33 @@ const fn properties_sub(detail: &'static str, synopsis: &'static str) -> SubSubC
         surface: Some(SpecSurface::TCL90_PLUS),
         lifecycle: Lifecycle::introduced_in("9.0"),
         returns_object_class: false,
+        names_method_of: None,
+        lists_member_names: true,
+    }
+}
+
+/// An operation that lists the names of members.
+const fn listing_sub(
+    name: &'static str,
+    detail: &'static str,
+    synopsis: &'static str,
+) -> SubSubCommand {
+    SubSubCommand {
+        lists_member_names: true,
+        ..sub(name, detail, synopsis)
+    }
+}
+
+/// An operation on one method: `info class definition CLS m`.
+const fn method_sub(
+    owner: MethodSubject,
+    name: &'static str,
+    detail: &'static str,
+    synopsis: &'static str,
+) -> SubSubCommand {
+    SubSubCommand {
+        names_method_of: Some(owner),
+        ..sub(name, detail, synopsis)
     }
 }
 
@@ -104,7 +132,8 @@ const fn properties_sub(detail: &'static str, synopsis: &'static str) -> SubSubC
 /// operations from the `info` man page). Base set is Tcl 8.6; `creationid`
 /// is 9.0 (TIP 500) and `properties` is 9.0 (TIP 558).
 const INFO_OBJECT_SUBS: &[SubSubCommand] = &[
-    sub(
+    method_sub(
+        MethodSubject::Object,
         "call",
         "Report the method-call chain for a method.",
         "info object call object methodName",
@@ -125,17 +154,19 @@ const INFO_OBJECT_SUBS: &[SubSubCommand] = &[
         SpecSurface::TCL90_PLUS,
         "9.0",
     ),
-    sub(
+    method_sub(
+        MethodSubject::Object,
         "definition",
         "Report how a method was defined.",
         "info object definition object methodName",
     ),
-    sub(
+    listing_sub(
         "filters",
         "List the filter methods of an object.",
         "info object filters object",
     ),
-    sub(
+    method_sub(
+        MethodSubject::Object,
         "forward",
         "Report the target of a forwarded method.",
         "info object forward object methodName",
@@ -145,12 +176,13 @@ const INFO_OBJECT_SUBS: &[SubSubCommand] = &[
         "Test whether an object belongs to a category: class, metaclass, mixin, object, or typeof.",
         "info object isa category object ?arg?",
     ),
-    sub(
+    listing_sub(
         "methods",
         "List the methods of an object.",
         "info object methods object ?option...?",
     ),
-    sub(
+    method_sub(
+        MethodSubject::Object,
         "methodtype",
         "Report the type of a method.",
         "info object methodtype object methodName",
@@ -169,12 +201,12 @@ const INFO_OBJECT_SUBS: &[SubSubCommand] = &[
         "List the declared properties of an object.",
         "info object properties object ?options...?",
     ),
-    sub(
+    listing_sub(
         "variables",
         "List the declared instance variables of an object. Tcl 9.0+ accepts an optional -private flag to list private variables instead.",
         "info object variables object",
     ),
-    sub(
+    listing_sub(
         "vars",
         "List the visible variables in an object's namespace.",
         "info object vars object ?pattern?",
@@ -225,6 +257,41 @@ fn info_object_arg_roles(args: &[&str]) -> Vec<(u8, ArgRole)> {
 /// table on 8.6.18 and 9.0.4).
 const INFO_OBJECT_ISA_CLASS_CATEGORIES_ALL: &[&str] =
     &["class", "metaclass", "mixin", "object", "typeof"];
+/// [`INFO_OBJECT_ISA_CLASS_CATEGORIES_ALL`], with what each one tests.
+const INFO_OBJECT_ISA_VALUES: &[ArgValue] = &[
+    isa_value("class", "Whether the object is a class."),
+    isa_value(
+        "metaclass",
+        "Whether the object is a class that can make classes.",
+    ),
+    isa_value(
+        "mixin",
+        "Whether the class named after the object is mixed directly into it.",
+    ),
+    isa_value("object", "Whether the word names an object."),
+    isa_value(
+        "typeof",
+        "Whether the class named after the object is its class, a superclass of it, or one that is mixed in.",
+    ),
+];
+
+const fn isa_value(value: &'static str, detail: &'static str) -> ArgValue {
+    ArgValue {
+        value,
+        detail,
+        ..ArgValue::DEFAULT
+    }
+}
+
+/// The words that the operation `operation` of `info ENSEMBLE` takes first,
+/// where they are a fixed set.
+pub(crate) fn info_operation_values(ensemble: &str, operation: &str) -> &'static [ArgValue] {
+    match (ensemble, operation) {
+        ("object", "isa") => INFO_OBJECT_ISA_VALUES,
+        _ => &[],
+    }
+}
+
 /// The `info object isa` categories that take a class-name word.
 const INFO_OBJECT_ISA_CLASS_CATEGORIES: &[&str] = &["mixin", "typeof"];
 
@@ -232,7 +299,8 @@ const INFO_OBJECT_ISA_CLASS_CATEGORIES: &[&str] = &["mixin", "typeof"];
 /// operations from the `info` man page). Base set is Tcl 8.6;
 /// `definitionnamespace` is 9.0 (TIP 524) and `properties` is 9.0 (TIP 558).
 const INFO_CLASS_SUBS: &[SubSubCommand] = &[
-    sub(
+    method_sub(
+        MethodSubject::ClassInstances,
         "call",
         "Report the method-call chain for a class method.",
         "info class call class methodName",
@@ -242,7 +310,8 @@ const INFO_CLASS_SUBS: &[SubSubCommand] = &[
         "Report the definition of a class constructor.",
         "info class constructor class",
     ),
-    sub(
+    method_sub(
+        MethodSubject::ClassInstances,
         "definition",
         "Report how a class method was defined.",
         "info class definition class methodName",
@@ -259,12 +328,13 @@ const INFO_CLASS_SUBS: &[SubSubCommand] = &[
         "Report the definition of a class destructor.",
         "info class destructor class",
     ),
-    sub(
+    listing_sub(
         "filters",
         "List the filter methods of a class.",
         "info class filters class",
     ),
-    sub(
+    method_sub(
+        MethodSubject::ClassInstances,
         "forward",
         "Report the target of a forwarded class method.",
         "info class forward class methodName",
@@ -274,12 +344,13 @@ const INFO_CLASS_SUBS: &[SubSubCommand] = &[
         "List the instances of a class.",
         "info class instances class ?pattern?",
     ),
-    sub(
+    listing_sub(
         "methods",
         "List the methods of a class.",
         "info class methods class ?options...?",
     ),
-    sub(
+    method_sub(
+        MethodSubject::ClassInstances,
         "methodtype",
         "Report the type of a class method.",
         "info class methodtype class methodName",
@@ -303,7 +374,7 @@ const INFO_CLASS_SUBS: &[SubSubCommand] = &[
         "List the superclasses of a class.",
         "info class superclasses class",
     ),
-    sub(
+    listing_sub(
         "variables",
         "List the declared instance variables of a class. Tcl 9.0+ accepts an optional -private flag to list private variables instead.",
         "info class variables class",
@@ -331,6 +402,88 @@ pub enum InfoOoPropertiesOption {
     Writable,
 }
 
+/// Which of the methods an object or class declares, or all it has, `info object
+/// methods` and `info class methods` list.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum InfoOoMethodScope {
+    /// The exported ones.
+    Exported,
+    /// The exported and unexported ones.
+    Internal,
+    /// Those of one kind (`-scope`), declared by the entity itself.
+    Only(&'static str),
+    /// None: no script's method has `-localprivate`'s flag.
+    Local,
+}
+
+/// Read the options of `info object methods` and `info class methods`: whether
+/// inherited methods are listed too, and which.
+///
+/// # Errors
+/// Tcl's report of a word that is no option, or no scope.
+pub fn info_oo_method_options<W: AsRef<[u8]>>(
+    words: &[W],
+    version: TclVersion,
+) -> Result<(bool, InfoOoMethodScope), CmdError> {
+    use tcl_cmd_core::prefix::OptionTable;
+
+    const SCOPES: [&str; 3] = ["private", "public", "unexported"];
+    let options = ["-all", "-localprivate", "-private", "-scope"];
+    let known = if version >= TclVersion::V9_0 { 4 } else { 3 };
+    let options = OptionTable::abbreviating("option", &options[..known]);
+    let (mut all, mut scope, mut only) = (false, InfoOoMethodScope::Exported, None);
+    let mut words = words.iter();
+    while let Some(word) = words.next() {
+        match options.index_of_cmd(word.as_ref())? {
+            0 => all = true,
+            1 => scope = InfoOoMethodScope::Local,
+            2 => scope = InfoOoMethodScope::Internal,
+            _ => {
+                let word = words.next().ok_or_else(|| {
+                    CmdError::with_error_code("missing option for -scope", "TCL ARGUMENT MISSING")
+                })?;
+                let index = OptionTable::abbreviating("scope", &SCOPES).index_of_cmd(word.as_ref());
+                only = Some(SCOPES[index?]);
+            }
+        }
+    }
+    Ok(match (only, scope) {
+        (Some(scope), _) => (false, InfoOoMethodScope::Only(scope)),
+        (None, InfoOoMethodScope::Local) if all => (true, InfoOoMethodScope::Internal),
+        (None, scope) => (all, scope),
+    })
+}
+
+/// Check the one option of `info object variables` and `info class variables`.
+///
+/// # Errors
+/// Tcl's report of any other word.
+pub fn info_oo_private_option(word: &[u8]) -> Result<(), CmdError> {
+    if word == b"-private" {
+        return Ok(());
+    }
+    let word = String::from_utf8_lossy(word);
+    Err(CmdError::with_error_code(
+        format!("option \"{word}\" is not exactly \"-private\""),
+        "TCL OO BAD_ARG",
+    ))
+}
+
+/// The error of `info object|class definition` and `forward` for a method of
+/// another kind than has `what`.
+#[must_use]
+pub fn info_oo_unavailable(what: &str, method: &str, version: TclVersion) -> CmdError {
+    let code = if version >= TclVersion::V9_1 {
+        "TCL OO METHOD_TYPE".to_owned()
+    } else {
+        tcl_syntax::list::join_list(["TCL", "LOOKUP", "METHOD", method])
+    };
+    CmdError::with_error_code(
+        format!("{what} not available for this kind of method"),
+        code,
+    )
+}
+
 /// Resolve an `info ... properties` option through the option rows attached
 /// to the registry's `properties` operation.
 ///
@@ -350,6 +503,16 @@ pub fn resolve_info_oo_properties_option(word: &[u8]) -> Result<InfoOoProperties
 }
 
 impl InfoOoEnsembleKind {
+    /// The ensemble `command` spells: `info object` or `info class`.
+    #[must_use]
+    pub fn of_command(command: &str) -> Option<Self> {
+        match command {
+            "info object" => Some(Self::Object),
+            "info class" => Some(Self::Class),
+            _ => None,
+        }
+    }
+
     const fn parent_name(self) -> &'static str {
         match self {
             Self::Object => "object",
@@ -367,6 +530,8 @@ impl InfoOoEnsembleKind {
 /// copy either the operation names or the miss-message list.
 #[derive(Debug, Clone)]
 pub struct InfoOoSubcommands {
+    kind: InfoOoEnsembleKind,
+    version: TclVersion,
     names: Vec<&'static str>,
 }
 
@@ -380,13 +545,56 @@ impl InfoOoSubcommands {
     /// Resolve an exact name or unique prefix, returning the canonical name.
     ///
     /// # Errors
-    /// The Tcl ensemble miss message, including the release-filtered choices.
-    pub fn resolve(&self, word: &[u8]) -> Result<&'static str, Vec<u8>> {
+    /// The Tcl ensemble miss, including the release-filtered choices.
+    pub fn resolve(&self, word: &[u8]) -> Result<&'static str, CmdError> {
         tcl_cmd_core::ensemble::resolve_subcommand(&self.names, word, true)
             .map(|index| self.names[index])
             .ok_or_else(|| {
-                tcl_cmd_core::ensemble::unknown_subcommand_message(&self.names, word, true, b"")
+                let message = tcl_cmd_core::ensemble::unknown_subcommand_message(
+                    &self.names,
+                    word,
+                    true,
+                    b"",
+                );
+                let word = String::from_utf8_lossy(word).into_owned();
+                CmdError::with_error_code(
+                    String::from_utf8_lossy(&message).into_owned(),
+                    tcl_syntax::list::join_list(["TCL", "LOOKUP", "SUBCOMMAND", &word]),
+                )
             })
+    }
+
+    /// The usage of the operation `name` where it does not take `count` words,
+    /// as C's `tclOOInfo.c` reports it. `isa` and `properties` check their own
+    /// words once they have the first one or two.
+    #[must_use]
+    pub fn usage_against(&self, name: &str, count: usize) -> Option<String> {
+        let target = match self.kind {
+            InfoOoEnsembleKind::Object => "objName",
+            InfoOoEnsembleKind::Class => "className",
+        };
+        let (rest, most) = match (self.kind, name) {
+            (InfoOoEnsembleKind::Object, "class") => (" ?className?", 2),
+            (_, "call" | "definition" | "forward" | "methodtype") => (" methodName", 2),
+            (_, "methods") => (" ?-option value ...?", usize::MAX),
+            (InfoOoEnsembleKind::Object, "vars")
+            | (InfoOoEnsembleKind::Class, "instances" | "subclasses") => (" ?pattern?", 2),
+            (_, "variables") if self.version >= TclVersion::V9_0 => (" ?-private?", 2),
+            (InfoOoEnsembleKind::Class, "definitionnamespace") => (" ?kind?", 2),
+            (_, "properties") => (" ?options...?", usize::MAX),
+            (InfoOoEnsembleKind::Object, "isa") => (" ?arg ...?", usize::MAX),
+            _ => ("", 1),
+        };
+        let least = if rest == " methodName" || name == "isa" {
+            2
+        } else {
+            1
+        };
+        let category = if name == "isa" { "category " } else { "" };
+        (!(least..=most).contains(&count)).then(|| {
+            let parent = self.kind.parent_name();
+            format!("info {parent} {name} {category}{target}{rest}")
+        })
     }
 }
 
@@ -399,8 +607,9 @@ impl InfoOoSubcommands {
 /// before prefix uniqueness or error rendering is decided.
 #[must_use]
 pub fn info_oo_subcommands(kind: InfoOoEnsembleKind, version: TclVersion) -> InfoOoSubcommands {
-    let dialect =
-        Some(crate::model::static_document_context_for(version.dialect_name()).authoring_query());
+    // The runtimes ask this as they start, so no document context is assembled.
+    let profile = tcl_dialect::DialectProfile::find(version.dialect_profile_name())
+        .expect("every Tcl release has a catalogue profile");
     let info = spec();
     let parent = info
         .subcommands
@@ -408,8 +617,10 @@ pub fn info_oo_subcommands(kind: InfoOoEnsembleKind, version: TclVersion) -> Inf
         .find(|subcommand| subcommand.name == kind.parent_name())
         .expect("the info spec declares both TclOO ensembles");
     InfoOoSubcommands {
+        kind,
+        version,
         names: parent
-            .available_sub_subcommands(dialect, None)
+            .available_sub_subcommands(Some(profile.surface_query()), None)
             .into_iter()
             .map(|subcommand| subcommand.name)
             .collect(),
@@ -1061,7 +1272,10 @@ mod tests {
         assert_eq!(object.resolve(b"cl"), Ok("class"));
         assert_eq!(
             object.resolve(b"bogus").unwrap_err(),
-            b"unknown or ambiguous subcommand \"bogus\": must be call, class, creationid, definition, filters, forward, isa, methods, methodtype, mixins, namespace, properties, variables, or vars"
+            CmdError::with_error_code(
+                "unknown or ambiguous subcommand \"bogus\": must be call, class, creationid, definition, filters, forward, isa, methods, methodtype, mixins, namespace, properties, variables, or vars",
+                "TCL LOOKUP SUBCOMMAND bogus"
+            )
         );
 
         let class_86 = info_oo_subcommands(InfoOoEnsembleKind::Class, TclVersion::V8_6);
@@ -1069,7 +1283,10 @@ mod tests {
         assert_eq!(class_86.resolve(b"def"), Ok("definition"));
         assert_eq!(
             class_90.resolve(b"def").unwrap_err(),
-            b"unknown or ambiguous subcommand \"def\": must be call, constructor, definition, definitionnamespace, destructor, filters, forward, instances, methods, methodtype, mixins, properties, subclasses, superclasses, or variables"
+            CmdError::with_error_code(
+                "unknown or ambiguous subcommand \"def\": must be call, constructor, definition, definitionnamespace, destructor, filters, forward, instances, methods, methodtype, mixins, properties, subclasses, superclasses, or variables",
+                "TCL LOOKUP SUBCOMMAND def"
+            )
         );
     }
 

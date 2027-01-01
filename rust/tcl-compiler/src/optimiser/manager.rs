@@ -42,8 +42,24 @@ use crate::compilation_unit::{CompilationUnit, UnitBuildOptions};
 use super::elimination::DeadStore;
 use super::helpers::select::select_non_overlapping;
 use super::helpers::spans::{full_rewrite_span, line_delete_span};
+use crate::other_irules::OtherIrules;
+
 use super::helpers::var_refs::{bareword_positions, count_var_refs};
 use super::{Optimisation, PassContext, PassId, run_passes};
+
+/// What a caller knows of a document besides its text.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct DocumentFacts<'a> {
+    /// The nearest stub sidecar's declarations
+    /// ([`scan_sidecar_stubs`](crate::analyser::utils::scan_sidecar_stubs)),
+    /// empty for a document with no path.
+    pub sidecar: &'a [StubCommandDef],
+    /// The iRules that can run beside it; `None` where they are not known.
+    pub other_irules: Option<&'a OtherIrules>,
+    /// The encoding the user declared, which the text was decoded with
+    /// (#2129).
+    pub source_encoding: Option<tcl_dialect::DeclaredEncoding>,
+}
 
 /// Build a [`CompilationUnit`] for `source`, run every
 /// optimiser pass in canonical order, and return the overlap-
@@ -65,37 +81,46 @@ pub fn optimise_with_dialect(
     registry: &CommandRegistry,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> Vec<Optimisation> {
-    optimise_declaring(source, &[], registry, dialect)
+    optimise_declaring(source, DocumentFacts::default(), registry, dialect)
 }
 
 /// [`optimise_with_dialect`] for a document that also has a stub sidecar:
-/// the unit declares the document's inline stub block over `sidecar`, the
-/// nearest sidecar's declarations
-/// ([`scan_sidecar_stubs`](crate::analyser::utils::scan_sidecar_stubs)), the
+/// the unit declares the document's inline stub block over the sidecar's, the
 /// declarations `tcl diag` and the editor build their units from (#2366).
 #[must_use]
 pub fn optimise_declaring(
     source: &str,
-    sidecar: &[StubCommandDef],
+    facts: DocumentFacts<'_>,
     registry: &CommandRegistry,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> Vec<Optimisation> {
+    let cu = declaring_unit(source, facts, registry, dialect);
+    optimise_unit(&cu, registry, dialect)
+}
+
+fn declaring_unit(
+    source: &str,
+    facts: DocumentFacts<'_>,
+    registry: &CommandRegistry,
+    dialect: Option<&'static tcl_dialect::DialectProfile>,
+) -> CompilationUnit {
     let profile = dialect.unwrap_or_else(tcl_dialect::DialectProfile::plain_tcl);
-    let declared = crate::analyser::utils::declared_surface_over(source, sidecar);
-    let cu = CompilationUnit::build_with_options(
+    let declared = crate::analyser::utils::declared_surface_over(source, facts.sidecar);
+    CompilationUnit::build_with_options(
         source,
         UnitBuildOptions {
             registry,
             defer_top_level: false,
-            config: tcl_lexer::LexerConfig::from_grammar(profile.grammar),
+            config: tcl_lexer::LexerConfig::from_grammar(profile.grammar)
+                .declaring(facts.source_encoding),
             dialect: Some(profile),
             external_call_sites: None,
             source_binding_files: None,
             declared_commands: (!declared.is_empty()).then_some(&declared),
+            other_irules: facts.other_irules,
         },
     )
-    .with_interprocedural(registry, dialect);
-    optimise_unit(&cu, registry, dialect)
+    .with_interprocedural(registry, dialect)
 }
 
 /// Run every pass over an **already-built** [`CompilationUnit`] (one carrying
@@ -162,7 +187,9 @@ fn build_pass_context<'a>(
     let mut ctx = PassContext::with_dialect(&cu.source, ia, dialect);
     ctx.registry = Some(registry);
     ctx.ir_module = Some(&cu.ir_module);
+    ctx.source_encoding = cu.source_encoding;
     ctx.command_mutations.clone_from(&cu.command_mutations);
+    ctx.other_irules.clone_from(&cu.other_irules);
     // This is a conservative whole-unit safety fact. Several source-walking
     // passes run before elimination and cannot recover the current handler
     // from a nested script, so protecting the union is sound; handler-local
@@ -196,6 +223,7 @@ pub fn optimise_unit_raw(
     registry: &CommandRegistry,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> Vec<Optimisation> {
+    let cu = cu.for_rewrites(registry);
     let mut ctx = build_pass_context(cu, registry, dialect);
     run_passes(&mut ctx, cu, &PassId::all());
 
@@ -209,8 +237,32 @@ pub fn optimise_unit_raw(
     ctx.optimisations
 }
 
+/// Whether `opt` changes how the braces of its text count towards the braced
+/// word around it: a body closes elsewhere once `append "a{b" 2` is gone.
+fn unbalances_its_body(opt: &Optimisation, source: &str) -> bool {
+    // The net depth after `text` and the lowest it reaches.
+    let depths = |text: &str| {
+        let mut escaped = false;
+        text.bytes().fold((0_i64, 0_i64), |(net, low), byte| {
+            let net = match byte {
+                _ if escaped => net,
+                b'{' => net + 1,
+                b'}' => net - 1,
+                _ => net,
+            };
+            escaped = byte == b'\\' && !escaped;
+            (net, low.min(net))
+        })
+    };
+    let span = opt.span.start() as usize..opt.span.end() as usize;
+    source.get(span).is_some_and(|text| {
+        let (before, after) = (depths(text), depths(&opt.replacement));
+        !opt.hint_only && (before.0 != after.0 || after.1 < before.1)
+    })
+}
+
 /// `raw` less the rewrites, and the groups they are in, that hold for one
-/// procedure read alone and not for its module.
+/// procedure read alone and not for its module, or that unbalance a body.
 fn without_rewrites_the_module_forbids(
     raw: &[Optimisation],
     cu: &CompilationUnit,
@@ -230,7 +282,9 @@ fn without_rewrites_the_module_forbids(
         Vec::new()
     };
     let forbidden = |opt: &Optimisation| {
-        within(opt.span, &shared) || (changes_recursion(opt) && within(opt.span, &framed))
+        within(opt.span, &shared)
+            || (changes_recursion(opt) && within(opt.span, &framed))
+            || unbalances_its_body(opt, &cu.source)
     };
     let groups: HashSet<u32> = raw
         .iter()
@@ -243,9 +297,19 @@ fn without_rewrites_the_module_forbids(
         .collect()
 }
 
+/// Whether `source` ends inside a brace, bracket or quote, so that Tcl stops
+/// at the open command. A rewrite there could balance it and make it run
+/// (#3489).
+#[must_use]
+pub fn is_cut_short(source: &str) -> bool {
+    // A continuation at the end of the file is only an open line.
+    !tcl_lexer::script_is_complete(source.trim_end()) && !tcl_lexer::script_is_complete(source)
+}
+
 /// The second half of [`optimise_unit`]: the **whole-module tail** over a
 /// canonicalised raw optimisation set — overlap selection, const-propagation/dead-store
-/// coupling, the resurrected-reference guard, and group renumbering.  Reads
+/// coupling, the resurrected-reference guard, and group renumbering. A script
+/// that does not parse to its end gets no rewrite.  Reads
 /// `cu.source` (absolute span slices) and iterates `cu.procedures` / `cu.methods`,
 /// so it always runs over the **real whole-module unit** with the assembled,
 /// rebased raw set — never a single-procedure unit.
@@ -256,7 +320,22 @@ pub fn finalise_optimisations(
     registry: &CommandRegistry,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> Vec<Optimisation> {
-    let raw = without_rewrites_the_module_forbids(raw, cu, registry);
+    if is_cut_short(&cu.source) {
+        return Vec::new();
+    }
+    let cu = cu.for_rewrites(registry);
+    let mut raw = without_rewrites_the_module_forbids(raw, cu, registry);
+    let groups = raw
+        .iter()
+        .filter_map(|opt| opt.group)
+        .max()
+        .map_or(0, |last| last + 1);
+    let inside = crate::caller_scripts::optimisations(cu, registry, dialect);
+    raw.extend(inside.into_iter().map(|mut opt| {
+        opt.group = opt.group.map(|group| groups + group);
+        opt
+    }));
+    sort_optimisations(&mut raw);
     let mut selected = select_non_overlapping(&raw);
     // Couple constant propagation with dead-store removal: a `set x <const>`
     // whose every use was propagated away by a *surviving* O100/O101/O102/O103
@@ -265,6 +344,7 @@ pub fn finalise_optimisations(
     // the group mechanism is not application-gating, so a survival check is
     // the safe coupling primitive.
     couple_propagated_const_dead_stores(cu, registry, dialect, &mut selected);
+    selected.retain(|opt| !unbalances_its_body(opt, &cu.source));
     // **Resurrected-reference guard (FP-OPT-08).** A def-elimination (an empty
     // replacement removing `set b 0`) is computed on the SSA, which may treat a
     // use as dead — e.g. `if {$b}` whose const-false condition makes the body
@@ -544,7 +624,21 @@ fn couple_propagated_const_dead_stores(
         if partial_overlap {
             continue;
         }
-        selected.retain(|o| o.hint_only || !contains(o));
+        // A group applies whole or not at all (#3370). A pack undone leaves the
+        // plain `set`s; another group may hold a rewrite this removal needs.
+        let split: std::collections::HashSet<u32> = selected
+            .iter()
+            .filter(|o| !o.hint_only && contains(o))
+            .filter_map(|o| o.group)
+            .collect();
+        let in_split = |o: &Optimisation| o.group.is_some_and(|group| split.contains(&group));
+        if selected
+            .iter()
+            .any(|o| in_split(o) && !contains(o) && o.code != DiagCode::O119)
+        {
+            continue;
+        }
+        selected.retain(|o| o.hint_only || !(contains(o) || in_split(o)));
         selected.push(rem);
     }
 }
@@ -628,6 +722,19 @@ fn inlined_constant(
     (!value.contains(['$', '[', ']', '\\'])).then_some(value)
 }
 
+/// Whether a carried script ([`crate::carried`]) reads `chain`'s value.
+fn read_in_a_carried_script(
+    fu: &crate::compilation_unit::FunctionUnit,
+    chain: &crate::def_use::DefUseChain,
+) -> bool {
+    chain.uses.iter().any(|u| {
+        usize::try_from(u.statement_index)
+            .ok()
+            .and_then(|index| fu.cfg.block_by_name(&u.block)?.statements.get(index))
+            .is_some_and(|stmt| crate::carried::is_carried(stmt.span()))
+    })
+}
+
 /// Decide whether one def-use `chain` is a const dead store fully consumed by
 /// propagation, returning the O109 removal to emit when so. Extracted from
 /// [`couple_const_dead_stores_in_function`].
@@ -696,11 +803,17 @@ fn couple_const_dead_store_chain(
     {
         return None;
     }
+    // Nor can it see a read in a carried script, which no rewrite reaches.
+    if read_in_a_carried_script(fu, chain) {
+        return None;
+    }
     let def_block_id = fu.cfg.block_id(&chain.definition.block)?;
     let def_block = fu.cfg.blocks.get(&def_block_id)?;
     let def_idx = usize::try_from(chain.definition.statement_index).ok()?;
     let def_stmt = def_block.statements.get(def_idx)?;
-    if super::elimination::contributes_to_result(fu, def_stmt, result_spans) {
+    if crate::carried::is_carried(def_stmt.span())
+        || super::elimination::contributes_to_result(fu, def_stmt, result_spans)
+    {
         return None;
     }
     // A statement the solver proved raises keeps its raise, and a definition
@@ -808,6 +921,9 @@ fn function_source_span(fu: &crate::compilation_unit::FunctionUnit) -> (usize, u
     for block in fu.cfg.blocks.values() {
         for stmt in &block.statements {
             let sp = stmt.span();
+            if crate::carried::is_carried(sp) {
+                continue;
+            }
             if sp.start() < lo {
                 lo = sp.start();
             }
@@ -819,6 +935,7 @@ fn function_source_span(fu: &crate::compilation_unit::FunctionUnit) -> (usize, u
             .terminator
             .as_ref()
             .and_then(crate::cfg::Terminator::span)
+            .filter(|span| !crate::carried::is_carried(*span))
         {
             if t.start() < lo {
                 lo = t.start();
@@ -878,6 +995,7 @@ pub fn find_dead_stores(
     registry: &CommandRegistry,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> Vec<DeadStore> {
+    let cu = cu.for_rewrites(registry);
     let mut ctx = build_pass_context(cu, registry, dialect);
     run_passes(&mut ctx, cu, &PassId::all());
     ctx.dead_stores
@@ -896,6 +1014,7 @@ pub fn optimise_by_pass(
     registry: &CommandRegistry,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> Vec<(PassId, Vec<Optimisation>)> {
+    let cu = cu.for_rewrites(registry);
     let mut ctx = build_pass_context(cu, registry, dialect);
     let mut by_pass = Vec::new();
     for pass in PassId::all() {
@@ -1028,7 +1147,7 @@ pub fn optimise_source_multipass_filtered<S: std::hash::BuildHasher>(
 ) -> (String, Vec<Optimisation>, usize) {
     optimise_source_multipass_admitting(
         source,
-        &[],
+        DocumentFacts::default(),
         registry,
         dialect,
         max_iterations,
@@ -1041,7 +1160,12 @@ pub fn optimise_source_multipass_filtered<S: std::hash::BuildHasher>(
 }
 
 /// The general form behind [`optimise_source_multipass_filtered`]: `admit`
-/// decides, once per pass, which of that pass's candidates are applied.
+/// decides which of a pass's candidates are applied.
+///
+/// It is asked twice a pass: about what the passes propose, before
+/// [`finalise_optimisations`] removes a `set` whose reads those rewrites
+/// replace, and then about the result with those removals in it. Asked only at
+/// the end, it could turn off the rewrites and keep the removal (#3256).
 ///
 /// It is handed the text the pass actually ran over, not the original source,
 /// because a *line-keyed* rule cannot be resolved once up front. Suppression
@@ -1054,12 +1178,12 @@ pub fn optimise_source_multipass_filtered<S: std::hash::BuildHasher>(
 /// A code-keyed rule has no such problem, which is why the `disabled`-set
 /// wrapper can ignore the text argument entirely.
 ///
-/// Every pass's unit declares the current text's inline stubs over `sidecar`
-/// ([`optimise_declaring`]); the sidecar is read once by the caller.
+/// Every pass's unit declares the current text's inline stubs over the
+/// sidecar's ([`optimise_declaring`]); the sidecar is read once by the caller.
 #[must_use]
 pub fn optimise_source_multipass_admitting<F>(
     source: &str,
-    sidecar: &[StubCommandDef],
+    facts: DocumentFacts<'_>,
     registry: &CommandRegistry,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     max_iterations: usize,
@@ -1073,8 +1197,12 @@ where
     let mut iterations = 0;
     for _ in 0..max_iterations {
         iterations += 1;
-        let candidates = optimise_declaring(&current, sidecar, registry, dialect);
-        let kept = admit(&current, candidates);
+        let cu = declaring_unit(&current, facts, registry, dialect);
+        let raw = admit(&current, optimise_unit_raw(&cu, registry, dialect));
+        let kept = admit(
+            &current,
+            finalise_optimisations(&raw, &cu, registry, dialect),
+        );
         if kept.is_empty() {
             break;
         }

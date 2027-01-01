@@ -84,6 +84,7 @@ pub fn closed_world_unit(
             external_call_sites: Some(&CallSiteEvidence::default()),
             source_binding_files: None,
             declared_commands: None,
+            other_irules: Some(&tcl_compiler::other_irules::OtherIrules::none()),
         },
     )
 }
@@ -288,10 +289,12 @@ pub fn describe_analysis_divergence(
     map_field!(parts, got, want, all_procs);
     vec_field!(parts, got, want, proc_declaration_sites);
     map_field!(parts, got, want, superseded_procs);
+    vec_field!(parts, got, want, materialised_procs);
     map_field!(parts, got, want, all_classes);
     vec_field!(parts, got, want, class_body_spans);
     map_field!(parts, got, want, all_variables);
     vec_field!(parts, got, want, all_defined_symbols);
+    vec_field!(parts, got, want, test_names);
     vec_field!(parts, got, want, diagnostics);
     vec_field!(parts, got, want, command_invocations);
     vec_field!(parts, got, want, package_requires);
@@ -301,6 +304,7 @@ pub fn describe_analysis_divergence(
     vec_field!(parts, got, want, source_targets);
     map_field!(parts, got, want, command_aliases);
     map_field!(parts, got, want, alias_offsets);
+    map_field!(parts, got, want, alias_history);
     map_field!(parts, got, want, renamed_commands);
     map_field!(parts, got, want, rename_offsets);
     map_field!(parts, got, want, ensemble_subcommand_targets);
@@ -308,6 +312,8 @@ pub fn describe_analysis_divergence(
     vec_field!(parts, got, want, namespace_forgets);
     map_field!(parts, got, want, destroyed_commands);
     vec_field!(parts, got, want, namespace_exports);
+    vec_field!(parts, got, want, ensembles);
+    vec_field!(parts, got, want, open_ensemble_dispatches);
     map_field!(parts, got, want, namespace_paths);
     vec_field!(parts, got, want, auto_path_entries);
     vec_field!(parts, got, want, qualified_var_refs);
@@ -324,6 +330,7 @@ pub fn describe_analysis_divergence(
     }
     vec_field!(parts, got, want, created_instance_commands);
     vec_field!(parts, got, want, instance_command_bindings);
+    vec_field!(parts, got, want, created_command_sites);
     vec_field!(parts, got, want, ambiguous_instance_names);
     map_field!(parts, got, want, object_methods);
     vec_field!(parts, got, want, unresolved_command_sites);

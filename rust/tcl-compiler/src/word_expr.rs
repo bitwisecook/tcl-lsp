@@ -119,7 +119,18 @@ impl WordExpr {
             };
             return Self::maybe_expand(word, expanded, expansion_span, word_span);
         }
+        // A plain name spelled with escapes, which the caller has read.
+        let named = fragments.len() == 1
+            && first.kind == tcl_lexer::TokenType::Esc
+            && !compat_text.contains('\\')
+            && sm
+                .token_text(localise(*first, sm.base_offset()))
+                .contains('\\');
         let word = match build(sm, config, fragments) {
+            Ok(word) if named => Self::Literal {
+                text: compat_text.to_owned(),
+                source: word.source().clone(),
+            },
             Ok(word) => word,
             Err(message) => Self::Opaque {
                 text: compat_text.to_owned(),
@@ -224,7 +235,7 @@ fn build(
         }
         if tok.kind == TokenType::Esc && tok.content_offset == 1 && opener == Some(b'"') {
             flush_run(&mut regions, source, config, run_start.take(), start)?;
-            let close = quoted_word_close(source, start)?;
+            let close = quoted_word_close(source, start, config)?;
             decompose_region(&mut regions, source, config, start + 1, close)?;
             regions.quoted = true;
             let end = close + 1;

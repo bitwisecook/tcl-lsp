@@ -19,6 +19,7 @@ entry has an identity another document can spell:
 | `variables` | namespace- and global-scope variable declarations | **qualified name only** |
 | `variable_refs` | occurrences written with a `::` qualifier | **qualified name only** |
 | `namespace_refs` | every word naming a namespace, declaring or not | qualified name (rooted at record time) |
+| `test_names` | every word naming a test, a test constraint or a match mode, defining or not; read through `linked_test_names`, which stays within the files `source` links | kind and name |
 | `sources` / `package_requires` / `command_links` / `glob_imports` / `namespace_exports` | the cross-file graph edges | — |
 | `defined_symbols` | registry symbol-definer definitions — `tcltest` test cases / constraints / match modes, iRules `when EVENT` handlers | qualified name |
 
@@ -323,6 +324,36 @@ silently misses something:
 to locate a member in a file the editor never opened.  Cross-file *dispatch*
 needs none of those spans; they are carried for the picker alone.
 
+### Objects of a program
+
+The editor features read the class table and the object types of one
+`AnalysisResult`. For a program of several files the server joins the other
+files into that result instead of giving each feature a second lookup:
+`Backend::program_objects` collects a `ProgramObjects`, and
+`Analyser::analyse_in_program` analyses the document with it. So hover,
+completion, signature help, definition, references and rename answer for two
+files as they do for one, and a new feature gets this for nothing.
+
+`ProgramObjects` holds the class records the document can reach, what the
+other files' procedures and methods return, and the objects that files linked
+by `source` leave in a namespace variable or under a command name
+(`shared_objects` in the index, which does not follow links between files that
+no `source` shows).
+
+- A span in a joined record is outside the document. Check
+  `program_objects::is_in_this_document` before you turn one into a range.
+- The joined result is for editor features. Diagnostics use the records of
+  other files only to loosen a check (`foreign_classes.rs`).
+- A class that two files create keeps the document's own record, because two
+  programs may be meant. A class that other files create more than once has
+  `member_set_incomplete`.
+- A rename also asks the linked files what they do with objects
+  (`ObjectHints`), because `oo::copy $o name` in one file makes `name m` in
+  another a call that nothing proves.
+
+Limit: an object whose class is in a third file is not followed from the
+variable it is left in. A rename that meets such a call is refused.
+
 ## How the tables are stored
 
 The tables are held **per document** (`DocumentRecords`, one slot per URI)
@@ -467,6 +498,11 @@ change another file's answer retains the necessary whole-workspace cost.
   `extend_resolver_with_document_auto_paths`, `ensure_library_indexed`)
 - `rust/tcl-compiler/src/analyser/scope.rs` (`namespace_variables`,
   `attach_qualified_var_references`)
+- `rust/tcl-compiler/src/analyser/program_objects.rs`
+- `rust/tcl-lsp-server/src/program_objects.rs`
+- `rust/tcl-lsp-core/src/shared_names.rs` and
+  `rust/tcl-lsp-server/src/shared_names.rs` (instance variables, properties
+  and methods of one object across files)
 - `rust/tcl-lsp-core/src/rename.rs` (`namespace_variable_rename_edits`)
 - `rust/tcl-lsp-core/src/rename_safety.rs`
   (`namespace_variable_rename_hazard`)
@@ -490,6 +526,8 @@ change another file's answer retains the necessary whole-workspace cost.
   proc-local alias, TN sibling namespace, FP-guard computed variable name,
   FP-guard computed alias cell, FN-guard computed alias of another cell)
 - `rust/tcl-lsp-server/tests/e2e/issue923_class_refs.rs`
+- `rust/tcl-lsp-server/tests/e2e/tcloo_across_files.rs` (a program in two
+  files gets the answers of the same program in one)
 - `rust/tcl-lsp-server/src/lib.rs` unit tests
   (`watcher_and_rename_globs_cover_every_indexed_extension`,
   `document_auto_path_mutation_feeds_the_package_database`,

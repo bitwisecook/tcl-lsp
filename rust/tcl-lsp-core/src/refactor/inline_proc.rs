@@ -50,13 +50,15 @@
 //! |---|---|
 //! | The head does not resolve to a proc in this file | There is no body to inline. |
 //! | The body is not exactly one command | Splicing several commands into one caller word changes the parse; a multi-command body needs statement-level insertion this transform does not do. |
-//! | The body uses a frame-sensitive command (`upvar`, `uplevel`, `global`, `variable`, `return`, `break`, `continue`, `info level`, …) | Those read or write the *call frame*. Moving them into the caller's frame changes which variables they bind, what they return from, and what they break out of. Membership comes from the registry's own frame-sensitivity union, never a keyword list here. |
+//! | The body uses a frame-sensitive command (`upvar`, `uplevel`, `global`, `variable`, `return`, `break`, `continue`, `info level`, …), or runs a script in a frame of its own that observes the frames above it (`apply {{} {info level}}`) | Those read or write the *call frame*. Moving them into the caller's frame changes which variables they bind, what they return from, and what they break out of. Membership comes from the registry's own frame-sensitivity union, never a keyword list here. |
 //! | The body writes a variable | A proc's locals vanish when it returns; a caller's do not. Inlining a `set` leaks a variable into the caller and can clobber one of the same name. |
 //! | The call supplies too few or too many arguments | Tcl would raise `wrong # args`; inlining would silently not. |
 //! | The body reads `args` | `args` holds a *list* of the trailing values. Writing that list back into an arbitrary word context re-quotes it, and there is no spelling that is correct in every context. |
 //! | An argument's value is not a plain word | Only a value made of characters that are inert everywhere (no whitespace, quotes, braces, brackets, `$`, `\`, `;`, or `#`) can be written into the body verbatim and still mean the same thing. |
 //! | A parameter used inside an `expr` operand is bound to a non-numeric value | `expr {$n * 2}` with `n` bound to `abc` is a variable read; `expr {abc * 2}` is an invalid bareword. The `expr` positions come from the registry's `ArgRole::Expr`, not from knowing what `expr` is. |
 //! | A parameter used more than once is bound to a side-effecting argument | `f [next]` with the body reading `$x` twice would call `next` twice instead of once. |
+//! | The body calls a proc by a name that the namespace of the call resolves differently | `puts [helper]` of `::app::run` is `::app::helper`; at the top level it is another command or none. |
+//! | The body works in the namespace of the proc (`namespace …`, `proc`, `info commands`, `source`) and the call is in another one | `puts [namespace current]` of `::app::run` prints `::` at the top level, and `proc h {} {}` defines `::h`. |
 //!
 //! # Worked examples
 //!
@@ -71,12 +73,13 @@
 //! greet {a b}               ;# refused: the value `a b` is not a plain word
 //! ```
 
-use tcl_compiler::analyser::AnalysisResult;
-use tcl_compiler::segmenter::segment_commands_with_offset_and_config;
+use tcl_compiler::analyser::{AnalysisResult, ProcDef};
+use tcl_compiler::segmenter::{SegmentedCommand, segment_commands_with_offset_and_config};
 use tcl_dialect::NumberSyntax;
 use tcl_lexer::{LexerConfig, Token, TokenType};
-use tcl_registry::{ArgRole, CommandRegistry};
+use tcl_registry::{ArgRole, CommandRegistry, Traits};
 
+use super::frame_use::written_arguments;
 use super::{RefactorEdit, Refactoring, command_span_offsets, find_command_at, token_end_offset};
 use crate::code_actions::ActionKind;
 
@@ -144,7 +147,15 @@ pub fn inline_proc_in_program(
     let title = format!("Inline proc '{}'", proc_def.name);
     let (call_start, call_end) = command_span_offsets(source, &call);
 
-    match plan_inline(source, &call, proc_def, analysis, registry, config) {
+    let plan = plan_inline(source, &call, proc_def, analysis, registry, config).and_then(|text| {
+        if let Some(namespaces) = differing_namespaces(proc_def, &namespace) {
+            reject_other_namespace_procedures(&text, &namespaces, analysis, config)?;
+            let body = single_command_body(source, proc_def, config)?;
+            reject_namespace_bound_command(&body.text, registry, config)?;
+        }
+        Ok(text)
+    });
+    match plan {
         Ok(new_text) => Some(Refactoring {
             title,
             edits: vec![RefactorEdit {
@@ -166,11 +177,95 @@ pub fn inline_proc_in_program(
     }
 }
 
+/// The namespace of a procedure and of a call to it, where the two differ.
+fn differing_namespaces(proc_def: &ProcDef, call_namespace: &str) -> Option<(String, String)> {
+    let within = |namespace: &str| format!("::{}", namespace.trim_matches(':'));
+    let home = proc_def.qualified_name.rsplit_once("::");
+    let home = within(home.map_or("", |(home, _)| home));
+    let call = within(call_namespace);
+    (home != call).then_some((home, call))
+}
+
+/// Every command that `text` runs or may run, each with its plain leading words.
+///
+/// `[g]x`, `"<[g]>"` and `{[g] eq "a"}` all run `g`, so a command ends at the
+/// first character that can close the word around it.
+fn commands_within(text: &str, config: LexerConfig) -> Vec<SegmentedCommand> {
+    let nested = text.match_indices(['[', '{', '"', ';', '\n']);
+    std::iter::once(0)
+        .chain(nested.map(|(at, _)| at + 1))
+        .filter_map(|start| {
+            let rest = &text[start..];
+            let end = rest.find([']', '}', '"']).unwrap_or(rest.len());
+            let commands = segment_commands_with_offset_and_config(&rest[..end], 0, config);
+            commands.into_iter().next()
+        })
+        .filter(|command| !command.name().is_empty())
+        .collect()
+}
+
+/// Refuse a body that calls a procedure by a name which the namespace of the
+/// call resolves differently.
+fn reject_other_namespace_procedures(
+    body: &str,
+    (home, call): &(String, String),
+    analysis: &AnalysisResult,
+    config: LexerConfig,
+) -> Result<(), String> {
+    for command in commands_within(body, config) {
+        let head = command.name();
+        // Every namespace falls back to the global one.
+        let defines = |namespace: &str| {
+            namespace != "::"
+                && analysis
+                    .all_procs
+                    .contains_key(&format!("{namespace}::{head}"))
+        };
+        if !head.starts_with("::") && (defines(home) || defines(call)) {
+            return Err(format!(
+                "the body calls '{head}', which means another command in the \
+                 namespace of this call"
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// Refuse a body with a command that works in the current namespace: one that
+/// reads or changes it (`namespace …`), defines a command there (`proc`), looks
+/// commands up by name (`info commands`) or runs a script the body doesn't
+/// show (`source`).
+fn reject_namespace_bound_command(
+    body: &str,
+    registry: &CommandRegistry,
+    config: LexerConfig,
+) -> Result<(), String> {
+    let bound = Traits::DECLARES_NAMESPACE
+        .union(Traits::DEFINES_PROCEDURE)
+        .union(Traits::REFLECTS_COMMAND_NAMES);
+    for command in commands_within(body, config) {
+        let head = command.name();
+        let args: Vec<&str> = command.args().iter().map(String::as_str).collect();
+        let traits = registry.invocation_traits(head, &args, None);
+        let has = |role| !registry.arg_indices_for_role(head, &args, role).is_empty();
+        let hidden_script = traits.contains(Traits::DYNAMIC_EVAL_BODY)
+            && !has(ArgRole::Body)
+            && !has(ArgRole::LambdaLiteral);
+        if traits.intersects(bound) || hidden_script || has(ArgRole::NamespaceName) {
+            return Err(format!(
+                "the body calls '{head}', which works in the namespace of the \
+                 procedure, and this call is in another one"
+            ));
+        }
+    }
+    Ok(())
+}
+
 /// The inlined replacement text for `call`, or the reason it cannot be built.
 fn plan_inline(
     source: &str,
-    call: &tcl_compiler::segmenter::SegmentedCommand,
-    proc_def: &tcl_compiler::analyser::ProcDef,
+    call: &SegmentedCommand,
+    proc_def: &ProcDef,
     analysis: &AnalysisResult,
     registry: &CommandRegistry,
     config: LexerConfig,
@@ -202,6 +297,13 @@ fn plan_inline(
     let mut nested = Vec::new();
     walk.nested_same_frame_commands(&body.text, &body.command, &mut nested);
     reject_frame_sensitive_body(&body, &nested, registry)?;
+    if let Some(head) = walk.frame_reach_in_shifted_script(&body.text, &body.command) {
+        return Err(format!(
+            "the body runs a script in a frame of its own that calls '{head}', \
+             which observes the frames above it — inlining the proc would remove \
+             one of them"
+        ));
+    }
     let word_rules = tcl_syntax::word_rules::WordValueRules::from_config(&config);
     reject_body_variable_writes(&body, &nested, registry, word_rules)?;
     reject_joined_expression(&body, &nested, registry)?;
@@ -215,13 +317,13 @@ struct BodyCommand {
     /// The body text, braces stripped and trimmed.
     text: String,
     /// The body's single command, with spans relative to `text`.
-    command: tcl_compiler::segmenter::SegmentedCommand,
+    command: SegmentedCommand,
 }
 
 /// Extract the proc's body and require it to be exactly one command.
 fn single_command_body(
     source: &str,
-    proc_def: &tcl_compiler::analyser::ProcDef,
+    proc_def: &ProcDef,
     config: LexerConfig,
 ) -> Result<BodyCommand, String> {
     let span = proc_def.body_span;
@@ -229,6 +331,13 @@ fn single_command_body(
         .get(span.start() as usize..span.end() as usize)
         .unwrap_or("")
         .trim();
+    if !raw.starts_with('{') && !source[..span.start() as usize].ends_with('{') {
+        return Err(
+            "the proc body is not in braces, so Tcl substitutes it before the \
+             procedure exists"
+                .to_string(),
+        );
+    }
     // `body_span` may exclude the proc's closing `}` (the lexer's inner-end
     // convention), so strip a trailing `}` only when it is the unbalanced
     // *outer* brace — a greedy `trim_end_matches('}')` would eat an inner
@@ -279,8 +388,8 @@ struct Binding {
 /// must not turn a call that raises into one that quietly works.
 fn bind_arguments(
     source: &str,
-    call: &tcl_compiler::segmenter::SegmentedCommand,
-    proc_def: &tcl_compiler::analyser::ProcDef,
+    call: &SegmentedCommand,
+    proc_def: &ProcDef,
 ) -> Result<Vec<Binding>, String> {
     let params = &proc_def.params;
     let has_args_tail = params.last().is_some_and(|param| param.name == "args");
@@ -390,10 +499,9 @@ fn argument_value(source: &str, token: Token) -> Result<(String, bool), String> 
 /// caller's caller instead of the caller.
 fn reject_frame_sensitive_body(
     body: &BodyCommand,
-    nested: &[tcl_compiler::segmenter::SegmentedCommand],
+    nested: &[SegmentedCommand],
     registry: &CommandRegistry,
 ) -> Result<(), String> {
-    let unsafe_heads = registry.frame_sensitive_commands();
     for command in std::iter::once(&body.command).chain(nested) {
         let head = command.name();
         if super::reaches_frame(command, registry) {
@@ -407,7 +515,7 @@ fn reject_frame_sensitive_body(
         // argument is just as frame-bound as one at the head.
         for text in command.args() {
             if let Some(inner) = nested_command_head(text)
-                && unsafe_heads.contains(&inner)
+                && registry.is_frame_sensitive(inner)
             {
                 return Err(format!(
                     "the body evaluates '{inner}', which acts on the call frame — \
@@ -440,15 +548,14 @@ fn nested_command_head(text: &str) -> Option<&str> {
 /// variables, and anything else a spec declares, without listing any of them.
 fn reject_body_variable_writes(
     body: &BodyCommand,
-    nested: &[tcl_compiler::segmenter::SegmentedCommand],
+    nested: &[SegmentedCommand],
     registry: &CommandRegistry,
     word_rules: tcl_syntax::word_rules::WordValueRules,
 ) -> Result<(), String> {
     for command in std::iter::once(&body.command).chain(nested) {
         let head = command.name();
         let args: Vec<&str> = command.args().iter().map(String::as_str).collect();
-        let writes: Vec<&str> = registry
-            .arg_indices_for_role(head, &args, ArgRole::VarWrite)
+        let writes: Vec<&str> = written_arguments(registry, head, &args)
             .iter()
             .filter_map(|index| args.get(*index))
             .copied()
@@ -494,7 +601,7 @@ fn reject_body_variable_writes(
 /// bracket, so the guards above cannot see it.
 fn reject_joined_expression(
     body: &BodyCommand,
-    nested: &[tcl_compiler::segmenter::SegmentedCommand],
+    nested: &[SegmentedCommand],
     registry: &CommandRegistry,
 ) -> Result<(), String> {
     for command in std::iter::once(&body.command).chain(nested) {
@@ -520,7 +627,7 @@ fn reject_joined_expression(
 /// occurrence to substitute.
 fn reject_args_reference(
     body: &BodyCommand,
-    proc_def: &tcl_compiler::analyser::ProcDef,
+    proc_def: &ProcDef,
     config: tcl_lexer::LexerConfig,
 ) -> Result<(), String> {
     if proc_def.params.last().is_none_or(|p| p.name != "args") {
@@ -544,7 +651,7 @@ fn reject_args_reference(
 /// changing what it means.
 fn substitute_bindings(
     body: &BodyCommand,
-    nested: &[tcl_compiler::segmenter::SegmentedCommand],
+    nested: &[SegmentedCommand],
     bindings: &[Binding],
     registry: &CommandRegistry,
     numbers: NumberSyntax,
@@ -618,7 +725,7 @@ fn substitute_bindings(
 /// Read off the registry's [`ArgRole::Expr`], so `expr`, `if`, `while`, and
 /// `for`'s condition are all covered without this module naming any of them.
 fn expr_argument_ranges(
-    command: &tcl_compiler::segmenter::SegmentedCommand,
+    command: &SegmentedCommand,
     registry: &CommandRegistry,
 ) -> Vec<(usize, usize)> {
     let args: Vec<&str> = command.args().iter().map(String::as_str).collect();
@@ -733,6 +840,73 @@ mod tests {
         )
     }
 
+    /// Oracle, all tclsh 8.4 to 9.1: `puts [g]` at the top level is
+    /// `invalid command name "g"`.
+    #[test]
+    fn fp_refuses_a_command_of_the_procedures_own_namespace() {
+        let namespace = "namespace eval a {\n    proc g {} {return g}\n";
+        let source = format!("{namespace}    proc f {{}} {{ puts [g] }}\n}}\na::f\n");
+        assert!(outcome(&source, "a::f\n").unwrap_err().contains("'g'"));
+        let source = format!("{namespace}    proc f {{}} {{ puts g }}\n}}\na::f\n");
+        assert!(outcome(&source, "a::f\n").unwrap().ends_with("\nputs g\n"));
+        let source = "proc g {} {return g}\nproc ::a::f {} { puts [g] }\na::f\n";
+        assert!(outcome(source, "a::f\n").unwrap().ends_with("\nputs [g]\n"));
+    }
+
+    /// Oracle, tclsh 8.6 to 9.1: each prints `g` with the text around it from
+    /// `a::f`, and fails with `invalid command name "g"` at the top level.
+    #[test]
+    fn fp_refuses_a_foreign_command_with_text_right_after_it() {
+        for body in [
+            "puts [g]$x",
+            "puts [g]x",
+            "puts \"<[g]>\"",
+            "if {$x} {puts \"<[g]>\"}",
+            "puts [expr {\"[g]a\" eq \"ga\"}]",
+            "catch {puts [g]b}",
+            "puts [string length [g]]$x",
+        ] {
+            let source = format!(
+                "namespace eval a {{\n    proc g {{}} {{return g}}\n    \
+                 proc f {{x}} {{ {body} }}\n}}\na::f 1\n"
+            );
+            let reason = outcome(&source, "a::f 1\n").unwrap_err();
+            assert!(reason.contains("'g'"), "{body}: {reason}");
+        }
+    }
+
+    /// Oracle, tclsh 8.6 to 9.1: `::a::f` prints `::a`, `::a::g` and `::a::b`
+    /// and defines `::a::h`; at the top level each uses `::`.
+    #[test]
+    fn fp_refuses_a_command_that_works_in_the_current_namespace() {
+        for (body, head) in [
+            ("puts [namespace current]", "namespace"),
+            ("puts \"<[namespace current]>\"", "namespace"),
+            ("puts [namespace which g]", "namespace"),
+            ("namespace eval b {puts [namespace current]}", "namespace"),
+            ("if {1} {puts [namespace current]}", "namespace"),
+            ("proc h {} {puts h}", "proc"),
+            ("puts [info commands g]", "info"),
+        ] {
+            let source = format!("proc ::a::f {{}} {{ {body} }}\na::f\n");
+            let reason = outcome(&source, "a::f\n").unwrap_err();
+            assert!(reason.contains(&format!("'{head}'")), "{body}: {reason}");
+            let source = format!("proc f {{}} {{ {body} }}\nf\n");
+            assert!(outcome(&source, "f\n").is_ok(), "{body}");
+        }
+        for (body, call) in [
+            ("puts [string length $x]", "abc"),
+            ("puts [info exists ::q]$x", "1"),
+            ("time {puts $x}", "1"),
+        ] {
+            let source = format!("proc ::a::f {{x}} {{ {body} }}\na::f {call}\n");
+            assert!(
+                outcome(&source, &format!("a::f {call}\n")).is_ok(),
+                "{body}"
+            );
+        }
+    }
+
     // -- FP: a body's nested statements are guarded like its top level ----
 
     /// The body is one command, but that command carries a script. A `set`
@@ -792,6 +966,24 @@ mod tests {
         }
     }
 
+    /// #3170. Oracle (tclsh 8.5–9.1): called from a proc, `info level` prints
+    /// 3 in the lambda and in the namespace script, and 2 once inlined.
+    #[test]
+    fn inline_proc_refuses_frame_introspection_in_a_script_with_its_own_frame() {
+        for body in [
+            "puts [apply {{} {info level}}]",
+            "puts [namespace eval ::ns {info level}]",
+            "puts [apply {{} {if 1 {info level}}}]",
+            "puts [apply {{} {apply {{} {info level}}}}]",
+        ] {
+            let src = format!("proc f {{a}} {{\n    {body}\n}}\nproc g {{}} {{\n    f 1\n}}\ng\n");
+            let reason = outcome(&src, "f 1\n").unwrap_err();
+            assert!(reason.contains("frames above it"), "{body}: {reason}");
+        }
+        let src = "proc f {a} {\n    puts [apply {{} {return hi}}]\n}\nf 1\n";
+        assert!(outcome(src, "f 1\n").is_ok());
+    }
+
     /// A loop's own binding leaks exactly as an assignment does, and it is a
     /// `LoopVarList` word rather than a `VarWrite` one.
     ///
@@ -802,6 +994,15 @@ mod tests {
         let src = "proc show {} {\n    foreach n {1 2 3} {\n        puts $n\n    }\n}\nshow\n";
         let reason = outcome(src, "show\n").unwrap_err();
         assert!(reason.contains("on every iteration"), "{reason}");
+    }
+
+    /// Oracle: `m` still holds 1 after the call, and `a` if the body is inlined.
+    #[test]
+    fn fp_refuses_the_captures_of_a_switch() {
+        let src =
+            "proc show {x} {\n    switch -regexp -matchvar m -- $x {a {puts $m}}\n}\nshow abc\n";
+        let reason = outcome(src, "show abc").unwrap_err();
+        assert!(reason.contains("assigns a variable"), "{reason}");
     }
 
     /// A frame-sensitive command one level down is still frame-bound: a
@@ -964,6 +1165,16 @@ mod tests {
         let src = "proc two {} {\n    puts a\n    puts b\n}\ntwo\n";
         let reason = outcome(src, "two\n").unwrap_err();
         assert!(reason.contains("commands"), "{reason}");
+    }
+
+    /// Oracle (tclsh 8.4–9.1): `p 3` prints 3; the text of the body prints `$x`.
+    #[test]
+    fn fp_refuses_a_body_outside_braces() {
+        for body in ["\"puts \\$x\"", "puts\\ \\$x"] {
+            let src = format!("proc p {{x}} {body}\np 3\n");
+            let reason = outcome(&src, "p 3").unwrap_err();
+            assert!(reason.contains("braces"), "{body}: {reason}");
+        }
     }
 
     #[test]

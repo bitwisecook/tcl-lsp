@@ -48,6 +48,7 @@ pub fn spec() -> CommandSpec {
         forms: FORMS,
         side_effects: SIDE_EFFECTS,
         arg_roles: &[(1, ArgRole::Body)],
+        body_kind: BodyKind::Structural,
         required_package: Some("Itcl"),
         ..CommandSpec::DEFAULT
     }

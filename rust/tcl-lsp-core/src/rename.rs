@@ -235,6 +235,13 @@ pub fn prepare_rename_in_program(
             },
         );
     }
+    if let Some(name) = crate::test_symbol::test_name_at_position(source, analysis, line, character)
+    {
+        return Some(PrepareRename {
+            range: span_to_range(source, &line_index, name.span),
+            placeholder: name.name.clone(),
+        });
+    }
     // Variable?  Shared `$ref` gate: a `$name`-shaped substring in a comment
     // or a data brace is not a reference, so it is not renameable either —
     // and neither is the `$n` inside a brace-quoted *name* word.
@@ -297,51 +304,66 @@ pub fn prepare_rename_in_program(
     {
         return Some(preparation);
     }
-    // Method / classmethod / property inside a class body?
     let cursor_offset = crate::definition::byte_offset_at(&line_index, source, line, character);
-    if let Some(class_def) = crate::definition::enclosing_class_at(analysis, cursor_offset)
-        .and_then(|q| analysis.all_classes.get(q))
-        && let Some((_, span)) = resolve_member_span(class_def, &word, cursor_offset)
-    {
+    if let Some((_, property)) = crate::member_sites::property_at(
+        source,
+        crate::profile_for_dialect(&analysis.dialect),
+        analysis,
+        cursor_offset,
+    ) {
         return Some(PrepareRename {
-            range: span_to_range(source, &line_index, span),
-            placeholder: word.clone(),
+            range: LspRange {
+                start_line: line,
+                start_character: word_start,
+                end_line: line,
+                end_character: word_end,
+            },
+            placeholder: property,
         });
     }
-    // External `$obj method` call site — editors that gate the
-    // rename UI on `prepare_rename` should still see it as
-    // renameable.  Resolve `$obj`'s class and confirm a method
-    // of that name exists.
-    if let Some((inst, method, is_dollar)) = crate::definition::instance_method_at_cursor(
-        source,
-        line,
-        character,
-        crate::definition::dialect_config(analysis),
-    ) && let Some(class_q) =
-        crate::definition::receiver_instance_class_at(analysis, &inst, is_dollar, cursor_offset)
-        && let Some(class_def) = analysis.all_classes.get(class_q)
+    prepare_member_rename(
+        (source, &line_index),
+        (line, character),
+        analysis,
+        &word,
+        (word_start, word_end),
+    )
+}
+
+/// The method that a word names, in its class or at a call.
+fn prepare_member_rename(
+    (source, line_index): (&str, &LineIndex),
+    (line, character): (u32, u32),
+    analysis: &AnalysisResult,
+    word: &str,
+    (word_start, word_end): (u32, u32),
+) -> Option<PrepareRename> {
+    let cursor_offset = crate::definition::byte_offset_at(line_index, source, line, character);
+    // Method / classmethod inside a class body?
+    if let Some(class_def) = crate::definition::enclosing_class_at(analysis, cursor_offset)
+        .and_then(|q| analysis.all_classes.get(q))
+        && let Some((_, span)) = resolve_member_span(class_def, word, cursor_offset)
     {
-        let member = class_def
-            .methods
-            .get(&method)
-            .or_else(|| class_def.class_methods.get(&method));
-        if let Some(m) = member {
-            // Anchor the placeholder range on the call
-            // site's method token so the editor's rename
-            // box opens where the cursor is.
-            let (_, mstart, mend) = find_word_span_at_position(source, line, character)?;
-            return Some(PrepareRename {
-                range: LspRange {
-                    start_line: line,
-                    start_character: mstart,
-                    end_line: line,
-                    end_character: mend,
-                },
-                placeholder: m.name.clone(),
-            });
-        }
+        return Some(PrepareRename {
+            range: span_to_range(source, line_index, span),
+            placeholder: word.to_owned(),
+        });
     }
-    None
+    // A dispatch elsewhere (`$obj m`, `[C new] m`, `my m`) renames whatever
+    // declaration the rename itself reaches, inherited ones included.
+    let (class_q, method, _) = method_rename_target(source, line, character, analysis)?;
+    if override_family(analysis, &class_q, &method).is_empty() {
+        return None;
+    }
+    Some(PrepareRename {
+        range: LspRange {
+            start_line: line,
+            start_character: word_start,
+            end_line: line,
+            end_character: word_end,
+        },
+        placeholder: method,
+    })
 }
 
 /// Compute rename text edits.
@@ -403,6 +425,109 @@ fn pre_edit_refusal(
             source, line, character, analysis, line_index,
         )
     })
+    .or_else(|| {
+        named_variable_refusal(
+            source,
+            dialect,
+            (line, character, new_name),
+            analysis,
+            line_index,
+        )
+    })
+}
+
+/// The refusal for a variable that Tcl itself finds by its name: the last
+/// parameter `args`, which collects the rest of the words, and an instance
+/// variable in which a property keeps its value (`configure -p` reads the
+/// variable `p`, tclsh 9.0.4).
+fn named_variable_refusal(
+    source: &str,
+    dialect: &'static tcl_dialect::DialectProfile,
+    (line, character, new_name): (u32, u32, &str),
+    analysis: &AnalysisResult,
+    line_index: &LineIndex,
+) -> Option<crate::rename_safety::RenameRefusal> {
+    let offset = crate::definition::byte_offset_at(line_index, source, line, character);
+    let variable = match crate::definition::substituting_var_at_position(
+        source, dialect, line, character, offset,
+    ) {
+        Some(name) => crate::definition::lookup_var_in_scope_chain(
+            &analysis.global_scope,
+            offset,
+            &name,
+            analysis.ns_var_global_fallback(),
+        ),
+        None => crate::definition::var_def_at_declaration_offset(&analysis.global_scope, offset),
+    }?;
+    let new_name = crate::references::strip_var_decoration(new_name).unwrap_or(new_name);
+    let collects = tcl_compiler::signature_scan::arity::is_variadic_formal_name;
+    if collects(&variable.name) != collects(new_name) && is_last_parameter(analysis, variable) {
+        return Some(crate::rename_safety::RenameRefusal::at(
+            format!(
+                "cannot rename `{}`: a last parameter with the name `args` collects \
+                 all remaining arguments, and one with another name does not.",
+                variable.name
+            ),
+            source,
+            line_index,
+            Some(variable.definition_span),
+        ));
+    }
+    if let Some(word) =
+        crate::instance_variables::named_by_a_procedure(source, dialect, analysis, variable)
+    {
+        return Some(crate::rename_safety::RenameRefusal::at(
+            format!(
+                "cannot rename `{}`: a procedure of the class definition gets this name.",
+                variable.name
+            ),
+            source,
+            line_index,
+            Some(word),
+        ));
+    }
+    let property =
+        crate::instance_variables::property_kept_in(source, dialect, analysis, variable)?;
+    Some(crate::rename_safety::RenameRefusal::at(
+        format!(
+            "cannot rename `{name}`: the property `{name}` keeps its value in this variable.",
+            name = variable.name
+        ),
+        source,
+        line_index,
+        Some(property),
+    ))
+}
+
+/// Whether `variable` is the last parameter of a procedure or method.
+fn is_last_parameter(
+    analysis: &AnalysisResult,
+    variable: &tcl_compiler::analyser::types::VarDef,
+) -> bool {
+    let last = |params: &[tcl_compiler::signature_scan::types::ParamDef],
+                name: tcl_lexer::Span,
+                body: tcl_lexer::Span| {
+        name.end() <= variable.definition_span.start()
+            && variable.definition_span.end() <= body.start()
+            && params
+                .last()
+                .is_some_and(|parameter| parameter.name == variable.name)
+    };
+    analysis
+        .all_procs
+        .values()
+        .any(|proc| last(&proc.params, proc.name_span, proc.body_span))
+        || analysis
+            .all_classes
+            .values()
+            .flat_map(|class| {
+                class
+                    .methods
+                    .values()
+                    .chain(class.class_methods.values())
+                    .chain(&class.constructors)
+            })
+            .any(|method| last(&method.params, method.name_span, method.body_span))
 }
 
 /// [`rename`], but reporting *why* a rename was refused.
@@ -441,6 +566,31 @@ pub fn rename_with_diagnosis(
     )
 }
 
+fn rename_test_name(
+    source: &str,
+    analysis: &AnalysisResult,
+    registry: Option<&CommandRegistry>,
+    name: &tcl_compiler::analyser::TestNameUse,
+    new_name: &str,
+) -> Result<Vec<TextEdit>, crate::rename_safety::RenameRefusal> {
+    let line_index = LineIndex::new(source);
+    let spans = crate::test_symbol::rename_in_document(
+        source,
+        analysis,
+        registry,
+        name,
+        new_name,
+        &line_index,
+    )?;
+    Ok(spans
+        .into_iter()
+        .map(|span| TextEdit {
+            range: span_to_range(source, &line_index, span),
+            new_text: new_name.to_owned(),
+        })
+        .collect())
+}
+
 /// [`rename_with_diagnosis`] with the caller's whole-program export view
 /// attached — the entry point a host with a workspace index should call.
 ///
@@ -454,6 +604,83 @@ pub fn rename_with_diagnosis(
 /// `resolution` carries the registry and the oracle together, which also keeps
 /// this entry point at [`rename_with_diagnosis`]'s arity.
 pub fn rename_in_program(
+    source: &str,
+    dialect: &'static tcl_dialect::DialectProfile,
+    line: u32,
+    character: u32,
+    new_name: &str,
+    analysis: &AnalysisResult,
+    resolution: crate::definition::CallResolution<'_>,
+) -> Result<Vec<TextEdit>, crate::rename_safety::RenameRefusal> {
+    // The names of tests, constraints and match modes have rules of their own:
+    // `io-1.2` is one, and no command or variable name.
+    if let Some(name) = crate::test_symbol::test_name_at_position(source, analysis, line, character)
+    {
+        return rename_test_name(source, analysis, resolution.registry, name, new_name);
+    }
+    if let Some(refusal) = resolution.registry.and_then(|registry| {
+        crate::test_symbol::constraint_array_refusal(source, analysis, registry, line, character)
+    }) {
+        return Err(refusal);
+    }
+    let edits = program_edits(
+        source, dialect, line, character, new_name, analysis, resolution,
+    )?;
+    // The tiers go by the word at the cursor, which can be the name without
+    // standing for it: the second `greet` of `puts greet`.
+    let ranges: Vec<LspRange> = edits.iter().map(|edit| edit.range).collect();
+    let index = LineIndex::new(source);
+    let offset = crate::definition::byte_offset_at(&index, source, line, character);
+    let is_a_call = !edits.is_empty() && calls_a_command_at(analysis, offset);
+    Ok(
+        if is_a_call || changes_the_word_at(source, line, character, &ranges) {
+            edits
+        } else {
+            Vec::new()
+        },
+    )
+}
+
+/// Whether the word at `offset` runs a command. It can have another name there
+/// than the command's own: after `rename`, or as the key of an ensemble's map.
+#[must_use]
+pub fn calls_a_command_at(analysis: &AnalysisResult, offset: u32) -> bool {
+    let mut calls = analysis.command_invocations.iter();
+    calls.any(|call| call.range.start() <= offset && offset <= call.range.end())
+}
+
+/// Whether one of `edits` is in the word at the cursor. A rename that leaves
+/// that word alone is one of something else.
+#[must_use]
+pub fn changes_the_word_at(source: &str, line: u32, character: u32, edits: &[LspRange]) -> bool {
+    let Some(text) = source.split('\n').nth(line as usize) else {
+        return false;
+    };
+    // The sigil, the qualifier and an element belong to the name.
+    let ends = |c: char| c.is_whitespace() || "[];\"".contains(c);
+    let cursor = text
+        .char_indices()
+        .nth(crate::definition::utf16_col_to_char_col(text, character))
+        .map_or(text.len(), |(at, _)| at);
+    let before = &text[..cursor];
+    let start = before.rfind(ends).map_or(0, |at| {
+        at + before[at..].chars().next().map_or(1, char::len_utf8)
+    });
+    let end = cursor + text[cursor..].find(ends).unwrap_or(text.len() - cursor);
+    let (from, to) = (
+        crate::definition::utf16_len(&text[..start]),
+        crate::definition::utf16_len(&text[..end]),
+    );
+    edits.iter().any(|edit| {
+        edit.start_line <= line
+            && line <= edit.end_line
+            && (edit.start_line < line || edit.start_character <= to)
+            && (edit.end_line > line || edit.end_character >= from)
+    })
+}
+
+/// The edits for the word at the cursor, whatever the word is there.
+fn program_edits(
     source: &str,
     dialect: &'static tcl_dialect::DialectProfile,
     line: u32,
@@ -548,8 +775,12 @@ pub fn rename_in_program(
     ) {
         return Ok(edits);
     }
+    if let Some(edits) = rename_property(source, dialect, new_name, analysis, def_byte, &line_index)
+    {
+        return edits;
+    }
     // Method rename — match `word` against any class's methods
-    // / classmethods / properties at the cursor's byte offset.
+    // / classmethods at the cursor's byte offset.
     gated_untargeted_member_rename(
         source,
         dialect,
@@ -559,6 +790,42 @@ pub fn rename_in_program(
         &line_index,
     )
     .map(Option::unwrap_or_default)
+}
+
+/// Rename the property whose declaration or `-name` option is at the cursor.
+fn rename_property(
+    source: &str,
+    dialect: &'static tcl_dialect::DialectProfile,
+    new_name: &str,
+    analysis: &AnalysisResult,
+    cursor_offset: u32,
+    line_index: &LineIndex,
+) -> Option<Result<Vec<TextEdit>, crate::rename_safety::RenameRefusal>> {
+    let (class_q, property) =
+        crate::member_sites::property_at(source, dialect, analysis, cursor_offset)?;
+    let declaration = analysis
+        .all_classes
+        .get(&class_q)?
+        .properties
+        .get(&property)?;
+    let sites = crate::member_sites::property_sites(source, dialect, analysis, &class_q, &property);
+    if let Some((span, reason)) = sites.unclear {
+        return Some(Err(crate::rename_safety::RenameRefusal::at(
+            format!("cannot rename the property `{property}`: {reason}"),
+            source,
+            line_index,
+            Some(span),
+        )));
+    }
+    let mut edits: Vec<TextEdit> = std::iter::once(declaration.name_span)
+        .chain(sites.spans)
+        .map(|span| TextEdit {
+            range: span_to_range(source, line_index, span),
+            new_text: new_name.to_owned(),
+        })
+        .collect();
+    dedup_edits(&mut edits);
+    Some(Ok(edits))
 }
 
 /// `$obj method` external call site — when the cursor sits
@@ -699,7 +966,7 @@ fn rename_named_command(
     )? {
         return Ok(Some(edits));
     }
-    Ok(rename_class(
+    rename_class(
         source,
         word,
         cursor_offset,
@@ -707,7 +974,7 @@ fn rename_named_command(
         analysis,
         resolution,
         line_index,
-    ))
+    )
 }
 
 /// The **untargeted** member-rename tier, behind the safety gate — the last
@@ -870,6 +1137,8 @@ fn member_rename_hazard(
             method,
             is_classmethod,
             new_name,
+            alone: None,
+            elsewhere: &[],
         },
         line_index,
     )
@@ -1144,6 +1413,7 @@ fn external_method_class(
             analysis,
             &receiver_class,
             method,
+            cursor,
             workspace,
         )
     {
@@ -1159,7 +1429,7 @@ fn external_method_class(
             Some((_, crate::definition::MethodBucket::Instance))
         )
         && let Some(class) = crate::definition::classmethod_dispatch_class_in_workspace(
-            analysis, receiver, method, workspace,
+            analysis, receiver, method, cursor, workspace,
         )
     {
         return Some((class, true));
@@ -1237,12 +1507,13 @@ pub fn method_target_with_access_in_workspace(
         crate::definition::dialect_config(analysis),
     ) && method == word
     {
-        // `my method` — an internal call from inside the enclosing class.
-        // Always instance-context: `my` never reaches a classmethod.
+        // `my method`: an internal call.
         if crate::definition::is_self_dispatch_keyword(&inst)
-            && let Some(class_q) = crate::definition::enclosing_class_at(analysis, cursor)
+            && let Some((class_q, bucket)) =
+                crate::definition::self_dispatch_class_at(analysis, source, cursor)
         {
-            return Some((class_q.to_owned(), method, false, MethodAccess::Internal));
+            let on_class = bucket == crate::definition::MethodBucket::Class;
+            return Some((class_q.to_owned(), method, on_class, MethodAccess::Internal));
         }
         if let Some((class, is_classmethod)) =
             external_method_class(analysis, (&inst, &method, is_dollar), cursor, workspace)
@@ -1296,6 +1567,69 @@ pub fn method_target_with_access_in_workspace(
         }
     }
     None
+}
+
+/// The class, the name and the side of the method that the word at the cursor
+/// names without calling it (`filter m`, `export m`, `forward x my m`), or
+/// calls in a way that only the scan of a whole document finds.
+#[must_use]
+pub fn method_named_at(
+    source: &str,
+    line: u32,
+    character: u32,
+    analysis: &AnalysisResult,
+) -> Option<(String, String, bool)> {
+    let (word, ..) = find_word_span_at_position(source, line, character)?;
+    let dialect = crate::profile_for_dialect(&analysis.dialect);
+    let line_index = LineIndex::new(source);
+    let cursor = crate::definition::byte_offset_at(&line_index, source, line, character);
+    let mut candidates: Vec<(&String, bool)> = analysis
+        .all_classes
+        .iter()
+        .flat_map(|(class_q, class)| {
+            let instance = class
+                .methods
+                .contains_key(&word)
+                .then_some((class_q, false));
+            let class_side = class
+                .class_methods
+                .contains_key(&word)
+                .then_some((class_q, true));
+            instance.into_iter().chain(class_side)
+        })
+        .collect();
+    candidates.sort_unstable();
+    candidates
+        .into_iter()
+        .find(|(class_q, is_classmethod)| {
+            method_spans_in_document(source, dialect, analysis, class_q, &word, *is_classmethod)
+                .iter()
+                .any(|span| span.start() <= cursor && cursor <= span.end())
+        })
+        .map(|(class_q, is_classmethod)| (class_q.clone(), word.clone(), is_classmethod))
+}
+
+/// The edits that give the variable words at `spans` (`v`, `$v`, `${v}`) the
+/// name `new_name`.
+#[must_use]
+pub fn variable_word_edits(
+    source: &str,
+    dialect: &'static tcl_dialect::DialectProfile,
+    spans: &[tcl_lexer::Span],
+    new_name: &str,
+) -> Vec<TextEdit> {
+    let config = tcl_lexer::LexerConfig::for_profile(Some(dialect));
+    let line_index = LineIndex::new(source);
+    spans
+        .iter()
+        .map(|span| {
+            let word = var_ref_edit_span(source, *span);
+            TextEdit {
+                range: span_to_range(source, &line_index, word),
+                new_text: build_var_ref_replacement(source, word, new_name, config),
+            }
+        })
+        .collect()
 }
 
 /// Every span (declaration + intra-class `my method` calls + external
@@ -1404,8 +1738,23 @@ fn override_family(analysis: &AnalysisResult, seed_class: &str, method: &str) ->
     } else {
         return Vec::new();
     };
-    let connected =
-        |a: &str, b: &str| a == b || hierarchy.is_subtype(a, b) || hierarchy.is_subtype(b, a);
+    // One `method m` word can declare the method on several unrelated classes
+    // (a class created once per `foreach` element): rewriting it renames all.
+    let declared_at = |q: &str| {
+        analysis.all_classes.get(q).and_then(|cd| {
+            cd.methods
+                .get(method)
+                .or_else(|| cd.class_methods.get(method))
+                .map(|m| m.name_span)
+                .filter(|span| !span.is_empty())
+        })
+    };
+    let connected = |a: &str, b: &str| {
+        a == b
+            || hierarchy.is_subtype(a, b)
+            || hierarchy.is_subtype(b, a)
+            || declared_at(a).is_some_and(|span| declared_at(b) == Some(span))
+    };
     // Grow the weakly-connected component of definers containing `seed` to a
     // fixed point (siblings attach via a shared base already in the family).
     let mut family = vec![seed];
@@ -1438,22 +1787,25 @@ fn rename_var(
     var_name: &str,
     config: tcl_lexer::LexerConfig,
 ) -> Vec<TextEdit> {
-    // The ordinary scope-chain lookup resolves a `$ref` cursor (and a
-    // definition-site cursor that happens to sit inside its own scope's
-    // body span); a proc/method parameter's own declaring token sits
-    // *before* its scope's body span even starts, so fall back to the
-    // byte-offset span search there (see `var_def_at_declaration_offset`'s
-    // own doc).
-    let Some(var_def) = crate::definition::lookup_var_in_scope_chain(
-        &analysis.global_scope,
-        byte_offset,
-        var_name,
-        analysis.ns_var_global_fallback(),
-    )
-    .or_else(|| {
-        crate::definition::var_def_at_declaration_offset(&analysis.global_scope, byte_offset)
-            .filter(|v| v.name == var_name)
-    }) else {
+    // The procedure that runs the script may use the same variable by name.
+    if crate::definition::in_proc_script(&analysis.global_scope, byte_offset) {
+        return Vec::new();
+    }
+    // A word of a definition names its own variable, wherever it stands: a
+    // parameter and a class's `variable v` lie outside the scope that holds
+    // them, where another variable can have the name.
+    let scope = &analysis.global_scope;
+    let Some(var_def) = crate::definition::var_def_at_declaration_offset(scope, byte_offset)
+        .filter(|v| v.name == var_name)
+        .or_else(|| {
+            crate::definition::lookup_var_in_scope_chain(
+                scope,
+                byte_offset,
+                var_name,
+                analysis.ns_var_global_fallback(),
+            )
+        })
+    else {
         return Vec::new();
     };
     // Collision gate: refuse when `new_name` already resolves to a *different*
@@ -1465,20 +1817,26 @@ fn rename_var(
         new_name,
         analysis.ns_var_global_fallback(),
     ) && existing.definition_span != var_def.definition_span
+        && !is_out_of_the_class(analysis, byte_offset, var_def, existing)
     {
         return Vec::new();
     }
     let mut edits = Vec::with_capacity(1 + var_def.references.len());
-    let declaration = var_ref_edit_span(source, var_def.definition_span);
-    edits.push(TextEdit {
-        range: span_to_range(source, line_index, declaration),
-        new_text: build_var_ref_replacement(source, declaration, new_name, config),
-    });
+    // A variable that only another definition of the class declares has an
+    // empty place here.
+    if !var_def.definition_span.is_empty() {
+        let declaration = var_ref_edit_span(source, var_def.definition_span);
+        edits.push(TextEdit {
+            range: span_to_range(source, line_index, declaration),
+            new_text: build_var_ref_replacement(source, declaration, new_name, config),
+        });
+    }
     // Rewrite every alias Tcl treats as one cell together — namespace/global
     // aliases (`global`/`variable`/`namespace upvar`) and a class instance
     // variable's per-method copies — so a rename never leaves a sibling use or
     // an aliasing declaration pointing at the old name.
-    let ref_spans = crate::definition::linked_var_reference_spans(&analysis.global_scope, var_def);
+    let dialect = crate::profile_for_dialect(&analysis.dialect);
+    let ref_spans = crate::instance_variables::reference_spans(source, dialect, analysis, var_def);
     let mut seen: std::collections::HashSet<(u32, u32)> = std::collections::HashSet::new();
     for r in ref_spans {
         if !seen.insert((r.start(), r.end())) {
@@ -1491,6 +1849,22 @@ fn rename_var(
         });
     }
     edits
+}
+
+/// Whether the cursor is in a class that declares `variable`, and `other` is
+/// outside of it: a class does not see the variables around it.
+fn is_out_of_the_class(
+    analysis: &AnalysisResult,
+    offset: u32,
+    variable: &tcl_compiler::analyser::VarDef,
+    other: &tcl_compiler::analyser::VarDef,
+) -> bool {
+    use crate::member_sites::contains;
+    analysis.all_classes.values().any(|class| {
+        contains(class.body_span, offset)
+            && class.variables.contains(&variable.name)
+            && !contains(class.body_span, other.definition_span.start())
+    })
 }
 
 /// Whether this call site is an ensemble **dispatch word whose spelling the
@@ -1567,18 +1941,7 @@ fn rename_proc(
         return Ok(Some(Vec::new()));
     }
     let namespace_prefix = namespace_prefix_of(&proc_def.qualified_name);
-    let (new_qualified, qualified_decl) = qualified_and_decl_text(namespace_prefix, new_name);
-    // The declaration rewrite follows the *form the source wrote* — a proc
-    // declared short inside a `namespace eval` (`proc helper`) stays short
-    // (`assist`); one declared qualified (`proc ::ns::greet`) stays qualified.
-    let decl_was_qualified = source
-        .get(proc_def.name_span.start() as usize..proc_def.name_span.end() as usize)
-        .is_some_and(|t| t.contains("::"));
-    let new_decl_text = if decl_was_qualified {
-        qualified_decl
-    } else {
-        new_name.to_owned()
-    };
+    let new_qualified = new_qualified_name(namespace_prefix, new_name);
     // Collision gate: renaming onto an existing proc of the same qualified
     // name would shadow it — refuse.  Compare names normalised to the
     // leading-`::` form.
@@ -1608,10 +1971,31 @@ fn rename_proc(
     ) {
         return Err(refusal);
     }
-    let mut edits = vec![TextEdit {
-        range: span_to_range(source, line_index, proc_def.name_span),
-        new_text: new_decl_text,
-    }];
+    if let Some(refusal) =
+        crate::rename_safety::unproven_procedure_call(source, analysis, proc_def, line_index)
+    {
+        return Err(refusal);
+    }
+    // Every declaration of the procedure keeps the *form the source wrote*: a
+    // short `proc helper` stays short, a qualified one stays qualified.
+    let mut edits = Vec::new();
+    for name_span in crate::references::declarations_of(analysis, proc_def) {
+        let qualified = source
+            .get(name_span.start() as usize..name_span.end() as usize)
+            .is_some_and(|written| written.contains("::"));
+        let new_decl_text = if qualified {
+            new_qualified.clone()
+        } else {
+            new_name.to_owned()
+        };
+        edits.extend(definition_edits(
+            source,
+            analysis,
+            line_index,
+            (&proc_def.qualified_name, name_span),
+            (new_name, new_decl_text),
+        )?);
+    }
     for inv in &analysis.command_invocations {
         // An indirect site's span does not carry the written name (a constant
         // `$cmd` head) — rewriting it would splice the new name over
@@ -1634,12 +2018,60 @@ fn rename_proc(
         let replacement =
             invocation_replacement(namespace_prefix, &new_qualified, new_name, &inv.name);
         edits.push(TextEdit {
-            range: span_to_range(source, line_index, inv.range),
+            range: span_to_range(source, line_index, name_in_word(source, inv.range)),
             new_text: replacement,
         });
     }
+    edits.extend(crate::import_rename::edits(
+        source,
+        analysis,
+        resolution,
+        line_index,
+        crate::import_rename::Renamed {
+            qualified: qname,
+            proc_def: Some(proc_def),
+            new_name,
+        },
+    )?);
     dedup_edits(&mut edits);
+    crate::loop_names::refuse_several_namespaces(source, analysis, line_index, &edits)?;
     Ok(Some(edits))
+}
+
+/// The edits for a proc or class definition itself: its name word when that is
+/// the name, plus every literal loop element that supplies the name
+/// ([`crate::loop_names`]).
+fn definition_edits(
+    source: &str,
+    analysis: &AnalysisResult,
+    line_index: &LineIndex,
+    (qualified, name_span): (&str, tcl_lexer::Span),
+    (new_name, new_decl_text): (&str, String),
+) -> Result<Vec<TextEdit>, crate::rename_safety::RenameRefusal> {
+    let elements =
+        crate::loop_names::naming_elements(source, analysis, line_index, qualified, name_span)?;
+    let mut edits: Vec<TextEdit> = elements
+        .into_iter()
+        .map(|span| TextEdit {
+            range: span_to_range(source, line_index, span),
+            new_text: invocation_replacement(
+                "",
+                "",
+                new_name,
+                &source[span.start() as usize..span.end() as usize],
+            ),
+        })
+        .collect();
+    if !crate::loop_names::is_computed_word(source, name_span) {
+        edits.insert(
+            0,
+            TextEdit {
+                range: span_to_range(source, line_index, name_in_word(source, name_span)),
+                new_text: new_decl_text,
+            },
+        );
+    }
+    Ok(edits)
 }
 
 /// Class-rename path — `oo::class create ClassName`
@@ -1657,20 +2089,23 @@ fn rename_class(
     analysis: &AnalysisResult,
     resolution: crate::definition::CallResolution<'_>,
     line_index: &LineIndex,
-) -> Option<Vec<TextEdit>> {
+) -> Result<Option<Vec<TextEdit>>, crate::rename_safety::RenameRefusal> {
     let registry = resolution.registry;
     // Declaration under the cursor, else namespace-aware resolution — never a
     // namespace-blind `c.name == word` scan (which from a call site could
     // rename the wrong same-named class in another namespace).
-    let (qname, class_def) =
-        crate::definition::resolve_class_target_at(analysis, resolution, cursor_off, word)?;
+    let Some((qname, class_def)) =
+        crate::definition::resolve_class_target_at(analysis, resolution, cursor_off, word)
+    else {
+        return Ok(None);
+    };
     if let Some(registry) = registry
         && is_builtin_command_name(new_name, registry)
     {
-        return Some(Vec::new());
+        return Ok(Some(Vec::new()));
     }
     let namespace_prefix = namespace_prefix_of(&class_def.qualified_name);
-    let (new_qualified, qualified_decl) = qualified_and_decl_text(namespace_prefix, new_name);
+    let new_qualified = new_qualified_name(namespace_prefix, new_name);
     // The declaration rewrite follows the *form the source wrote* — a class
     // declared short inside a `namespace eval` (`oo::class create Widget`)
     // stays short (`Panel`), one declared qualified
@@ -1680,7 +2115,7 @@ fn rename_class(
         .get(class_def.name_span.start() as usize..class_def.name_span.end() as usize)
         .is_some_and(|t| t.contains("::"));
     let new_decl_text = if decl_was_qualified {
-        qualified_decl
+        new_qualified.clone()
     } else {
         new_name.to_owned()
     };
@@ -1691,12 +2126,15 @@ fn rename_class(
         !inv.rename_safe
             && crate::references::invocation_references_class(analysis, inv, qname, class_def)
     }) {
-        return Some(Vec::new());
+        return Ok(Some(Vec::new()));
     }
-    let mut edits = vec![TextEdit {
-        range: span_to_range(source, line_index, class_def.name_span),
-        new_text: new_decl_text,
-    }];
+    let mut edits = definition_edits(
+        source,
+        analysis,
+        line_index,
+        (&class_def.qualified_name, class_def.name_span),
+        (new_name, new_decl_text),
+    )?;
     for inv in &analysis.command_invocations {
         // Indirect sites are references, never rename targets — the span
         // does not carry the written name.
@@ -1726,12 +2164,33 @@ fn rename_class(
         let replacement =
             invocation_replacement(namespace_prefix, &new_qualified, new_name, &inv.name);
         edits.push(TextEdit {
-            range: span_to_range(source, line_index, inv.range),
+            range: span_to_range(source, line_index, name_in_word(source, inv.range)),
             new_text: replacement,
         });
     }
+    edits.extend(crate::import_rename::edits(
+        source,
+        analysis,
+        resolution,
+        line_index,
+        crate::import_rename::Renamed {
+            qualified: qname,
+            proc_def: None,
+            new_name,
+        },
+    )?);
+    let dialect = crate::profile_for_dialect(&analysis.dialect);
+    for span in crate::references::replaced_class_declarations(source, dialect, analysis, class_def)
+    {
+        let written = &source[span.start() as usize..span.end() as usize];
+        edits.push(TextEdit {
+            range: span_to_range(source, line_index, span),
+            new_text: invocation_replacement(namespace_prefix, &new_qualified, new_name, written),
+        });
+    }
     dedup_edits(&mut edits);
-    Some(edits)
+    crate::loop_names::refuse_several_namespaces(source, analysis, line_index, &edits)?;
+    Ok(Some(edits))
 }
 
 /// Method / property rename — locate the class whose body
@@ -1758,8 +2217,6 @@ fn rename_method(
     cursor_offset: u32,
     line_index: &LineIndex,
 ) -> Option<Vec<TextEdit>> {
-    use tcl_lexer::Span;
-
     let class_def = analysis
         .all_classes
         .get(crate::definition::enclosing_class_at(
@@ -1772,19 +2229,14 @@ fn rename_method(
     // cursor sits on rather than a fixed priority — see
     // `resolve_member_span`.
     let (selected_kind, name_span) = resolve_member_span(class_def, word, cursor_offset)?;
+    if selected_kind == MemberSel::Property {
+        return None;
+    }
     let is_classmethod = selected_kind == MemberSel::ClassMethod;
     let mut edits = vec![TextEdit {
         range: span_to_range(source, line_index, name_span),
         new_text: new_name.to_owned(),
     }];
-    // `command_invocations` records top-level invocations only; method
-    // bodies aren't walked there.  `body_spans` (every method /
-    // classmethod / constructor / destructor body) is the re-segmentable
-    // material both branches below scan via the shared `my`-aware
-    // matcher — a `TclOO` member is never a bare-callable command (a
-    // bare `word` errors "invalid command name" at runtime; only `my
-    // word` dispatches), so there is no separate bare-head scan here.
-    let body_spans: Vec<Span> = crate::references::collect_member_bodies(class_def);
     // Methods / classmethods (not properties — those aren't dispatched
     // through the MRO) are one polymorphic name across the whole override
     // family: a method (re)defined by a super- or sub-class renames as a
@@ -1795,39 +2247,25 @@ fn rename_method(
     // class through it too (rather than an ad-hoc self-only scan) is what
     // catches an inheriting subclass's `my method` / `$obj method` sites
     // when renaming from the base declaration.
-    if matches!(selected_kind, MemberSel::Method | MemberSel::ClassMethod) {
-        for member in override_family(analysis, &class_def.qualified_name, word) {
-            let Some((decl_span, call_spans)) = crate::references::method_references_for_class(
-                source,
-                dialect,
-                analysis,
-                &member,
-                word,
-                is_classmethod,
-            ) else {
-                continue;
-            };
-            // The cursor class's own declaration edit is already queued.
-            if member != class_def.qualified_name {
-                edits.push(TextEdit {
-                    range: span_to_range(source, line_index, decl_span),
-                    new_text: new_name.to_owned(),
-                });
-            }
-            for span in call_spans {
-                edits.push(TextEdit {
-                    range: span_to_range(source, line_index, span),
-                    new_text: new_name.to_owned(),
-                });
-            }
+    for member in override_family(analysis, &class_def.qualified_name, word) {
+        let Some((decl_span, call_spans)) = crate::references::method_references_for_class(
+            source,
+            dialect,
+            analysis,
+            &member,
+            word,
+            is_classmethod,
+        ) else {
+            continue;
+        };
+        // The cursor class's own declaration edit is already queued.
+        if member != class_def.qualified_name {
+            edits.push(TextEdit {
+                range: span_to_range(source, line_index, decl_span),
+                new_text: new_name.to_owned(),
+            });
         }
-    } else {
-        // Properties have no `$obj prop` dispatch and no inheritance model
-        // (see `references::find_class_member_references`), so a
-        // class-local `my <prop>` scan is the whole story.
-        for span in
-            crate::references::scan_my_method_sites(source, dialect, &body_spans, word, None)
-        {
+        for span in call_spans {
             edits.push(TextEdit {
                 range: span_to_range(source, line_index, span),
                 new_text: new_name.to_owned(),
@@ -1902,6 +2340,10 @@ fn rename_object_method(
         .into_iter()
         .flatten()
         .any(|other| other.def.name == new_name)
+        || target
+            .class_object(analysis, source)
+            .and_then(|class_q| analysis.all_classes.get(&class_q))
+            .is_some_and(|class| class.class_methods.contains_key(new_name))
     {
         return Err(refuse(format!(
             "`{new_name}` is already a method of the object `{key}`; renaming `{method}` to it \
@@ -1939,22 +2381,9 @@ fn rename_object_method(
     Ok(Some(edits))
 }
 
-/// Compute the qualified rewrite (`prefix::new`) and the
-/// declaration-site rewrite (qualified when the original lived
-/// in a namespace, short at the top level).  Shared by the
-/// proc and class rename paths.
-fn qualified_and_decl_text(namespace_prefix: &str, new_name: &str) -> (String, String) {
-    let new_qualified = if namespace_prefix.is_empty() {
-        format!("::{new_name}")
-    } else {
-        format!("{namespace_prefix}::{new_name}")
-    };
-    let new_decl_text = if namespace_prefix.is_empty() {
-        new_name.to_owned()
-    } else {
-        new_qualified.clone()
-    };
-    (new_qualified, new_decl_text)
+/// The new fully-qualified name: `prefix::new`, or `::new` at the top level.
+fn new_qualified_name(namespace_prefix: &str, new_name: &str) -> String {
+    format!("{namespace_prefix}::{new_name}")
 }
 
 /// Pick the rewrite shape for a single call/invocation site —
@@ -2010,7 +2439,20 @@ pub fn cross_document_symbol_edits(
     current_uri: &str,
 ) -> Vec<WorkspaceTextEdit> {
     let namespace_prefix = namespace_prefix_of(qualified_name);
-    let (new_qualified, new_decl_text) = qualified_and_decl_text(namespace_prefix, new_name);
+    let new_qualified = new_qualified_name(namespace_prefix, new_name);
+    // The declaration keeps the form it was written in: a qualified one names
+    // a namespace that a file sourced into several does not have.
+    let new_decl_text = |name: &str, written: tcl_lexer::Span| {
+        // Delimiters add two bytes to the tail. So does the qualifier of a
+        // global name, and any other adds at least three.
+        let width = (written.end() - written.start()) as usize;
+        let qualifier = if namespace_prefix.is_empty() { 2 } else { 3 };
+        if width >= name.len() + qualifier {
+            new_qualified.clone()
+        } else {
+            new_name.to_owned()
+        }
+    };
     let mut edits = Vec::new();
     // Call sites.
     for inv in index.invocations_of(qualified_name, current_uri) {
@@ -2039,15 +2481,27 @@ pub fn cross_document_symbol_edits(
     // names the renamed command and must follow it to stay bound; the new
     // fully-qualified name is always a valid replacement for a qualified
     // reference.  (The `interp alias` `TARGET` word is already a call site
-    // rewritten above, so it is not among these spans.)  The local imported /
-    // aliased *usages* are deliberately left alone — they name the local
-    // command, which keeps its own name.
+    // rewritten above, so it is not among these spans.)  Calls through an alias
+    // keep the alias's name; the caller adds the calls through an import
+    // ([`crate::import_rename`]).
     for (link_uri, span) in index.link_target_spans(qualified_name, current_uri) {
         edits.push(WorkspaceTextEdit {
             uri: link_uri,
             span,
             new_text: new_qualified.clone(),
         });
+    }
+    // A `namespace export` word in any document can hold the command in an
+    // ensemble. The current document's own provider cannot see that when the
+    // ensemble is elsewhere, so its words are included.
+    for (uri, span) in index.ensemble_export_words(qualified_name) {
+        if !edits.iter().any(|e| e.uri == uri && e.span == span) {
+            edits.push(WorkspaceTextEdit {
+                uri: uri.to_owned(),
+                span,
+                new_text: new_name.to_owned(),
+            });
+        }
     }
     // Definition sites (proc + class) in other documents — matched by
     // *qualified* name so a same-simple-name proc in a different namespace is
@@ -2056,17 +2510,31 @@ pub fn cross_document_symbol_edits(
         edits.push(WorkspaceTextEdit {
             uri: p.uri.clone(),
             span: p.name_span,
-            new_text: new_decl_text.clone(),
+            new_text: new_decl_text(&p.name, p.name_span),
         });
     }
     for c in index.class_definitions_qualified(qualified_name, current_uri) {
         edits.push(WorkspaceTextEdit {
             uri: c.uri.clone(),
             span: c.name_span,
-            new_text: new_decl_text.clone(),
+            new_text: new_decl_text(&c.name, c.name_span),
         });
     }
     edits
+}
+
+/// The command the workspace already has under the name that `qualified_name`
+/// gets when it is renamed to `new_name`. One that a script deletes later is
+/// in the way too: the rename would give both one name while it exists.
+#[must_use]
+pub fn command_in_the_way(
+    qualified_name: &str,
+    new_name: &str,
+    index: &crate::workspace_index::WorkspaceIndex,
+) -> Option<String> {
+    let renamed = new_qualified_name(namespace_prefix_of(qualified_name), new_name);
+    (index.workspace_command_exists(&renamed) || index.declares_command(&renamed))
+        .then_some(renamed)
 }
 
 /// Compute the **whole-workspace** edit set for renaming the command whose
@@ -2086,9 +2554,7 @@ pub fn workspace_symbol_rename_edits(
     new_name: &str,
     index: &crate::workspace_index::WorkspaceIndex,
 ) -> Option<Vec<WorkspaceTextEdit>> {
-    let namespace_prefix = namespace_prefix_of(qualified_name);
-    let (new_qualified, _) = qualified_and_decl_text(namespace_prefix, new_name);
-    if index.workspace_command_exists(&new_qualified) {
+    if command_in_the_way(qualified_name, new_name, index).is_some() {
         return None;
     }
     // Provenance gate: an indirect dispatch of this
@@ -2352,7 +2818,28 @@ fn namespace_prefix_of(qualified: &str) -> &str {
     if holder == "::" { "" } else { holder }
 }
 
-fn span_to_range(source: &str, line_index: &LineIndex, span: tcl_lexer::Span) -> LspRange {
+/// The name in the word at `span`, without the braces or quotes around it.
+/// The span of a word may end before its closing one.
+#[must_use]
+pub fn name_in_word(source: &str, span: tcl_lexer::Span) -> tcl_lexer::Span {
+    let written = source
+        .get(span.start() as usize..span.end() as usize)
+        .unwrap_or_default();
+    let close = match written.as_bytes().first() {
+        Some(b'{') => '}',
+        Some(b'"') => '"',
+        _ => return span,
+    };
+    let inner = &written[1..];
+    let closing = u32::from(inner.ends_with(close));
+    tcl_lexer::Span::new(span.start() + 1, span.end() - closing)
+}
+
+pub(crate) fn span_to_range(
+    source: &str,
+    line_index: &LineIndex,
+    span: tcl_lexer::Span,
+) -> LspRange {
     let start = line_index.position_at_utf16(span.start(), source);
     let end = line_index.position_at_utf16(span.end(), source);
     LspRange {
@@ -2420,6 +2907,65 @@ mod tests {
             result.replace_range(start..end, new_text);
         }
         result
+    }
+
+    /// The program after the rename of the word at `|`.
+    fn renamed(marked: &str, new_name: &str) -> String {
+        let offset = marked.find('|').expect("a cursor");
+        let source = marked.replacen('|', "", 1);
+        let before = &source[..offset];
+        let line = u32::try_from(before.matches('\n').count()).unwrap();
+        let column = offset - before.rfind('\n').map_or(0, |at| at + 1);
+        let edits = rename(
+            &source,
+            crate::profile_for_dialect("tcl8.6"),
+            line,
+            u32::try_from(column).unwrap(),
+            new_name,
+            &analyse(&source),
+            None,
+        );
+        apply_edits(&source, &edits)
+    }
+
+    #[test]
+    fn a_rename_reaches_the_word_that_unsets_the_variable() {
+        for program in [
+            "set |cell 1\nunset cell\nset cell 2\nputs $cell",
+            "set cell 1\nunset -nocomplain |cell other",
+            "proc p {} {\n set |cell 1\n unset cell\n}",
+            "namespace eval n {\n variable |cell 1\n unset cell\n}",
+        ] {
+            assert_eq!(
+                renamed(program, "fresh"),
+                program.replace('|', "").replace("cell", "fresh"),
+                "{program}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_word_that_only_spells_a_command_renames_nothing() {
+        for program in [
+            "proc greet {} {puts |greet}\ngreet",
+            "proc greet {} {}\nputs {a |greet b}",
+            "oo::class create Dog {}\nputs |Dog",
+        ] {
+            assert_eq!(renamed(program, "fresh"), program.replace('|', ""));
+        }
+        assert_eq!(
+            renamed("proc greet {} {puts greet}\nset x [|greet]", "fresh"),
+            "proc fresh {} {puts greet}\nset x [fresh]"
+        );
+    }
+
+    #[test]
+    fn a_command_that_is_deleted_later_still_has_its_name() {
+        use crate::workspace_index::WorkspaceIndex;
+        let analysis = analyse("proc a {} {}\nproc b {} {}\na\nrename a {}\nb");
+        let index = WorkspaceIndex::from_documents([("file:///m.tcl", &analysis)]);
+        assert_eq!(command_in_the_way("::b", "a", &index), Some("::a".into()));
+        assert_eq!(command_in_the_way("::b", "c", &index), None);
     }
 
     /// The `-map` half. Renaming the target must rewrite the
@@ -2798,20 +3344,11 @@ mod tests {
     }
 
     #[test]
-    fn rename_leaves_wildcard_imported_bareword_call_site_untouched_same_document() {
-        // Same-document analogue of
-        // `cross_document_symbol_edits_leaves_wildcard_imported_call_site_untouched`:
-        // renaming `proc bar` (reached bare elsewhere only through a
-        // wildcard `namespace import`) must rewrite the declaration but
-        // leave the imported bareword call site alone — it names the
-        // *local* imported command, which keeps its own spelling.
-        // `rename_proc` calls `invocation_references_proc` directly (not
-        // the wildcard-aware `proc_reference_spans`), so it is unaffected
-        // by `references()`'s newly widened same-document reference set
-        // (see `references::tests::references_include_wildcard_imported_bareword_call_same_document`).
+    fn rename_follows_a_wildcard_import_and_the_export_same_document() {
+        // tclsh 8.6.18 and 9.0.5: without the edit of the call it fails with
+        // `invalid command name "bar"`, an import takes the current name.
         let src = "namespace eval Foo {\n    proc bar {} { return 1 }\n    namespace export bar\n}\nnamespace import ::Foo::*\nbar\n";
         let analysis = analyse(src);
-        // Cursor on the `bar` declaration (line 1, col 9).
         let edits = rename(
             src,
             tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
@@ -2821,9 +3358,11 @@ mod tests {
             &analysis,
             None,
         );
-        assert_eq!(edits.len(), 1, "{edits:?}");
-        assert_eq!(edits[0].range.start_line, 1);
-        assert_eq!(edits[0].new_text, "baz");
+        assert_eq!(
+            apply_edits(src, &edits),
+            src.replace("bar", "baz"),
+            "{edits:?}"
+        );
     }
 
     #[test]
@@ -2997,13 +3536,8 @@ mod tests {
     #[test]
     fn cross_document_symbol_edits_leaves_wildcard_imported_call_site_untouched() {
         use crate::workspace_index::WorkspaceIndex;
-        // A wildcard `namespace import ::mymod::*` creates no textual link to
-        // rewrite (unlike the exact-import case tested
-        // above): renaming `::mymod::helper` must rewrite its own
-        // declaration but leave `app.tcl`'s bareword call site untouched —
-        // it names the *local* imported command, which keeps its own
-        // spelling, and a glob pattern has no literal occurrence of
-        // `helper` to rewrite in the first place.
+        // These edits hold no call through an import: the server adds them
+        // from `WorkspaceIndex::calls_through_imports`.
         let mymod =
             analyse("namespace eval ::mymod { proc helper {} {}\n namespace export helper }\n");
         let app = analyse(
@@ -3043,11 +3577,8 @@ mod tests {
             None,
         );
         let applied = apply_edits(src, &edits);
-        // (The class tier's own qualifier handling writes the short form
-        // here; the identity is the same command at global level. What this
-        // test is about is the two words below.)
         assert!(
-            applied.contains("oo::class create Panel"),
+            applied.contains("oo::class create ::Panel"),
             "the class declaration must be renamed: {applied}"
         );
         assert!(
@@ -3746,6 +4277,33 @@ mod tests {
         );
     }
 
+    /// #3511: a definition written `::name` inside a namespace is of the
+    /// global command, so it keeps its `::`.
+    #[test]
+    fn rename_keeps_the_qualifier_of_a_global_definition_in_a_namespace() {
+        for (definer, call) in [
+            ("proc ::helper {} {}", "::helper"),
+            ("oo::class create ::helper {}", "::helper new"),
+        ] {
+            let src = format!("namespace eval n {{\n    {definer}\n}}\n{call}\n");
+            let analysis = analyse(&src);
+            let column = u32::try_from("    ".len() + definer.find("helper").unwrap()).unwrap();
+            let edits = rename(
+                &src,
+                tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
+                1,
+                column,
+                "fresh",
+                &analysis,
+                None,
+            );
+            assert_eq!(
+                apply_edits(&src, &edits),
+                src.replace("::helper", "::fresh")
+            );
+        }
+    }
+
     #[test]
     fn rename_namespaced_proc_rewrites_call_sites_appropriately() {
         // Source has both a qualified call (`::myns::greet`)
@@ -4317,18 +4875,11 @@ mod tests {
 
     // property rename
 
-    /// Regression: renaming a property must rewrite every `my <property>`
-    /// call site alongside the declaration.  Properties have no `$obj
-    /// prop` dispatch and no override family — but they *are* read via
-    /// `my <property>` inside the class's own methods, and a bare
-    /// `<property>` occurrence is never valid `TclOO` dispatch (only `my
-    /// <property>` reads it), so the bare-head scan `rename_method` also
-    /// runs never matches this shape — without the dedicated `my`-aware
-    /// scan, only the declaration was renamed, leaving call sites pointing
-    /// at the old name.
+    /// Renaming a property rewrites its declaration and every `-name` option
+    /// of `configure`; the edit keeps the dash.
     #[test]
-    fn rename_property_rewrites_decl_and_my_dispatch_call_sites() {
-        let src = "oo::class create C {\n    property color\n    method describe {} {\n        return [my color]\n    }\n}\n";
+    fn rename_property_rewrites_decl_and_configure_options() {
+        let src = "oo::configurable create C {\n    property color\n    method describe {} {\n        return [my configure -color]\n    }\n}\n";
         // `property` is Tcl 9.0+ — the shared `analyse()` helper fixes the
         // dialect at 8.6, so this test analyses at 9.0 directly.
         let analysis = Analyser::new().analyse(src, "tcl9.0").clone();
@@ -4342,18 +4893,16 @@ mod tests {
             &analysis,
             None,
         );
-        assert_eq!(edits.len(), 2, "decl + `my color` call site: {edits:?}");
+        assert_eq!(edits.len(), 2, "decl + `my configure -color`: {edits:?}");
         assert!(edits.iter().all(|e| e.new_text == "shade"));
         assert_eq!(edits[0].range.start_line, 1);
         assert_eq!(edits[1].range.start_line, 3);
     }
 
-    /// FN→TP: a `my <property>` read nested
-    /// inside `if` control flow is renamed too — the property rename path
-    /// shares `scan_my_method_sites`'s control-flow recursion with methods.
+    /// An option written inside `if` is renamed too.
     #[test]
     fn rename_property_rewrites_control_flow_nested_call_site() {
-        let src = "oo::class create C {\n    property color\n    method describe {} {\n        if {1} {\n            return [my color]\n        }\n    }\n}\n";
+        let src = "oo::configurable create C {\n    property color\n    method describe {} {\n        if {1} {\n            return [my configure -color]\n        }\n    }\n}\n";
         let analysis = Analyser::new().analyse(src, "tcl9.0").clone();
         let edits = rename(
             src,
@@ -4367,7 +4916,7 @@ mod tests {
         assert_eq!(
             edits.len(),
             2,
-            "decl + nested `my color` call site: {edits:?}"
+            "decl + nested `my configure -color`: {edits:?}"
         );
         assert!(edits.iter().all(|e| e.new_text == "shade"));
         assert_eq!(edits[1].range.start_line, 4);

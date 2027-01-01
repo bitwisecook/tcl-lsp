@@ -41,6 +41,17 @@ internal enum class CacheLimit(val key: String, val label: String) {
     ARTIFACT_SIZE("maxArtifactMib", "Compiled artifact cache size (MiB)"),
 }
 
+/** The values `tclLsp.sourceEncoding` takes, as the server's `declarable()` names them. */
+internal val SOURCE_ENCODINGS = listOf(
+    "auto", "utf-8", "iso8859-1", "ascii", "cp1250", "cp1251", "cp1252", "cp1253", "cp1254",
+    "cp1255", "cp1256", "cp1257", "cp1258", "cp437", "cp737", "cp775", "cp850", "cp852",
+    "cp855", "cp857", "cp860", "cp861", "cp862", "cp863", "cp865", "cp866", "cp869", "cp874",
+    "iso8859-10", "iso8859-13", "iso8859-14", "iso8859-15", "iso8859-16", "iso8859-2",
+    "iso8859-3", "iso8859-4", "iso8859-5", "iso8859-6", "iso8859-7", "iso8859-8", "iso8859-9",
+    "koi8-r", "koi8-u", "macCentEuro", "macCroatian", "macCyrillic", "macGreek", "macIceland",
+    "macRoman", "macRomania", "macThai", "macTurkish", "macUkraine",
+)
+
 @Service
 @State(name = "TclLspSettings", storages = [Storage("TclLspSettings.xml")])
 class TclLspSettings : PersistentStateComponent<TclLspSettings> {
@@ -55,6 +66,7 @@ class TclLspSettings : PersistentStateComponent<TclLspSettings> {
     var dialect: String = DEFAULT_DIALECT
     var extraCommands: String = ""  // comma-separated
     var libraryPaths: String = ""   // comma-separated
+    var sourceEncoding: String = SOURCE_ENCODINGS.first()
     // null means this editor layer inherits config.ini; an explicit empty
     // string clears a previously configured editor override.
     var signatureHelpDisabledCommands: String? = null  // comma-separated built-ins
@@ -175,6 +187,8 @@ class TclLspSettings : PersistentStateComponent<TclLspSettings> {
     var diagnosticW151: Boolean = true
     var diagnosticW152: Boolean = true
     var diagnosticW153: Boolean = true
+    var diagnosticW159: Boolean = true
+    var diagnosticW160: Boolean = true
     var diagnosticW200: Boolean = true
     var diagnosticW201: Boolean = true
     var diagnosticW202: Boolean = true
@@ -420,6 +434,7 @@ class TclLspSettings : PersistentStateComponent<TclLspSettings> {
             "dialect" to dialect,
             "extraCommands" to extraCmds,
             "libraryPaths" to libPaths,
+            "sourceEncoding" to sourceEncoding,
             "features" to mapOf(
                 "hover" to featureHover,
                 "completion" to featureCompletion,
@@ -530,6 +545,8 @@ class TclLspSettings : PersistentStateComponent<TclLspSettings> {
                 "W151" to diagnosticW151,
                 "W152" to diagnosticW152,
                 "W153" to diagnosticW153,
+                "W159" to diagnosticW159,
+                "W160" to diagnosticW160,
                 "W200" to diagnosticW200,
                 "W201" to diagnosticW201,
                 "W202" to diagnosticW202,

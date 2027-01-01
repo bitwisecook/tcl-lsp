@@ -410,6 +410,19 @@ pub enum NamespaceTransitionTarget {
     Named(TransitionSubject),
 }
 
+/// The command an ensemble operation creates or changes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum EnsembleCommand {
+    /// The command named after the namespace, in the namespace's parent.
+    NamespaceName,
+    /// A new command named by an operand, relative to the current namespace.
+    Created(TransitionSubject),
+    /// An existing command, looked up from the current namespace.
+    Existing(TransitionSubject),
+    /// The words do not say which.
+    Unknown,
+}
+
 /// A mutation of namespace-owned state.
 ///
 /// These are deliberately semantic operations, rather than command names or
@@ -471,6 +484,8 @@ pub enum NamespaceTransition {
     Ensemble {
         /// Namespace owning the ensemble dispatch state.
         namespace: NamespaceTransitionTarget,
+        /// The one command whose dispatch changes.
+        command: EnsembleCommand,
     },
 }
 
@@ -1239,6 +1254,22 @@ pub mod command_binding {
         commit: StateTransitionCommit::OnOkOnly,
     };
 
+    /// `coroutine name command …` — bind argument 0 as a command that is no
+    /// procedure, in place of any command that had the name.
+    pub const DEFINES_COMMAND: StateTransitionDescriptor = StateTransitionDescriptor {
+        composition: StateTransitionComposition::Extend,
+        resolver: Some(defines_command),
+        argument_shape: StateTransitionArgumentShape::Positional,
+        dynamic_widening: &[StateTransitionWideningRule {
+            operands: StateTransitionOperandLayout::Indices(&[0]),
+            domains: BINDING_DOMAINS,
+        }],
+        effect_coverage: DEFINING_COVERAGE,
+        // The command exists while the coroutine first runs, and an error
+        // there deletes it: the replaced command does not come back.
+        commit: StateTransitionCommit::MayCommitBeforeAbruptCompletion,
+    };
+
     /// `rename oldName newName` — move argument 0 to argument 1, or delete
     /// it when the target is empty.
     pub const RENAMES_COMMANDS: StateTransitionDescriptor = StateTransitionDescriptor {
@@ -1278,13 +1309,21 @@ pub mod command_binding {
     };
 
     fn defines_procedure(arguments: InvocationArguments<'_>) -> StateTransitions {
+        defines(arguments, CommandBindingDefinitionKind::Procedure)
+    }
+
+    fn defines_command(arguments: InvocationArguments<'_>) -> StateTransitions {
+        defines(arguments, CommandBindingDefinitionKind::Command)
+    }
+
+    fn defines(
+        arguments: InvocationArguments<'_>,
+        kind: CommandBindingDefinitionKind,
+    ) -> StateTransitions {
         let mut transitions = StateTransitions::default();
         if let Some(name) = TransitionSubject::from_argument(arguments, 0) {
             transitions.push(StateTransition::CommandBinding(
-                CommandBindingTransition::Define {
-                    name,
-                    kind: CommandBindingDefinitionKind::Procedure,
-                },
+                CommandBindingTransition::Define { name, kind },
             ));
         }
         transitions

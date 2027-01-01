@@ -140,6 +140,7 @@ class TclLspSettingsPanel {
     )
     private val extraCommandsField = JBTextField(30)
     private val libraryPathsField = JBTextField(30)
+    private val sourceEncodingCombo = JComboBox(SOURCE_ENCODINGS.toTypedArray())
     private val signatureHelpDisabledCommandsField = JBTextField(30)
     private val signatureHelpInheritDisabledCommands = JBCheckBox("Inherit from config.ini")
 
@@ -266,6 +267,8 @@ class TclLspSettingsPanel {
     private val diagW151 = JBCheckBox("W151: Numeral changes meaning or validity across the proje...")
     private val diagW152 = JBCheckBox("W152: A registry-declared option relation is unmet")
     private val diagW153 = JBCheckBox("W153: A # tcl-lsp: stub declaration is written outside a s...")
+    private val diagW159 = JBCheckBox("W159: next or nextto has nothing to call")
+    private val diagW160 = JBCheckBox("W160: Object or class created under a name that is a comma...")
     private val diagW200 = JBCheckBox("W200: Unsigned (u) suffix on a binary format/binary scan f...")
     private val diagW201 = JBCheckBox("W201: Manual path concatenation")
     private val diagW202 = JBCheckBox("W202: binary format/binary scan field letter requires a ne...")
@@ -532,6 +535,8 @@ class TclLspSettingsPanel {
         builder.addWrappedComment("Comma-separated list of additional command names to treat as known.")
         builder.addLabeledComponent(JBLabel("Library paths:"), libraryPathsField)
         builder.addWrappedComment("Comma-separated directories to scan for Tcl packages.")
+        builder.addLabeledComponent(JBLabel("Source encoding:"), sourceEncodingCombo)
+        builder.addWrappedComment("Encoding your Tcl reads script files in. With auto, values that depend on non-ASCII text are computed for Tcl 9 only. Set the IDE's file encoding to match.")
         builder.addLabeledComponent(
             JBLabel("Signature help disabled commands:"),
             signatureHelpDisabledCommandsField,
@@ -620,10 +625,10 @@ class TclLspSettingsPanel {
                     diagW126, diagW127, diagW128, diagW129, diagW135, diagW136,
                     diagW137, diagW138, diagW139, diagW140, diagW141, diagW142,
                     diagW143, diagW144, diagW145, diagW146, diagW147, diagW148,
-                    diagW149, diagW150, diagW151, diagW152, diagW153, diagW200,
-                    diagW201, diagW202, diagW230, diagW231, diagW232, diagW233,
-                    diagW240, diagW241, diagW250, diagW308, diagW314, diagW315,
-                    diagW316, diagW317, diagW318, diagW320,
+                    diagW149, diagW150, diagW151, diagW152, diagW153, diagW159,
+                    diagW160, diagW200, diagW201, diagW202, diagW230, diagW231,
+                    diagW232, diagW233, diagW240, diagW241, diagW250, diagW308,
+                    diagW314, diagW315, diagW316, diagW317, diagW318, diagW320,
                 ),
             ),
         )
@@ -805,6 +810,7 @@ class TclLspSettingsPanel {
             dialectCombo.selectedIndex != TclLspSettings.DIALECT_OPTIONS.indexOfFirst { it.first == s.dialect } ||
             extraCommandsField.text != s.extraCommands ||
             libraryPathsField.text != s.libraryPaths ||
+            sourceEncodingCombo.selectedItem != s.sourceEncoding ||
             signatureHelpDisabledCommandsOverride(
                 signatureHelpInheritDisabledCommands.isSelected,
                 signatureHelpDisabledCommandsField.text,
@@ -916,6 +922,8 @@ class TclLspSettingsPanel {
             diagW151.isSelected != s.diagnosticW151 ||
             diagW152.isSelected != s.diagnosticW152 ||
             diagW153.isSelected != s.diagnosticW153 ||
+            diagW159.isSelected != s.diagnosticW159 ||
+            diagW160.isSelected != s.diagnosticW160 ||
             diagW200.isSelected != s.diagnosticW200 ||
             diagW201.isSelected != s.diagnosticW201 ||
             diagW202.isSelected != s.diagnosticW202 ||
@@ -1134,6 +1142,7 @@ class TclLspSettingsPanel {
         s.dialect = TclLspSettings.DIALECT_OPTIONS.getOrNull(dialectCombo.selectedIndex)?.first ?: TclLspSettings.DEFAULT_DIALECT
         s.extraCommands = extraCommandsField.text
         s.libraryPaths = libraryPathsField.text
+        s.sourceEncoding = sourceEncodingCombo.selectedItem as? String ?: s.sourceEncoding
         s.signatureHelpDisabledCommands = signatureHelpDisabledCommandsOverride(
             signatureHelpInheritDisabledCommands.isSelected,
             signatureHelpDisabledCommandsField.text,
@@ -1246,6 +1255,8 @@ class TclLspSettingsPanel {
         s.diagnosticW151 = diagW151.isSelected
         s.diagnosticW152 = diagW152.isSelected
         s.diagnosticW153 = diagW153.isSelected
+        s.diagnosticW159 = diagW159.isSelected
+        s.diagnosticW160 = diagW160.isSelected
         s.diagnosticW200 = diagW200.isSelected
         s.diagnosticW201 = diagW201.isSelected
         s.diagnosticW202 = diagW202.isSelected
@@ -1510,6 +1521,7 @@ class TclLspSettingsPanel {
         dialectCombo.selectedIndex = TclLspSettings.DIALECT_OPTIONS.indexOfFirst { it.first == s.dialect }.coerceAtLeast(0)
         extraCommandsField.text = s.extraCommands
         libraryPathsField.text = s.libraryPaths
+        sourceEncodingCombo.selectedItem = s.sourceEncoding
         signatureHelpDisabledCommandsField.text = s.signatureHelpDisabledCommands.orEmpty()
         signatureHelpInheritDisabledCommands.isSelected = s.signatureHelpDisabledCommands == null
         signatureHelpDisabledCommandsField.isEnabled = !signatureHelpInheritDisabledCommands.isSelected
@@ -1621,6 +1633,8 @@ class TclLspSettingsPanel {
         diagW151.isSelected = s.diagnosticW151
         diagW152.isSelected = s.diagnosticW152
         diagW153.isSelected = s.diagnosticW153
+        diagW159.isSelected = s.diagnosticW159
+        diagW160.isSelected = s.diagnosticW160
         diagW200.isSelected = s.diagnosticW200
         diagW201.isSelected = s.diagnosticW201
         diagW202.isSelected = s.diagnosticW202

@@ -115,7 +115,7 @@ impl ArrayCellTarget {
 /// names live, and where `global`/`variable`/`upvar` install their links. In a
 /// proc that is the frame's table; at global / namespace-eval scope it is the
 /// current namespace's table (the global frame and global ns share one table).
-fn current_home(frames: &FrameStack, current_ns: NsId) -> VarHome {
+pub(crate) fn current_home(frames: &FrameStack, current_ns: NsId) -> VarHome {
     if frames.in_proc() {
         VarHome::Frame(frames.current_level())
     } else {
@@ -417,9 +417,7 @@ pub(crate) fn array_names_at_target(
     if table.binding_id(&target.name) != Some(target.id) {
         return None;
     }
-    table
-        .array_names(&target.name)
-        .map(|keys| keys.into_iter().map(<[u8]>::to_vec).collect())
+    table.array_names(&target.name)
 }
 
 pub(crate) fn with_array_state<T>(
@@ -564,62 +562,123 @@ pub(crate) fn trace_home(
     }
 }
 
-/// The fully-qualified name `name` ultimately resolves to, following
-/// `global`/`variable`/`upvar`/`namespace upvar` links to the target variable
-/// (and array element). `Some("::ns::var")` / `Some("::ns::arr(elem)")` for a
-/// namespace target; `None` if it resolves to a proc-frame local. Used by the
-/// `varname` object method, which reports the real variable a link points at.
-pub(crate) fn resolved_full_name(
-    frames: &FrameStack,
-    ns: &Namespaces,
-    base_ns: NsId,
-    name: &[u8],
-) -> Option<Vec<u8>> {
-    // Resolve as a variable of `base_ns` (the object's namespace), *not* the
-    // current proc frame — `varname` reports the object's variable regardless of
-    // where it is called from. Then follow links to the real target.
-    let (home, key) = if is_qualified(name) {
-        match ns.var_home(base_ns, name) {
-            Some((id, simple)) => (VarHome::Namespace(id), simple),
-            None => return None,
-        }
-    } else {
-        (VarHome::Namespace(base_ns), name.to_vec())
-    };
-    let mut place = Place {
-        home,
-        name: key,
+/// Why a name may not become a link to a variable (`TclPtrObjMakeUpvarIdx`).
+pub(crate) enum LinkConflict {
+    /// It is the variable itself.
+    Itself,
+    /// It has traces.
+    Traced,
+    /// It is a variable already.
+    Exists,
+}
+
+/// Whether `target` is an element of something that can't have elements: a
+/// scalar, or an element itself.
+pub(crate) fn element_of_non_array(frames: &FrameStack, ns: &Namespaces, target: &Link) -> bool {
+    if target.elem.is_none() {
+        return false;
+    }
+    let array = Place {
+        home: target.home,
+        name: target.name.clone(),
         elem: None,
     };
-    for _ in 0..LINK_LIMIT {
-        let link = match table(frames, ns, place.home).and_then(|t| t.cell(&place.name)) {
-            Some(Var::Link(l)) => l.clone(),
-            _ => break,
-        };
-        let elem = match (place.elem.take(), link.elem) {
-            (None, e) => e,
-            (outer @ Some(_), _) => outer,
-        };
-        place = Place {
-            home: link.home,
-            name: link.name,
-            elem,
-        };
-    }
-    let VarHome::Namespace(id) = place.home else {
-        return None;
+    let array = follow_links(frames, ns, array).place;
+    array.elem.is_some()
+        || table(frames, ns, array.home)
+            .is_some_and(|table| table.is_set(&array.name) && !table.is_array(&array.name))
+}
+
+/// Why `local` at `home` may not be linked to `target`. `traced` tells whether
+/// a variable at a home has traces of its own.
+pub(crate) fn link_conflict(
+    frames: &FrameStack,
+    ns: &Namespaces,
+    home: VarHome,
+    local: &[u8],
+    target: &Link,
+    traced: impl FnOnce(VarHome, &[u8]) -> bool,
+) -> Option<LinkConflict> {
+    let place = Place {
+        home: target.home,
+        name: target.name.clone(),
+        elem: target.elem.clone(),
     };
-    let mut fqn = ns.qualified_name(id);
-    if id != GLOBAL {
-        fqn.extend_from_slice(b"::"); // global's qualified name is already `::`
+    let Place {
+        home: at,
+        name,
+        elem,
+    } = follow_links(frames, ns, place).place;
+    if at == home && name == local && elem.is_none() {
+        return Some(LinkConflict::Itself);
     }
-    fqn.extend_from_slice(&place.name);
-    if let Some(elem) = &place.elem {
-        fqn.push(b'(');
-        fqn.extend_from_slice(elem);
-        fqn.push(b')');
+    let table = table(frames, ns, home)?;
+    match table.cell(local) {
+        Some(Var::Link(link)) if (link.home, &link.name[..]) != (home, local) => None,
+        _ if traced(home, local) => Some(LinkConflict::Traced),
+        Some(Var::Scalar(_) | Var::Array(_)) => Some(LinkConflict::Exists),
+        Some(Var::Link(_)) | None => None,
     }
-    Some(fqn)
+}
+
+/// The full name of the variable that the absolute name `written` leads to,
+/// across links. It exists afterwards, unset if it is new.
+///
+/// # Errors
+///
+/// Why there can be no such variable.
+pub(crate) fn object_variable_name(
+    frames: &mut FrameStack,
+    ns: &mut Namespaces,
+    written: &[u8],
+    links_to_elements: bool,
+) -> Result<Vec<u8>, &'static str> {
+    let (base, key) = crate::frame::split_array_ref(written);
+    let (home, name) = ns
+        .var_home(crate::namespace::GLOBAL, &base)
+        .ok_or("parent namespace doesn't exist")?;
+    let place = Place {
+        home: VarHome::Namespace(home),
+        name,
+        elem: None,
+    };
+    let Place { home, name, elem } = follow_links(frames, ns, place).place;
+    let full = |ns: &Namespaces, elem: Option<&[u8]>| {
+        let mut full = match home {
+            VarHome::Namespace(id) => ns.qualified_name(id),
+            VarHome::Frame(_) => Vec::new(),
+        };
+        if !full.is_empty() && full != b"::" {
+            full.extend_from_slice(b"::");
+        }
+        full.extend_from_slice(&name);
+        if let Some(elem) = elem {
+            full.push(b'(');
+            full.extend_from_slice(elem);
+            full.push(b')');
+        }
+        full
+    };
+    match (key, elem) {
+        (Some(_), Some(_)) => Err("variable isn't array"),
+        (Some(key), None) => {
+            let table = table_mut(frames, ns, home);
+            if table.is_set(&name) && !table.is_array(&name) {
+                return Err("variable isn't array");
+            }
+            table
+                .ensure_array(&name)
+                .map_err(|_| "variable isn't array")?;
+            Ok(full(ns, Some(&key)))
+        }
+        // Before 9.0 a link to an element reports the link.
+        (None, Some(_)) if !links_to_elements => Ok(base),
+        (None, Some(elem)) => Ok(full(ns, Some(&elem))),
+        (None, None) => {
+            table_mut(frames, ns, home).ensure_undefined(&name, home, false);
+            Ok(full(ns, None))
+        }
+    }
 }
 
 // the public coordinator API (mirrors the old FrameStack surface)
@@ -677,7 +736,7 @@ pub(crate) fn get(
         Resolved::Place(p) => {
             let t = table(frames, ns, p.home)?;
             match &p.elem {
-                Some(elem) => t.load_elem(&p.name, elem),
+                Some(elem) => t.load_elem_or_default(&p.name, elem),
                 None => t.load_scalar(&p.name),
             }
         }
@@ -706,11 +765,14 @@ pub(crate) fn read_or_miss(
         return Err(VarMiss::NotArray);
     }
     let result = vars.read_or_miss(&place.name, key.or(place.elem.as_deref()));
-    match (result, key, place.elem) {
-        (Err(miss), Some(_), _) => vars.array_default(&place.name).ok_or(miss),
-        (Err(_), None, Some(_)) => Err(VarMiss::Undefined),
-        (result, _, _) => result,
+    if let (Err(_), Some(key)) = (&result, key.or(place.elem.as_deref())) {
+        vars.look_up_absent_element(&place.name, key);
     }
+    result.or_else(|miss| match (key, place.elem) {
+        (Some(_), _) => vars.array_default(&place.name).ok_or(miss),
+        (None, Some(_)) => vars.array_default(&place.name).ok_or(VarMiss::Undefined),
+        (None, None) => Err(miss),
+    })
 }
 
 // frame-addressed access (the `VarStore` `FrameId`-honouring path)
@@ -731,7 +793,7 @@ pub(crate) fn get_at(
         Resolved::Place(p) => {
             let t = table(frames, ns, p.home)?;
             match &p.elem {
-                Some(elem) => t.load_elem(&p.name, elem),
+                Some(elem) => t.load_elem_or_default(&p.name, elem),
                 None => t.load_scalar(&p.name),
             }
         }
@@ -750,7 +812,7 @@ pub(crate) fn get_elem_at(
 ) -> Option<*mut TclObj> {
     match resolve_at(frames, ns, name, level) {
         Resolved::Place(p) if p.elem.is_none() => {
-            table(frames, ns, p.home)?.load_elem(&p.name, key)
+            table(frames, ns, p.home)?.load_elem_or_default(&p.name, key)
         }
         _ => None,
     }
@@ -856,11 +918,7 @@ pub(crate) fn get_elem(
 ) -> Option<*mut TclObj> {
     match resolve(frames, ns, current_ns, name) {
         Resolved::Place(p) if p.elem.is_none() => {
-            let t = table(frames, ns, p.home)?;
-            // A missing element of an array with a TIP 508 default reads as the
-            // default (without creating the element).
-            t.load_elem(&p.name, key)
-                .or_else(|| t.array_default(&p.name))
+            table(frames, ns, p.home)?.load_elem_or_default(&p.name, key)
         }
         _ => None,
     }
@@ -1167,15 +1225,19 @@ pub(crate) fn exists_elem(
     // `info exists arr(k)` checks the *actual* element — an array default does
     // not make a missing element "exist" (TIP 508).
     match resolve(frames, ns, current_ns, name) {
-        Resolved::Place(p) if p.elem.is_none() => {
-            table(frames, ns, p.home).is_some_and(|t| t.load_elem(&p.name, key).is_some())
-        }
+        Resolved::Place(p) if p.elem.is_none() => table(frames, ns, p.home).is_some_and(|t| {
+            let exists = t.load_elem(&p.name, key).is_some();
+            if !exists {
+                t.look_up_absent_element(&p.name, key);
+            }
+            exists
+        }),
         _ => false,
     }
 }
 
 /// The element names of array `name` (`array names`/`array get`), or `None` if
-/// `name` isn't an array. Sorted (deterministic).
+/// `name` isn't an array, in its hash table's order.
 pub(crate) fn array_names(
     frames: &FrameStack,
     ns: &Namespaces,
@@ -1183,9 +1245,7 @@ pub(crate) fn array_names(
     name: &[u8],
 ) -> Option<Vec<Vec<u8>>> {
     match resolve(frames, ns, current_ns, name) {
-        Resolved::Place(p) if p.elem.is_none() => table(frames, ns, p.home)?
-            .array_names(&p.name)
-            .map(|ks| ks.into_iter().map(<[u8]>::to_vec).collect()),
+        Resolved::Place(p) if p.elem.is_none() => table(frames, ns, p.home)?.array_names(&p.name),
         _ => None,
     }
 }

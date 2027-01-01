@@ -31,6 +31,13 @@ after the post-order reversal, the then-body sits immediately after the
 condition block — which is why the emitter can use a single `jumpFalse`
 and fall through into the then-body.
 
+`if` substitutes its words before it tests any condition, so an unbraced
+`elseif` condition runs its `[…]` and reads its `$x` even when it is never
+reached. `lower_if` keeps the clauses only where testing it late gives the
+same values (`conditions_run_when_reached`): it only reads, and no earlier
+condition can write or is always true. Otherwise the command is left to the
+runtime `if`.
+
 Tcl `if` returns the empty string if no branch is taken — codegen emits
 `push ""` before `done` for the false path.
 
@@ -149,6 +156,10 @@ no fall-through arm becomes a cascade of `Terminator::Branch` blocks, one
 `switch_next` dispatch per arm testing a foldable `STR_EQ(subject,
 pattern)`, merging at `switch_end`.
 
+A clause list is lowered only when its word is its text. One the command
+builds (`switch a [list a {…}]`, `"a {puts \$x}"`) is left to the runtime
+`switch` (#3508).
+
 Every other switch stays **opaque**: a single `Statement::Switch` in the
 block, with its arm bodies never lowered, and codegen emits a generic
 `switch` invoke.  A `Glob`/`Regexp` topology cannot be expressed as the
@@ -183,6 +194,13 @@ builds record body→handler edges in `Function::exception_edges` instead;
 them as extra phi predecessors and SCCP as extra reachability edges.  The
 on-error edge is sourced from each explicit `error`/`throw` block inside the
 body, so a handler sees the versions live at the throw point.
+
+**Bytecode**: `CodegenCtx::emit_try_inline` compiles a `try` from Tcl 8.6 on,
+after C's `TclCompileTryCmd`. 8.6 and 9.0 test the completion code against each
+handler in turn; 9.1 dispatches through a `jumpTableNum` where no handler is a
+`trap`. `tcl_registry::release_compilation::try_compilation` owns that choice. A
+`try` that C leaves uncompiled, such as one with a computed body, stays an
+`invokeStk`.
 
 An `on`/`trap` handler body of `-` is a fallthrough — the same mechanism
 `switch` uses — sharing the next non-`-` handler's body. The lowerer marks it

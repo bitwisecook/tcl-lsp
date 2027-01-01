@@ -1,0 +1,560 @@
+==== 8.4 file ====
+quote if: 1 <missing "> <>
+quote else: 1 <missing "> <>
+quote while: 1 <missing "> <>
+quote for: 1 <missing "> <>
+quote for-start: 1 <missing "> <>
+quote for-next: 1 <missing "> <x>
+quote foreach: 1 <missing "> <>
+quote catch: 0 <1> <>
+quote switch: 1 <missing "> <>
+quote switch-list: 1 <missing "> <>
+quote eval: 1 <missing "> <a>
+quote namespace: 1 <missing "> <>
+quote variable: 1 <missing "> <>
+bracket if: 1 <missing close-bracket> <>
+bracket else: 1 <missing close-bracket> <>
+bracket while: 1 <missing close-bracket> <>
+bracket for: 1 <missing close-bracket> <>
+bracket for-start: 1 <missing close-bracket> <>
+bracket for-next: 1 <missing close-bracket> <x>
+bracket foreach: 1 <missing close-bracket> <>
+bracket catch: 0 <1> <>
+bracket switch: 1 <missing close-bracket> <>
+bracket switch-list: 1 <missing close-bracket> <>
+bracket eval: 1 <missing close-bracket> <a>
+bracket namespace: 1 <missing close-bracket> <>
+bracket variable: 1 <missing close-bracket> <>
+brace if: 1 <missing close-brace> <>
+brace else: 1 <missing close-brace> <>
+brace while: 1 <missing close-brace> <>
+brace for: 1 <missing close-brace> <>
+brace for-start: 1 <missing close-brace> <>
+brace for-next: 1 <missing close-brace> <x>
+brace foreach: 1 <missing close-brace> <>
+brace catch: 0 <1> <>
+brace switch: 1 <missing close-brace> <>
+brace switch-list: 1 <missing close-brace> <>
+brace eval: 1 <missing close-brace> <a>
+brace namespace: 1 <missing close-brace> <>
+brace variable: 1 <missing close-brace> <>
+extra if: 1 <extra characters after close-quote> <>
+extra else: 1 <extra characters after close-quote> <>
+extra while: 1 <extra characters after close-quote> <>
+extra for: 1 <extra characters after close-quote> <>
+extra for-start: 1 <extra characters after close-quote> <>
+extra for-next: 1 <extra characters after close-quote> <x>
+extra foreach: 1 <extra characters after close-quote> <>
+extra catch: 0 <1> <>
+extra switch: 1 <extra characters after close-quote> <>
+extra switch-list: 1 <extra characters after close-quote> <>
+extra eval: 1 <extra characters after close-quote> <a>
+extra namespace: 1 <extra characters after close-quote> <>
+extra variable: 1 <extra characters after close-quote> <>
+1:missing ":
+1:missing ":
+0:done:
+==== 8.4 stdin ====
+quote if: 1 <missing "> <>
+quote else: 1 <missing "> <>
+quote while: 1 <missing "> <>
+quote for: 1 <missing "> <>
+quote for-start: 1 <missing "> <>
+quote for-next: 1 <missing "> <x>
+quote foreach: 1 <missing "> <>
+quote catch: 0 <1> <>
+quote switch: 1 <missing "> <>
+quote switch-list: 1 <missing "> <>
+quote eval: 1 <missing "> <a>
+quote namespace: 1 <missing "> <>
+quote variable: 1 <missing "> <>
+bracket if: 1 <missing close-bracket> <>
+bracket else: 1 <missing close-bracket> <>
+bracket while: 1 <missing close-bracket> <>
+bracket for: 1 <missing close-bracket> <>
+bracket for-start: 1 <missing close-bracket> <>
+bracket for-next: 1 <missing close-bracket> <x>
+bracket foreach: 1 <missing close-bracket> <>
+bracket catch: 0 <1> <>
+bracket switch: 1 <missing close-bracket> <>
+bracket switch-list: 1 <missing close-bracket> <>
+bracket eval: 1 <missing close-bracket> <a>
+bracket namespace: 1 <missing close-bracket> <>
+bracket variable: 1 <missing close-bracket> <>
+brace if: 1 <missing close-brace> <>
+brace else: 1 <missing close-brace> <>
+brace while: 1 <missing close-brace> <>
+brace for: 1 <missing close-brace> <>
+brace for-start: 1 <missing close-brace> <>
+brace for-next: 1 <missing close-brace> <x>
+brace foreach: 1 <missing close-brace> <>
+brace catch: 0 <1> <>
+brace switch: 1 <missing close-brace> <>
+brace switch-list: 1 <missing close-brace> <>
+brace eval: 1 <missing close-brace> <a>
+brace namespace: 1 <missing close-brace> <>
+brace variable: 1 <missing close-brace> <>
+extra if: 1 <extra characters after close-quote> <>
+extra else: 1 <extra characters after close-quote> <>
+extra while: 1 <extra characters after close-quote> <>
+extra for: 1 <extra characters after close-quote> <>
+extra for-start: 1 <extra characters after close-quote> <>
+extra for-next: 1 <extra characters after close-quote> <x>
+extra foreach: 1 <extra characters after close-quote> <>
+extra catch: 0 <1> <>
+extra switch: 1 <extra characters after close-quote> <>
+extra switch-list: 1 <extra characters after close-quote> <>
+extra eval: 1 <extra characters after close-quote> <a>
+extra namespace: 1 <extra characters after close-quote> <>
+extra variable: 1 <extra characters after close-quote> <>
+1:missing ":
+1:missing ":
+0:done:
+==== 8.5 file ====
+quote if: 1 <missing "> <a>
+quote else: 1 <missing "> <a>
+quote while: 1 <missing "> <a>
+quote for: 1 <missing "> <a>
+quote for-start: 1 <missing "> <a>
+quote for-next: 1 <missing "> <xa>
+quote foreach: 1 <missing "> <a>
+quote catch: 0 <1> <a>
+quote switch: 1 <missing "> <a>
+quote switch-list: 1 <missing "> <a>
+quote eval: 1 <missing "> <a>
+quote namespace: 1 <missing "> <a>
+quote variable: 1 <missing "> <a>
+bracket if: 1 <missing close-bracket> <a>
+bracket else: 1 <missing close-bracket> <a>
+bracket while: 1 <missing close-bracket> <a>
+bracket for: 1 <missing close-bracket> <a>
+bracket for-start: 1 <missing close-bracket> <a>
+bracket for-next: 1 <missing close-bracket> <xa>
+bracket foreach: 1 <missing close-bracket> <a>
+bracket catch: 0 <1> <a>
+bracket switch: 1 <missing close-bracket> <a>
+bracket switch-list: 1 <missing close-bracket> <a>
+bracket eval: 1 <missing close-bracket> <a>
+bracket namespace: 1 <missing close-bracket> <a>
+bracket variable: 1 <missing close-bracket> <a>
+brace if: 1 <missing close-brace> <a>
+brace else: 1 <missing close-brace> <a>
+brace while: 1 <missing close-brace> <a>
+brace for: 1 <missing close-brace> <a>
+brace for-start: 1 <missing close-brace> <a>
+brace for-next: 1 <missing close-brace> <xa>
+brace foreach: 1 <missing close-brace> <a>
+brace catch: 0 <1> <a>
+brace switch: 1 <missing close-brace> <a>
+brace switch-list: 1 <missing close-brace> <a>
+brace eval: 1 <missing close-brace> <a>
+brace namespace: 1 <missing close-brace> <a>
+brace variable: 1 <missing close-brace> <a>
+extra if: 1 <extra characters after close-quote> <a>
+extra else: 1 <extra characters after close-quote> <a>
+extra while: 1 <extra characters after close-quote> <a>
+extra for: 1 <extra characters after close-quote> <a>
+extra for-start: 1 <extra characters after close-quote> <a>
+extra for-next: 1 <extra characters after close-quote> <xa>
+extra foreach: 1 <extra characters after close-quote> <a>
+extra catch: 0 <1> <a>
+extra switch: 1 <extra characters after close-quote> <a>
+extra switch-list: 1 <extra characters after close-quote> <a>
+extra eval: 1 <extra characters after close-quote> <a>
+extra namespace: 1 <extra characters after close-quote> <a>
+extra variable: 1 <extra characters after close-quote> <a>
+1:missing ":a
+1:missing ":a
+0:done:
+==== 8.5 stdin ====
+quote if: 1 <missing "> <a>
+quote else: 1 <missing "> <a>
+quote while: 1 <missing "> <a>
+quote for: 1 <missing "> <a>
+quote for-start: 1 <missing "> <a>
+quote for-next: 1 <missing "> <xa>
+quote foreach: 1 <missing "> <a>
+quote catch: 0 <1> <a>
+quote switch: 1 <missing "> <a>
+quote switch-list: 1 <missing "> <a>
+quote eval: 1 <missing "> <a>
+quote namespace: 1 <missing "> <a>
+quote variable: 1 <missing "> <a>
+bracket if: 1 <missing close-bracket> <a>
+bracket else: 1 <missing close-bracket> <a>
+bracket while: 1 <missing close-bracket> <a>
+bracket for: 1 <missing close-bracket> <a>
+bracket for-start: 1 <missing close-bracket> <a>
+bracket for-next: 1 <missing close-bracket> <xa>
+bracket foreach: 1 <missing close-bracket> <a>
+bracket catch: 0 <1> <a>
+bracket switch: 1 <missing close-bracket> <a>
+bracket switch-list: 1 <missing close-bracket> <a>
+bracket eval: 1 <missing close-bracket> <a>
+bracket namespace: 1 <missing close-bracket> <a>
+bracket variable: 1 <missing close-bracket> <a>
+brace if: 1 <missing close-brace> <a>
+brace else: 1 <missing close-brace> <a>
+brace while: 1 <missing close-brace> <a>
+brace for: 1 <missing close-brace> <a>
+brace for-start: 1 <missing close-brace> <a>
+brace for-next: 1 <missing close-brace> <xa>
+brace foreach: 1 <missing close-brace> <a>
+brace catch: 0 <1> <a>
+brace switch: 1 <missing close-brace> <a>
+brace switch-list: 1 <missing close-brace> <a>
+brace eval: 1 <missing close-brace> <a>
+brace namespace: 1 <missing close-brace> <a>
+brace variable: 1 <missing close-brace> <a>
+extra if: 1 <extra characters after close-quote> <a>
+extra else: 1 <extra characters after close-quote> <a>
+extra while: 1 <extra characters after close-quote> <a>
+extra for: 1 <extra characters after close-quote> <a>
+extra for-start: 1 <extra characters after close-quote> <a>
+extra for-next: 1 <extra characters after close-quote> <xa>
+extra foreach: 1 <extra characters after close-quote> <a>
+extra catch: 0 <1> <a>
+extra switch: 1 <extra characters after close-quote> <a>
+extra switch-list: 1 <extra characters after close-quote> <a>
+extra eval: 1 <extra characters after close-quote> <a>
+extra namespace: 1 <extra characters after close-quote> <a>
+extra variable: 1 <extra characters after close-quote> <a>
+1:missing ":a
+1:missing ":a
+0:done:
+==== 8.6 file ====
+quote if: 1 <missing "> <a>
+quote else: 1 <missing "> <a>
+quote while: 1 <missing "> <a>
+quote for: 1 <missing "> <a>
+quote for-start: 1 <missing "> <a>
+quote for-next: 1 <missing "> <xa>
+quote foreach: 1 <missing "> <a>
+quote catch: 0 <1> <a>
+quote switch: 1 <missing "> <a>
+quote switch-list: 1 <missing "> <a>
+quote eval: 1 <missing "> <a>
+quote namespace: 1 <missing "> <a>
+quote variable: 1 <missing "> <a>
+bracket if: 1 <missing close-bracket> <a>
+bracket else: 1 <missing close-bracket> <a>
+bracket while: 1 <missing close-bracket> <a>
+bracket for: 1 <missing close-bracket> <a>
+bracket for-start: 1 <missing close-bracket> <a>
+bracket for-next: 1 <missing close-bracket> <xa>
+bracket foreach: 1 <missing close-bracket> <a>
+bracket catch: 0 <1> <a>
+bracket switch: 1 <missing close-bracket> <a>
+bracket switch-list: 1 <missing close-bracket> <a>
+bracket eval: 1 <missing close-bracket> <a>
+bracket namespace: 1 <missing close-bracket> <a>
+bracket variable: 1 <missing close-bracket> <a>
+brace if: 1 <missing close-brace> <a>
+brace else: 1 <missing close-brace> <a>
+brace while: 1 <missing close-brace> <a>
+brace for: 1 <missing close-brace> <a>
+brace for-start: 1 <missing close-brace> <a>
+brace for-next: 1 <missing close-brace> <xa>
+brace foreach: 1 <missing close-brace> <a>
+brace catch: 0 <1> <a>
+brace switch: 1 <missing close-brace> <a>
+brace switch-list: 1 <missing close-brace> <a>
+brace eval: 1 <missing close-brace> <a>
+brace namespace: 1 <missing close-brace> <a>
+brace variable: 1 <missing close-brace> <a>
+extra if: 1 <extra characters after close-quote> <a>
+extra else: 1 <extra characters after close-quote> <a>
+extra while: 1 <extra characters after close-quote> <a>
+extra for: 1 <extra characters after close-quote> <a>
+extra for-start: 1 <extra characters after close-quote> <a>
+extra for-next: 1 <extra characters after close-quote> <xa>
+extra foreach: 1 <extra characters after close-quote> <a>
+extra catch: 0 <1> <a>
+extra switch: 1 <extra characters after close-quote> <a>
+extra switch-list: 1 <extra characters after close-quote> <a>
+extra eval: 1 <extra characters after close-quote> <a>
+extra namespace: 1 <extra characters after close-quote> <a>
+extra variable: 1 <extra characters after close-quote> <a>
+1:missing ":a
+1:missing ":a
+0:done:
+==== 8.6 stdin ====
+quote if: 1 <missing "> <a>
+quote else: 1 <missing "> <a>
+quote while: 1 <missing "> <a>
+quote for: 1 <missing "> <a>
+quote for-start: 1 <missing "> <a>
+quote for-next: 1 <missing "> <xa>
+quote foreach: 1 <missing "> <a>
+quote catch: 0 <1> <a>
+quote switch: 1 <missing "> <a>
+quote switch-list: 1 <missing "> <a>
+quote eval: 1 <missing "> <a>
+quote namespace: 1 <missing "> <a>
+quote variable: 1 <missing "> <a>
+bracket if: 1 <missing close-bracket> <a>
+bracket else: 1 <missing close-bracket> <a>
+bracket while: 1 <missing close-bracket> <a>
+bracket for: 1 <missing close-bracket> <a>
+bracket for-start: 1 <missing close-bracket> <a>
+bracket for-next: 1 <missing close-bracket> <xa>
+bracket foreach: 1 <missing close-bracket> <a>
+bracket catch: 0 <1> <a>
+bracket switch: 1 <missing close-bracket> <a>
+bracket switch-list: 1 <missing close-bracket> <a>
+bracket eval: 1 <missing close-bracket> <a>
+bracket namespace: 1 <missing close-bracket> <a>
+bracket variable: 1 <missing close-bracket> <a>
+brace if: 1 <missing close-brace> <a>
+brace else: 1 <missing close-brace> <a>
+brace while: 1 <missing close-brace> <a>
+brace for: 1 <missing close-brace> <a>
+brace for-start: 1 <missing close-brace> <a>
+brace for-next: 1 <missing close-brace> <xa>
+brace foreach: 1 <missing close-brace> <a>
+brace catch: 0 <1> <a>
+brace switch: 1 <missing close-brace> <a>
+brace switch-list: 1 <missing close-brace> <a>
+brace eval: 1 <missing close-brace> <a>
+brace namespace: 1 <missing close-brace> <a>
+brace variable: 1 <missing close-brace> <a>
+extra if: 1 <extra characters after close-quote> <a>
+extra else: 1 <extra characters after close-quote> <a>
+extra while: 1 <extra characters after close-quote> <a>
+extra for: 1 <extra characters after close-quote> <a>
+extra for-start: 1 <extra characters after close-quote> <a>
+extra for-next: 1 <extra characters after close-quote> <xa>
+extra foreach: 1 <extra characters after close-quote> <a>
+extra catch: 0 <1> <a>
+extra switch: 1 <extra characters after close-quote> <a>
+extra switch-list: 1 <extra characters after close-quote> <a>
+extra eval: 1 <extra characters after close-quote> <a>
+extra namespace: 1 <extra characters after close-quote> <a>
+extra variable: 1 <extra characters after close-quote> <a>
+1:missing ":a
+1:missing ":a
+0:done:
+==== 9.0 file ====
+quote if: 1 <missing "> <a>
+quote else: 1 <missing "> <a>
+quote while: 1 <missing "> <a>
+quote for: 1 <missing "> <a>
+quote for-start: 1 <missing "> <a>
+quote for-next: 1 <missing "> <xa>
+quote foreach: 1 <missing "> <a>
+quote catch: 0 <1> <a>
+quote switch: 1 <missing "> <a>
+quote switch-list: 1 <missing "> <a>
+quote eval: 1 <missing "> <a>
+quote namespace: 1 <missing "> <a>
+quote variable: 1 <missing "> <a>
+bracket if: 1 <missing close-bracket> <a>
+bracket else: 1 <missing close-bracket> <a>
+bracket while: 1 <missing close-bracket> <a>
+bracket for: 1 <missing close-bracket> <a>
+bracket for-start: 1 <missing close-bracket> <a>
+bracket for-next: 1 <missing close-bracket> <xa>
+bracket foreach: 1 <missing close-bracket> <a>
+bracket catch: 0 <1> <a>
+bracket switch: 1 <missing close-bracket> <a>
+bracket switch-list: 1 <missing close-bracket> <a>
+bracket eval: 1 <missing close-bracket> <a>
+bracket namespace: 1 <missing close-bracket> <a>
+bracket variable: 1 <missing close-bracket> <a>
+brace if: 1 <missing close-brace> <a>
+brace else: 1 <missing close-brace> <a>
+brace while: 1 <missing close-brace> <a>
+brace for: 1 <missing close-brace> <a>
+brace for-start: 1 <missing close-brace> <a>
+brace for-next: 1 <missing close-brace> <xa>
+brace foreach: 1 <missing close-brace> <a>
+brace catch: 0 <1> <a>
+brace switch: 1 <missing close-brace> <a>
+brace switch-list: 1 <missing close-brace> <a>
+brace eval: 1 <missing close-brace> <a>
+brace namespace: 1 <missing close-brace> <a>
+brace variable: 1 <missing close-brace> <a>
+extra if: 1 <extra characters after close-quote> <a>
+extra else: 1 <extra characters after close-quote> <a>
+extra while: 1 <extra characters after close-quote> <a>
+extra for: 1 <extra characters after close-quote> <a>
+extra for-start: 1 <extra characters after close-quote> <a>
+extra for-next: 1 <extra characters after close-quote> <xa>
+extra foreach: 1 <extra characters after close-quote> <a>
+extra catch: 0 <1> <a>
+extra switch: 1 <extra characters after close-quote> <a>
+extra switch-list: 1 <extra characters after close-quote> <a>
+extra eval: 1 <extra characters after close-quote> <a>
+extra namespace: 1 <extra characters after close-quote> <a>
+extra variable: 1 <extra characters after close-quote> <a>
+1:missing ":a
+1:missing ":a
+0:done:
+==== 9.0 stdin ====
+quote if: 1 <missing "> <a>
+quote else: 1 <missing "> <a>
+quote while: 1 <missing "> <a>
+quote for: 1 <missing "> <a>
+quote for-start: 1 <missing "> <a>
+quote for-next: 1 <missing "> <xa>
+quote foreach: 1 <missing "> <a>
+quote catch: 0 <1> <a>
+quote switch: 1 <missing "> <a>
+quote switch-list: 1 <missing "> <a>
+quote eval: 1 <missing "> <a>
+quote namespace: 1 <missing "> <a>
+quote variable: 1 <missing "> <a>
+bracket if: 1 <missing close-bracket> <a>
+bracket else: 1 <missing close-bracket> <a>
+bracket while: 1 <missing close-bracket> <a>
+bracket for: 1 <missing close-bracket> <a>
+bracket for-start: 1 <missing close-bracket> <a>
+bracket for-next: 1 <missing close-bracket> <xa>
+bracket foreach: 1 <missing close-bracket> <a>
+bracket catch: 0 <1> <a>
+bracket switch: 1 <missing close-bracket> <a>
+bracket switch-list: 1 <missing close-bracket> <a>
+bracket eval: 1 <missing close-bracket> <a>
+bracket namespace: 1 <missing close-bracket> <a>
+bracket variable: 1 <missing close-bracket> <a>
+brace if: 1 <missing close-brace> <a>
+brace else: 1 <missing close-brace> <a>
+brace while: 1 <missing close-brace> <a>
+brace for: 1 <missing close-brace> <a>
+brace for-start: 1 <missing close-brace> <a>
+brace for-next: 1 <missing close-brace> <xa>
+brace foreach: 1 <missing close-brace> <a>
+brace catch: 0 <1> <a>
+brace switch: 1 <missing close-brace> <a>
+brace switch-list: 1 <missing close-brace> <a>
+brace eval: 1 <missing close-brace> <a>
+brace namespace: 1 <missing close-brace> <a>
+brace variable: 1 <missing close-brace> <a>
+extra if: 1 <extra characters after close-quote> <a>
+extra else: 1 <extra characters after close-quote> <a>
+extra while: 1 <extra characters after close-quote> <a>
+extra for: 1 <extra characters after close-quote> <a>
+extra for-start: 1 <extra characters after close-quote> <a>
+extra for-next: 1 <extra characters after close-quote> <xa>
+extra foreach: 1 <extra characters after close-quote> <a>
+extra catch: 0 <1> <a>
+extra switch: 1 <extra characters after close-quote> <a>
+extra switch-list: 1 <extra characters after close-quote> <a>
+extra eval: 1 <extra characters after close-quote> <a>
+extra namespace: 1 <extra characters after close-quote> <a>
+extra variable: 1 <extra characters after close-quote> <a>
+1:missing ":a
+1:missing ":a
+0:done:
+==== 9.1 file ====
+quote if: 1 <missing "> <a>
+quote else: 1 <missing "> <a>
+quote while: 1 <missing "> <a>
+quote for: 1 <missing "> <a>
+quote for-start: 1 <missing "> <a>
+quote for-next: 1 <missing "> <xa>
+quote foreach: 1 <missing "> <a>
+quote catch: 0 <1> <a>
+quote switch: 1 <missing "> <a>
+quote switch-list: 1 <missing "> <a>
+quote eval: 1 <missing "> <a>
+quote namespace: 1 <missing "> <a>
+quote variable: 1 <missing "> <a>
+bracket if: 1 <missing close-bracket> <a>
+bracket else: 1 <missing close-bracket> <a>
+bracket while: 1 <missing close-bracket> <a>
+bracket for: 1 <missing close-bracket> <a>
+bracket for-start: 1 <missing close-bracket> <a>
+bracket for-next: 1 <missing close-bracket> <xa>
+bracket foreach: 1 <missing close-bracket> <a>
+bracket catch: 0 <1> <a>
+bracket switch: 1 <missing close-bracket> <a>
+bracket switch-list: 1 <missing close-bracket> <a>
+bracket eval: 1 <missing close-bracket> <a>
+bracket namespace: 1 <missing close-bracket> <a>
+bracket variable: 1 <missing close-bracket> <a>
+brace if: 1 <missing close-brace> <a>
+brace else: 1 <missing close-brace> <a>
+brace while: 1 <missing close-brace> <a>
+brace for: 1 <missing close-brace> <a>
+brace for-start: 1 <missing close-brace> <a>
+brace for-next: 1 <missing close-brace> <xa>
+brace foreach: 1 <missing close-brace> <a>
+brace catch: 0 <1> <a>
+brace switch: 1 <missing close-brace> <a>
+brace switch-list: 1 <missing close-brace> <a>
+brace eval: 1 <missing close-brace> <a>
+brace namespace: 1 <missing close-brace> <a>
+brace variable: 1 <missing close-brace> <a>
+extra if: 1 <extra characters after close-quote> <a>
+extra else: 1 <extra characters after close-quote> <a>
+extra while: 1 <extra characters after close-quote> <a>
+extra for: 1 <extra characters after close-quote> <a>
+extra for-start: 1 <extra characters after close-quote> <a>
+extra for-next: 1 <extra characters after close-quote> <xa>
+extra foreach: 1 <extra characters after close-quote> <a>
+extra catch: 0 <1> <a>
+extra switch: 1 <extra characters after close-quote> <a>
+extra switch-list: 1 <extra characters after close-quote> <a>
+extra eval: 1 <extra characters after close-quote> <a>
+extra namespace: 1 <extra characters after close-quote> <a>
+extra variable: 1 <extra characters after close-quote> <a>
+1:missing ":a
+1:missing ":a
+0:done:
+==== 9.1 stdin ====
+quote if: 1 <missing "> <a>
+quote else: 1 <missing "> <a>
+quote while: 1 <missing "> <a>
+quote for: 1 <missing "> <a>
+quote for-start: 1 <missing "> <a>
+quote for-next: 1 <missing "> <xa>
+quote foreach: 1 <missing "> <a>
+quote catch: 0 <1> <a>
+quote switch: 1 <missing "> <a>
+quote switch-list: 1 <missing "> <a>
+quote eval: 1 <missing "> <a>
+quote namespace: 1 <missing "> <a>
+quote variable: 1 <missing "> <a>
+bracket if: 1 <missing close-bracket> <a>
+bracket else: 1 <missing close-bracket> <a>
+bracket while: 1 <missing close-bracket> <a>
+bracket for: 1 <missing close-bracket> <a>
+bracket for-start: 1 <missing close-bracket> <a>
+bracket for-next: 1 <missing close-bracket> <xa>
+bracket foreach: 1 <missing close-bracket> <a>
+bracket catch: 0 <1> <a>
+bracket switch: 1 <missing close-bracket> <a>
+bracket switch-list: 1 <missing close-bracket> <a>
+bracket eval: 1 <missing close-bracket> <a>
+bracket namespace: 1 <missing close-bracket> <a>
+bracket variable: 1 <missing close-bracket> <a>
+brace if: 1 <missing close-brace> <a>
+brace else: 1 <missing close-brace> <a>
+brace while: 1 <missing close-brace> <a>
+brace for: 1 <missing close-brace> <a>
+brace for-start: 1 <missing close-brace> <a>
+brace for-next: 1 <missing close-brace> <xa>
+brace foreach: 1 <missing close-brace> <a>
+brace catch: 0 <1> <a>
+brace switch: 1 <missing close-brace> <a>
+brace switch-list: 1 <missing close-brace> <a>
+brace eval: 1 <missing close-brace> <a>
+brace namespace: 1 <missing close-brace> <a>
+brace variable: 1 <missing close-brace> <a>
+extra if: 1 <extra characters after close-quote> <a>
+extra else: 1 <extra characters after close-quote> <a>
+extra while: 1 <extra characters after close-quote> <a>
+extra for: 1 <extra characters after close-quote> <a>
+extra for-start: 1 <extra characters after close-quote> <a>
+extra for-next: 1 <extra characters after close-quote> <xa>
+extra foreach: 1 <extra characters after close-quote> <a>
+extra catch: 0 <1> <a>
+extra switch: 1 <extra characters after close-quote> <a>
+extra switch-list: 1 <extra characters after close-quote> <a>
+extra eval: 1 <extra characters after close-quote> <a>
+extra namespace: 1 <extra characters after close-quote> <a>
+extra variable: 1 <extra characters after close-quote> <a>
+1:missing ":a
+1:missing ":a
+0:done:

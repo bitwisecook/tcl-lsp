@@ -28,14 +28,18 @@
 use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
 use std::fs::{File, OpenOptions};
-use std::io::{BufRead, BufReader, Cursor, Read, Seek, Write};
+use std::io::{BufRead, BufReader, Cursor, Seek, Write};
 use std::rc::Rc;
 
+use tcl_cmd_core::channel::input::{read_input, Extent, Input, InputState, InputValue};
 use tcl_cmd_core::channel::{
-    channel_output_error, config_list, config_value, encode_output_bytes, resolve_open_access_mode,
-    set_config_value, ChannelConfig, OpenAccess, StandardChannelConfigs,
+    buffered_input, channel_input_error, channel_not_found, channel_output_error, close_side,
+    config_list, config_value, encode_output_bytes, pending_mode, read_count,
+    resolve_open_access_mode, set_config_value, truncation_error, truncation_length, ChannelConfig,
+    ChannelDirection, OpenAccess, ReadCount, StandardChannelConfigs, StandardChannelSet,
 };
-use tcl_platform::SystemEncoding;
+use tcl_cmd_core::encoding::Encoding;
+use tcl_platform::HostError;
 
 use crate::interp::{obj_bytes, Code, Interp};
 use crate::obj::TclObj;
@@ -52,24 +56,28 @@ impl<T: BufRead + Seek> ReadSeek for T {}
 pub struct ChanState {
     reader: Option<Box<dyn ReadSeek>>,
     writer: Option<File>,
-    eof: bool,
+    input: InputState,
     config: ChannelConfig,
 }
 
-/// The interpreter's channel table (`fileN` → state) + id counter.
+/// The interpreter's channel table (`fileN` → state). `interp share` gives
+/// another interpreter the same state, so the id counter is process state.
 pub struct ChannelTable {
-    map: BTreeMap<Vec<u8>, ChanState>,
-    next: usize,
+    map: BTreeMap<Vec<u8>, Rc<RefCell<ChanState>>>,
+    next: Rc<Cell<usize>>,
+    /// The standard channels this interpreter can name.
+    open_standard: StandardChannelSet,
     standard: Rc<RefCell<StandardChannelConfigs>>,
-    system_encoding: Rc<Cell<SystemEncoding>>,
+    system_encoding: Rc<Cell<Encoding>>,
     owns_process_state: bool,
 }
 
 impl ChannelTable {
-    pub(crate) fn new(version: tcl_dialect::TclVersion, system: SystemEncoding) -> Self {
+    pub(crate) fn new(version: tcl_dialect::TclVersion, system: Encoding) -> Self {
         Self {
             map: BTreeMap::new(),
-            next: 0,
+            next: Rc::new(Cell::new(0)),
+            open_standard: StandardChannelSet::ALL,
             standard: Rc::new(RefCell::new(StandardChannelConfigs::new(version, system))),
             system_encoding: Rc::new(Cell::new(system)),
             owns_process_state: true,
@@ -78,6 +86,8 @@ impl ChannelTable {
 
     pub(crate) fn share_process_state_from(&mut self, parent: &Self) {
         self.standard = Rc::clone(&parent.standard);
+        self.next = Rc::clone(&parent.next);
+        self.open_standard = parent.open_standard;
         self.system_encoding = Rc::clone(&parent.system_encoding);
         self.owns_process_state = false;
     }
@@ -85,7 +95,7 @@ impl ChannelTable {
     pub(crate) fn reset_process_state_if_owner(
         &self,
         version: tcl_dialect::TclVersion,
-        system: SystemEncoding,
+        system: Encoding,
     ) {
         if self.owns_process_state {
             self.system_encoding.set(system);
@@ -100,37 +110,83 @@ impl ChannelTable {
         }
     }
 
-    pub(crate) fn system_encoding(&self) -> SystemEncoding {
+    pub(crate) fn system_encoding(&self) -> Encoding {
         self.system_encoding.get()
     }
 
-    pub(crate) fn set_system_encoding(&self, encoding: SystemEncoding) {
+    pub(crate) fn set_system_encoding(&self, version: tcl_dialect::TclVersion, encoding: Encoding) {
         self.system_encoding.set(encoding);
+        self.standard.borrow_mut().follow_system(version, encoding);
     }
 
+    /// Every channel the interpreter can name, the standard ones first.
     pub(crate) fn names(&self) -> Vec<Vec<u8>> {
-        self.map.keys().cloned().collect()
+        [&b"stdin"[..], b"stdout", b"stderr"]
+            .into_iter()
+            .filter(|&name| self.names_standard(name) && !self.map.contains_key(name))
+            .map(<[u8]>::to_vec)
+            .chain(self.map.keys().cloned())
+            .collect()
     }
 
-    fn config(&self, id: &[u8]) -> Option<ChannelConfig> {
-        if let Ok(name) = core::str::from_utf8(id) {
-            if let Some(config) = self.standard.borrow().get(name) {
-                return Some(config);
-            }
+    /// Forget the standard channels, as `Tcl_MakeSafe` does.
+    pub(crate) fn close_standard(&mut self) {
+        self.open_standard = StandardChannelSet::NONE;
+    }
+
+    fn names_standard(&self, id: &[u8]) -> bool {
+        core::str::from_utf8(id).is_ok_and(|name| self.open_standard.contains(name))
+    }
+
+    fn get(&self, id: &[u8]) -> Option<Rc<RefCell<ChanState>>> {
+        self.map.get(id).cloned()
+    }
+
+    /// Whether the interpreter knows a channel called `id`.
+    pub(crate) fn contains(&self, id: &[u8]) -> bool {
+        self.names_standard(id) || self.map.contains_key(id)
+    }
+
+    /// Let this interpreter use the channel `from` knows as `id`.
+    pub(crate) fn share_from(&mut self, from: &Self, id: &[u8]) {
+        if let Some(state) = from.get(id) {
+            self.map.insert(id.to_vec(), state);
+        } else if let Ok(name) = core::str::from_utf8(id) {
+            self.open_standard.insert(name);
         }
-        self.map.get(id).map(|state| state.config)
+    }
+
+    /// What closing `id` still has to write, when no other interpreter shares
+    /// the channel.
+    fn last_output(&self, id: &[u8]) -> Option<Vec<u8>> {
+        let state = self.map.get(id)?;
+        let ending = state.borrow().config.closing_output();
+        (Rc::strong_count(state) == 1 && !ending.is_empty()).then_some(ending)
+    }
+
+    /// Drop this interpreter's hold on `id`; the last one closes a file.
+    pub(crate) fn release(&mut self, id: &[u8]) -> bool {
+        core::str::from_utf8(id).is_ok_and(|name| self.open_standard.remove(name))
+            || self.map.remove(id).is_some()
+    }
+
+    pub(crate) fn config(&self, id: &[u8]) -> Option<ChannelConfig> {
+        if self.names_standard(id) {
+            let name = core::str::from_utf8(id).ok()?;
+            return self.standard.borrow().get(name);
+        }
+        self.map.get(id).map(|state| state.borrow().config)
     }
 
     fn set_config(&mut self, id: &[u8], config: ChannelConfig) -> bool {
-        if let Ok(name) = core::str::from_utf8(id) {
-            if self.standard.borrow_mut().set(name, config) {
-                return true;
-            }
+        if self.names_standard(id) {
+            return core::str::from_utf8(id)
+                .is_ok_and(|name| self.standard.borrow_mut().set(name, config));
         }
-        let Some(state) = self.map.get_mut(id) else {
+        let Some(state) = self.map.get(id) else {
             return false;
         };
-        state.config = config;
+        state.borrow_mut().config = config;
         true
     }
 
@@ -160,7 +216,7 @@ impl ChannelTable {
                 return Ok(self.insert(ChanState {
                     reader: Some(Box::new(BufReader::new(file))),
                     writer: None,
-                    eof: false,
+                    input: InputState::default(),
                     config,
                 }));
             }
@@ -169,16 +225,16 @@ impl ChannelTable {
         Ok(self.insert(ChanState {
             reader,
             writer: Some(file),
-            eof: false,
+            input: InputState::default(),
             config,
         }))
     }
 
     /// Register an already-built channel state, returning its `fileN` id.
     fn insert(&mut self, state: ChanState) -> Vec<u8> {
-        self.next += 1;
-        let id = format!("file{}", self.next).into_bytes();
-        self.map.insert(id.clone(), state);
+        self.next.set(self.next.get() + 1);
+        let id = format!("file{}", self.next.get()).into_bytes();
+        self.map.insert(id.clone(), Rc::new(RefCell::new(state)));
         id
     }
 
@@ -193,7 +249,7 @@ impl ChannelTable {
         self.insert(ChanState {
             reader: Some(Box::new(Cursor::new(bytes))),
             writer: None,
-            eof: false,
+            input: InputState::default(),
             config: ChannelConfig::for_open_access(version, self.system_encoding.get(), access),
         })
     }
@@ -212,89 +268,179 @@ pub fn install(interp: &mut Interp) {
     interp.register_builtin(b"fblocked", fblocked_cmd);
     interp.register_builtin(b"seek", seek_cmd);
     interp.register_builtin(b"tell", tell_cmd);
-    interp.register_builtin(b"chan", chan_cmd);
+    install_ensemble(interp);
 }
 
-/// `chan subcommand ?arg ...?` — the core channel ensemble. Its subcommand set
-/// (and their order) is C's, so the "unknown or ambiguous subcommand" error and
-/// unique-prefix resolution match (`chan pu` is ambiguous between `push`/`puts`).
-/// The subcommands the embedded runtime backs forward to the corresponding
-/// channel command (the resolved subcommand word sits in `argv[0]`, which those
-/// handlers ignore); the event-driven / reflected / stacked-channel ones it does
-/// not provide report that.
-fn chan_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
-    const SUBS: &[&[u8]] = &[
-        b"blocked",
-        b"close",
-        b"configure",
-        b"copy",
-        b"create",
-        b"eof",
-        b"event",
-        b"flush",
-        b"gets",
-        b"isbinary",
-        b"names",
-        b"pending",
-        b"pipe",
-        b"pop",
-        b"postevent",
-        b"push",
-        b"puts",
-        b"read",
-        b"seek",
-        b"tell",
-        b"truncate",
-    ];
-    if argv.len() < 2 {
-        return interp.wrong_args(b"chan subcommand ?arg ...?");
+type Handler = fn(&mut Interp, &[*mut TclObj]) -> Code;
+
+/// The commands of the `chan` ensemble's members that have one here; the rest
+/// report that they are missing.
+const MEMBERS: &[(&str, Handler)] = &[
+    ("blocked", fblocked_cmd),
+    ("close", close_cmd),
+    ("eof", eof_cmd),
+    ("flush", flush_cmd),
+    ("gets", gets_cmd),
+    ("isbinary", isbinary_cmd),
+    ("names", names_cmd),
+    ("pending", pending_cmd),
+    ("puts", puts_cmd),
+    ("read", read_cmd),
+    ("seek", seek_cmd),
+    ("tell", tell_cmd),
+    ("truncate", truncate_cmd),
+];
+
+fn install_ensemble(interp: &mut Interp) {
+    for &(member, run) in MEMBERS {
+        interp.register_builtin(format!("::tcl::chan::{member}").as_bytes(), run);
     }
-    let sub = obj_bytes(argv[1]);
-    // `isbinary` is Tcl 9 and `pipe`/`pop`/`push` 8.6, so the table follows the
-    // emulated release rather than pinning 9.0's for every pin.
-    let names = crate::environment::release_subcommands(
-        interp.dialect_profile(),
-        interp.runtime_version(),
-        "chan",
-        SUBS,
-    );
-    let Some(idx) = tcl_cmd_core::ensemble::resolve_subcommand(names, &sub, true) else {
-        // The whole sentence, not just its enumeration, is the owner's.
-        return interp.set_error(&tcl_cmd_core::ensemble::unknown_subcommand_message(
-            names,
-            &sub,
-            true,
-            b"::tcl::chan",
-        ));
+    macro_rules! unsupported {
+        ($($member:literal)*) => {$(
+            interp.register_builtin(concat!("::tcl::chan::", $member).as_bytes(), |interp, _| {
+                interp.set_error(
+                    concat!("chan ", $member, " is not supported by this runtime").as_bytes(),
+                )
+            });
+        )*};
+    }
+    unsupported!("copy" "create" "event" "pipe" "pop" "postevent" "push");
+    let config = crate::ensemble::EnsembleConfig {
+        ns: interp.ensure_global_namespace(b"::tcl::chan"),
+        map: None,
+        subcommands: None,
+        prefixes: true,
+        parameters: Vec::new(),
+        unknown: Vec::new(),
     };
-    // `argv[1..]` is `subcommand args…`; each target reads its arguments from
-    // `argv[1..]` and uses `argv[0]` (the subcommand word) only for error text.
-    let rest = &argv[1..];
-    match names[idx] {
-        b"blocked" => fblocked_cmd(interp, rest),
-        b"close" => close_cmd(interp, rest),
-        b"configure" => fconfigure_cmd(interp, rest),
-        b"eof" => eof_cmd(interp, rest),
-        b"flush" => flush_cmd(interp, rest),
-        b"gets" => gets_cmd(interp, rest),
-        b"puts" => puts_cmd(interp, rest),
-        b"read" => read_cmd(interp, rest),
-        b"seek" => seek_cmd(interp, rest),
-        b"tell" => tell_cmd(interp, rest),
-        other => {
-            let mut m = b"chan ".to_vec();
-            m.extend_from_slice(other);
-            m.extend_from_slice(b" is not supported under the WASM runtime");
-            interp.set_error(&m)
+    interp.register_shipped_ensemble(b"chan", config, "chan");
+}
+
+/// The configuration of `id`, or the error that no channel has the name.
+fn known_config(interp: &mut Interp, id: &[u8]) -> Result<ChannelConfig, Code> {
+    let config = interp.channels.borrow().config(id);
+    config.ok_or_else(|| no_channel(interp, id))
+}
+
+fn isbinary_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+    if argv.len() != 2 {
+        return interp.wrong_args(b"chan isbinary channel");
+    }
+    match known_config(interp, &obj_bytes(argv[1])) {
+        Ok(config) => {
+            interp.set_result_bytes(if config.is_binary() { b"1" } else { b"0" });
+            Code::Ok
         }
+        Err(code) => code,
+    }
+}
+
+fn names_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+    if argv.len() > 2 {
+        return interp.wrong_args(b"chan names ?pattern?");
+    }
+    crate::cmd_fs::channel_names(interp, argv.get(1).copied())
+}
+
+/// `chan pending mode channel`. Output is written at once, so none waits.
+fn pending_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+    let &[_, mode, channel] = argv else {
+        return interp.wrong_args(b"chan pending mode channelId");
+    };
+    let mode = match pending_mode(&String::from_utf8_lossy(&obj_bytes(mode))) {
+        Ok(mode) => mode,
+        Err(error) => return interp.report_cmd_error(error),
+    };
+    let id = obj_bytes(channel);
+    let config = match known_config(interp, &id) {
+        Ok(config) => config,
+        Err(code) => return code,
+    };
+    let pending = if config.direction != mode && config.direction != ChannelDirection::Bidirectional
+    {
+        "-1".to_owned()
+    } else if mode == ChannelDirection::Input {
+        let state = interp.channels.borrow().get(&id);
+        state
+            .map_or(0, |state| state.borrow_mut().pending())
+            .to_string()
+    } else {
+        "0".to_owned()
+    };
+    interp.set_result_bytes(pending.as_bytes());
+    Code::Ok
+}
+
+/// `chan truncate channel ?length?`
+fn truncate_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+    if !(2..=3).contains(&argv.len()) {
+        return interp.wrong_args(b"chan truncate channelId ?length?");
+    }
+    let id = obj_bytes(argv[1]);
+    if let Err(code) = known_config(interp, &id) {
+        return code;
+    }
+    let length = match argv.get(2).map(|&word| crate::typed_value::wide_int(word)) {
+        None => None,
+        Some(Err(error)) => return interp.report_typed_error(&error),
+        Some(Ok(length)) => match truncation_length(length) {
+            Ok(length) => Some(length),
+            Err(error) => return interp.report_cmd_error(error),
+        },
+    };
+    let state = interp.channels.borrow().get(&id);
+    let truncated = state.map_or(Err(HostError::Posix("EINVAL")), |state| {
+        state.borrow_mut().truncate(length)
+    });
+    match truncated {
+        Ok(()) => {
+            interp.set_result_bytes(b"");
+            Code::Ok
+        }
+        Err(error) => interp.report_cmd_error(truncation_error(
+            &name_for_error(&id),
+            &error,
+            interp.runtime_version(),
+        )),
+    }
+}
+
+impl ChanState {
+    fn position(&mut self) -> std::io::Result<u64> {
+        match (&mut self.reader, &mut self.writer) {
+            (Some(reader), _) => reader.stream_position(),
+            (None, Some(writer)) => writer.stream_position(),
+            (None, None) => Ok(0),
+        }
+    }
+
+    /// The bytes C's buffer would hold.
+    fn pending(&mut self) -> u64 {
+        let Some(reader) = self.reader.as_mut().filter(|_| self.input.filled) else {
+            return 0;
+        };
+        let here = reader.stream_position();
+        let total = here.and_then(|here| {
+            let end = reader.seek(std::io::SeekFrom::End(0))?;
+            reader.seek(std::io::SeekFrom::Start(here))?;
+            Ok((here, end))
+        });
+        total.map_or(0, |(here, end)| buffered_input(here, end))
+    }
+
+    /// Cut the file at `length`, or where the channel stands.
+    fn truncate(&mut self, length: Option<u64>) -> Result<(), HostError> {
+        let here = length.map_or_else(|| self.position(), Ok);
+        let Some(writer) = &self.writer else {
+            return Err(HostError::Posix("EINVAL"));
+        };
+        here.and_then(|length| writer.set_len(length))
+            .map_err(|error| HostError::Io(error.to_string()))
     }
 }
 
 fn no_channel(interp: &mut Interp, id: &[u8]) -> Code {
-    let mut m = b"can not find channel named \"".to_vec();
-    m.extend_from_slice(id);
-    m.push(b'"');
-    interp.set_error(&m)
+    interp.report_cmd_error(channel_not_found(&name_for_error(id)))
 }
 
 /// A channel operation's outcome, produced *inside* the `channels` borrow scope
@@ -305,6 +451,8 @@ enum ChanOp {
     Bytes(Vec<u8>),
     NoChannel,
     WriteOnly,
+    /// Bytes the channel's `strict` profile refuses.
+    Invalid,
     Io(std::io::Error),
 }
 
@@ -318,6 +466,7 @@ fn finish_chan(interp: &mut Interp, id: &[u8], op: ChanOp) -> Code {
         }
         ChanOp::NoChannel => no_channel(interp, id),
         ChanOp::WriteOnly => not_readable(interp, id),
+        ChanOp::Invalid => interp.report_cmd_error(channel_input_error(&name_for_error(id))),
         ChanOp::Io(e) => io_error(interp, &e),
     }
 }
@@ -335,8 +484,8 @@ fn not_readable(interp: &mut Interp, id: &[u8]) -> Code {
 /// `stdout`/`stderr`).
 fn is_write_only(channels: &ChannelTable, id: &[u8]) -> bool {
     match channels.map.get(id) {
-        Some(state) => state.reader.is_none(),
-        None => matches!(id, b"stdout" | b"stderr"),
+        Some(state) => state.borrow().reader.is_none(),
+        None => id != b"stdin" && channels.names_standard(id),
     }
 }
 
@@ -397,28 +546,57 @@ fn open_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                     interp.set_result_bytes(&id);
                     Code::Ok
                 }
-                None => {
-                    let mut m = b"couldn't open \"".to_vec();
-                    m.extend_from_slice(&path);
-                    m.extend_from_slice(b"\": no such file or directory");
-                    interp.set_error(&m)
-                }
+                None => couldnt_open(interp, path_s, &HostError::NotFound),
             }
         }
-        Err(e) => io_error(interp, &e),
+        Err(e) => couldnt_open(interp, path_s, &host_error(&e)),
+    }
+}
+
+fn couldnt_open(interp: &mut Interp, name: &str, error: &HostError) -> Code {
+    let failure = tcl_cmd_core::files::open_failure(name, error, interp.runtime_version());
+    interp.report_cmd_error(failure)
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn host_error(error: &std::io::Error) -> HostError {
+    tcl_host_native::map_io(error)
+}
+
+#[cfg(target_arch = "wasm32")]
+fn host_error(error: &std::io::Error) -> HostError {
+    use std::io::ErrorKind;
+    match error.kind() {
+        ErrorKind::NotFound => HostError::NotFound,
+        ErrorKind::PermissionDenied => HostError::Permission,
+        _ => HostError::Io(error.to_string()),
     }
 }
 
 fn close_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
-    if argv.len() != 2 {
+    let sided = argv.len() == 3 && interp.runtime_version() >= tcl_dialect::TclVersion::V8_6;
+    if argv.len() != 2 && !sided {
         return interp.wrong_args(b"close channelId");
     }
     let id = obj_bytes(argv[1]);
-    let removed = interp.channels.borrow_mut().map.remove(&id);
-    if let Some(mut st) = removed {
-        if let Some(w) = st.writer.as_mut() {
-            let _ = w.flush();
+    if let Some(&side) = argv.get(2) {
+        let config = match known_config(interp, &id) {
+            Ok(config) => config,
+            Err(code) => return code,
+        };
+        let side = String::from_utf8_lossy(&obj_bytes(side)).into_owned();
+        if let Err(error) = close_side(&side, config.direction, false) {
+            return interp.report_cmd_error(error);
         }
+    }
+    if let Some(ending) = {
+        let channels = interp.channels.borrow();
+        channels.last_output(&id)
+    } {
+        let _ = write_channel(interp, &id, &ending);
+    }
+    let known = interp.channels.borrow_mut().release(&id);
+    if known {
         interp.set_result_bytes(b"");
         Code::Ok
     } else {
@@ -428,14 +606,17 @@ fn close_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 
 fn read_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     // read ?-nonewline? channelId   |   read channelId ?numChars?
-    let (nonewline, id_idx) = if argv.get(1).map(|&a| obj_bytes(a)) == Some(b"-nonewline".to_vec())
-    {
-        (true, 2)
-    } else {
-        (false, 1)
-    };
+    if !matches!(argv.len(), 2 | 3) {
+        return interp.wrong_args(b"read channelId ?numChars?");
+    }
+    let (mut nonewline, id_idx) =
+        if argv.get(1).map(|&a| obj_bytes(a)) == Some(b"-nonewline".to_vec()) {
+            (true, 2)
+        } else {
+            (false, 1)
+        };
     let Some(&id_obj) = argv.get(id_idx) else {
-        return interp.wrong_args(b"read ?-nonewline? channelId");
+        return interp.wrong_args(b"read channelId ?numChars?");
     };
     let id = obj_bytes(id_obj);
     // C finds a readable channel before reading the count; a missing or
@@ -446,43 +627,62 @@ fn read_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     let readable = interp.channels.borrow().map.contains_key(&id);
     let nchars = match argv.get(id_idx + 1).filter(|_| readable) {
         None => None,
-        Some(&a) => match crate::typed_value::wide_int(a).map(usize::try_from) {
-            Ok(Ok(n)) => Some(n),
-            _ => {
-                let mut m = b"expected non-negative integer but got \"".to_vec();
-                m.extend_from_slice(&obj_bytes(a));
-                m.push(b'"');
-                return interp.error_with_code(&m, b"TCL VALUE NUMBER");
-            }
-        },
-    };
-    let op = {
-        let mut channels = interp.channels.borrow_mut();
-        match channels.map.get_mut(&id) {
-            None => ChanOp::NoChannel,
-            Some(st) => match st.reader.as_mut() {
-                None => ChanOp::WriteOnly,
-                Some(reader) => {
-                    let mut buf = Vec::new();
-                    let res = match nchars {
-                        Some(n) => reader.take(n as u64).read_to_end(&mut buf),
-                        None => reader.read_to_end(&mut buf),
-                    };
-                    match res {
-                        Err(e) => ChanOp::Io(e),
-                        Ok(_) => {
-                            st.eof = nchars.is_none() || buf.is_empty();
-                            if nonewline && buf.last() == Some(&b'\n') {
-                                buf.pop();
-                            }
-                            ChanOp::Bytes(buf)
-                        }
-                    }
+        Some(&word) => {
+            let word = String::from_utf8_lossy(&obj_bytes(word)).into_owned();
+            match read_count(&word, interp.runtime_version()) {
+                Ok(ReadCount::Characters(count)) => Some(count),
+                Ok(ReadCount::NoNewline) => {
+                    nonewline = true;
+                    None
                 }
-            },
+                Err(error) => return interp.report_cmd_error(error),
+            }
         }
     };
-    finish_chan(interp, &id, op)
+    let extent = nchars.map_or(Extent::All, Extent::Characters);
+    let mut value = match read_channel(interp, &id, extent) {
+        Ok(value) => value.unwrap_or_else(|| InputValue::Bytes(Vec::new())),
+        Err(code) => return code,
+    };
+    if nonewline {
+        value.drop_newline();
+    }
+    let value = input_object(&value);
+    interp.set_result(value);
+    Code::Ok
+}
+
+/// Read `extent` from the open channel `id`; `None` at the end of the file.
+fn read_channel(
+    interp: &mut Interp,
+    id: &[u8],
+    extent: Extent,
+) -> Result<Option<InputValue>, Code> {
+    let state = interp.channels.borrow().get(id);
+    let read = match state.as_deref().map(RefCell::borrow_mut).as_deref_mut() {
+        None => ChanOp::NoChannel,
+        Some(ChanState { reader: None, .. }) => ChanOp::WriteOnly,
+        Some(ChanState {
+            reader: Some(reader),
+            input,
+            config,
+            ..
+        }) => match read_input(&mut **reader, input, *config, extent) {
+            Ok(Input::Value(value)) => return Ok(Some(value)),
+            Ok(Input::End) => return Ok(None),
+            Ok(Input::Invalid) => ChanOp::Invalid,
+            Err(error) => ChanOp::Io(error),
+        },
+    };
+    Err(finish_chan(interp, id, read))
+}
+
+/// A fresh object for what a channel gave.
+fn input_object(input: &InputValue) -> *mut TclObj {
+    match input {
+        InputValue::Bytes(bytes) => crate::bytearray::new_byte_array(bytes),
+        InputValue::Text(text) => crate::obj::new_string_typed(text.as_bytes()),
+    }
 }
 
 fn gets_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
@@ -493,64 +693,71 @@ fn gets_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if is_write_only(&interp.channels.borrow(), &id) {
         return not_readable(interp, &id);
     }
-    // Read the line inside the borrow scope; `n == usize::MAX` flags EOF/no-line.
-    enum Gets {
-        Line(Vec<u8>, usize),
-        NoChannel,
-        WriteOnly,
-        Io(std::io::Error),
-    }
-    let g = {
-        let mut channels = interp.channels.borrow_mut();
-        match channels.map.get_mut(&id) {
-            None => Gets::NoChannel,
-            Some(st) => match st.reader.as_mut() {
-                None => Gets::WriteOnly,
-                Some(reader) => {
-                    let mut line = Vec::new();
-                    match reader.read_until(b'\n', &mut line) {
-                        Err(e) => Gets::Io(e),
-                        Ok(n) => {
-                            // A last line with no newline also meets the end.
-                            if line.last() != Some(&b'\n') {
-                                st.eof = true;
-                            }
-                            if line.last() == Some(&b'\n') {
-                                line.pop();
-                                if line.last() == Some(&b'\r') {
-                                    line.pop();
-                                }
-                            }
-                            Gets::Line(line, n)
-                        }
-                    }
-                }
-            },
-        }
+    let line = match read_channel(interp, &id, Extent::Line) {
+        Ok(line) => line,
+        Err(code) => return code,
     };
-    let (line, n) = match g {
-        Gets::NoChannel => return no_channel(interp, &id),
-        Gets::WriteOnly => return not_readable(interp, &id),
-        Gets::Io(e) => return io_error(interp, &e),
-        Gets::Line(line, n) => (line, n),
+    let length = line
+        .as_ref()
+        .map_or(-1, |line| line.char_len(interp.runtime_version()) as i64);
+    let value = input_object(&line.unwrap_or_else(|| InputValue::Bytes(Vec::new())));
+    let Some(&var) = argv.get(2) else {
+        interp.set_result(value);
+        return Code::Ok;
     };
-    if argv.len() == 3 {
-        // gets chan var → set var to the line, return its length (or -1 at EOF).
-        let var = obj_bytes(argv[2]);
-        if let Some(c) = interp.const_write_check(&var) {
-            return c;
-        }
-        let o = crate::interp::new_string(&line);
-        if let Err(e) = interp.var_set(&var, o) {
-            crate::interp::drop_fresh(o);
-            return crate::builtins::var_error(interp, &var, e);
-        }
-        let len = if n == 0 { -1 } else { line.len() as i64 };
-        interp.set_result_bytes(len.to_string().as_bytes());
-    } else {
-        interp.set_result_bytes(&line);
+    // `gets chan var` stores the line and gives its length, or -1 at the end.
+    let var = obj_bytes(var);
+    if let Some(c) = interp.const_write_check(&var) {
+        crate::interp::drop_fresh(value);
+        return c;
     }
+    if let Err(e) = interp.var_set_named(&var, value) {
+        crate::interp::drop_fresh(value);
+        return crate::builtins::var_error(interp, &var, e);
+    }
+    interp.set_result_bytes(length.to_string().as_bytes());
     Code::Ok
+}
+
+/// What became of a write to a channel.
+enum RawWrite {
+    Done(std::io::Result<()>),
+    NotWritable,
+    NoChannel,
+}
+
+/// Write encoded `bytes` to the channel `chan`.
+fn write_channel(interp: &mut Interp, chan: &[u8], bytes: &[u8]) -> RawWrite {
+    match chan {
+        b"stdout" => {
+            write_std(interp, bytes, false);
+            RawWrite::Done(Ok(()))
+        }
+        b"stderr" => {
+            write_std(interp, bytes, true);
+            RawWrite::Done(Ok(()))
+        }
+        _ => {
+            let chan_state = interp.channels.borrow().get(chan);
+            let mut chan_state = chan_state.as_deref().map(RefCell::borrow_mut);
+            match chan_state.as_deref_mut() {
+                Some(state) => match state.writer.as_mut() {
+                    Some(writer) => {
+                        // A read-write channel's reader may have buffered past
+                        // the logical offset; seeking it there drops the
+                        // read-ahead, so the write lands where Tcl's would.
+                        let synced = state.reader.as_mut().map_or(Ok(0), |reader| {
+                            let at = reader.stream_position()?;
+                            reader.seek(std::io::SeekFrom::Start(at))
+                        });
+                        RawWrite::Done(synced.and_then(|_| writer.write_all(bytes)))
+                    }
+                    None => RawWrite::NotWritable,
+                },
+                None => RawWrite::NoChannel,
+            }
+        }
+    }
 }
 
 /// `puts ?-nonewline? ?channelId? string` — to stdout/stderr or a file channel.
@@ -568,48 +775,18 @@ pub(crate) fn puts_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         _ => return interp.wrong_args(usage),
     };
     let config = interp.channels.borrow().config(&chan);
-    let Some(config) = config else {
+    let Some(mut config) = config else {
         return no_channel(interp, &chan);
     };
     if chan == b"stdin" {
         return interp.set_error(b"channel \"stdin\" wasn't opened for writing");
     }
-    let encoded = encode_output_bytes(&string, newline, config);
-    enum RawWrite {
-        Done(std::io::Result<()>),
-        NotWritable,
-        NoChannel,
+    let before = config.output;
+    let encoded = encode_output_bytes(&string, newline, &mut config);
+    if config.output != before {
+        let _ = interp.channels.borrow_mut().set_config(&chan, config);
     }
-    let write_result = match chan.as_slice() {
-        b"stdout" => {
-            write_std(interp, &encoded.bytes, false);
-            RawWrite::Done(Ok(()))
-        }
-        b"stderr" => {
-            write_std(interp, &encoded.bytes, true);
-            RawWrite::Done(Ok(()))
-        }
-        _ => {
-            let mut channels = interp.channels.borrow_mut();
-            match channels.map.get_mut(&chan) {
-                Some(state) => match state.writer.as_mut() {
-                    Some(writer) => {
-                        // A read-write channel's reader may have buffered past
-                        // the logical offset; seeking it there drops the
-                        // read-ahead, so the write lands where Tcl's would.
-                        let synced = state.reader.as_mut().map_or(Ok(0), |reader| {
-                            let at = reader.stream_position()?;
-                            reader.seek(std::io::SeekFrom::Start(at))
-                        });
-                        RawWrite::Done(synced.and_then(|_| writer.write_all(&encoded.bytes)))
-                    }
-                    None => RawWrite::NotWritable,
-                },
-                None => RawWrite::NoChannel,
-            }
-        }
-    };
-    let write_result = match write_result {
+    let write_result = match write_channel(interp, &chan, &encoded.bytes) {
         RawWrite::Done(result) => result,
         RawWrite::NotWritable => {
             return interp.set_error(
@@ -655,12 +832,14 @@ fn flush_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     }
     let id = obj_bytes(argv[1]);
     match id.as_slice() {
+        _ if !interp.channels.borrow().contains(&id) => return no_channel(interp, &id),
         b"stdout" => interp.host().stdio().flush_stdout(),
         b"stderr" => interp.host().stdio().flush_stderr(),
         _ => {
             let found = {
-                let mut channels = interp.channels.borrow_mut();
-                match channels.map.get_mut(&id) {
+                let chan_state = interp.channels.borrow().get(&id);
+                let mut chan_state = chan_state.as_deref().map(RefCell::borrow_mut);
+                match chan_state.as_deref_mut() {
                     Some(st) => {
                         if let Some(w) = st.writer.as_mut() {
                             let _ = w.flush();
@@ -684,7 +863,19 @@ fn eof_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         return interp.wrong_args(b"eof channelId");
     }
     let id = obj_bytes(argv[1]);
-    let eof = interp.channels.borrow().map.get(&id).map(|st| st.eof);
+    let eof = interp
+        .channels
+        .borrow()
+        .map
+        .get(&id)
+        .map(|st| st.borrow().input.eof)
+        .or_else(|| {
+            interp
+                .channels
+                .borrow()
+                .names_standard(&id)
+                .then_some(id == b"stdin")
+        });
     match eof {
         Some(eof) => {
             interp.set_result_bytes(if eof { b"1" } else { b"0" });
@@ -705,10 +896,9 @@ fn fconfigure_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         return no_channel(interp, &id);
     };
     let version = interp.runtime_version();
-    let name = String::from_utf8_lossy(&id);
     match &argv[2..] {
         [] => {
-            interp.set_result_bytes(config_list(version, &name, config).as_bytes());
+            interp.set_result_bytes(config_list(version, config).as_bytes());
             Code::Ok
         }
         [option] => {
@@ -719,7 +909,7 @@ fn fconfigure_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                 &word,
             ) {
                 Ok(option) => {
-                    interp.set_result_bytes(config_value(option, &name, config).as_bytes());
+                    interp.set_result_bytes(config_value(option, config).as_bytes());
                     Code::Ok
                 }
                 Err(error) => interp.report_cmd_error(error),
@@ -738,7 +928,17 @@ fn fconfigure_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                 };
                 let value = obj_bytes(pair[1]);
                 let value = String::from_utf8_lossy(&value);
+                let before = config;
                 let configured = set_config_value(version, &mut config, option, &value);
+                let ending = before.superseded_by(config);
+                if !ending.is_empty() {
+                    let _ = write_channel(interp, &id, &ending);
+                }
+                if configured.is_ok() {
+                    if let Some(state) = interp.channels.borrow().get(&id) {
+                        state.borrow_mut().input.reconfigure(option, before, config);
+                    }
+                }
                 let _ = interp.channels.borrow_mut().set_config(&id, config);
                 if let Err(error) = configured {
                     return interp.report_cmd_error(error);
@@ -754,6 +954,10 @@ fn fconfigure_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 fn fblocked_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() != 2 {
         return interp.wrong_args(b"fblocked channelId");
+    }
+    let id = obj_bytes(argv[1]);
+    if !interp.channels.borrow().contains(&id) {
+        return no_channel(interp, &id);
     }
     interp.set_result_bytes(b"0");
     Code::Ok
@@ -795,8 +999,9 @@ fn seek_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         _ => SeekFrom::Start(offset.max(0) as u64),
     };
     let op = {
-        let mut channels = interp.channels.borrow_mut();
-        match channels.map.get_mut(&id) {
+        let chan_state = interp.channels.borrow().get(&id);
+        let mut chan_state = chan_state.as_deref().map(RefCell::borrow_mut);
+        match chan_state.as_deref_mut() {
             None => ChanOp::NoChannel,
             Some(st) => {
                 let r = if let Some(rd) = st.reader.as_mut() {
@@ -808,7 +1013,7 @@ fn seek_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                 };
                 match r {
                     Ok(_) => {
-                        st.eof = false;
+                        st.input = InputState::default();
                         ChanOp::Bytes(Vec::new())
                     }
                     Err(e) => ChanOp::Io(e),
@@ -825,8 +1030,9 @@ fn tell_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     }
     let id = obj_bytes(argv[1]);
     let pos = {
-        let mut channels = interp.channels.borrow_mut();
-        match channels.map.get_mut(&id) {
+        let chan_state = interp.channels.borrow().get(&id);
+        let mut chan_state = chan_state.as_deref().map(RefCell::borrow_mut);
+        match chan_state.as_deref_mut() {
             None => None,
             Some(st) => Some(if let Some(rd) = st.reader.as_mut() {
                 rd.stream_position().unwrap_or(0)
@@ -891,7 +1097,7 @@ mod tests {
         assert_eq!(i.eval_str(b"chan pipe"), Code::Error);
         assert_eq!(
             i.result_bytes(),
-            b"chan pipe is not supported under the WASM runtime"
+            b"chan pipe is not supported by this runtime"
         );
         assert_eq!(i.eval_str(b"chan"), Code::Error);
         let _ = std::fs::remove_file(&path);

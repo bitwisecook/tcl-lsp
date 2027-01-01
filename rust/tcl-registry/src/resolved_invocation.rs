@@ -190,8 +190,8 @@ fn resolve_invocation_semantics<'r>(
                 Traits::empty()
             }
     });
-    let inherited_side_effects = sub.filter(|sub| !sub.side_effects.is_empty()).map_or_else(
-        || {
+    let inherited_side_effects = sub.filter(|sub| !sub.side_effects.is_empty()).map_or(
+        {
             if inherit_command {
                 spec.side_effects
             } else {
@@ -254,7 +254,7 @@ fn resolve_invocation_semantics<'r>(
             },
             |sub| OptionEffectScope {
                 families: sub.option_effect_families,
-                reserved_trailing_words: 0,
+                reserved_trailing_words: sub.reserved_trailing_words,
                 prefix_matching: sub.prefix_matching,
                 parent_surface: sub.surface.or(spec.surface),
             },
@@ -728,6 +728,9 @@ pub enum DictionaryOverlay {
     Dictionary(usize),
     /// An alternating key/value tail, starting at this post-head index.
     Pairs(usize),
+    /// The alternating keys and values that make up the whole result, starting
+    /// at this post-head index.
+    Created(usize),
 }
 
 /// Dictionary operands and the default backing binding an ensemble call needs.
@@ -885,7 +888,7 @@ impl InvocationFacts {
 
 impl<'r, 'w> ResolvedInvocation<'r, 'w> {
     /// Project the final dictionary operand of a merge or the key/value
-    /// operands of a replacement. Consumers still need to establish the
+    /// operands of a creation or a replacement. Consumers still need to establish the
     /// runtime binding and the literal values of these words.
     #[must_use]
     pub fn dictionary_overlay(&self) -> Option<ResolvedDictionaryOverlay> {
@@ -902,6 +905,7 @@ impl<'r, 'w> ResolvedInvocation<'r, 'w> {
         let count = self.words.arguments().len().checked_sub(first_operand)?;
         let operands = match operation {
             "merge" if count >= 2 => DictionaryOverlay::Dictionary(first_operand + count - 1),
+            "create" if count >= 2 && count % 2 == 0 => DictionaryOverlay::Created(first_operand),
             "replace" if count >= 3 && count % 2 == 1 => {
                 DictionaryOverlay::Pairs(first_operand + 1)
             }
@@ -1251,6 +1255,33 @@ impl<'r, 'w> ResolvedInvocation<'r, 'w> {
         );
         crate::registry::sort_role_table(&mut roles);
         Some(roles)
+    }
+
+    /// The post-head positions of the operands of a package's command that its
+    /// entry says nothing about: no role, and no trait that rules a variable
+    /// out. Such an operand may be the name of a variable of the caller that
+    /// the command reads or writes with `upvar` (#3514). Always empty for a
+    /// core command, whose entry states every variable it takes, for one whose
+    /// entry states the scripts it runs in the caller's frame, and for one
+    /// that takes a class's name and definition.
+    #[must_use]
+    pub fn undescribed_operands(&self) -> Vec<usize> {
+        let SelectedDescriptors { spec, instance, .. } = self.selected;
+        if spec.owning_package().is_none()
+            || spec.test_call.is_some()
+            || spec.definition_body.is_some()
+            || self
+                .semantics
+                .traits
+                .intersects(Traits::PURE | Traits::PURE_EVALUATION)
+        {
+            return Vec::new();
+        }
+        let roles = self.arg_roles().unwrap_or_default();
+        let first = usize::from(instance || self.subcommand.resolved().is_some());
+        (first..self.words.arguments().len())
+            .filter(|index| !roles.iter().any(|(stated, _)| stated == index))
+            .collect()
     }
 
     /// The command-prefix positions and appended arities over the placeholder

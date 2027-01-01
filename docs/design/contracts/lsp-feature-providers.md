@@ -77,7 +77,7 @@ Providers (`rust/tcl-lsp-core/src/`):
 | signature help, inlay hints, code lens | `signature_help.rs`, `inlay_hints.rs`, `code_lens.rs` |
 | code actions, refactors | `code_actions.rs`, `refactor/`, `file_ops.rs` |
 | formatting, minification | `formatting/`, `minify.rs` |
-| TclOO | `oo_body.rs`, `oo_dispatch.rs` |
+| TclOO | `oo_body.rs`, `oo_dispatch.rs`, `oo_words.rs` |
 | iRules / BIG-IP | `irules_context.rs`, `irules_object_refs.rs`, `bigip.rs` |
 | workspace state | `workspace_index.rs`, `source_graph.rs`, `package_resolver.rs` |
 

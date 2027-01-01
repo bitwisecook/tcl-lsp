@@ -23,6 +23,7 @@
 //! using CFG reachability so unreachable branches never drag their
 //! targets down to `Overdefined`.
 
+use std::borrow::Cow;
 use std::collections::{BTreeSet, HashMap, HashSet};
 
 use rustc_hash::FxHashSet;
@@ -294,6 +295,11 @@ pub struct SccpResult {
     pub executable_blocks: HashSet<BlockId>,
     /// `(from_block, to_block)` edges known executable.
     pub executable_edges: HashSet<(BlockId, BlockId)>,
+    /// The edges of [`Self::executable_edges`] no run takes: a condition
+    /// decides against each before the function first writes or destroys a
+    /// name it computes ([`edges_never_taken`]). The run above holds every
+    /// value unknown throughout such a function.
+    pub never_taken: HashSet<(BlockId, BlockId)>,
     /// Constant branches detected during propagation.
     pub constant_branches: Vec<ConstantBranch>,
     /// Per statement, the value-transfer route the resolved invocation
@@ -325,6 +331,10 @@ pub struct SccpResult {
     /// statement's effect is the raise itself, so no consumer may take it for
     /// a store that evaluated cleanly.
     pub raised: HashSet<(BlockId, usize)>,
+    /// The blocks whose decided condition runs a script that ends in an error
+    /// a command of the condition catches. The error writes `errorInfo` and
+    /// `errorCode`, so the condition is not its value alone.
+    pub conditions_catching_errors: HashSet<BlockId>,
     /// Each executable `subst` call's template-word plan, in source order —
     /// what W102, the template folders, extract-proc and the dynamic-name
     /// barrier read instead of walking the template themselves.
@@ -379,6 +389,10 @@ pub struct SccpResult {
     /// `![info exists x]`'s false one) and the block the edge enters,
     /// whether or not the rung refines the place.
     pub existence_guards: Vec<(String, BlockId, BlockId)>,
+    /// Each block entered only where the last test of a chain finds unset the
+    /// one name an enclosing `||` of tests leaves, so only where code the
+    /// module cannot see unset it between them. W210 takes it not to run.
+    pub unseen_unset_arms: Vec<BlockId>,
     /// Each loop the solver ran to its exit over the exact state it starts
     /// from (`docs/design/compiler/value-transfers.md` § *Bounded-loop
     /// enumeration*), in the order of the blocks they leave to.
@@ -392,6 +406,42 @@ pub struct SccpResult {
     /// ([`ModuleRun::reads_exits`]): where it raises, and whether a call
     /// it made has a completion no re-run decided.
     pub completion: RunCompletion,
+}
+
+/// Blocks a run may reach, and edges it may take.
+pub type TakenEdges<'a> = (
+    Cow<'a, HashSet<BlockId>>,
+    Cow<'a, HashSet<(BlockId, BlockId)>>,
+);
+
+impl SccpResult {
+    /// The blocks a run from `entry` may reach and the edges it may take:
+    /// the executable ones less [`Self::never_taken`].
+    #[must_use]
+    pub fn taken_edges(&self, entry: BlockId) -> TakenEdges<'_> {
+        if self.never_taken.is_empty() {
+            return (
+                Cow::Borrowed(&self.executable_blocks),
+                Cow::Borrowed(&self.executable_edges),
+            );
+        }
+        let mut leaving: HashMap<BlockId, Vec<BlockId>> = HashMap::new();
+        for &(from, to) in self.executable_edges.difference(&self.never_taken) {
+            leaving.entry(from).or_default().push(to);
+        }
+        let mut blocks = HashSet::from([entry]);
+        let mut edges = HashSet::new();
+        let mut work = vec![entry];
+        while let Some(from) = work.pop() {
+            for &to in leaving.get(&from).into_iter().flatten() {
+                edges.insert((from, to));
+                if blocks.insert(to) {
+                    work.push(to);
+                }
+            }
+        }
+        (Cow::Owned(blocks), Cow::Owned(edges))
+    }
 }
 
 /// How a run made to read a procedure's exits found it may complete beside
@@ -545,6 +595,13 @@ impl SccpResult {
         self.existence_guards.iter().any(|(place, _, entered)| {
             place == name && crate::loops::dominates(ssa, *entered, block)
         })
+    }
+
+    /// Whether `block` runs only where code the module cannot see unset a
+    /// variable ([`Self::unseen_unset_arms`]).
+    #[must_use]
+    pub fn needs_an_unseen_unset(&self, ssa: &SsaFunction, block: BlockId) -> bool {
+        (self.unseen_unset_arms.iter()).any(|&arm| crate::loops::dominates(ssa, arm, block))
     }
 
     /// The blocks whose `info exists` test enters a guard of `name` that
@@ -826,6 +883,10 @@ pub struct ExistenceEntry<'a> {
     /// transfer summary and for a re-run of it under one call
     /// ([`CallerPlaces`]).
     pub caller_places: Option<&'a CallerPlaces>,
+    /// For a script a statement of another function holds, the fact each of
+    /// its names enters with, where one is known: it runs in that function's
+    /// frame. A name without one is linked to a place unknown here.
+    pub host_places: Option<&'a HashMap<String, Existence>>,
 }
 
 impl<'a> ExistenceEntry<'a> {
@@ -846,6 +907,7 @@ impl<'a> ExistenceEntry<'a> {
             dynamic_trace: trace.writes_any_variable(),
             config,
             caller_places: None,
+            host_places: None,
         }
     }
 }
@@ -1027,6 +1089,154 @@ pub(crate) fn sccp_in_module(inputs: &SolveInputs<'_>) -> SccpResult {
     result
 }
 
+/// The edges `result` calls executable that no run takes: a condition decides
+/// against each before the function runs a command that may change any name
+/// (`eval $x`, `set $n 1`).
+///
+/// The solver widens every value for such a command, for want of the point it
+/// runs at. Until it may have run, though, each value is what the text says:
+/// a second run over the blocks none reaches decides their conditions.
+pub(crate) fn edges_never_taken(
+    inputs: &SolveInputs<'_>,
+    result: &SccpResult,
+) -> HashSet<(BlockId, BlockId)> {
+    let SolveInputs {
+        cfg,
+        ssa,
+        config,
+        trace,
+        ..
+    } = *inputs;
+    let grammar = trace
+        .registry
+        .profile()
+        .map_or_else(tcl_dialect::LexerGrammar::default, |p| p.grammar);
+    let candidates = undecided_over_literals(cfg, result, grammar);
+    if candidates.is_empty() {
+        return HashSet::new();
+    }
+    let Some(blinded) = blinded_blocks(cfg, trace.registry, config) else {
+        return HashSet::new();
+    };
+    let candidates: Vec<(BlockId, BlockId)> = candidates
+        .into_iter()
+        .filter(|(block, _)| !blinded.contains(block))
+        .collect();
+    if blinded.is_empty() || candidates.is_empty() {
+        return HashSet::new();
+    }
+    let (mut cfg, mut ssa) = (cfg.clone(), ssa.clone());
+    for block in &blinded {
+        if let Some(data) = cfg.blocks.get_mut(block) {
+            data.statements.clear();
+            data.terminator = None;
+        }
+        if let Some(data) = ssa.blocks.get_mut(block) {
+            data.statements.clear();
+        }
+    }
+    let clear = sccp_in_module(&SolveInputs {
+        cfg: &cfg,
+        ssa: &ssa,
+        trace: TraceInputs {
+            existence: None,
+            has_dynamic_variable_trace: false,
+            ..trace
+        },
+        ..*inputs
+    });
+    candidates
+        .into_iter()
+        .filter(|(block, _)| clear.executable_blocks.contains(block))
+        .filter(|edge| !clear.executable_edges.contains(edge))
+        .collect()
+}
+
+/// Both edges of each branch `result` leaves undecided whose condition reads a
+/// name the function sets to a literal.
+fn undecided_over_literals(
+    cfg: &CfgFunction,
+    result: &SccpResult,
+    grammar: tcl_dialect::LexerGrammar,
+) -> Vec<(BlockId, BlockId)> {
+    let literals: HashSet<&str> = cfg
+        .blocks
+        .values()
+        .flat_map(|block| &block.statements)
+        .filter_map(|statement| match statement {
+            Statement::AssignConst { name, .. } => Some(crate::naming::normalise_var_name(name)),
+            _ => None,
+        })
+        .collect();
+    cfg.blocks
+        .iter()
+        .filter_map(|(&block, data)| match &data.terminator {
+            Some(Terminator::Branch {
+                condition,
+                true_target,
+                false_target,
+                ..
+            }) => Some((condition, [(block, *true_target), (block, *false_target)])),
+            _ => None,
+        })
+        .filter(|(_, edges)| {
+            edges
+                .iter()
+                .all(|edge| result.executable_edges.contains(edge))
+        })
+        .filter(|(condition, _)| {
+            crate::var_refs::vars_in_expr(condition, grammar)
+                .iter()
+                .any(|name| literals.contains(name.as_str()))
+        })
+        .flat_map(|(_, edges)| edges)
+        .collect()
+}
+
+/// The blocks that hold, or follow, a command that may change any name of the
+/// frame; `None` when one such command has no block to name.
+fn blinded_blocks(
+    cfg: &CfgFunction,
+    registry: &CommandRegistry,
+    config: tcl_lexer::LexerConfig,
+) -> Option<HashSet<BlockId>> {
+    use crate::dynamic_names::{statement_barrier_in_cfg, terminator_barrier};
+    let blinds = |statement: &Statement| {
+        let computed = statement_barrier_in_cfg(statement, cfg, registry, config);
+        computed.writes
+            || computed.destroys
+            || matches!(
+                statement,
+                Statement::Barrier { .. } | Statement::UpFrame { .. }
+            )
+    };
+    let mut work: Vec<BlockId> = cfg
+        .caller_frame_barrier_blocks
+        .as_ref()?
+        .iter()
+        .copied()
+        .collect();
+    work.extend(
+        cfg.blocks
+            .iter()
+            .filter(|(_, block)| {
+                block.statements.iter().any(blinds)
+                    || block.terminator.as_ref().is_some_and(|terminator| {
+                        let computed = terminator_barrier(terminator, cfg, registry, config);
+                        computed.writes || computed.destroys
+                    })
+            })
+            .map(|(&block, _)| block),
+    );
+    let mut blinded = HashSet::new();
+    while let Some(block) = work.pop() {
+        if blinded.insert(block) {
+            work.extend(cfg.block_successors(block));
+        }
+    }
+    Some(blinded)
+}
+
 /// Drop from the run's unproven statements and terminators each one inside
 /// a loop the solver ran to a normal exit: the enumeration evaluated every
 /// statement and condition of every pass exactly, and declines where one
@@ -1163,7 +1373,7 @@ fn solve(inputs: &SolveInputs<'_>, round: &Round) -> Solved {
     driver.catch_ends(cfg);
     // What every branch edge's condition proves, in every domain, read
     // under the document's grammar.
-    let facts = branch_facts(cfg, &preds, (trace, config, policy), &driver);
+    let facts = branch_facts((cfg, ssa), &preds, (trace, config, policy), &driver);
     // The existence rung runs beside the values, over the same executable
     // blocks and edges, when the caller asks for it.
     let mut existence = trace
@@ -1200,6 +1410,7 @@ fn solve(inputs: &SolveInputs<'_>, round: &Round) -> Solved {
         external: &external,
     };
     let mut state = SweepState {
+        unwidened: values.keys().copied().collect(),
         values,
         executable_blocks,
         executable_edges: HashSet::new(),
@@ -1211,6 +1422,7 @@ fn solve(inputs: &SolveInputs<'_>, round: &Round) -> Solved {
 
     let SweepState {
         mut values,
+        unwidened: _,
         executable_blocks,
         executable_edges,
         existence,
@@ -1276,7 +1488,7 @@ fn settled_result(
         refinements_at,
     } = run;
     let narrowing = Narrowing::new(&refinements, &refinements_at);
-    let mut constant_branches = collect_constant_branches(
+    let (mut constant_branches, conditions_catching_errors) = collect_constant_branches(
         cfg,
         ssa,
         (&mut values, narrowing),
@@ -1310,6 +1522,7 @@ fn settled_result(
         executable_blocks,
         executable_edges,
         constant_branches,
+        conditions_catching_errors,
         existence: rung.versions,
         existence_reads: rung.reads,
         existence_exits: rung.exits,
@@ -1319,6 +1532,7 @@ fn settled_result(
         value_entries,
         query_places: rung.query_places,
         existence_guards: rung.guards,
+        unseen_unset_arms: rung.unseen_unset_arms,
         ..facts
     }
 }
@@ -1492,6 +1706,9 @@ impl BlockExit {
 /// edges, and the existence rung when the run computes it.
 struct SweepState {
     values: HashMap<ValueKey, LatticeValue>,
+    /// The keys that got a value since the last barrier widened them, and
+    /// those it left alone: a barrier needs to look at no others.
+    unwidened: Vec<ValueKey>,
     executable_blocks: HashSet<BlockId>,
     executable_edges: HashSet<(BlockId, BlockId)>,
     existence: Option<ExistenceRun>,
@@ -1552,12 +1769,17 @@ impl SweepContext<'_> {
         if bn != self.cfg.entry {
             changed |= sccp_process_phis(&mut state.values, ssa_block, &incoming_exec);
             record_phi_folded_types(&state.values, ssa_block, &incoming_exec, self.driver);
+            let phis = ssa_block.phis.iter();
+            state
+                .unwidened
+                .extend(phis.map(|phi| (phi.name, phi.version)));
         }
 
         // The refinements every executable edge into the block carries
         // narrow the versions they name for its statements and its
         // terminator; the φs above read each version's own value.
         let narrowed = self.narrow(bn, state, &mut changed);
+        state.unwidened.extend(narrowed.iter().map(|(key, _)| *key));
 
         // The existence rung enters the block with the join of its
         // executable edges, which is each φ's fact.
@@ -1575,7 +1797,7 @@ impl SweepContext<'_> {
         let throwing = self.regions.throwing.contains(&bn);
         self.driver.set_throwing(throwing);
         let run = sccp_process_statements(
-            &mut state.values,
+            (&mut state.values, &mut state.unwidened),
             ssa_block,
             self.ssa,
             StatementInputs {
@@ -1622,6 +1844,7 @@ impl SweepContext<'_> {
         if let Some(at) = at {
             changed |= at.leave(self.driver, run.exit.entry_throws);
         }
+        state.unwidened.extend(narrowed.iter().map(|(key, _)| *key));
         restore_values(&mut state.values, narrowed);
         changed
     }
@@ -1917,6 +2140,8 @@ struct ExistenceRun {
     /// Each existence guard of the function: a place a guarded edge proves
     /// bound, and the block the edge enters ([`SccpResult::existence_guards`]).
     guards: Vec<(String, BlockId, BlockId)>,
+    /// [`SccpResult::unseen_unset_arms`].
+    unseen_unset_arms: Vec<BlockId>,
     /// Each executable block's entry state.
     entry_states: HashMap<BlockId, Vec<Existence>>,
 }
@@ -1940,6 +2165,8 @@ struct RungResults {
     /// the dataflow diagnostics must collect them itself
     /// (`existence_guards`) or lose every `info exists` guard.
     guards: Vec<(String, BlockId, BlockId)>,
+    /// [`SccpResult::unseen_unset_arms`].
+    unseen_unset_arms: Vec<BlockId>,
 }
 
 /// Join `incoming` into `state`, place by place.
@@ -2076,6 +2303,7 @@ impl ExistenceRun {
             refinements,
             by_edge,
             guards,
+            unseen_unset_arms: facts.iter().filter_map(|branch| branch.dead_arm).collect(),
             entry_states: HashMap::new(),
         }
     }
@@ -2089,6 +2317,7 @@ impl ExistenceRun {
             reads: self.reads,
             exits: self.exits,
             guards: self.guards,
+            unseen_unset_arms: self.unseen_unset_arms,
         }
     }
 
@@ -2277,6 +2506,10 @@ struct BranchFact {
     edge: (BlockId, BlockId),
     /// What the edge proves.
     fact: crate::tcl_expr_eval::PlaceFact,
+    /// Set where the fact holds only while no code the module cannot see
+    /// unsets the place: the arm that then does not run
+    /// ([`SccpResult::unseen_unset_arms`]). Such a fact refines no place.
+    dead_arm: Option<BlockId>,
 }
 
 /// What every branch edge of the function proves: the true and the false
@@ -2284,15 +2517,21 @@ struct BranchFact {
 /// `registry` under the document's lexer configuration and the target's
 /// fold policy, with the commands `driver` trusts.
 fn branch_facts(
-    cfg: &CfgFunction,
+    (cfg, ssa): (&CfgFunction, &SsaFunction),
     predecessors: &HashMap<BlockId, HashSet<BlockId>>,
     (trace, config, policy): (TraceInputs<'_>, tcl_lexer::LexerConfig, FoldPolicy),
     driver: &LatticeDriver<'_>,
 ) -> Vec<BranchFact> {
     let registry = trace.registry;
-    let without_variable_traces =
-        !trace.has_dynamic_variable_trace && trace.traced_variables.is_empty();
-    let trusted = |head: &str| driver.trusted(head);
+    // A computed name some other statement writes is no trace: the relations
+    // below hold between statements that write none.
+    let without_variable_traces = trace.traced_variables.is_empty()
+        && !trace
+            .existence
+            .map_or(trace.has_dynamic_variable_trace, |entry| {
+                entry.dynamic_trace
+            });
+    let trusted = |head: &str| driver.guards(head);
     let reading = crate::tcl_expr_eval::ConditionReading {
         registry,
         config,
@@ -2323,13 +2562,10 @@ fn branch_facts(
             reading,
         );
         if without_variable_traces
-            && let Some((pred, fact)) =
-                last_remaining_existence_test(cfg, predecessors, block_id, reading)
+            && let Some(fact) =
+                last_remaining_existence_test((cfg, ssa), predecessors, block_id, reading)
         {
-            out.push(BranchFact {
-                edge: (pred, block_id),
-                fact,
-            });
+            out.push(fact);
         }
         for (target, facts) in [
             (*true_target, facts.on_true),
@@ -2338,6 +2574,7 @@ fn branch_facts(
             out.extend(facts.into_iter().map(|fact| BranchFact {
                 edge: (block_id, target),
                 fact,
+                dead_arm: None,
             }));
         }
     }
@@ -2414,30 +2651,22 @@ fn stored_existence_predicate<'a>(
 }
 
 /// In a chain of tests under a disjunction, the last remaining alternative
-/// must be true if each of the others was already tested and found false.
+/// must be true if each of the others was already tested and found false, and
+/// no statement between the disjunction and the test changes one of them.
 fn last_remaining_existence_test(
-    cfg: &CfgFunction,
+    (cfg, ssa): (&CfgFunction, &SsaFunction),
     predecessors: &HashMap<BlockId, HashSet<BlockId>>,
     block_id: BlockId,
     reading: crate::tcl_expr_eval::ConditionReading<'_>,
-) -> Option<(BlockId, crate::tcl_expr_eval::PlaceFact)> {
-    let branch = |block: BlockId| {
-        let block = cfg.blocks.get(&block)?;
-        if !block.statements.iter().all(|stmt| matches!(stmt,
-            Statement::Call { defs, tokens: Some(tokens), .. }
-                if defs.is_empty() && tokens.synthetic == Some(crate::ir::SyntheticMarker::Condition))) {
-            return None;
-        }
-        let Terminator::Branch {
+) -> Option<BranchFact> {
+    let branch = |block: BlockId| match cfg.blocks.get(&block)?.terminator.as_ref()? {
+        Terminator::Branch {
             condition,
             true_target,
             false_target,
             ..
-        } = block.terminator.as_ref()?
-        else {
-            return None;
-        };
-        (true_target != false_target).then_some((condition, *true_target, *false_target))
+        } if true_target != false_target => Some((condition, *true_target, *false_target)),
+        _ => None,
     };
     let sole_predecessor = |block| {
         let incoming = predecessors.get(&block)?;
@@ -2445,12 +2674,13 @@ fn last_remaining_existence_test(
             .then(|| incoming.iter().next().copied())
             .flatten()
     };
-    let (test, _, _) = branch(block_id)?;
+    let (test, _, otherwise) = branch(block_id)?;
     let name = local_existence_test(test, reading)?;
     let pred = sole_predecessor(block_id)?;
-    let mut node = block_id;
+    let mut below = vec![block_id];
     let mut rejected = HashSet::new();
     for _ in 0..16 {
+        let node = *below.last()?;
         let parent = sole_predecessor(node)?;
         let (condition, yes, no) = branch(parent)?;
         if no == node {
@@ -2459,36 +2689,114 @@ fn last_remaining_existence_test(
                 return None;
             }
         } else if yes == node {
-            let mut remaining = vec![condition];
-            let mut includes_test = false;
-            while let Some(expr) = remaining.pop() {
-                if let ExprNode::Binary {
-                    op: tcl_syntax::expr::BinOp::Or,
-                    left,
-                    right,
-                } = expr
-                {
-                    remaining.extend([left.as_ref(), right.as_ref()]);
-                } else {
-                    let input = local_existence_test(expr, reading)?;
-                    includes_test |= input == name;
-                    if input != name && !rejected.contains(&input) {
-                        return None;
-                    }
-                }
+            let alternatives = disjunction_of_existence_tests(condition, reading)?;
+            if !alternatives.contains(&name)
+                || alternatives
+                    .iter()
+                    .any(|input| *input != name && !rejected.contains(input))
+            {
+                return None;
+            }
+            let proven = existence_is_kept((cfg, ssa), (parent, &below), &alternatives, reading)?;
+            if !proven && sole_predecessor(otherwise) != Some(block_id) {
+                return None;
             }
             return crate::tcl_expr_eval::condition_edge_facts(test, reading)
                 .on_true
                 .into_iter()
                 .next()
-                .filter(|_| includes_test)
-                .map(|fact| (pred, fact));
+                .map(|fact| BranchFact {
+                    edge: (pred, block_id),
+                    fact,
+                    dead_arm: (!proven).then_some(otherwise),
+                });
         } else {
             return None;
         }
-        node = parent;
+        below.push(parent);
     }
     None
+}
+
+/// The names whose existence tests `condition` joins with `||`, or `None`
+/// where it holds another operand.
+fn disjunction_of_existence_tests(
+    condition: &ExprNode,
+    reading: crate::tcl_expr_eval::ConditionReading<'_>,
+) -> Option<HashSet<String>> {
+    let mut remaining = vec![condition];
+    let mut names = HashSet::new();
+    while let Some(expr) = remaining.pop() {
+        if let ExprNode::Binary {
+            op: tcl_syntax::expr::BinOp::Or,
+            left,
+            right,
+        } = expr
+        {
+            remaining.extend([left.as_ref(), right.as_ref()]);
+        } else {
+            names.insert(local_existence_test(expr, reading)?);
+        }
+    }
+    Some(names)
+}
+
+/// Whether `below`, the straight chain of blocks under `above`, last one
+/// first, leaves each of `names` as set or unset as it finds it: `None` where
+/// a statement may change one, and `false` where only code the module cannot
+/// see could, through a caller-frame script that spells the names it writes
+/// ([`crate::cfg::CalleeNames::unspelled_writes`]).
+fn existence_is_kept(
+    (cfg, ssa): (&CfgFunction, &SsaFunction),
+    (above, below): (BlockId, &[BlockId]),
+    names: &HashSet<String>,
+    reading: crate::tcl_expr_eval::ConditionReading<'_>,
+) -> Option<bool> {
+    use crate::ir::SyntheticMarker;
+    let marker = |statement: &Statement| match statement {
+        Statement::Call {
+            tokens: Some(tokens),
+            ..
+        }
+        | Statement::Barrier {
+            tokens: Some(tokens),
+            ..
+        } => tokens.synthetic,
+        _ => None,
+    };
+    let mut statements = below
+        .iter()
+        .filter_map(|block| cfg.blocks.get(block))
+        .flat_map(|block| &block.statements)
+        .filter(|statement| {
+            marker(statement) != Some(SyntheticMarker::Condition)
+                || !matches!(statement, Statement::Call { defs, .. } if defs.is_empty())
+        })
+        .peekable();
+    if statements.peek().is_none() {
+        return Some(true);
+    }
+    for name in names {
+        let symbol = ssa.var_symbol(name)?;
+        if exit_version(ssa, below[0], symbol) != exit_version(ssa, above, symbol) {
+            return None;
+        }
+    }
+    let mut holds = true;
+    for statement in statements {
+        if matches!(
+            marker(statement),
+            Some(SyntheticMarker::CallerFrameOpaque | SyntheticMarker::GlobalFrameOpaque)
+        ) && !cfg.callee_names.unspelled_writes
+        {
+            holds = false;
+        } else if !statement_clobber(statement, ssa, cfg, reading.registry, reading.config)
+            .is_empty()
+        {
+            return None;
+        }
+    }
+    Some(holds)
 }
 
 /// The version of `symbol` `block` leaves: its exit version, or the entry's
@@ -2515,8 +2823,13 @@ fn existence_refinements(
     (query_only, external): (&HashMap<String, Symbol>, &[bool]),
 ) -> Vec<EdgeRefinement> {
     let mut out = Vec::new();
-    for BranchFact { edge, fact } in facts {
-        if fact.domain != FactDomain::Existence {
+    for BranchFact {
+        edge,
+        fact,
+        dead_arm,
+    } in facts
+    {
+        if fact.domain != FactDomain::Existence || dead_arm.is_some() {
             continue;
         }
         let Some(symbol) = ssa
@@ -2547,6 +2860,7 @@ fn existence_refinements(
 fn existence_guards(facts: &[BranchFact]) -> Vec<(String, BlockId, BlockId)> {
     facts
         .iter()
+        .filter(|branch| branch.dead_arm.is_none())
         .filter(|branch| {
             matches!(
                 branch.fact.fact,
@@ -2755,7 +3069,7 @@ fn value_refinements(
     facts
         .iter()
         .filter(|branch| branch.fact.domain != FactDomain::Existence)
-        .filter_map(|BranchFact { edge, fact }| {
+        .filter_map(|BranchFact { edge, fact, .. }| {
             let symbol = ssa.var_symbol(&fact.place)?;
             if external(&fact.place) {
                 return None;
@@ -3168,6 +3482,9 @@ fn entry_fact(
     registry: &CommandRegistry,
     dialect: Option<tcl_dialect::model::SurfaceQuery<'static>>,
 ) -> Existence {
+    if let Some(&fact) = entry.host_places.and_then(|places| places.get(name)) {
+        return fact;
+    }
     let linked = |name: &str| linked_to_state(name, entry);
     let special = |name: &str| special_at_entry(name, entry, registry, dialect);
     let base = place_base(name);
@@ -3221,6 +3538,9 @@ fn linked_to_state(name: &str, entry: ExistenceEntry<'_>) -> bool {
         || entry
             .connection_scoped
             .is_some_and(|scoped| scoped.holds(name))
+        || entry
+            .host_places
+            .is_some_and(|places| !places.contains_key(name))
 }
 
 /// The registry's special variable `name`, when the body is the document's
@@ -3311,10 +3631,7 @@ fn terminator_clobber(
     config: tcl_lexer::LexerConfig,
 ) -> Clobber {
     let mut clobber = Clobber::of_names(crate::dynamic_names::terminator_barrier(
-        terminator,
-        registry,
-        &cfg.declared_frame_effects,
-        config,
+        terminator, cfg, registry, config,
     ));
     let mut touch = BodyTouch::default();
     match terminator {
@@ -3478,9 +3795,11 @@ impl BodyTouch {
         if !script.contains(['{', '"', '[']) {
             return;
         }
-        let module =
-            crate::lowering::lower_to_ir_with_dialect(script, registry, config, registry.profile());
-        for statement in &module.top_level.statements {
+        // Only the script's own statements are read, so the module-wide facts a
+        // finished module carries are not collected at each depth.
+        let mut lowerer = crate::lowering::Lowerer::with_config(registry, config)
+            .with_dialect(registry.profile());
+        for statement in &lowerer.lower(script).top_level.statements {
             if matches!(
                 statement,
                 Statement::Barrier { .. } | Statement::UpFrame { .. }
@@ -3801,7 +4120,7 @@ struct CatchBodies<'a> {
 /// reads, advances each place it defines by its storage outcome — the
 /// externally mutable ones stay may-bound — and applies its clobber.
 fn sccp_process_statements(
-    values: &mut HashMap<ValueKey, LatticeValue>,
+    (values, unwidened): (&mut HashMap<ValueKey, LatticeValue>, &mut Vec<ValueKey>),
     ssa_block: &crate::ssa::SsaBlock,
     ssa: &SsaFunction,
     inputs: StatementInputs<'_>,
@@ -3822,6 +4141,7 @@ fn sccp_process_statements(
     // evaluated over it.
     let mut before_marker = None;
     for (index, stmt_ssa) in ssa_block.statements.iter().enumerate() {
+        unwidened.extend(written_keys(stmt_ssa, index, clobbers));
         // The fresh versions a call to code the module cannot see leaves take
         // effect after the inputs and the barrier of the call they stand
         // beside.
@@ -3859,16 +4179,11 @@ fn sccp_process_statements(
             stmt_ssa.statement,
             Statement::Barrier { .. } | Statement::UpFrame { .. }
         ) {
-            // A `return` that leaves the procedure writes nothing, and
-            // nothing of the frame runs after it: the values its own words
-            // read stay what they are.
-            if !stmt_ssa.statement.is_return_barrier() {
-                changed |= widen_at_barrier(
-                    values,
-                    (index, stmt_ssa),
-                    (driver, existence.as_deref_mut()),
-                );
-            }
+            changed |= widen_at_barrier(
+                (values, unwidened),
+                (index, stmt_ssa),
+                (driver, existence.as_deref_mut()),
+            );
             continue;
         }
         // An opaque `catch` body the enumeration runs gives the names it
@@ -3921,6 +4236,18 @@ fn sccp_process_statements(
         }
     }
     StatementsRun { changed, exit }
+}
+
+/// The keys `statement`, the one at `index` of its block, gives values.
+fn written_keys<'a>(
+    statement: &'a SsaStatement,
+    index: usize,
+    clobbers: Option<&'a crate::ssa::BlockValueClobbers>,
+) -> impl Iterator<Item = ValueKey> + 'a {
+    let fresh = clobbers.and_then(|at| at.get(&index)).into_iter().flatten();
+    let defs = statement.defs.iter();
+    defs.map(|(&symbol, &version)| (symbol, version))
+        .chain(fresh.map(|(&symbol, &(_, fresh))| (symbol, fresh)))
 }
 
 /// A literal scalar store into an ordinary local can fail only when it
@@ -4271,10 +4598,15 @@ fn clobber_at_unseen_call(
 /// is widened and the statement's own definitions are opaque. Whether a value
 /// moved.
 fn widen_at_barrier(
-    values: &mut HashMap<ValueKey, LatticeValue>,
+    (values, unwidened): (&mut HashMap<ValueKey, LatticeValue>, &mut Vec<ValueKey>),
     (index, stmt_ssa): (usize, &SsaStatement),
     (driver, existence): (&LatticeDriver<'_>, Option<&mut ExistenceAt<'_>>),
 ) -> bool {
+    // A `return` that leaves the procedure writes nothing, and nothing of the
+    // frame runs after it: the values its own words read stay what they are.
+    if stmt_ssa.statement.is_return_barrier() {
+        return false;
+    }
     let mut changed = false;
     // Barriers widen all currently-tracked values — EXCEPT
     // version-0 (parameter) seeds, which hold the caller's
@@ -4297,16 +4629,21 @@ fn widen_at_barrier(
     // so they only say what the name held as the statement started — the
     // dictionary a `dict with` binds its keys from (#2246).
     let redefined = |key: &ValueKey| stmt_ssa.defs.get(&key.0).is_some_and(|&ver| ver != key.1);
-    let keys: Vec<ValueKey> = values
-        .keys()
-        .copied()
-        .filter(|key| key.1 != 0 && !redefined(key))
-        .collect();
-    for k in keys {
-        if set_value(values, k, &LatticeValue::Overdefined) {
+    unwidened.retain(|key| {
+        let is_open = values
+            .get(key)
+            .is_none_or(|value| *value != LatticeValue::Overdefined);
+        if !is_open || key.1 == 0 {
+            return false;
+        }
+        if redefined(key) {
+            return true;
+        }
+        if values.contains_key(key) && set_value(values, *key, &LatticeValue::Overdefined) {
             changed = true;
         }
-    }
+        false
+    });
     // A widened value states nothing of its type either.
     driver.forget_folded_except(redefined);
     // A barrier also *defines* variables of its own (e.g. `dict for {x
@@ -4722,7 +5059,8 @@ fn sccp_process_terminator(
 /// Post-fixpoint sweep that records every reachable branch whose
 /// condition evaluated to a constant lattice value, and the definitions a
 /// condition the shared engine decided left untouched
-/// ([`record_condition_preserves`]). Extracted from [`sccp`].
+/// ([`record_condition_preserves`]), with the blocks of
+/// [`SccpResult::conditions_catching_errors`]. Extracted from [`sccp`].
 fn collect_constant_branches(
     cfg: &CfgFunction,
     ssa: &SsaFunction,
@@ -4731,8 +5069,9 @@ fn collect_constant_branches(
     order: &[BlockId],
     fold: BranchFold<'_>,
     existence_exits: Option<&HashMap<BlockId, Vec<Existence>>>,
-) -> Vec<ConstantBranch> {
+) -> (Vec<ConstantBranch>, HashSet<BlockId>) {
     let mut constant_branches: Vec<ConstantBranch> = Vec::new();
+    let mut catching_errors = HashSet::new();
     for bn in order {
         if !executable_blocks.contains(bn) {
             continue;
@@ -4759,7 +5098,11 @@ fn collect_constant_branches(
             fold.driver.existence_enter(exit.clone());
         }
         let narrowed = narrowing.narrow(values, *bn);
+        fold.driver.take_caught_error();
         let decision = evaluate_branch(ssa_block, condition, values, ssa, fold);
+        if fold.driver.take_caught_error() {
+            catching_errors.insert(*bn);
+        }
         restore_values(values, narrowed);
         fold.driver.existence_leave();
         fold.driver.explaining(None);
@@ -4795,7 +5138,7 @@ fn collect_constant_branches(
             None => {}
         }
     }
-    constant_branches
+    (constant_branches, catching_errors)
 }
 
 /// The post-passes over the settled lattice, block by block under the
@@ -6530,7 +6873,7 @@ mod tests {
         let escaping: HashSet<String> = HashSet::new();
         assert!(
             sccp_process_statements(
-                &mut values,
+                (&mut values, &mut Vec::new()),
                 &block,
                 &ssa,
                 StatementInputs {
@@ -6586,6 +6929,49 @@ mod tests {
     /// A barrier widens every value but the earlier versions of the name it
     /// defines, which reads after it never see: `dict with` reads the
     /// dictionary the `dict unset` left (#2246).
+    /// A barrier widens what was set since the one before it, and what that one
+    /// left alone because it defines the name itself.
+    #[test]
+    fn each_barrier_widens_what_the_one_before_it_did_not() {
+        let mut ssa = bare_ssa();
+        let [x, y, z] = ["x", "y", "z"].map(|name| ssa.intern_var(name));
+        let barrier = |defs| SsaStatement {
+            statement: Statement::Barrier {
+                span: Span::new(0, 0),
+                reason: "eval".into(),
+                command: "eval".into(),
+                canonical_command: None,
+                args: vec!["$s".into()],
+                tokens: None,
+            },
+            uses: HashMap::new(),
+            defs,
+            may_defs: std::collections::HashSet::new(),
+            quoted_uses: std::collections::HashSet::new(),
+            name_only_uses: std::collections::HashSet::new(),
+        };
+        let one = LatticeValue::Const(ConstValue::Int(1));
+        let driver = LatticeDriver::detached(None, FoldPolicy::default());
+        let mut values = HashMap::from([((x, 1), one.clone()), ((y, 0), one.clone())]);
+        let mut unwidened: Vec<ValueKey> = values.keys().copied().collect();
+        let mut widen = |values: &mut HashMap<ValueKey, LatticeValue>, new, defs| {
+            unwidened.extend(new);
+            let place = (0, &barrier(defs));
+            widen_at_barrier((values, &mut unwidened), place, (&driver, None))
+        };
+
+        assert!(widen(&mut values, None, HashMap::from([(x, 2)])));
+        assert_eq!(values[&(x, 1)], one, "the barrier reads what `x` held");
+        assert_eq!(values[&(x, 2)], LatticeValue::Overdefined);
+
+        values.insert((z, 1), one.clone());
+        assert!(widen(&mut values, Some((z, 1)), HashMap::new()));
+        assert_eq!(values[&(x, 1)], LatticeValue::Overdefined);
+        assert_eq!(values[&(z, 1)], LatticeValue::Overdefined);
+        assert_eq!(values[&(y, 0)], one, "a parameter keeps the caller's value");
+        assert!(!widen(&mut values, None, HashMap::new()));
+    }
+
     #[test]
     fn a_barrier_keeps_the_versions_of_the_name_it_defines() {
         let cu = cu(

@@ -57,6 +57,11 @@ pub enum ScopeKind {
     /// formal parameters and the class's instance ``variable``s are
     /// pre-bound, and ``$self`` / ``my`` self-dispatch is recognised.
     Method,
+    /// A script passed to a procedure that runs it in its own frame
+    /// (`proc t {s} {eval $s}`).  Named for that procedure: commands resolve
+    /// in the procedure's namespace, and a variable the script does not set
+    /// is one of the procedure's, not one of the enclosing scope.
+    ProcScript,
 }
 
 impl ScopeKind {
@@ -70,6 +75,7 @@ impl ScopeKind {
             Self::Proc => "proc",
             Self::Uplevel => "uplevel",
             Self::Method => "method",
+            Self::ProcScript => "proc-script",
         }
     }
 }
@@ -119,14 +125,19 @@ pub enum DiagnosticSubject {
     UnresolvedCommand(Box<str>),
     /// An `expr` math function no binding resolves (W123).
     UnresolvedMathFunction(Box<str>),
+    /// The procedures of the document that may have returned the object
+    /// (W308, E002, E003). Another file of the program can define one again.
+    ProcedureResult(Box<[Box<str>]>),
 }
 
 impl DiagnosticSubject {
-    /// The name exactly as written at the diagnostic's span.
+    /// The name exactly as written at the diagnostic's span, or that of the
+    /// first procedure.
     #[must_use]
     pub fn name(&self) -> &str {
         match self {
             Self::UnresolvedCommand(name) | Self::UnresolvedMathFunction(name) => name,
+            Self::ProcedureResult(names) => names.first().map_or("", |name| name),
         }
     }
 }
@@ -184,6 +195,29 @@ impl Diagnostic {
     }
 }
 
+/// One `namespace ensemble create|configure` that decided which subcommands
+/// an ensemble has.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EnsembleRecord {
+    /// The ensemble's resolved, qualified command name.
+    pub ensemble: String,
+    /// Offset of the `create` or `configure` word.
+    pub at: u32,
+    /// Where the subcommands come from.
+    pub table: EnsembleTable,
+}
+
+/// Where an ensemble's subcommands come from.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum EnsembleTable {
+    /// Neither `-map` nor `-subcommands`: the commands this namespace exports
+    /// when the ensemble is called.
+    Exports(String),
+    /// The literal entries of `-map` or `-subcommands`, empty when the value
+    /// is computed.
+    Explicit(Vec<(String, EnsembleSubcommandTarget)>),
+}
+
 /// One statically recorded `namespace ensemble` subcommand: the command it
 /// dispatches to, plus **how** the ensemble bound the two together.
 ///
@@ -202,6 +236,9 @@ pub struct EnsembleSubcommandTarget {
     pub target: String,
     /// Which option declared the mapping.
     pub provenance: crate::signature_scan::types::EnsembleSubcommandProvenance,
+    /// The `-map` target has words after the command, which come before those
+    /// of the call.
+    pub baked: bool,
 }
 
 /// One same-file user-call arity candidate, buffered during the command
@@ -248,6 +285,8 @@ pub struct PendingUserCallArity {
     /// Widened end of the command-head word: the removal fix's deletion
     /// start when every positional argument is surplus (`max == 0`).
     pub head_end: u32,
+    /// Whether a word may be an option of a renamed or aliased builtin.
+    pub may_have_options: bool,
 }
 
 /// A queued class-constructor arity candidate, mirroring
@@ -584,6 +623,75 @@ pub struct DefinedSymbol {
     pub detail: Option<String>,
 }
 
+/// A word that names a test, a test constraint or a match mode. These names
+/// belong to no namespace.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TestNameUse {
+    /// What the word names.
+    pub kind: tcl_registry::DefinedSymbolKind,
+    /// The name it stands for.
+    pub name: String,
+    /// The name as written, or the whole word where the source does not spell
+    /// the name there ([`Self::spelled`]).
+    pub span: Span,
+    /// Whether [`Self::span`] is the name letter by letter, not a `$name` or
+    /// an escape that gives it.
+    pub spelled: bool,
+    /// Whether the word creates the name: `testConstraint NAME value`,
+    /// `customMatch MODE command`, `test NAME …`.
+    pub defines: bool,
+}
+
+/// One call of a test-definition command (`tcltest::test`), in any of its
+/// forms, as [`tcl_registry::test_call::TestCallSpec`] reads it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TestCase {
+    /// The registry name of the command.
+    pub command: String,
+    /// From the command's name through its last word.
+    pub span: Span,
+    /// The namespace the test's scripts run in.
+    pub namespace: String,
+    /// The arguments. Options written in one word are words of their own here.
+    pub words: Vec<TestWord>,
+    /// What the arguments mean; `None` when that depends on a computed word.
+    pub call: Option<tcl_registry::test_call::TestCall>,
+    /// The names in the constraints, each where it is written; for a value
+    /// that comes from a variable, the word that reads it.
+    pub constraints: Vec<(String, Span)>,
+    /// How the constraints combine; `None` without known constraints.
+    pub constraint_form: Option<tcl_registry::test_call::ConstraintForm>,
+}
+
+/// An argument of a [`TestCase`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TestWord {
+    /// The word as written, with its quoting.
+    pub span: Span,
+    /// The value, when it is constant. Not kept for the scripts.
+    pub value: Option<String>,
+}
+
+impl TestCase {
+    /// The word that gives `part`.
+    #[must_use]
+    pub fn part(&self, part: tcl_registry::test_call::TestPart) -> Option<&TestWord> {
+        self.words.get(self.call?.part(part)?)
+    }
+
+    /// The word that names the test.
+    #[must_use]
+    pub fn name(&self) -> Option<&TestWord> {
+        self.words.get(self.call?.name)
+    }
+
+    /// The word that describes the test.
+    #[must_use]
+    pub fn description(&self) -> Option<&TestWord> {
+        self.words.get(self.call?.description)
+    }
+}
+
 /// Method definition inside a `TclOO` class.
 ///
 /// Populated by the class-body walker; the shape is shared so the
@@ -801,6 +909,14 @@ pub struct ObjectMemberState {
     /// cross-block table is then not order-provable, and the per-object
     /// W315 abstains rather than judge retractions against it.
     pub conditional: bool,
+    /// Whether a block gave the object members this record cannot name: a
+    /// computed name or body, or a mixin.
+    pub members_unread: bool,
+    /// The classes that the blocks mixed into the object, as written.
+    pub mixins: Vec<String>,
+    /// Whether [`Self::members_unread`] has another reason than
+    /// [`Self::mixins`]: a computed name or body, or a filter.
+    pub members_computed: bool,
 }
 
 /// `TclOO` property definition.
@@ -821,6 +937,8 @@ pub struct PropertyDef {
     pub has_getter: bool,
     /// True when ``-set BODY`` was supplied.
     pub has_setter: bool,
+    /// The braced ``-get`` and ``-set`` bodies, which run as methods.
+    pub accessor_bodies: Vec<Span>,
 }
 
 /// Which of a class's two method tables a definition-body member word acts on.
@@ -928,6 +1046,32 @@ pub enum DefinitionAbortKind {
     /// ;# -> cannot rename method to itself
     /// ```
     RenameToItself,
+    /// A word that the definition command refuses whatever the class holds.
+    /// [`DefinitionAbort::member`] is Tcl's message.
+    ///
+    /// ```tcl
+    /// oo::class create ::V { variable a::b }
+    /// ;# -> invalid declared variable name "a::b": must not contain namespace separators
+    /// oo::configurable create ::P { property x -kind foo }
+    /// ;# -> bad kind "foo": must be readable, readwrite, or writable
+    /// ```
+    RefusedWord,
+    /// A slot call that starts with an operation the slot does not have.
+    /// [`DefinitionAbort::member`] is Tcl's message.
+    ///
+    /// ```tcl
+    /// oo::class create ::S { mixin -bogus ::A }
+    /// ;# -> unknown method "-bogus": must be -append, -clear or -set
+    /// ```
+    UnknownSlotOperation,
+}
+
+impl DefinitionAbortKind {
+    /// Whether the word is refused whatever the class or object holds.
+    #[must_use]
+    pub const fn is_refused_word(self) -> bool {
+        matches!(self, Self::RefusedWord | Self::UnknownSlotOperation)
+    }
 }
 
 /// One member a record **retracts without declaring** — the cross-document
@@ -1058,7 +1202,8 @@ impl RenamedMember {
 pub struct DefinitionAbort {
     /// Why the definition cannot run.
     pub kind: DefinitionAbortKind,
-    /// The member name the offending word named.
+    /// The member name the offending word named, or Tcl's message for a
+    /// [`DefinitionAbortKind::is_refused_word`].
     pub member: String,
     /// Span of the offending argument word — the name that does not exist, or
     /// the destination that is already taken.
@@ -1091,6 +1236,9 @@ impl DefinitionAbort {
                 format!("method called \"{}\" already exists", self.member)
             }
             DefinitionAbortKind::RenameToItself => "cannot rename method to itself".to_string(),
+            DefinitionAbortKind::RefusedWord | DefinitionAbortKind::UnknownSlotOperation => {
+                self.member.clone()
+            }
         }
     }
 }
@@ -1342,13 +1490,44 @@ pub enum MetaclassProvenance {
 
 /// Whether a class's `mixin` slot still holds only what its metaclass put
 /// there when it created the class.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default)]
 pub enum MixinSlot {
-    /// No `mixin` member or `oo::define … mixin` has run on the class.
+    /// The metaclass's own mixin still comes first: the slot was never
+    /// written, or was only appended to.
     #[default]
     AsCreated,
-    /// A slot operation ran, so a metaclass-installed mixin may be gone.
+    /// Another mixin was put ahead of it (`mixin -prepend`).
+    Prepended,
+    /// A slot operation may have replaced or removed it.
     Written,
+}
+
+impl MixinSlot {
+    /// The state after `mixin args…` ran on a slot that recorded `mixins`.
+    ///
+    /// tclsh 9.0.5 and 9.1.0, on an `oo::configurable` class: `-append` and
+    /// `-appendifnew` leave the support mixin first in `info class mixins`,
+    /// `-prepend` puts the new one ahead of it, `-remove` takes away only
+    /// what it names, and `-set`, a bare list and `-clear` drop it.
+    #[must_use]
+    pub fn after(
+        self,
+        slot: tcl_registry::definer::SlotSpec,
+        args: &[String],
+        mixins: &[String],
+    ) -> Self {
+        use tcl_registry::definer::SlotOp;
+        let Some((op, values)) = slot.split_call(args) else {
+            return self;
+        };
+        let written = match op {
+            SlotOp::Append | SlotOp::AppendIfNew => Self::AsCreated,
+            SlotOp::Prepend => Self::Prepended,
+            SlotOp::Remove if values.iter().all(|value| mixins.contains(value)) => Self::AsCreated,
+            SlotOp::Remove | SlotOp::Set | SlotOp::Clear => Self::Written,
+        };
+        self.max(written)
+    }
 }
 
 /// Class definition record.
@@ -1400,11 +1579,11 @@ pub struct ClassDef {
     /// Class-level mixins in declaration order.  Same naming
     /// convention as `superclasses`.
     pub mixins: Vec<String>,
-    /// Whether a `mixin` member (or `oo::define … mixin`) was ever applied
-    /// to the class. A metaclass can install a mixin of its own when it
-    /// creates the class — Tcl 9's `oo::configurable` adds the mixin that
-    /// supplies `configure` — and any written slot operation may have
-    /// replaced or cleared it, which [`Self::mixins`] alone cannot show
+    /// What the `mixin` members (or `oo::define … mixin`) applied to the class
+    /// left of the slot its metaclass filled. A metaclass can install a mixin
+    /// of its own when it creates the class — Tcl 9's `oo::configurable` adds
+    /// the mixin that supplies `configure` — and a written slot operation may
+    /// have replaced or cleared it, which [`Self::mixins`] alone cannot show
     /// (`mixin -clear` and a never-written slot both leave it empty).
     pub mixin_slot: MixinSlot,
     /// Instance methods keyed by simple name.
@@ -1605,6 +1784,9 @@ pub struct ClassDef {
     /// present (#2603). tclsh 8.6.18 / 9.0.4: `oo::class create C { self
     /// mixin M }` makes `C mm` run `M`'s `mm`.
     pub class_object_relations: Vec<String>,
+    /// The names that `self forward` gives the class object. They have no row
+    /// in [`Self::class_methods`], which navigation and rename read.
+    pub class_forwards: Vec<String>,
     /// Present when this class is itself a **class factory** — a user-defined
     /// `TclOO` metaclass whose superclass chain reaches `oo::class`.
     ///
@@ -1664,7 +1846,20 @@ fn insert_declaration<V: Clone>(
     }
 }
 
+/// Whether `class_q` is the name of a [computed](ClassDef::is_computed) class.
+#[must_use]
+pub fn is_computed_class_name(class_q: &str) -> bool {
+    crate::naming::key_tail(class_q).starts_with(super::state::DYNAMIC_CLASS_MARKER)
+}
+
 impl ClassDef {
+    /// Whether the class word of its `oo::define` is computed, so that
+    /// nothing says which class the members belong to.
+    #[must_use]
+    pub fn is_computed(&self) -> bool {
+        is_computed_class_name(&self.qualified_name)
+    }
+
     /// Take every declaration `other` makes that this record does not
     /// already carry.
     ///
@@ -1778,6 +1973,7 @@ impl ClassDef {
             class_command_fallback: _,
             member_set_incomplete: _,
             class_object_relations,
+            class_forwards,
             factory: _,
         } = other;
 
@@ -1813,9 +2009,7 @@ impl ClassDef {
         if other_ran_second && !mixins.is_empty() || self.mixins.is_empty() {
             self.mixins.clone_from(mixins);
         }
-        if *mixin_slot == MixinSlot::Written {
-            self.mixin_slot = MixinSlot::Written;
-        }
+        self.mixin_slot = self.mixin_slot.max(*mixin_slot);
         for (into, from) in [
             (&mut self.variables, variables),
             (&mut self.filters, filters),
@@ -1846,9 +2040,14 @@ impl ClassDef {
         if self.doc.is_empty() {
             self.doc.clone_from(doc);
         }
-        for name in class_object_relations {
-            if !self.class_object_relations.contains(name) {
-                self.class_object_relations.push(name.clone());
+        for (ours, theirs) in [
+            (&mut self.class_object_relations, class_object_relations),
+            (&mut self.class_forwards, class_forwards),
+        ] {
+            for name in theirs {
+                if !ours.contains(name) {
+                    ours.push(name.clone());
+                }
             }
         }
     }
@@ -1983,6 +2182,7 @@ impl Default for ClassDef {
             class_command_fallback: ClassCommandFallback::None,
             member_set_incomplete: false,
             class_object_relations: Vec::new(),
+            class_forwards: Vec::new(),
             factory: None,
         }
     }
@@ -2273,6 +2473,11 @@ pub(super) struct NamespacePathWrite {
 pub struct NamespacePathHistory(pub(super) HashMap<String, Vec<NamespacePathWrite>>);
 
 impl NamespacePathHistory {
+    /// Every recorded write, whichever namespace it applies to.
+    pub(super) fn writes(&self) -> impl Iterator<Item = &NamespacePathWrite> {
+        self.0.values().flatten()
+    }
+
     /// Paths that may be in effect at a call. An entry of `None` means a
     /// computed path. The initial empty path is possible until a definite
     /// replacement has run.
@@ -2368,6 +2573,14 @@ pub struct AnalysisResult {
     /// *spans* (enough to recognise a shadowed declaration's own name token)
     /// and so cannot answer what the displaced definition's parameters were.
     pub superseded_procs: HashMap<String, Vec<ProcDef>>,
+    /// The procedures that load-time calls of a factory create (#2143), in
+    /// source order: `proc Make {name} {proc $name {x} {return $x}}` and then
+    /// `Make port` create `::port`. Each [`ProcDef::name_span`] is the factory
+    /// call, since the name is written nowhere as a declaration.
+    ///
+    /// Kept out of [`Self::all_procs`]: a rename or an outline must not take
+    /// the call for a declaration it can edit.
+    pub materialised_procs: Vec<ProcDef>,
     /// Classes keyed by qualified name.
     pub all_classes: HashMap<String, ClassDef>,
     /// Every class-body span contributing member declarations to a
@@ -2390,6 +2603,11 @@ pub struct AnalysisResult {
     /// in source order — the flat companion to the per-scope
     /// [`Scope::defined_symbols`] the workspace-symbol provider walks.
     pub all_defined_symbols: Vec<DefinedSymbol>,
+    /// Every call of a test-definition command, in source order.
+    pub test_cases: Vec<TestCase>,
+    /// Every word that names a test, a constraint or a match mode, in source
+    /// order.
+    pub test_names: Vec<TestNameUse>,
     /// Diagnostics emitted during analysis, in source order.
     pub diagnostics: Vec<Diagnostic>,
     /// Command invocations (lightweight `name + span` records,
@@ -2450,6 +2668,9 @@ pub struct AnalysisResult {
     /// enclosing definition is running) apart from a top-level one
     /// (unconditional).
     pub alias_offsets: HashMap<String, u32>,
+    /// Every `interp alias` that made each name, in source order;
+    /// [`Self::alias_offsets`] has only the last (#3196).
+    pub alias_history: HashMap<String, Vec<u32>>,
     /// Static `rename OLD NEW` records: `new_qname → old_qname`. `NEW`
     /// resolves to whatever `OLD` denoted (unchanged) — see
     /// [`super::state::Analyser::renamed_commands`] for why a dynamic
@@ -2495,6 +2716,14 @@ pub struct AnalysisResult {
     /// the name — because a consumer that rewrites the subcommand word
     /// (rename) is only correct for one of the two.
     pub ensemble_subcommand_targets: HashMap<String, HashMap<String, EnsembleSubcommandTarget>>,
+    /// Every `namespace ensemble create|configure` that settles where an
+    /// ensemble's subcommands come from, in source order. Folded for one call
+    /// by [`super::ensemble_dispatch::DispatchTable`];
+    /// [`Self::ensemble_subcommand_targets`] is the same log read at the end
+    /// of the document.
+    pub ensembles: Vec<EnsembleRecord>,
+    /// Calls an ensemble of another document may dispatch.
+    pub open_ensemble_dispatches: Vec<crate::signature_scan::types::OpenEnsembleDispatch>,
     /// Resolved command names of ensembles this file configured with
     /// `namespace ensemble … -prefixes 0`, which turns off the
     /// `Tcl_GetIndexFromObj` prefix matching every other ensemble has.
@@ -2505,6 +2734,9 @@ pub struct AnalysisResult {
     /// [`Self::resolve_ensemble_subcommand`] so navigation does not follow
     /// an abbreviation the ensemble would refuse.
     pub prefixless_ensembles: std::collections::HashSet<String>,
+    /// How many `-parameters` each ensemble this file creates or configures
+    /// takes before its subcommand word. `None` when that cannot be told.
+    pub ensemble_parameters: HashMap<String, Option<u32>>,
     /// Namespace import records.
     pub namespace_imports: Vec<SignatureNamespaceImport>,
     /// Namespace `forget` records — the removal half of the import edge's
@@ -2549,6 +2781,10 @@ pub struct AnalysisResult {
     /// deleted again keeps both offsets, so a call between a deletion and
     /// the later re-establishment still finds the name gone (#973).
     pub retired_commands: HashMap<String, Vec<u32>>,
+    /// Every namespace a load-level `namespace delete` destroyed, with the
+    /// offset it ran at. Its commands go with it, and so do the imports of
+    /// them in other namespaces.
+    pub deleted_namespaces: Vec<(String, u32)>,
     /// Namespace `export` records — see [`SignatureNamespaceExport`] for why
     /// they exist (gating wildcard-import bareword resolution).
     pub namespace_exports: Vec<SignatureNamespaceExport>,
@@ -2684,6 +2920,11 @@ pub struct AnalysisResult {
     /// creations by different classes at the same qualified name, which the
     /// rename safety gate treats as ambiguous.
     pub instance_command_bindings: Vec<InstanceCommandBinding>,
+    /// Qualified names and creation offsets of the commands that a registry
+    /// factory or an unknown class creates, which have no user class for
+    /// [`Self::instance_command_bindings`].
+    #[doc(hidden)]
+    pub created_command_sites: std::collections::BTreeSet<(String, u32)>,
     /// Positions of straight-line procedure or alias installations that can
     /// destroy a class command previously occupying the same slot.
     #[doc(hidden)]
@@ -2769,6 +3010,23 @@ pub struct AnalysisResult {
     pub library_versions: tcl_dialect::LibraryVersionOverrides,
 }
 
+/// The namespace of the qualified name `class_q`, empty for the global one.
+fn namespace_of(class_q: &str) -> &str {
+    class_q
+        .rsplit_once("::")
+        .map_or("", |(namespace, _)| namespace)
+}
+
+/// The qualified name `class_q` and every spelling of it without its leading
+/// namespaces.
+fn relative_spellings(class_q: &str) -> impl Iterator<Item = &str> {
+    std::iter::once(class_q).chain(
+        class_q
+            .match_indices("::")
+            .map(|(at, _)| &class_q[at + 2..]),
+    )
+}
+
 impl AnalysisResult {
     /// The definition-body grammar governing `class_q`'s definer family.
     ///
@@ -2841,6 +3099,9 @@ impl AnalysisResult {
                 .then_some(method);
         };
         (!class.class_unexports.contains(word)
+            && !self
+                .object_states_of(class)
+                .any(|state| state.unexports.contains(word))
             && (method.visibility == tcl_registry::definer::MemberVisibility::Exported
                 || class.class_exports.contains(word))
             && !self.class_object_may_answer(class, word))
@@ -2868,6 +3129,10 @@ impl AnalysisResult {
     pub fn class_object_may_answer(&self, class: &ClassDef, word: &str) -> bool {
         !class.class_filters.is_empty()
             || !class.class_object_relations.is_empty()
+            || class.class_forwards.iter().any(|name| name == word)
+            || self
+                .object_states_of(class)
+                .any(|state| self.object_state_may_answer(state, class, word))
             || self.class_chain_any(class, |provider, own| {
                 provider
                     .class_methods
@@ -2885,6 +3150,146 @@ impl AnalysisResult {
                 })
     }
 
+    /// Whether members of `class`'s object that `state` does not name may
+    /// answer `word`.
+    fn object_state_may_answer(
+        &self,
+        state: &ObjectMemberState,
+        class: &ClassDef,
+        word: &str,
+    ) -> bool {
+        let namespace = namespace_of(&class.qualified_name);
+        state.members_unread && !self.known_mixins_lack(state, namespace, &[word])
+    }
+
+    /// Whether only mixins make `state` unread, and all their methods are
+    /// known and none has or exports one of `words`. Their names are looked up from
+    /// `namespace`.
+    #[must_use]
+    pub fn known_mixins_lack(
+        &self,
+        state: &ObjectMemberState,
+        namespace: &str,
+        words: &[&str],
+    ) -> bool {
+        let known = |name: &str, namespace: &str| -> Vec<&ClassDef> {
+            crate::naming::bareword_resolution_candidates(namespace, name)
+                .iter()
+                .filter_map(|name| self.all_classes.get(name))
+                .collect()
+        };
+        let lacks_words = |mixin: &ClassDef| {
+            !self.class_chain_any(mixin, |provider, _| {
+                let namespace = namespace_of(&provider.qualified_name);
+                (words.iter()).any(|&word| {
+                    provider.methods.contains_key(word) || provider.exports.contains(word)
+                }) || provider.member_set_incomplete
+                    || provider.inheritance_unknown
+                    || provider.via_define
+                    || !provider.mixins.is_empty()
+                    || !provider.filters.is_empty()
+                    || (provider.superclasses.iter()).any(|name| known(name, namespace).is_empty())
+            })
+        };
+        !state.members_computed
+            && !state.conditional
+            && !self.all_classes.values().any(ClassDef::is_computed)
+            && state.mixins.iter().all(|name| {
+                let classes = known(name, namespace);
+                !classes.is_empty() && classes.into_iter().all(lacks_words)
+            })
+    }
+
+    /// The classes whose own object may answer one of their family's
+    /// constructor words, so a `[C new]` typed by the class name alone proves
+    /// nothing about its result.
+    #[must_use]
+    pub fn classes_answering_construction(
+        &self,
+        registry: &tcl_registry::CommandRegistry,
+    ) -> HashSet<String> {
+        // Reading a class's chain costs a walk over every class, so look for
+        // anything that could answer first.
+        let construction = |word: &str| registry.is_manufacturer_method(word);
+        let possible = self.all_classes.values().any(|class| {
+            !class.class_filters.is_empty()
+                || !class.class_object_relations.is_empty()
+                || class.class_methods.keys().any(|word| construction(word))
+                || class.class_forwards.iter().any(|word| construction(word))
+                || class.class_unexports.iter().any(|word| construction(word))
+                || registry.get(&class.metaclass).is_none()
+        }) || self
+            .object_methods
+            .values()
+            .flatten()
+            .any(|method| construction(&method.def.name))
+            || self.object_member_state.values().flatten().any(|state| {
+                state.members_unread || state.unexports.iter().any(|word| construction(word))
+            });
+        if !possible {
+            return HashSet::new();
+        }
+        self.all_classes
+            .iter()
+            .filter(|(name, class)| {
+                self.class_definer_grammar(registry, name)
+                    .is_some_and(|grammar| {
+                        grammar.manufacturers.iter().any(|method| {
+                            self.class_object_may_answer(class, method.keyword)
+                                || self.unknown_may_answer(class, grammar, method.keyword)
+                        })
+                    })
+            })
+            .map(|(name, _)| name.clone())
+            .collect()
+    }
+
+    /// `class` with what this document's `oo::objdefine` does to the class
+    /// object, for the readers of the record in other documents.
+    #[must_use]
+    pub fn class_with_object_state(&self, class: &ClassDef) -> ClassDef {
+        let mut record = class.clone();
+        for state in self.object_states_of(class) {
+            record
+                .class_unexports
+                .extend(state.unexports.iter().cloned());
+            // The members that were not read may come from a mixin.
+            if state.members_unread {
+                record
+                    .class_object_relations
+                    .push(class.qualified_name.clone());
+            }
+        }
+        record
+    }
+
+    fn object_states_of<'a>(
+        &'a self,
+        class: &'a ClassDef,
+    ) -> impl Iterator<Item = &'a ObjectMemberState> + 'a {
+        relative_spellings(&class.qualified_name)
+            .filter_map(|key| self.object_member_state.get(key))
+            .flatten()
+    }
+
+    /// Whether an `unknown` method on `class`'s own object takes a call to its
+    /// unexported constructor `word`.
+    fn unknown_may_answer(
+        &self,
+        class: &ClassDef,
+        grammar: &tcl_registry::definer::DefinitionBodyGrammar,
+        word: &str,
+    ) -> bool {
+        let unexported = class.class_unexports.contains(word)
+            || self
+                .object_states_of(class)
+                .any(|state| state.unexports.contains(word));
+        unexported
+            && grammar
+                .unknown_dispatch_method
+                .is_some_and(|unknown| self.class_object_may_answer(class, unknown))
+    }
+
     /// Whether `method` is declared as an instance method anywhere in
     /// `meta`'s own superclass chain — the members a **class command**
     /// dispatch really finds, because a class is an instance of its
@@ -2897,8 +3302,23 @@ impl AnalysisResult {
     /// Whether `test` holds for `start` (with `true`) or any class in its
     /// recorded superclass chain (with `false`). Bounded by the recorded
     /// class count: every class is visited once.
-    fn class_chain_any(&self, start: &ClassDef, test: impl Fn(&ClassDef, bool) -> bool) -> bool {
-        let tail_index = super::class_hierarchy::build_tail_index(self.all_classes.keys());
+    pub(super) fn class_chain_any(
+        &self,
+        start: &ClassDef,
+        test: impl Fn(&ClassDef, bool) -> bool,
+    ) -> bool {
+        let tails = super::class_hierarchy::build_tail_index(self.all_classes.keys());
+        self.class_chain_any_in(&tails, start, test)
+    }
+
+    /// [`Self::class_chain_any`] for a caller that asks about many classes and
+    /// so builds the tail index once.
+    pub(super) fn class_chain_any_in(
+        &self,
+        tail_index: &HashMap<String, Vec<String>>,
+        start: &ClassDef,
+        test: impl Fn(&ClassDef, bool) -> bool,
+    ) -> bool {
         let mut visited: HashSet<&str> = HashSet::new();
         let mut queue: Vec<&ClassDef> = vec![start];
         while let Some(class) = queue.pop() {
@@ -2913,7 +3333,7 @@ impl AnalysisResult {
                     parent,
                     &class.qualified_name,
                     |candidate| self.all_classes.contains_key(candidate),
-                    &tail_index,
+                    tail_index,
                 ) && let Some(def) = self.all_classes.get(&resolved)
                 {
                     queue.push(def);
@@ -2927,15 +3347,19 @@ impl AnalysisResult {
     /// relative spellings declares `method`. A relative key may name another
     /// object, which only makes the caller abstain.
     fn object_methods_named(&self, class_q: &str, method: &str) -> bool {
-        std::iter::once(class_q)
-            .chain(
-                class_q
-                    .match_indices("::")
-                    .map(|(at, _)| &class_q[at + 2..]),
-            )
+        self.object_methods_filed_under(class_q)
+            .any(|record| record.def.name == method)
+    }
+
+    /// The `oo::objdefine` records filed under `class_q` or one of its
+    /// relative spellings.
+    pub fn object_methods_filed_under<'a>(
+        &'a self,
+        class_q: &'a str,
+    ) -> impl Iterator<Item = &'a ObjectMethodDef> + 'a {
+        relative_spellings(class_q)
             .filter_map(|key| self.object_methods.get(key))
             .flatten()
-            .any(|record| record.def.name == method)
     }
 
     /// Does this document configure the ensemble resolving to `ensemble`
@@ -2950,6 +3374,25 @@ impl AnalysisResult {
             || self
                 .prefixless_ensembles
                 .contains(&format!("::{}", ensemble.trim_start_matches(':')))
+    }
+
+    /// The number of words `ensemble` takes before its subcommand, when it is
+    /// known.
+    #[must_use]
+    pub fn parameters_of_ensemble(&self, ensemble: &str) -> Option<u32> {
+        self.ensemble_parameters
+            .get(ensemble)
+            .copied()
+            .unwrap_or(Some(0))
+    }
+
+    /// Record that `ensemble` takes `count` words before its subcommand. Two
+    /// different counts leave it unknown.
+    pub(super) fn record_ensemble_parameters(&mut self, ensemble: String, count: Option<u32>) {
+        self.ensemble_parameters
+            .entry(ensemble)
+            .and_modify(|known| *known = known.filter(|_| *known == count))
+            .or_insert(count);
     }
 
     /// Resolve `sub` against the subcommands recorded for the ensemble
@@ -2972,6 +3415,9 @@ impl AnalysisResult {
         ensemble: &str,
         sub: &str,
     ) -> Option<&EnsembleSubcommandTarget> {
+        if self.parameters_of_ensemble(ensemble) != Some(0) {
+            return None;
+        }
         let subs = self.ensemble_subcommand_targets.get(ensemble)?;
         if let Some(entry) = subs.get(sub) {
             return Some(entry); // the exact-name probe C does first
@@ -3115,8 +3561,54 @@ impl AnalysisResult {
         // load installed; failing that, the last declaration from outside.
         declarations()
             .rfind(|def| in_this_body(def) && def.name_span.start() < call_off)
+            .or_else(|| {
+                self.proc_def_for_test(qualified, self.enclosing_test_span(call_off)?)
+                    .filter(|def| !in_this_body(def))
+            })
             .or_else(|| declarations().rfind(|def| !in_this_body(def)))
             .or(Some(winner))
+    }
+
+    /// The test case that contains `off`.
+    #[must_use]
+    pub fn enclosing_test_span(&self, off: u32) -> Option<Span> {
+        self.all_defined_symbols
+            .iter()
+            .filter(|symbol| symbol.kind == tcl_registry::DefinedSymbolKind::Test)
+            .map(|symbol| symbol.full_span)
+            .filter(|span| span.start() <= off && off < span.end())
+            .min_by_key(|span| span.end() - span.start())
+    }
+
+    /// The declaration of `qualified` that a procedure or method body inside
+    /// `test` reaches. A test runs where the file's load reaches it: its own
+    /// declaration comes first, then the last one before it. One made by a
+    /// later test does not exist yet.
+    #[must_use]
+    pub fn proc_def_for_test(&self, qualified: &str, test: Span) -> Option<&ProcDef> {
+        let at = |def: &&ProcDef| def.name_span.start();
+        self.proc_declarations(qualified)
+            .rfind(|def| test.start() <= at(def) && at(def) < test.end())
+            .or_else(|| {
+                self.proc_declarations(qualified)
+                    .rfind(|def| at(def) < test.start())
+            })
+            .or_else(|| {
+                self.proc_declarations(qualified)
+                    .rfind(|def| self.enclosing_test_span(at(def)).is_none())
+            })
+    }
+
+    /// The factory-made procedure ([`Self::materialised_procs`]) that a call to
+    /// `qualified` at `call_off` reaches: at load time the last one made before
+    /// the call, in a procedure body the last one made.
+    #[must_use]
+    pub fn materialised_proc_at(&self, qualified: &str, call_off: u32) -> Option<&ProcDef> {
+        let deferred = self.offset_is_inside_any_definition_body(call_off);
+        self.materialised_procs
+            .iter()
+            .filter(|made| made.qualified_name == qualified)
+            .rfind(|made| deferred || made.name_span.end() <= call_off)
     }
 
     /// The body span of the *innermost* recorded proc or class definition

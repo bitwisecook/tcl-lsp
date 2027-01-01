@@ -132,7 +132,12 @@ pub(crate) fn rebase_function_unit(fu: &mut FunctionUnit, delta: i64) {
     }
 }
 
+/// A carried position ([`crate::carried`]) is not in the document, so it does
+/// not move with it.
 fn shift(span: &mut Span, delta: i64) {
+    if crate::carried::is_carried(*span) {
+        return;
+    }
     let start = (i64::from(span.start()) + delta).max(0);
     let end = (i64::from(span.end()) + delta).max(0);
     // `start`/`end` are clamped to `>= 0`; spans are `u32` offsets, so a
@@ -151,7 +156,9 @@ fn shift_opt(span: &mut Option<Span>, delta: i64) {
 /// Shift an absolute expression-text anchor (`expr_base` / `condition_base`)
 /// — same clamping as [`shift`].
 fn shift_base(base: &mut Option<u32>, delta: i64) {
-    if let Some(b) = base {
+    if let Some(b) = base
+        && !crate::carried::is_carried_position(*b)
+    {
         let shifted = (i64::from(*b) + delta).max(0);
         *b = u32::try_from(shifted).unwrap_or(u32::MAX);
     }

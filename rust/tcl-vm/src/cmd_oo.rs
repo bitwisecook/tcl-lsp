@@ -33,7 +33,7 @@
 //! - A method runs as a proc activation in the object's private namespace
 //!   (`::oo::ObjN`), with the declared instance variables linked in and an
 //!   [`OoFrame`] pushed so `self`/`my`/`next` can consult the resolved method
-//!   chain ([`Vm::oo_run_method`](crate::interp::Vm)).
+//!   chain ([`Vm::oo_enter_method`](crate::interp::Vm)).
 //! - Method resolution walks a keep-last linearisation (object mixins → the
 //!   object → the class MRO), so a diamond defers a shared base until after
 //!   everything deriving from it — the same order `next` follows.
@@ -42,20 +42,36 @@
 //! convention); [`display`] renders the `::`-qualified form used in results and
 //! messages.
 
+mod edit_methods;
+mod helpers;
+mod metaclasses;
+mod variables;
+
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use std::rc::Rc;
 use tcl_syntax::mro::{MroError, tcloo_linearise};
 
+use tcl_dialect::TclVersion;
 use tcl_registry::commands::tcl::{
-    InfoOoEnsembleKind, InfoOoPropertiesOption, TclOoPropertyKind, TclOoPropertyOption,
-    info_oo_subcommands, resolve_info_oo_properties_option, resolve_tcloo_property_kind,
+    InfoOoEnsembleKind, InfoOoMethodScope, InfoOoPropertiesOption, TclOoPropertyKind,
+    TclOoPropertyOption, info_oo_method_options, info_oo_private_option, info_oo_subcommands,
+    info_oo_unavailable, resolve_info_oo_properties_option, resolve_tcloo_property_kind,
     resolve_tcloo_property_option,
 };
 use tcl_runtime_api::{Code, Completion, OoId};
 
-use crate::command::{Command, Param, ProcDef, parse_params};
-use crate::interp::{CommandSidecarKey, Vm, err, ok};
+mod chain;
+mod define;
+mod slots;
+
+use chain::{Caller, Scope, Subject};
+pub(crate) use define::DefinitionExit;
+use define::{DefScope, DefinitionNamespaces};
+use edit_methods::MethodTable;
+
+use crate::command::{Command, Param, ProcDef, lookup_error, parse_params};
+use crate::interp::{CommandSidecarKey, CommandTokenIdentity, Vm, err, err_wrong_args, ok};
 use crate::value::Value;
 
 /// A method (or constructor/destructor) body: a proc-like parameter list plus
@@ -75,9 +91,64 @@ struct Method {
     /// `None` for an ordinary method; `Some(prefix)` for a `forward` (invoking
     /// the method evaluates `prefix args…`).
     forward: Option<Vec<Value>>,
-    /// Default public visibility (from the name / definition flags). The
-    /// per-class/object `exported`/`unexported` override sets take precedence.
+    /// A method that this crate implements.
+    native: Option<NativeMethod>,
+    /// Whether `$obj m` may call it.
     exported: bool,
+    /// Only methods of what declares it may call it (TIP 500).
+    private: bool,
+}
+
+type NativeMethod = Rc<dyn Fn(&mut Vm, &NativeCall<'_>) -> Completion<Value>>;
+
+/// A call of a [`NativeMethod`]: the arguments, the words `head` ahead of them,
+/// and its place in the call chain.
+struct NativeCall<'a> {
+    object: OoId,
+    chain: &'a [Step],
+    index: usize,
+    method: &'a str,
+    external: bool,
+    invoked: &'a str,
+    head: &'a [Value],
+    args: &'a [Value],
+}
+
+impl Method {
+    fn forward(prefix: Vec<Value>, exported: bool) -> Self {
+        Self {
+            params: Vec::new(),
+            has_args: true,
+            compiled_body: None,
+            body_src: Value::empty(),
+            body_location: None,
+            forward: Some(prefix),
+            native: None,
+            exported,
+            private: false,
+        }
+    }
+
+    fn native(
+        exported: bool,
+        run: impl Fn(&mut Vm, &NativeCall<'_>) -> Completion<Value> + 'static,
+    ) -> Self {
+        Self {
+            forward: None,
+            native: Some(Rc::new(run)),
+            ..Self::forward(Vec::new(), exported)
+        }
+    }
+
+    const fn scope(&self) -> Scope {
+        if self.private {
+            Scope::Private
+        } else if self.exported {
+            Scope::Public
+        } else {
+            Scope::Unexported
+        }
+    }
 }
 
 /// The class facet of an entity: what its *instances* inherit.
@@ -100,7 +171,7 @@ struct Class {
     mixins: Vec<OoId>,
     /// Filter method names applied to instances' method calls (`filter`).
     filters: Vec<String>,
-    /// `export`/`unexport` overrides applied to instance methods.
+    /// What `export` and `unexport` say of methods declared elsewhere.
     exported: BTreeSet<String>,
     unexported: BTreeSet<String>,
     /// TIP 558 property slots — the readable/writable property names declared
@@ -109,10 +180,16 @@ struct Class {
     /// reports them).
     readable_properties: BTreeSet<String>,
     writable_properties: BTreeSet<String>,
-    /// Set when the class was created by `oo::configurable` (TIP 558): enables
-    /// the `property` definition command in its body and the `configure`
-    /// instance method on its objects.
-    configurable: bool,
+    definition_namespaces: DefinitionNamespaces,
+}
+
+/// What of an object went first.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Deletion {
+    /// Its command, which then goes after the namespace's variables.
+    Command,
+    /// Its namespace: the command goes ahead of the variables.
+    Namespace,
 }
 
 /// The object facet of an entity: its own (per-instance) state.
@@ -141,12 +218,30 @@ struct Object {
     writable_properties: BTreeSet<String>,
     /// Set once the destructor chain has started (re-entrancy guard).
     destroyed: bool,
+    /// Set once its command or namespace goes: nothing starts that again.
+    deletion: Option<Deletion>,
+    /// Set once its destructor is done: its methods can't be called.
+    torn_down: bool,
+    /// The identities of its [`PRIVATE_COMMANDS`], which it outlives by none.
+    private_commands: [Option<u64>; PRIVATE_COMMANDS.len()],
     /// Per-object filter method names (`oo::objdefine … filter`).
     filters: Vec<String>,
     /// Set while one of this object's filters runs, so the filter's own calls
     /// on the object are not re-filtered (C's `FILTER_HANDLING`).
     filter_handling: bool,
+    /// Its `my`, until that is deleted.
+    my: Option<CommandTokenIdentity>,
+    /// The commands `link` made, which go when its `my` does.
+    links: Vec<String>,
 }
+
+/// The methods `oo::object` defines in C.
+const OBJECT_METHODS: &[&str] = &[
+    "<cloned>", "destroy", "eval", "unknown", "variable", "varname",
+];
+/// The methods `oo::class` defines in C, `<cloned>` from 9.0.
+const CLASS_METHODS: &[&str] = &["create", "createWithNamespace", "new", "<cloned>"];
+const CLASS_METHODS_8_6: &[&str] = &["create", "createWithNamespace", "new"];
 
 /// One resolved step in a method-call chain: the providing entity plus which
 /// facet (object-side per-instance method, or class-side instance method).
@@ -160,6 +255,8 @@ struct Step {
     /// was running: the whole chain keeps filtering suppressed (C's
     /// `FILTER_HANDLING` call-chain flag).
     under_filter: bool,
+    /// Whether the call named no method, so that its chain runs `unknown`.
+    missed: bool,
 }
 
 /// Which classes a filter-collection pass takes declarations from: C walks a
@@ -186,6 +283,7 @@ impl Step {
             is_object,
             filter: None,
             under_filter: false,
+            missed: false,
         }
     }
 
@@ -206,11 +304,13 @@ pub(crate) struct OoFrame {
     /// destructor).
     method: String,
     external: bool,
+    /// The object's namespace, whose name outlives it.
+    namespace: String,
     /// The object as the caller named it (`obj`, `::oo::Obj7`, …), reused by
     /// `my`/`next` to build a `wrong # args` usage that echoes the call site.
     invoked: String,
-    /// The `wrong # args` leading words for the running step (`obj m`, `C new`).
-    usage_prefix: String,
+    /// The call frame the body runs in, `None` for a forward.
+    pub(crate) frame_id: Option<u64>,
 }
 
 impl OoFrame {
@@ -230,9 +330,7 @@ impl OoFrame {
     }
 }
 
-/// The current `oo::define`/`oo::objdefine` target and the call-frame level it
-/// is active at (so a `method`/`variable` in a proc called from a body is not
-/// mistaken for a definition directive).
+/// What a definition command changes.
 enum DefTarget {
     Class(OoId),
     Object(OoId),
@@ -243,6 +341,8 @@ enum DefTarget {
 pub(crate) struct OoState {
     classes: BTreeMap<OoId, Class>,
     objects: BTreeMap<OoId, Object>,
+    /// The object that owns each instance namespace.
+    namespace_owners: HashMap<String, OoId>,
     /// Current Tcl-facing command spelling, indexed one-way by stable token.
     names: BTreeMap<OoId, String>,
     /// Private command-table key, also one-way from the stable token. It is
@@ -250,15 +350,20 @@ pub(crate) struct OoState {
     command_keys: BTreeMap<OoId, CommandSidecarKey>,
     object_root: Option<OoId>,
     class_root: Option<OoId>,
-    configurable_root: Option<OoId>,
-    /// Monotonic counter for anonymous `::oo::ObjN` names and creation ids.
+    /// The interpreter's release is 8.6.
+    before_9: bool,
+    metaclasses: metaclasses::Metaclasses,
+    slot_class: Option<OoId>,
+    /// The slots, with what each holds.
+    slots: Vec<(OoId, slots::Field)>,
+    singletons: helpers::SingletonRoots,
+    /// Monotonic counter for creation ids.
     counter: u64,
+    /// The `::oo::ObjN` namespaces given out so far.
+    object_namespaces: u64,
     /// Active method invocations (innermost last) — drives `self`/`my`/`next`.
     pub(crate) call_stack: Vec<OoFrame>,
-    /// Non-zero while a `private { … }` definition block is being evaluated,
-    /// so `variable` and `method` inside it declare privately (TIP 500).
-    pub(crate) private_depth: usize,
-    /// Active definition targets (innermost last), each tagged with its level.
+    /// The definitions being run, innermost last.
     def_stack: Vec<DefScope>,
 }
 
@@ -269,13 +374,45 @@ pub(crate) struct OoState {
 pub(crate) struct OoExec {
     call_stack: Vec<OoFrame>,
     def_stack: Vec<DefScope>,
-    private_depth: usize,
 }
 
-struct DefScope {
-    target: DefTarget,
-    level: usize,
-    inline_command: Option<(Rc<crate::cmd_frames::CommandFrame>, usize)>,
+impl Object {
+    fn new(class: OoId, ns: String, creation_id: u64) -> Self {
+        Self {
+            class,
+            ns,
+            creation_id,
+            methods: BTreeMap::new(),
+            variables: Vec::new(),
+            private_variables: Vec::new(),
+            mixins: Vec::new(),
+            exported: BTreeSet::new(),
+            unexported: BTreeSet::new(),
+            readable_properties: BTreeSet::new(),
+            writable_properties: BTreeSet::new(),
+            destroyed: false,
+            deletion: None,
+            torn_down: false,
+            private_commands: [None; PRIVATE_COMMANDS.len()],
+            filters: Vec::new(),
+            filter_handling: false,
+            my: None,
+            links: Vec::new(),
+        }
+    }
+}
+
+/// Give the built-in classes what they have in the interpreter's release.
+pub(crate) fn select_release(vm: &mut Vm) {
+    slots::select_release(vm);
+    vm.oo.before_9 = vm.runtime_version() < TclVersion::V9_0;
+    let first = TclVersion::V8_6.first_tcloo_object();
+    let objects = vm.oo.objects.iter();
+    let installed = objects.filter(|(_, object)| object.creation_id < first);
+    let installed: Vec<OoId> = installed.map(|(id, _)| *id).collect();
+    for object in installed {
+        select_myclass(vm, object);
+    }
 }
 
 impl OoState {
@@ -286,8 +423,24 @@ impl OoState {
         id
     }
 
-    fn name(&self, id: OoId) -> &str {
-        self.names.get(&id).map_or("", String::as_str)
+    fn insert_object(&mut self, id: OoId, object: Object) {
+        self.namespace_owners.insert(object.ns.clone(), id);
+        self.objects.insert(id, object);
+    }
+
+    /// Declare the method `name` on `target`.
+    fn insert_method(&mut self, target: &DefTarget, name: &str, method: Method) {
+        if let Some(mut table) = MethodTable::of(self, target) {
+            table.insert(name, method);
+        }
+    }
+
+    /// Export or hide the method `name` on `target`, its own or an inherited
+    /// one.
+    fn set_exported(&mut self, target: &DefTarget, name: &str, export: bool) {
+        if let Some(mut table) = MethodTable::of(self, target) {
+            table.set_exported(name, export);
+        }
     }
 
     /// Exchange this interpreter's live OO execution stacks with `e` — one half
@@ -295,7 +448,6 @@ impl OoState {
     pub(crate) fn swap_exec(&mut self, e: &mut OoExec) {
         std::mem::swap(&mut self.call_stack, &mut e.call_stack);
         std::mem::swap(&mut self.def_stack, &mut e.def_stack);
-        std::mem::swap(&mut self.private_depth, &mut e.private_depth);
     }
 }
 
@@ -322,12 +474,8 @@ fn resolve_class(vm: &Vm, name: &str) -> Option<OoId> {
     vm.oo.classes.contains_key(&id).then_some(id)
 }
 
-fn display_oo(vm: &Vm, id: OoId) -> String {
-    display(vm.oo.name(id))
-}
-
 /// The current name of an object, empty once it is destroyed.
-pub(crate) fn live_display_name(vm: &Vm, id: OoId) -> String {
+pub(crate) fn display_oo(vm: &Vm, id: OoId) -> String {
     vm.oo.names.get(&id).map_or_default(|name| display(name))
 }
 
@@ -348,152 +496,9 @@ fn oxford_or(names: &BTreeSet<String>) -> String {
 }
 
 pub(crate) fn register(vm: &mut Vm) {
-    // Definition-body commands: global builtins that consult the active
-    // definition target. Outside a body they error (or, for `variable`, fall
-    // back to the ordinary command).
-    vm.register("oo::define", cmd_oo_define);
-    vm.register("oo::objdefine", cmd_oo_objdefine);
-    vm.register("method", |v, a| def_body_cmd(v, "method", a));
-    vm.register("constructor", |v, a| def_body_cmd(v, "constructor", a));
-    vm.register("destructor", |v, a| def_body_cmd(v, "destructor", a));
-    vm.register("superclass", |v, a| def_body_cmd(v, "superclass", a));
-    vm.register("export", |v, a| def_body_cmd(v, "export", a));
-    vm.register("unexport", |v, a| def_body_cmd(v, "unexport", a));
-    vm.register("mixin", |v, a| def_body_cmd(v, "mixin", a));
-    vm.register("forward", |v, a| def_body_cmd(v, "forward", a));
-    vm.register("filter", |v, a| def_body_cmd(v, "filter", a));
-    // The method-context commands. tclsh exposes these only inside a method
-    // body; the VM registers them globally but each reports the tclsh
-    // `invalid command name "…"` when invoked with no active method (the call
-    // stack is empty), so top-level use matches (`oo-1.x`).
-    vm.register("self", cmd_self);
-    vm.register("next", cmd_next);
-    vm.register("nextto", cmd_nextto);
-    vm.register("my", cmd_my);
-    // TIP 558 property slots — the low-level readable/writable property setters
-    // used inside `oo::define` / `oo::objdefine` bodies. `(obj, writable)`:
-    // `obj` targets the per-object slot (`obj*properties`), else the class slot.
-    vm.register("::oo::configuresupport::readableproperties", |v, a| {
-        property_slot(v, a, false, false)
-    });
-    vm.register("::oo::configuresupport::writableproperties", |v, a| {
-        property_slot(v, a, false, true)
-    });
-    vm.register("::oo::configuresupport::objreadableproperties", |v, a| {
-        property_slot(v, a, true, false)
-    });
-    vm.register("::oo::configuresupport::objwritableproperties", |v, a| {
-        property_slot(v, a, true, true)
-    });
-    // TIP 558 configurable layer: the `property` definition command (valid only
-    // inside a configurable class's `oo::define`/`oo::objdefine` body) and the
-    // `private` prefix that forwards to it (and the other def commands).
-    vm.register("property", cmd_property);
-    vm.register("private", cmd_private);
+    define::register(vm);
+    vm.register("oo::copy", cmd_oo_copy);
     bootstrap(vm);
-}
-
-/// Apply a `TclOO` variable-slot operation to a declared-variable list.
-///
-/// `variable` (and `private variable`) is a slot, not a plain accumulator:
-/// a leading `-set`, `-append`, `-remove` or `-clear` selects the operation.
-/// Measured on tclsh 9.0.4 and 9.1b0, its default for bare names is
-/// **`-append`**, unlike the TIP 558 property slots whose default is `-set`:
-/// `oo::define C {variable a b}` then `oo::define C {variable c}` leaves
-/// `a b c`, while `variable -set c` leaves `c`. Names stay in declaration
-/// order and duplicates collapse (`variable a; variable a` leaves `a`).
-fn apply_variable_slot(list: &mut Vec<String>, args: &[Value]) -> Result<(), String> {
-    let (op, names): (String, &[Value]) = match args.split_first() {
-        Some((first, rest)) if first.to_str().starts_with('-') => {
-            (first.to_str().to_string(), rest)
-        }
-        _ => ("-append".to_owned(), args),
-    };
-    let mut new_names: Vec<String> = Vec::new();
-    for a in names {
-        let name = a.to_str().to_string();
-        if name.contains("::") {
-            return Err(format!(
-                "invalid declared variable name \"{name}\": must not contain namespace separators"
-            ));
-        }
-        new_names.push(name);
-    }
-    match op.as_str() {
-        "-set" => {
-            list.clear();
-            for n in new_names {
-                if !list.contains(&n) {
-                    list.push(n);
-                }
-            }
-        }
-        "-append" => {
-            for n in new_names {
-                if !list.contains(&n) {
-                    list.push(n);
-                }
-            }
-        }
-        "-remove" => list.retain(|n| !new_names.contains(n)),
-        "-clear" => list.clear(),
-        other => return Err(format!("unsupported slot operation \"{other}\"")),
-    }
-    Ok(())
-}
-
-/// A TIP 558 property slot (`::oo::configuresupport::{obj,}{readable,writable}properties`).
-///
-/// Callable only inside an `oo::define`/`oo::objdefine` body; applies a slot
-/// operation to the target's readable or writable property set. Supported ops
-/// are `-set` (replace, also the default for bare names), `-append`, `-remove`,
-/// and `-clear`; every op keeps the set sorted and duplicate-free.
-fn property_slot(vm: &mut Vm, args: &[Value], obj: bool, writable: bool) -> Completion<Value> {
-    let Some((is_class, target)) = active_target(vm) else {
-        return err("this command can only be called from within the body of a definition");
-    };
-    let (op, names): (String, &[Value]) = match args.split_first() {
-        Some((first, rest)) if first.to_str().starts_with('-') => {
-            (first.to_str().to_string(), rest)
-        }
-        _ => ("-set".to_owned(), args),
-    };
-    let new_names: Vec<String> = names.iter().map(|v| v.to_str().to_string()).collect();
-
-    // Resolve the target set: the per-object slot writes the object facet, the
-    // class slot writes the class facet (a class is also an object).
-    let set = if obj || !is_class {
-        vm.oo
-            .objects
-            .get_mut(&target)
-            .map(|o| slot_of_obj(o, writable))
-    } else {
-        vm.oo
-            .classes
-            .get_mut(&target)
-            .map(|c| slot_of_class(c, writable))
-    };
-    let Some(set) = set else {
-        return err(format!(
-            "{} does not refer to an object",
-            display_oo(vm, target)
-        ));
-    };
-    match op.as_str() {
-        "-set" => {
-            set.clear();
-            set.extend(new_names);
-        }
-        "-append" => set.extend(new_names),
-        "-remove" => {
-            for n in &new_names {
-                set.remove(n);
-            }
-        }
-        "-clear" => set.clear(),
-        other => return err(format!("unsupported slot operation \"{other}\"")),
-    }
-    ok(Value::empty())
 }
 
 fn slot_of_class(c: &mut Class, writable: bool) -> &mut BTreeSet<String> {
@@ -542,65 +547,6 @@ fn configure_props(vm: &Vm, obj_key: OoId, writable: bool) -> Vec<String> {
         }
     }
     names.into_iter().collect()
-}
-
-/// `property name ?-kind K? ?-get body? ?-set body? …` inside a configurable
-/// class's (or its object's) definition body. Each spec is a property name
-/// followed by its options; options bind to the preceding name.
-fn cmd_property(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
-    // Only a configurable definition target exposes `property`; anywhere else it
-    // is simply not a command (C keeps it in the configurable define namespace).
-    let Some((is_class, target)) = active_target(vm) else {
-        return err("invalid command name \"property\"");
-    };
-    let allowed = if is_class {
-        // The class must itself have been built by `oo::configurable` (a plain
-        // subclass of a configurable class does *not* inherit the command).
-        vm.oo.classes.get(&target).is_some_and(|c| c.configurable)
-    } else {
-        vm.oo.object_is_configurable(target)
-    };
-    if !allowed {
-        return err("invalid command name \"property\"");
-    }
-    define_properties(vm, is_class, target, args)
-}
-
-/// `private <def-command> …` — for `property`, the accessors are already
-/// private; for the other definition commands, force unexported visibility.
-fn cmd_private(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
-    let Some((verb, rest)) = args.split_first() else {
-        return ok(Value::empty());
-    };
-    // TIP 500 block form: a lone argument is a definition *script*, not a
-    // command name, so `private {variable X}` declares X privately. Raise the
-    // private depth for its evaluation; `variable` and `method` inside consult
-    // it. The depth is restored on every path, including an error unwinding
-    // out of the script.
-    if rest.is_empty() {
-        vm.oo.private_depth += 1;
-        let result = match vm.eval_source(&verb.to_str()) {
-            Ok(c) if c.code == Code::Return => ok(c.result),
-            Ok(c) => c,
-            Err(e) => err(e.message),
-        };
-        vm.oo.private_depth = vm.oo.private_depth.saturating_sub(1);
-        return result;
-    }
-    match verb.to_str().as_ref() {
-        "property" => cmd_property(vm, rest),
-        "method" => {
-            let mut v = vec![Value::string("-private")];
-            v.extend_from_slice(rest);
-            def_body_cmd(vm, "method", &v)
-        }
-        // `private variable` is not the ordinary declaration with a visibility
-        // flag: it declares into a separate set whose storage is mangled per
-        // declaring provider (TIP 500), so it cannot route through the generic
-        // definition-command switch the way the method forms do.
-        "variable" => def_private_variable(vm, rest),
-        other => def_body_cmd(vm, other, rest),
-    }
 }
 
 /// Parse and apply a `property` argument sequence to `target`.
@@ -808,7 +754,7 @@ fn configure_method(vm: &mut Vm, obj_key: OoId, args: &[Value]) -> Completion<Va
                 Err(e) => e,
             }
         }
-        n if n % 2 == 0 => {
+        n => {
             let mut i = 0;
             while i < n {
                 let dashed = match gate_property(vm, obj_key, &args[i].to_str(), true) {
@@ -822,13 +768,6 @@ fn configure_method(vm: &mut Vm, obj_key: OoId, args: &[Value]) -> Completion<Va
             }
             ok(Value::empty())
         }
-        _ => err_code(
-            format!(
-                "wrong # args: should be \"{} configure ?-option value ...?\"",
-                display_oo(vm, obj_key)
-            ),
-            &["TCL", "WRONGARGS"],
-        ),
     }
 }
 
@@ -876,7 +815,8 @@ fn read_property(vm: &mut Vm, obj_key: OoId, dashed: &str) -> Result<Value, Comp
     let accessor = format!("<ReadProp-{name}>");
     if method_resolves(vm, obj_key, &accessor) {
         let invoked = display_oo(vm, obj_key);
-        let comp = oo_invoke(vm, obj_key, &accessor, &[], false, &invoked);
+        let comp = oo_invoke(vm, obj_key, Some(&accessor), &[], false, &invoked);
+        let comp = vm.settle_native_invoke(comp);
         return accessor_result(comp, dashed, false);
     }
     // Default getter: read the instance variable in the object's namespace.
@@ -905,7 +845,8 @@ fn write_property(
     let accessor = format!("<WriteProp-{name}>");
     if method_resolves(vm, obj_key, &accessor) {
         let invoked = display_oo(vm, obj_key);
-        let comp = oo_invoke(vm, obj_key, &accessor, &[value], false, &invoked);
+        let comp = oo_invoke(vm, obj_key, Some(&accessor), &[value], false, &invoked);
+        let comp = vm.settle_native_invoke(comp);
         accessor_result(comp, dashed, true)?;
         return Ok(());
     }
@@ -963,34 +904,19 @@ fn bootstrap(vm: &mut Vm) {
     // (and any real TclOO script) aborts with `can't find package tcl::oo`.
     vm.provide_package("tcl::oo", "1.3.1");
     vm.declare_namespace("::oo");
-    let _ = vm.set_var("::oo::version", Value::string("1.3"));
-    let _ = vm.set_var("::oo::patchlevel", Value::string("1.3.1"));
+    write_versions(vm);
 
     let object_root = vm.oo.allocate("oo::object".to_string());
     let class_root = vm.oo.allocate("oo::class".to_string());
     vm.oo.object_root = Some(object_root);
     vm.oo.class_root = Some(class_root);
-    for (root, root_id) in [("oo::object", object_root), ("oo::class", class_root)] {
+    for (root, root_id, number) in [("oo::object", object_root, 1), ("oo::class", class_root, 2)] {
+        let namespace = format!("oo::Obj{number}");
         vm.oo.classes.insert(root_id, Class::default());
-        vm.oo.objects.insert(
-            root_id,
-            Object {
-                class: class_root,
-                ns: root.to_string(),
-                creation_id: root_id.0,
-                methods: BTreeMap::new(),
-                variables: Vec::new(),
-                private_variables: Vec::new(),
-                mixins: Vec::new(),
-                exported: BTreeSet::new(),
-                unexported: BTreeSet::new(),
-                readable_properties: BTreeSet::new(),
-                writable_properties: BTreeSet::new(),
-                destroyed: false,
-                filters: Vec::new(),
-                filter_handling: false,
-            },
-        );
+        vm.declare_namespace(&namespace);
+        vm.oo
+            .insert_object(root_id, Object::new(class_root, namespace.clone(), number));
+        register_private_commands(vm, root_id, &namespace);
         let command_key = vm.register_command(root, Command::Object(root_id));
         vm.oo
             .command_keys
@@ -999,51 +925,37 @@ fn bootstrap(vm: &mut Vm) {
         // (TCL86_PLUS) and the availability gate must honour that.
         vm.declare_registry_object_root(root);
     }
+    // `::oo::class` hides its own `new`.
+    if let Some(class) = vm.oo.objects.get_mut(&class_root) {
+        class.unexported.insert("new".to_owned());
+    }
     // `oo::object`'s only super is nothing (it is the root); `oo::class` extends
     // `oo::object`.
     if let Some(c) = vm.oo.classes.get_mut(&class_root) {
         c.supers = vec![object_root];
     }
 
-    // `oo::configurable` (TIP 558): a metaclass (subclass of `oo::class`, so
-    // `oo::configurable create C {…}` builds a *class*) whose `configurable`
-    // flag propagates to the classes it creates — enabling their `property`
-    // definition command and their instances' `configure` method.
-    let configurable_root = vm.oo.allocate("oo::configurable".to_string());
-    vm.oo.configurable_root = Some(configurable_root);
-    vm.oo.classes.insert(
-        configurable_root,
-        Class {
-            supers: vec![class_root],
-            ..Class::default()
-        },
-    );
-    vm.oo.objects.insert(
-        configurable_root,
-        Object {
-            class: class_root,
-            ns: "oo::configurable".to_string(),
-            creation_id: configurable_root.0,
-            methods: BTreeMap::new(),
-            variables: Vec::new(),
-            private_variables: Vec::new(),
-            mixins: Vec::new(),
-            exported: BTreeSet::new(),
-            unexported: BTreeSet::new(),
-            readable_properties: BTreeSet::new(),
-            writable_properties: BTreeSet::new(),
-            destroyed: false,
-            filters: Vec::new(),
-            filter_handling: false,
-        },
-    );
-    vm.declare_namespace("oo::configurable");
-    let command_key = vm.register_command("oo::configurable", Command::Object(configurable_root));
-    vm.oo
-        .command_keys
-        .insert(configurable_root, CommandSidecarKey::visible(command_key));
-    // TIP 558 is Tcl 9.0: real tclsh 8.6.16 has no `oo::configurable`.
-    vm.declare_registry_object_root("oo::configurable");
+    slots::bootstrap(vm);
+    helpers::bootstrap(vm);
+    metaclasses::bootstrap(vm);
+}
+
+/// Install the class `name` for the engine, in the releases that have the
+/// registry's `identity`. C gives its namespace `number`.
+fn install_root_class(
+    vm: &mut Vm,
+    name: &str,
+    identity: &str,
+    superclass: Option<OoId>,
+    number: u64,
+) -> Option<OoId> {
+    let class = slots::install(vm, name, identity, vm.oo.class_root?, number);
+    let definition = Class {
+        supers: superclass.into_iter().collect(),
+        ..Class::default()
+    };
+    vm.oo.classes.insert(class, definition);
+    Some(class)
 }
 
 // Dispatch entry (called from the engine for a `Command::Object`).
@@ -1056,151 +968,92 @@ pub(crate) fn oo_dispatch(
     invoked: &str,
     argv: &[Value],
 ) -> Completion<Value> {
-    if argv.is_empty() {
-        return err(format!(
-            "wrong # args: should be \"{invoked} method ?arg ...?\""
-        ));
+    match argv.split_first() {
+        Some((method, rest)) => oo_invoke(vm, key, Some(&method.to_str()), rest, true, invoked),
+        None => oo_invoke(vm, key, None, &[], true, invoked),
     }
-    let method = argv[0].to_str().to_string();
-    let rest = &argv[1..];
-    // A class responds to the factory built-ins first (create/new); anything
-    // else is a class-side method (or `destroy`).
-    if vm.oo.classes.contains_key(&key)
-        && (method == "create" || (method == "new" && Some(key) != vm.oo.class_root))
-    {
-        let anon = method == "new";
-        let precedence = vm.oo.object_precedence(key);
-        let Some(root) = vm
-            .oo
-            .class_root
-            .filter(|_| !vm.oo.filter_steps(key, &precedence).is_empty())
-        else {
-            return factory(vm, key, invoked, anon, rest);
-        };
-        // Filters on the class object wrap its factory built-ins too.
-        let chain = vm
-            .oo
-            .with_filters(key, &precedence, vec![Step::new(root, false)]);
-        let mut call_identity = vec![Value::string(invoked), Value::string(method.as_str())];
-        call_identity.extend_from_slice(rest);
-        return run_step(
-            vm,
-            key,
-            &chain,
-            0,
-            method.clone(),
-            rest,
-            true,
-            invoked.to_string(),
-            format!("{invoked} {method}"),
-            call_identity,
-        );
-    }
-    oo_invoke(vm, key, &method, rest, true, invoked)
 }
 
 // Object / class creation.
 
-/// The `create objectName ?arg…?` / `new ?arg…?` factory built-ins of a class.
-/// `class_invoked` is the class as the caller named it (for the constructor's
-/// `wrong # args` usage).
+/// The factory built-ins of a class: `create objectName ?arg…?`, `new ?arg…?`
+/// and `createWithNamespace objectName namespaceName ?arg…?`. `head` is the
+/// words that reached it, ahead of `args`.
 fn factory(
     vm: &mut Vm,
     class_key: OoId,
-    class_invoked: &str,
-    anon: bool,
+    method: &str,
+    head: &[Value],
     args: &[Value],
 ) -> Completion<Value> {
-    // Instantiating a metaclass (a class whose MRO includes `::oo::class`)
-    // builds a *class*, and its trailing arg is a definition script, not
-    // constructor arguments.
-    let is_meta = vm
-        .oo
-        .class_linear_of(class_key)
-        .iter()
-        .any(|s| Some(s.provider) == vm.oo.class_root);
-    if is_meta {
-        let (name, body) = if anon {
-            (format!("::{}", fresh_obj_name(vm)), args.first())
-        } else {
-            let Some((n, rest)) = args.split_first() else {
-                return err(format!(
-                    "wrong # args: should be \"{} create className ?definitionScript?\"",
-                    display_oo(vm, class_key)
-                ));
-            };
-            let n = n.to_str();
-            if n.is_empty() {
-                return err("object name must not be empty");
-            }
-            (n.to_string(), rest.first())
-        };
-        return make_class(vm, &name, body, class_key);
-    }
-
-    let (obj_key, obj_ns, ctor_args, ctor_usage, ctor_identity) = if anon {
-        // An anonymous object's command *is* its instance namespace, always
-        // `::oo::ObjN` whatever namespace `new` runs in.
-        let n = fresh_obj_name(vm);
-        let mut identity = vec![Value::string(class_invoked), Value::string("new")];
-        identity.extend_from_slice(args);
-        (
-            format!("::{n}"),
-            n,
-            args,
-            format!("{class_invoked} new"),
-            identity,
-        )
-    } else {
-        let Some((name, rest)) = args.split_first() else {
-            return err(format!(
-                "wrong # args: should be \"{} create objectName ?arg ...?\"",
-                display_oo(vm, class_key)
-            ));
-        };
-        let name = name.to_str();
-        if name.is_empty() {
-            return err("object name must not be empty");
-        }
-        // A named object's instance namespace is still a fresh `oo::ObjN`,
-        // decoupled from its command name (C's `oo::Obj` counter).
-        let mut identity = vec![
-            Value::string(class_invoked),
-            Value::string("create"),
-            Value::string(name.as_ref()),
-        ];
-        identity.extend_from_slice(rest);
-        (
-            name.to_string(),
-            fresh_obj_name(vm),
-            rest,
-            format!("{class_invoked} create {name}"),
-            identity,
-        )
+    let named = match method {
+        "new" => 0,
+        "create" => 1,
+        _ => 2,
     };
-    if vm.lookup_command(&obj_key).is_some() {
-        return err(format!(
-            "can't create object \"{}\": command already exists with that name",
-            display(&obj_key)
-        ));
+    if args.len() < named {
+        let operands = if named == 1 {
+            "objectName ?arg ...?"
+        } else {
+            "objectName namespaceName ?arg ...?"
+        };
+        return err_wrong_args(&format!("{} {operands}", words_text(head)));
     }
-    oo_new(
-        vm,
-        class_key,
-        &obj_key,
-        &obj_ns,
-        ctor_args,
-        &ctor_usage,
-        ctor_identity,
-    )
+    let (new_names, rest) = args.split_at(named);
+    let mut head = head.to_vec();
+    head.extend_from_slice(new_names);
+    if let Some(empty) = new_names.iter().position(|name| name.to_str().is_empty()) {
+        let what = if empty == 0 { "object" } else { "namespace" };
+        return err_code(
+            format!("{what} name must not be empty"),
+            &["TCL", "OO", "EMPTY_NAME"],
+        );
+    }
+    // An object's instance namespace is a fresh `::oo::ObjN` whatever namespace
+    // the call runs in, and names an anonymous object.
+    let object_name = new_names.first().map(|name| name.to_str().to_string());
+    if let Some(name) = &object_name
+        && vm.lookup_command(&vm.qualify_name(name)).is_some()
+    {
+        return name_taken(name);
+    }
+    let namespace = match new_names.get(1) {
+        Some(written) => {
+            let written = written.to_str();
+            if live_namespace(vm, &written) {
+                return err_code(
+                    format!("can't create namespace \"{written}\": already exists"),
+                    &["TCL", "OPERATION", "NAMESPACE", "CREATEEXISTING"],
+                );
+            }
+            vm.oo.object_namespaces += 1;
+            vm.namespace_display_for_written(&written)
+        }
+        None => fresh_obj_name(vm),
+    };
+    let object_name = object_name.unwrap_or_else(|| format!("::{namespace}"));
+    oo_new(vm, class_key, &object_name, &namespace, rest, &head)
 }
 
-/// A fresh `oo::ObjN` instance-namespace key (unrooted, so callers needing a
-/// command name must root it as `::oo::ObjN`).
+/// The next object's instance namespace, which also names an anonymous object.
 fn fresh_obj_name(vm: &mut Vm) -> String {
-    let n = vm.oo.counter;
-    vm.oo.counter += 1;
-    format!("oo::Obj{n}")
+    loop {
+        let number = vm.runtime_version().first_tcloo_object() + vm.oo.object_namespaces;
+        vm.oo.object_namespaces += 1;
+        let name = format!("oo::Obj{number}");
+        if vm
+            .namespace_token_for_written(&format!("::{name}"))
+            .is_none()
+        {
+            return name;
+        }
+    }
+}
+
+/// `words` as a usage message writes them.
+fn words_text(words: &[Value]) -> String {
+    let words: Vec<_> = words.iter().map(Value::to_str).collect();
+    words.join(" ")
 }
 
 /// Create object `obj_key` as an instance of `class_key`, run its constructor
@@ -1212,53 +1065,12 @@ fn oo_new(
     obj_key: &str,
     obj_ns: &str,
     ctor_args: &[Value],
-    ctor_usage: &str,
-    ctor_identity: Vec<Value>,
+    ctor_head: &[Value],
 ) -> Completion<Value> {
-    let object_display = vm.namespace_display_for_written(obj_key);
-    let object_id = vm.oo.allocate(object_display);
-    let ns = obj_ns.to_string();
-    vm.declare_namespace(&ns);
-    vm.oo.objects.insert(
-        object_id,
-        Object {
-            class: class_key,
-            ns: ns.clone(),
-            creation_id: object_id.0,
-            methods: BTreeMap::new(),
-            variables: Vec::new(),
-            private_variables: Vec::new(),
-            mixins: Vec::new(),
-            exported: BTreeSet::new(),
-            unexported: BTreeSet::new(),
-            readable_properties: BTreeSet::new(),
-            writable_properties: BTreeSet::new(),
-            destroyed: false,
-            filters: Vec::new(),
-            filter_handling: false,
-        },
-    );
-    // A class instantiated as an object is itself a class only when it is a
-    // metaclass (its MRO includes `::oo::class`); v1 handles the direct
-    // `oo::class create` case in `def_body`'s class creation, not here.
-    let command_key = vm.register_written_command(obj_key, Command::Object(object_id));
-    vm.oo
-        .command_keys
-        .insert(object_id, CommandSidecarKey::visible(command_key));
-
+    let object_id = install_object(vm, class_key, obj_key, obj_ns);
     // Constructor chain: classes in the linearisation with a constructor,
     // most-derived first.
-    let chain: Vec<Step> = vm
-        .oo
-        .class_linear_of(class_key)
-        .into_iter()
-        .filter(|s| {
-            vm.oo
-                .classes
-                .get(&s.provider)
-                .is_some_and(|c| c.constructor.is_some())
-        })
-        .collect();
+    let chain = vm.oo.constructor_chain(vm.oo.class_linear_of(class_key));
     if !chain.is_empty() {
         let res = run_step(
             vm,
@@ -1269,16 +1081,271 @@ fn oo_new(
             ctor_args,
             false,
             display_oo(vm, object_id),
-            ctor_usage.to_string(),
-            ctor_identity,
+            ctor_head,
         );
-        if !res.code.is_ok() && res.code != Code::Return {
-            // Tear the half-built object down and re-raise.
-            teardown(vm, object_id);
-            return res;
-        }
+        return after_method(vm, res, AfterMethod::Constructed(object_id));
     }
     ok(Value::string(display_oo(vm, object_id)))
+}
+
+/// Add an instance of `class_key`, a class itself where that is a metaclass,
+/// with its command `obj_key` and its namespace `obj_ns`.
+fn install_object(vm: &mut Vm, class_key: OoId, obj_key: &str, obj_ns: &str) -> OoId {
+    let creation_id = vm.runtime_version().first_tcloo_object() + vm.oo.object_namespaces - 1;
+    let display_name = vm.namespace_display_for_written(obj_key);
+    let object_id = vm.oo.allocate(display_name);
+    vm.declare_namespace(obj_ns);
+    vm.oo.insert_object(
+        object_id,
+        Object::new(class_key, obj_ns.to_owned(), creation_id),
+    );
+    let lineage = vm.oo.class_linear_of(class_key);
+    let descends = |root: Option<OoId>| lineage.iter().any(|step| Some(step.provider) == root);
+    if descends(vm.oo.class_root) {
+        // What the constructor of `oo::configurable` does.
+        let configurable = descends(vm.oo.metaclasses.configurable);
+        let support = vm.oo.metaclasses.support.filter(|_| configurable);
+        vm.oo.classes.insert(
+            object_id,
+            Class {
+                mixins: support.into_iter().collect(),
+                ..Class::default()
+            },
+        );
+    }
+    let command_key = vm.register_written_command(obj_key, Command::Object(object_id));
+    vm.oo
+        .command_keys
+        .insert(object_id, CommandSidecarKey::visible(command_key));
+    register_private_commands(vm, object_id, obj_ns);
+    object_id
+}
+
+/// `oo::copy sourceName ?targetName? ?targetNamespace?`.
+fn cmd_oo_copy(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+    let (source, name, namespace) = match args {
+        [source] => (source, None, None),
+        [source, name] => (source, Some(name), None),
+        [source, name, namespace] => (source, Some(name), Some(namespace)),
+        _ => return err_wrong_args("oo::copy sourceName ?targetName? ?targetNamespace?"),
+    };
+    let written = source.to_str();
+    let Some(source) = resolve_object(vm, &written) else {
+        return not_an_object(&written);
+    };
+    if Some(source) == vm.oo.class_root {
+        return err_code(
+            "may not clone the class of classes",
+            &["TCL", "OO", "CLONING_CLASS"],
+        );
+    }
+    let given = |word: Option<&Value>| word.map(Value::to_str).filter(|word| !word.is_empty());
+    let name = given(name);
+    if let Some(name) = &name
+        && vm.lookup_command(&vm.qualify_name(name)).is_some()
+    {
+        return name_taken(name);
+    }
+    let namespace = match given(namespace) {
+        Some(written) => {
+            if live_namespace(vm, &written) {
+                return err(format!("{written} refers to an existing namespace"));
+            }
+            vm.oo.object_namespaces += 1;
+            vm.namespace_display_for_written(&written)
+        }
+        None => fresh_obj_name(vm),
+    };
+    let name = name.map_or_else(|| format!("::{namespace}"), |name| name.to_string());
+    let original = vm.oo.objects[&source].clone();
+    let copy = install_object(vm, original.class, &name, &namespace);
+    let object = vm.oo.objects.get_mut(&copy).expect("just installed");
+    let (ns, creation_id) = (std::mem::take(&mut object.ns), object.creation_id);
+    let my = object.my.take();
+    *object = Object {
+        ns,
+        creation_id,
+        my,
+        links: Vec::new(),
+        destroyed: false,
+        deletion: None,
+        filter_handling: false,
+        ..original
+    };
+    if let Some(class) = vm.oo.classes.get(&source).cloned() {
+        vm.oo.classes.insert(copy, class);
+    }
+    let argument = Value::string(display_oo(vm, source));
+    let invoked = display_oo(vm, copy);
+    let cloned = oo_invoke(vm, copy, Some("<cloned>"), &[argument], false, &invoked);
+    let cloned = vm.settle_native_invoke(cloned);
+    AfterMethod::Copied(copy).settle(vm, cloned)
+}
+
+fn name_taken(name: &str) -> Completion<Value> {
+    err_code(
+        format!("can't create object \"{name}\": command already exists with that name"),
+        &["TCL", "OO", "OVERWRITE_OBJECT"],
+    )
+}
+
+fn live_namespace(vm: &Vm, written: &str) -> bool {
+    vm.namespace_token_for_written(written)
+        .is_some_and(|id| tcl_runtime_api::Namespaces::namespace_is_live(vm, id))
+}
+
+/// What a method call's caller does with its completion.
+enum AfterMethod {
+    /// Put back whether the object runs one of its filters.
+    Filtering(OoId, bool),
+    /// The constructor's: the object's name, or its removal after a failure.
+    Constructed(OoId),
+    /// `<cloned>`'s: the copy's name, or its removal after a failure.
+    Copied(OoId),
+    /// The `new` of the singleton class: its object is kept.
+    Singleton(OoId),
+    /// The destructor's: the object's removal.
+    Destroyed(OoId),
+    /// The forward's: an argument-count error names the words of the call in
+    /// place of the forward's own, whose number is given.
+    Forwarded(crate::arity::Rewrite),
+}
+
+impl AfterMethod {
+    fn settle(self, vm: &mut Vm, c: Completion<Value>) -> Completion<Value> {
+        let failed = !c.code.is_ok() && c.code != Code::Return;
+        match self {
+            Self::Filtering(object, was) => {
+                if let Some(object) = vm.oo.objects.get_mut(&object) {
+                    object.filter_handling = was;
+                }
+                c
+            }
+            Self::Constructed(object) | Self::Copied(object) if failed => {
+                if matches!(self, Self::Copied(_)) && c.code == Code::Error {
+                    vm.seed_error_info_frame(
+                        &c.result.to_str(),
+                        "\n    (while performing post-copy callback)",
+                    );
+                }
+                vm.keeping_error_trace(|vm| {
+                    let _ = vm.take_error_info();
+                    destroy_in_background(vm, object, Deletion::Command);
+                    ((), true)
+                });
+                c
+            }
+            Self::Constructed(object) if !vm.oo.objects.contains_key(&object) => err_code(
+                "object deleted in constructor".to_owned(),
+                &["TCL", "OO", "STILLBORN"],
+            ),
+            Self::Constructed(object) | Self::Copied(object) => {
+                ok(Value::string(display_oo(vm, object)))
+            }
+            Self::Singleton(class) => {
+                if !failed {
+                    helpers::mark_as_singleton(vm, class);
+                }
+                c
+            }
+            Self::Destroyed(object) => {
+                teardown(vm, object);
+                if failed { c } else { ok(c.result) }
+            }
+            Self::Forwarded(rewrite) => vm.rewritten_answer(vec![rewrite], c),
+        }
+    }
+}
+
+/// How a method's activation ends: its context is popped, then its callers'
+/// work done, innermost first.
+#[derive(Default)]
+pub(crate) struct MethodExit {
+    /// The object's namespace was entered for a forward's target.
+    forward: bool,
+    /// The method's context is gone already: a `tailcall` ended it.
+    replaced: bool,
+    /// The frames above the one that called the method that ran this one with
+    /// `next`, set aside meanwhile.
+    callee: Option<Box<crate::interp::LevelShift>>,
+    after: Vec<AfterMethod>,
+}
+
+impl MethodExit {
+    /// The end of a built-in method, which has no context of its own.
+    fn replaced() -> Self {
+        Self {
+            replaced: true,
+            ..Self::default()
+        }
+    }
+
+    pub(crate) fn forward() -> Self {
+        Self {
+            forward: true,
+            ..Self::default()
+        }
+    }
+
+    /// Have an argument-count error name `source` in place of the call's first
+    /// `inserted` words.
+    pub(crate) fn redirect(&mut self, rewrite: crate::arity::Rewrite) {
+        self.after.push(AfterMethod::Forwarded(rewrite));
+    }
+
+    /// Go back to the frame of the method that ran this one with `next`, once
+    /// this one's own is gone and before the call is logged there.
+    pub(crate) fn leave_callee(&mut self, vm: &mut Vm) {
+        if let Some(shift) = self.callee.take() {
+            vm.leave_level(*shift);
+        }
+    }
+
+    /// End a method that issued a `tailcall`, leaving what waits for the
+    /// result of the command that replaces it.
+    pub(crate) fn pass_on(self, vm: &mut Vm) -> Option<Self> {
+        vm.oo.call_stack.pop();
+        let (filters, after): (Vec<_>, Vec<_>) = self.after.into_iter().partition(|after| {
+            matches!(
+                after,
+                AfterMethod::Filtering(..) | AfterMethod::Forwarded(..)
+            )
+        });
+        for filter in filters {
+            let _ = filter.settle(vm, ok(Value::empty()));
+        }
+        (!after.is_empty() || self.callee.is_some()).then_some(Self {
+            replaced: true,
+            callee: self.callee,
+            after,
+            ..Self::default()
+        })
+    }
+
+    pub(crate) fn settle(mut self, vm: &mut Vm, c: Completion<Value>) -> Completion<Value> {
+        if self.forward {
+            vm.pop_ns();
+        }
+        if !self.replaced {
+            vm.oo.call_stack.pop();
+        }
+        self.leave_callee(vm);
+        self.after
+            .into_iter()
+            .fold(c, |c, after| after.settle(vm, c))
+    }
+}
+
+/// Do `after` once the method call that returned `c` completes: now, unless
+/// it left an activation to run.
+fn after_method(vm: &mut Vm, c: Completion<Value>, after: AfterMethod) -> Completion<Value> {
+    match vm.pending_method_exit() {
+        Some(exit) => {
+            exit.after.push(after);
+            c
+        }
+        None => after.settle(vm, c),
+    }
 }
 
 // Method resolution + execution.
@@ -1292,17 +1359,22 @@ impl OoState {
         let mut supers = HashMap::with_capacity(self.classes.len());
         let mut mixins = HashMap::with_capacity(self.classes.len());
         for (name, c) in &self.classes {
-            let mut sup = c.supers.clone();
-            if sup.is_empty()
-                && Some(*name) != self.object_root
-                && let Some(root) = self.object_root
-            {
-                sup.push(root);
-            }
-            supers.insert(*name, sup);
+            supers.insert(*name, self.superclasses(*name));
             mixins.insert(*name, c.mixins.clone());
         }
         (supers, mixins)
+    }
+
+    /// The direct superclasses of `class`, the root one where it declares none.
+    fn superclasses(&self, class: OoId) -> Vec<OoId> {
+        let declared = self
+            .classes
+            .get(&class)
+            .map_or_default(|c| c.supers.clone());
+        if declared.is_empty() && Some(class) != self.object_root {
+            return self.object_root.into_iter().collect();
+        }
+        declared
     }
 
     /// The class-side linearisation, delegated to the compiler's faithful
@@ -1352,87 +1424,30 @@ impl OoState {
         if step.is_object || self.step_method(step, name).is_some() {
             return false;
         }
-        let provider = Some(step.provider);
-        (provider == self.object_root
-            && matches!(
-                name,
-                "destroy" | "unknown" | "eval" | "variable" | "varname"
-            ))
-            || (provider == self.class_root && matches!(name, "create" | "new"))
+        self.builtin_methods(step.provider).contains(&name)
+            // The empty name is the constructor's.
+            || (Some(step.provider) == self.class_root && name.is_empty())
     }
 
-    /// `chain` behind the object's active filters, or, while one of its
-    /// filters runs, marked so that the whole chain stays unfiltered.
-    fn with_filters(&self, obj_key: OoId, precedence: &[Step], chain: Vec<Step>) -> Vec<Step> {
-        if self
-            .objects
-            .get(&obj_key)
-            .is_some_and(|o| o.filter_handling)
-        {
-            return chain
-                .into_iter()
-                .map(|s| Step {
-                    under_filter: true,
-                    ..s
-                })
-                .collect();
+    /// The methods C gives instances of `class`.
+    fn builtin_methods(&self, class: OoId) -> &'static [&'static str] {
+        match Some(class) {
+            root if root == self.object_root => OBJECT_METHODS,
+            root if root == self.class_root && self.before_9 => CLASS_METHODS_8_6,
+            root if root == self.class_root => CLASS_METHODS,
+            root if root == self.metaclasses.support => metaclasses::SUPPORT_METHODS,
+            _ => self.singletons.methods_of(class),
         }
-        let mut full = self.filter_steps(obj_key, precedence);
-        full.extend(chain);
-        full
     }
 
-    /// The implementations of `name` along `precedence`, most specific first.
-    fn impl_chain(&self, precedence: &[Step], name: &str) -> Vec<Step> {
-        precedence
-            .iter()
-            .filter(|s| self.step_method(s, name).is_some() || self.is_terminus(s, name))
-            .cloned()
-            .collect()
-    }
-
-    /// The filter steps wrapping a call on `obj_key`: each distinct filter name
-    /// (object mixins' filters, the object's own, then its class hierarchy's,
-    /// mixed-in classes ahead of plain ones), expanded into the
-    /// implementations of that name along `precedence`.
-    fn filter_steps(&self, obj_key: OoId, precedence: &[Step]) -> Vec<Step> {
-        let Some(obj) = self.objects.get(&obj_key) else {
-            return Vec::new();
-        };
-        if obj.filter_handling {
-            return Vec::new();
-        }
-        let mut names: Vec<(String, OoId, bool)> = Vec::new();
-        let mut seen = BTreeSet::new();
-        for mx in &obj.mixins {
-            self.class_filters(*mx, FilterPass::Any, true, &mut names, &mut seen);
-        }
-        for f in &obj.filters {
-            if !names.iter().any(|(n, ..)| n == f) {
-                names.push((f.clone(), obj_key, true));
-            }
-        }
-        for pass in [FilterPass::Mixins, FilterPass::Plain] {
-            seen.clear();
-            self.class_filters(obj.class, pass, false, &mut names, &mut seen);
-        }
-        let mut out = Vec::new();
-        for (name, declarer, declarer_is_object) in names {
-            let tag = Rc::new(FilterTag {
-                name,
-                declarer,
-                declarer_is_object,
-            });
-            for s in precedence {
-                if self.step_method(s, &tag.name).is_some() {
-                    out.push(Step {
-                        filter: Some(Rc::clone(&tag)),
-                        ..s.clone()
-                    });
-                }
-            }
-        }
-        out
+    /// The constructors along `lineage`, most specific first.
+    fn constructor_chain(&self, lineage: Vec<Step>) -> Vec<Step> {
+        let constructs = |class: &Class| class.constructor.is_some();
+        let mut chain = lineage;
+        chain.retain(|step| {
+            self.is_terminus(step, "") || self.classes.get(&step.provider).is_some_and(constructs)
+        });
+        chain
     }
 
     /// `AddClassFiltersToCallContext`: `cls`'s mixins, its own filters when
@@ -1473,69 +1488,6 @@ impl OoState {
             self.class_filters(s, pass, via_mixin, names, seen);
         }
     }
-
-    /// Whether `name` is exported for external dispatch at `step` (the
-    /// per-provider `export`/`unexport` overrides beat the method's default).
-    fn step_exported(&self, step: &Step, name: &str) -> bool {
-        if self.is_terminus(step, name) {
-            return name == "destroy";
-        }
-        let (exported, unexported, dflt) = if step.is_object {
-            let o = self.objects.get(&step.provider);
-            (
-                o.is_some_and(|o| o.exported.contains(name)),
-                o.is_some_and(|o| o.unexported.contains(name)),
-                o.and_then(|o| o.methods.get(name)).map(|m| m.exported),
-            )
-        } else {
-            let c = self.classes.get(&step.provider);
-            (
-                c.is_some_and(|c| c.exported.contains(name)),
-                c.is_some_and(|c| c.unexported.contains(name)),
-                c.and_then(|c| c.methods.get(name)).map(|m| m.exported),
-            )
-        };
-        if unexported {
-            return false;
-        }
-        exported || dflt.unwrap_or(false)
-    }
-
-    /// Names callable on `obj_key` (for the unknown-method error), honouring
-    /// export state. `internal` includes unexported names.
-    fn visible_methods(&self, obj_key: OoId, internal: bool) -> BTreeSet<String> {
-        let mut names = BTreeSet::new();
-        for step in self.object_precedence(obj_key) {
-            let provided: Vec<String> = if step.is_object {
-                self.objects
-                    .get(&step.provider)
-                    .map_or_default(|o| o.methods.keys().cloned().collect())
-            } else {
-                self.classes
-                    .get(&step.provider)
-                    .map_or_default(|c| c.methods.keys().cloned().collect())
-            };
-            for name in provided {
-                if internal || self.step_exported(&step, &name) {
-                    names.insert(name);
-                }
-            }
-        }
-        // `destroy` is always a public built-in; a class also offers the
-        // factory built-ins (`new` is unexported on the `::oo::class` root).
-        names.insert("destroy".to_string());
-        // A configurable object also exposes the public `configure` method.
-        if self.object_is_configurable(obj_key) {
-            names.insert("configure".to_string());
-        }
-        if self.classes.contains_key(&obj_key) {
-            names.insert("create".to_string());
-            if Some(obj_key) != self.class_root {
-                names.insert("new".to_string());
-            }
-        }
-        names
-    }
 }
 
 /// Map a [`tcloo_linearise`] result into class-facet [`Step`]s, degrading to the
@@ -1564,70 +1516,55 @@ fn keep_last(steps: &[Step]) -> Vec<Step> {
     out
 }
 
-/// Invoke `method` on object `obj_key`. `external` is a public `$obj m` call
-/// (export-enforced); `false` is a `my m` internal call.
+/// Invoke `method` on object `obj_key`, or its `unknown` where the call names
+/// none. `external` is a public `$obj m` call (export-enforced); `false` is a
+/// `my m` internal call.
 fn oo_invoke(
     vm: &mut Vm,
     obj_key: OoId,
-    method: &str,
+    method: Option<&str>,
     args: &[Value],
     external: bool,
     invoked: &str,
 ) -> Completion<Value> {
     if !vm.oo.objects.contains_key(&obj_key) {
-        return err(format!(
-            "invalid command name \"{}\"",
-            display_oo(vm, obj_key)
-        ));
+        return crate::command::command_lookup_error(invoked);
     }
-    // Object built-in methods (available internally, or when exported).
-    // `variable`/`varname` act on the calling frame, so they stay unfiltered;
-    // `eval` runs as the terminus of a filtered chain when filters are active.
-    let builtin = matches!(method, "variable" | "varname" | "eval")
-        && (!external || is_exported_builtin(vm, obj_key, method));
-    let precedence = vm.oo.object_precedence(obj_key);
-    let chain = match vm.oo.object_root {
-        Some(root) if builtin => {
-            if method != "eval" || vm.oo.filter_steps(obj_key, &precedence).is_empty() {
-                let head = if external { invoked } else { "my" };
-                return builtin_method(vm, obj_key, method, args, &format!("{head} {method}"));
-            }
-            vec![Step::new(root, false)]
+    if vm.oo.objects.get(&obj_key).is_some_and(|o| o.torn_down) {
+        return no_implementation(method.unwrap_or_default());
+    }
+    let subject = Subject::Object(obj_key);
+    let mut head = vec![Value::string(invoked)];
+    let Some(method) = method else {
+        let chain = vm.oo.unknown_chain(subject);
+        if chain.is_empty() {
+            return no_implementation("");
         }
-        _ => vm.oo.impl_chain(&precedence, method),
+        let (method, invoked) = ("unknown".to_owned(), invoked.to_owned());
+        return run_step(
+            vm, obj_key, &chain, 0, method, args, external, invoked, &head,
+        );
     };
-    let reachable = builtin
-        || chain
-            .first()
-            .is_some_and(|s| !external || vm.oo.step_exported(s, method));
-    // `configure` with no user override is TIP 558's property accessor.
-    if chain.is_empty() && method == "configure" && vm.oo.object_is_configurable(obj_key) {
-        return configure_method(vm, obj_key, args);
-    }
-    let mut call_identity = vec![Value::string(if external { invoked } else { "my" })];
-    let (chain, method, args, usage) = if reachable {
-        call_identity.push(Value::string(method));
-        call_identity.extend_from_slice(args);
-        (chain, method, args.to_vec(), format!("{invoked} {method}"))
-    } else {
+    let caller = calling_method(vm);
+    let chain = vm.oo.call_chain(subject, method, external, caller);
+    let (chain, method, args) = if chain.is_empty() {
         // A miss (or an unexported method called publicly) goes to the object's
         // `unknown` method, with the method name prepended to the arguments.
         // The `unknown` chain is reached whatever its export state, and always
         // ends in `oo::object`'s built-in, which raises the unknown-method error.
-        let unknown_chain = vm.oo.impl_chain(&precedence, "unknown");
-        let has_handler = unknown_chain
-            .iter()
-            .any(|s| !vm.oo.is_terminus(s, "unknown"));
-        if !has_handler && vm.oo.filter_steps(obj_key, &precedence).is_empty() {
-            return unknown_method(vm, obj_key, method, external);
-        }
         let mut uargs = Vec::with_capacity(args.len() + 1);
         uargs.push(Value::string(method));
         uargs.extend_from_slice(args);
-        call_identity.extend_from_slice(&uargs);
-        (unknown_chain, "unknown", uargs, invoked.to_string())
+        let unknown = vm.oo.unknown_chain(subject);
+        if unknown.is_empty() {
+            return no_implementation(method);
+        }
+        (unknown, "unknown", uargs)
+    } else {
+        head.push(Value::string(method));
+        (chain, method, args.to_vec())
     };
-    let full = vm.oo.with_filters(obj_key, &precedence, chain);
+    let full = vm.oo.with_filters(subject, caller, chain);
     run_step(
         vm,
         obj_key,
@@ -1637,49 +1574,70 @@ fn oo_invoke(
         &args,
         external,
         invoked.to_string(),
-        usage,
-        call_identity,
+        &head,
     )
 }
 
-/// Whether an object built-in (`variable`/`varname`/`eval`) is exported — they
-/// are unexported by default, so only reachable externally after `self export`.
-fn is_exported_builtin(vm: &Vm, obj_key: OoId, method: &str) -> bool {
-    vm.oo
-        .objects
-        .get(&obj_key)
-        .is_some_and(|o| o.exported.contains(method))
+/// What declares the method that makes a call.
+fn calling_method(vm: &Vm) -> Caller {
+    let step = active_method(vm).map(|frame| &frame.chain[frame.index]);
+    step.map_or_else(Caller::default, |step| {
+        let declarer = Some(step.provider);
+        if step.is_object {
+            Caller {
+                object: declarer,
+                class: None,
+            }
+        } else {
+            Caller {
+                object: None,
+                class: declarer,
+            }
+        }
+    })
+}
+
+/// The methods of `object` that `caller` can name, by its public command or
+/// by `my`.
+fn visible_methods(vm: &Vm, object: OoId, public: bool, caller: Caller) -> BTreeSet<String> {
+    vm.oo.method_names(Subject::Object(object), public, caller)
+}
+
+/// Whether the built-in method `name` is exported.
+fn exported_builtin(name: &str) -> bool {
+    matches!(name, "destroy" | "create" | "new" | "configure")
+}
+
+/// The error of a call on an object whose class is gone.
+fn no_implementation(method: &str) -> Completion<Value> {
+    let message =
+        format!("impossible to invoke method \"{method}\": no defined method or unknown method");
+    lookup_error(message, "METHOD", method)
 }
 
 /// The `unknown method "X": must be …` error (or "no visible methods").
 fn unknown_method(vm: &Vm, obj_key: OoId, method: &str, external: bool) -> Completion<Value> {
-    let mut names = vm.oo.visible_methods(obj_key, !external);
-    if !external {
-        // `my` also reaches `oo::object`'s unexported built-ins.
-        names.extend(["<cloned>", "eval", "unknown", "variable", "varname"].map(String::from));
-    }
-    if names.is_empty() {
-        return err(format!(
+    let names = visible_methods(vm, obj_key, external, calling_method(vm));
+    let message = if names.is_empty() {
+        format!(
             "object \"{}\" has no visible methods",
             display_oo(vm, obj_key)
-        ));
-    }
-    err(format!(
-        "unknown method \"{method}\": must be {}",
-        oxford_or(&names)
-    ))
+        )
+    } else {
+        format!("unknown method \"{method}\": must be {}", oxford_or(&names))
+    };
+    lookup_error(message, "METHOD", method)
 }
 
 /// Execute step `index` of `chain` on `obj_key`, for the invoked `method`
 /// (empty = constructor, `<destructor>` = destructor). Pushes an [`OoFrame`] so
-/// `self`/`next` see the chain.
+/// `self`/`next` see the chain. `head` is the words of the call ahead of `args`.
 ///
-/// Native-stack safety net — see `interp::OO_DISPATCH_DEPTH_LIMIT`'s doc
-/// comment. This is the single choke point every method-body
-/// execution funnels through — `$obj method` (via [`oo_dispatch`] →
-/// [`oo_invoke`]), `my method` (via `cmd_my` → [`oo_invoke`]), and
-/// `next`/`nextto` (directly) — so guarding here covers every recursive
-/// path, not just the `Command::Object` engine dispatch.
+/// A method or forward is left prepared for the caller to push
+/// ([`Vm::oo_enter_method`]): the command that called it hands it to the
+/// trampoline, and a caller that needs its result runs it
+/// ([`Vm::settle_native_invoke`]). Work to do on its completion goes through
+/// [`after_method`].
 #[allow(clippy::too_many_arguments)] // A method activation genuinely carries this context.
 fn run_step(
     vm: &mut Vm,
@@ -1690,11 +1648,10 @@ fn run_step(
     args: &[Value],
     external: bool,
     invoked: String,
-    usage_prefix: String,
-    call_identity: Vec<Value>,
+    head: &[Value],
 ) -> Completion<Value> {
-    if let Err(c) = vm.enter_oo_dispatch() {
-        return c;
+    if vm.oo.call_stack.len() >= vm.recursion_limit() {
+        return err("too many nested evaluations (infinite loop?)");
     }
     let filtering = chain[index].filter.is_some() || chain[index].under_filter;
     let was_filtering = vm
@@ -1703,22 +1660,12 @@ fn run_step(
         .get_mut(&obj_key)
         .map(|o| std::mem::replace(&mut o.filter_handling, filtering));
     let result = run_step_inner(
-        vm,
-        obj_key,
-        chain,
-        index,
-        method,
-        args,
-        external,
-        invoked,
-        usage_prefix,
-        call_identity,
+        vm, obj_key, chain, index, method, args, external, invoked, head,
     );
-    if let (Some(was), Some(o)) = (was_filtering, vm.oo.objects.get_mut(&obj_key)) {
-        o.filter_handling = was;
+    match was_filtering {
+        Some(was) => after_method(vm, result, AfterMethod::Filtering(obj_key, was)),
+        None => result,
     }
-    vm.exit_oo_dispatch();
-    result
 }
 
 #[allow(clippy::too_many_arguments, clippy::too_many_lines)] // A method activation genuinely carries this context and persistence seam.
@@ -1731,10 +1678,10 @@ fn run_step_inner(
     args: &[Value],
     external: bool,
     invoked: String,
-    usage_prefix: String,
-    call_identity: Vec<Value>,
+    head: &[Value],
 ) -> Completion<Value> {
     let step = chain[index].clone();
+    let namespace = vm.oo.objects.get(&obj_key).map_or_default(|o| o.ns.clone());
     // Resolve the method body for this step.
     let m = if method.is_empty() {
         vm.oo
@@ -1750,16 +1697,32 @@ fn run_step_inner(
         vm.oo.step_method(&step, step.method_name(&method))
     };
     let Some(m) = m else {
-        return run_terminus(
-            vm,
-            obj_key,
-            &step,
-            &method,
-            args,
-            (external, &invoked, &call_identity),
-        );
+        let frame = OoFrame {
+            object: obj_key,
+            chain: chain.to_vec(),
+            index,
+            method,
+            external,
+            invoked,
+            namespace,
+            frame_id: None,
+        };
+        return run_terminus(vm, frame, args, head);
     };
     let impl_name = step.method_name(&method).to_string();
+    if let Some(native) = &m.native {
+        let call = NativeCall {
+            object: obj_key,
+            chain,
+            index,
+            method: &method,
+            external,
+            invoked: &invoked,
+            head,
+            args,
+        };
+        return native(vm, &call);
+    }
 
     // A forward: evaluate `prefix args…` with the OBJECT's namespace current,
     // so the target resolves object-ns → global exactly as C TclOO does —
@@ -1769,7 +1732,6 @@ fn run_step_inner(
     if let Some(prefix) = &m.forward {
         let mut words: Vec<Value> = prefix.clone();
         words.extend_from_slice(args);
-        let ns = vm.oo.objects.get(&obj_key).map(|o| o.ns.clone());
         let frame = OoFrame {
             object: obj_key,
             chain: chain.to_vec(),
@@ -1777,18 +1739,24 @@ fn run_step_inner(
             method: method.clone(),
             external,
             invoked: invoked.clone(),
-            usage_prefix: usage_prefix.clone(),
+            namespace: namespace.clone(),
+            frame_id: None,
         };
         vm.oo.call_stack.push(frame);
-        vm.push_ns(ns.unwrap_or_default());
-        let name = words[0].to_str().to_string();
-        let res = vm.invoke_command(&name, &words[1..]);
-        vm.pop_ns();
-        vm.oo.call_stack.pop();
-        return res;
+        vm.push_ns(namespace);
+        let source = head.iter().map(|word| word.to_str().to_string()).collect();
+        vm.oo_enter_forward(words);
+        return after_method(
+            vm,
+            ok(Value::empty()),
+            AfterMethod::Forwarded(crate::arity::Rewrite {
+                source,
+                inserted: prefix.len(),
+            }),
+        );
     }
 
-    let obj_ns = vm.oo.objects.get(&obj_key).map_or_default(|o| o.ns.clone());
+    let obj_ns = namespace.clone();
     // Instance variables to auto-link belong to the method's declaring
     // provider. An object-defined method sees the object's declarations; a
     // class-defined method sees that class's declarations.
@@ -1823,7 +1791,7 @@ fn run_step_inner(
         }
         let storage = format!(
             "{obj_ns}::{}",
-            private_storage_name(provider_creation_id, &v)
+            variables::private_storage_name(provider_creation_id, &v)
         );
         link_vars.push((v, storage));
     }
@@ -1855,8 +1823,8 @@ fn run_step_inner(
         body,
         body_src: m.body_src.clone(),
         body_location: m.body_location.clone(),
-        usage_name: Some(usage_prefix.clone()),
-        call_identity: Some(call_identity),
+        usage_name: Some(words_text(head)),
+        call_identity: Some(head.iter().chain(args).cloned().collect()),
         lambda_term: None,
     };
     // Refresh through the shared proc owner, then persist the replacement on
@@ -1899,136 +1867,275 @@ fn run_step_inner(
         method,
         external,
         invoked,
-        usage_prefix,
+        namespace,
+        frame_id: None,
     };
-    vm.oo_run_method(&proc, args, &link_vars, frame)
+    vm.oo_enter_method(&proc, args, &link_vars, frame)
 }
 
 /// A built-in method of `oo::object` or `oo::class`, reached at the end of
-/// its chain. `call` is whether the call was external, the object as the
-/// caller named it, and the words of the call that reached it (`next …` from
-/// an override or filter).
-fn run_terminus(
-    vm: &mut Vm,
-    obj_key: OoId,
-    step: &Step,
-    method: &str,
-    args: &[Value],
-    call: (bool, &str, &[Value]),
-) -> Completion<Value> {
-    let (external, invoked, identity) = call;
-    if !vm.oo.is_terminus(step, method) {
+/// its chain, by the words `head` ahead of `args`.
+fn run_terminus(vm: &mut Vm, frame: OoFrame, args: &[Value], head: &[Value]) -> Completion<Value> {
+    let obj_key = frame.object;
+    let external = frame.external;
+    if !vm.oo.is_terminus(&frame.chain[frame.index], &frame.method) {
         return err("no such method");
     }
-    match method {
-        "destroy" => return oo_destroy(vm, obj_key),
-        "create" | "new" => return factory(vm, obj_key, invoked, method == "new", args),
-        "eval" | "variable" | "varname" => {
-            let head = identity[..identity.len().saturating_sub(args.len())]
-                .iter()
-                .map(|w| w.to_str().to_string())
-                .collect::<Vec<_>>()
-                .join(" ");
-            return builtin_method(vm, obj_key, method, args, &head);
-        }
-        _ => {}
-    }
-    let Some(missing) = args.first() else {
-        return err("wrong # args: should be \"my unknown method ?arg ...?\"");
+    let Some(object) = vm.oo.objects.get(&obj_key) else {
+        return crate::command::command_lookup_error(&display_oo(vm, obj_key));
     };
-    unknown_method(vm, obj_key, &missing.to_str(), external)
+    let ns = object.ns.clone();
+    if let Some(completion) = helpers::singleton_method(vm, &frame, head, args) {
+        return completion;
+    }
+    let wrong_args = |operands: &str| {
+        let head = words_text(head);
+        err_wrong_args(format!("{head} {operands}").trim_end())
+    };
+    match (frame.method.as_str(), args) {
+        ("destroy", []) => oo_destroy(vm, obj_key),
+        ("configure", _) if args.len() > 1 && args.len() % 2 == 1 => {
+            wrong_args("?-option value ...?")
+        }
+        ("configure", _) => configure_method(vm, obj_key, args),
+        ("destroy", _) => wrong_args(""),
+        ("variable", _) => variables::link(vm, obj_key, args),
+        ("varname", [name]) => variables::full_name(vm, obj_key, name),
+        ("varname", _) => wrong_args("varName"),
+        ("eval", []) => wrong_args("arg ?arg ...?"),
+        ("eval", _) => {
+            let name = if external {
+                display_oo(vm, obj_key)
+            } else {
+                "my".to_owned()
+            };
+            eval_in_object(vm, &ns, &name, frame, head, args)
+        }
+        ("unknown", [missing, ..]) => unknown_method(vm, obj_key, &missing.to_str(), external),
+        ("unknown", []) => vm.raise_arity_error(tcl_registry::usage::ArityError::new(
+            crate::arity::texts(head),
+            "method ?arg ...?",
+        )),
+        ("<cloned>", [source, ..]) if resolve_object(vm, &source.to_str()).is_none() => {
+            not_an_object(&source.to_str())
+        }
+        ("<cloned>", [source]) => {
+            let cloned = clone_namespace(vm, &ns, source);
+            match resolve_class(vm, &source.to_str()) {
+                Some(source) if cloned.code.is_ok() && vm.oo.classes.contains_key(&obj_key) => {
+                    helpers::clone_delegate(vm, source, obj_key)
+                }
+                _ => cloned,
+            }
+        }
+        ("<cloned>", _) => wrong_args("originObject"),
+        ("", [] | [_]) => class_constructor(vm, obj_key, args.first()),
+        ("", _) => wrong_args("?definitionScript?"),
+        (factory_method, _) => factory(vm, obj_key, factory_method, head, args),
+    }
 }
 
-/// The object built-in methods `variable name…`, `varname name`, `eval script`.
-/// `usage` is the words before the arguments in the `wrong # args` message.
-fn builtin_method(
-    vm: &mut Vm,
-    obj_key: OoId,
-    method: &str,
-    args: &[Value],
-    usage: &str,
-) -> Completion<Value> {
-    let ns = match vm.oo.objects.get(&obj_key) {
-        Some(o) => o.ns.clone(),
-        None => {
-            return err(format!(
-                "invalid command name \"{}\"",
-                display_oo(vm, obj_key)
-            ));
-        }
-    };
-    match method {
-        "variable" => {
-            for a in args {
-                let name = a.to_str();
-                if name.contains("::") {
-                    return err(format!(
-                        "variable name \"{name}\" illegal: must not contain namespace separator"
-                    ));
-                }
-                let storage = frame_storage_name(vm, &ns, &name);
-                if let Err(error) = vm.add_link(&name, 0, &storage) {
-                    return crate::command::upvar_link_error(error, &storage, &name);
-                }
+/// `oo::object`'s `<cloned>`: copy the procedures and variables of `source`'s
+/// namespace to `ns`.
+fn clone_namespace(vm: &mut Vm, ns: &str, source: &Value) -> Completion<Value> {
+    const BODY: &str = r"
+        set from [info object namespace $originObject]
+        foreach p [info procs ${from}::*] {
+            set args {}
+            foreach a [info args $p] {
+                lappend args [if {[info default $p $a d]} {list $a $d} {list $a}]
             }
-            ok(Value::empty())
+            proc [namespace tail $p] $args [info body $p]
         }
-        "varname" => {
-            let Some(a) = args.first() else {
-                return err("wrong # args: should be \"my varname varName\"");
-            };
-            ok(Value::string(display(&frame_storage_name(
-                vm,
-                &ns,
-                &a.to_str(),
-            ))))
-        }
-        "eval" => {
-            // C runs the script in a namespace frame of the object, never in
-            // the calling procedure's frame.
-            if args.is_empty() {
-                return err(format!("wrong # args: should be \"{usage} arg ?arg ...?\""));
+        foreach v [info vars ${from}::*] {
+            upvar 0 $v vOrigin
+            namespace upvar [namespace current] [namespace tail $v] vNew
+            if {[array exists vOrigin]} {
+                array set vNew [array get vOrigin]
+            } elseif {[info exists vOrigin]} {
+                set vNew $vOrigin
             }
-            let body = if let [single] = args {
-                single.to_str().to_string()
-            } else {
-                let texts: Vec<_> = args.iter().map(Value::to_str).collect();
-                tcl_cmd_core::list::concat_strings(texts.iter().map(|text| &**text))
-            };
-            let evaluation = vm.script_evaluation_for("eval", args);
-            let mut call_argv = vec![Value::string("my"), Value::string("eval")];
-            call_argv.extend_from_slice(args);
-            let location = match args {
-                [body] => vm.literal_body_location(body),
-                _ => None,
-            };
-            crate::cmd_namespace::eval_in_ns(
-                vm,
-                crate::cmd_namespace::ScriptLabel::Fixed("in \"my eval\" script"),
-                &display(&ns),
-                &body,
-                evaluation,
-                call_argv,
-                location,
-            )
-        }
-        _ => unreachable!("builtin_method called with {method}"),
+            if {$declare} {
+                namespace eval [namespace current] [list variable [namespace tail $v]]
+            }
+        }";
+    let declare = vm.runtime_version() >= tcl_dialect::TclVersion::V9_0;
+    let lambda = Value::list(vec![
+        Value::string("originObject declare"),
+        Value::string(BODY),
+        Value::string(display(ns)),
+    ]);
+    let words = Value::list(vec![
+        Value::string("::apply"),
+        lambda,
+        source.clone(),
+        Value::int(i64::from(declare)),
+    ]);
+    match vm.eval_source(&words.to_str()) {
+        Ok(completion) if completion.code.is_ok() => ok(Value::empty()),
+        Ok(completion) => completion,
+        Err(error) => crate::command::completion_from_tcl_error(error),
     }
+}
+
+/// `my eval arg ?arg…?`: run a script in a namespace frame of the object, never
+/// in the calling procedure's frame, with `frame` as its method context. An
+/// error names the object as `name`.
+fn eval_in_object(
+    vm: &mut Vm,
+    ns: &str,
+    name: &str,
+    frame: OoFrame,
+    head: &[Value],
+    args: &[Value],
+) -> Completion<Value> {
+    let body = if let [single] = args {
+        single.to_str().to_string()
+    } else {
+        let texts: Vec<_> = args.iter().map(Value::to_str).collect();
+        tcl_cmd_core::list::concat_strings(texts.iter().map(|text| &**text))
+    };
+    let evaluation = vm.script_evaluation_for("eval", args);
+    let location = match args {
+        [body] => vm.literal_body_location(body),
+        _ => None,
+    };
+    vm.oo.call_stack.push(frame);
+    let result = crate::cmd_namespace::eval_in_ns(
+        vm,
+        crate::cmd_namespace::ScriptLabel::Method(format!("in \"{name} eval\" script")),
+        &display(ns),
+        &body,
+        evaluation,
+        head.iter().chain(args).cloned().collect(),
+        location,
+    );
+    if vm.pending_method_exit().is_some() {
+        let id = vm.current_frame_id();
+        if let Some(frame) = vm.oo.call_stack.last_mut() {
+            frame.frame_id = id;
+        }
+    }
+    result
 }
 
 // self / my / next / nextto
 
-fn cmd_my(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
-    let Some(fr) = vm.oo.call_stack.last() else {
-        return err("invalid command name \"my\"");
+/// The `my` of one object, a command of its namespace.
+struct ObjectMy(OoId);
+
+impl crate::command::NativeCommand for ObjectMy {
+    fn invoke(&self, vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+        call_my(vm, self.0, args)
+    }
+
+    fn deleted(&self, vm: &mut Vm) {
+        helpers::my_deleted(vm, self.0);
+    }
+}
+
+/// The `myclass` of one object (9.0): the `my` of its class.
+struct ObjectMyClass(OoId);
+
+impl crate::command::NativeCommand for ObjectMyClass {
+    fn invoke(&self, vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+        match vm.oo.objects.get(&self.0).map(|object| object.class) {
+            Some(class) => call_as(vm, class, "myclass", args),
+            None => crate::command::command_lookup_error("myclass"),
+        }
+    }
+}
+
+/// The commands every object's namespace gets.
+pub(crate) const PRIVATE_COMMANDS: [&str; 2] = ["my", "myclass"];
+
+/// Set `::oo::version` and `::oo::patchlevel`, once `TclOO` is installed.
+pub(crate) fn write_versions(vm: &mut Vm) {
+    let installed = live_namespace(vm, "::oo");
+    let versions = vm.runtime_version().tcloo_versions();
+    if let Some((version, patchlevel)) = versions.filter(|_| installed) {
+        let _ = vm.set_var("::oo::version", Value::string(version));
+        let _ = vm.set_var("::oo::patchlevel", Value::string(patchlevel));
+    }
+}
+
+/// Whether `key` names one of [`PRIVATE_COMMANDS`] in an object's namespace.
+pub(crate) fn is_private_command(vm: &Vm, key: &str) -> bool {
+    key.rsplit_once("::").is_some_and(|(namespace, name)| {
+        PRIVATE_COMMANDS.contains(&name) && vm.oo.namespace_owners.contains_key(namespace)
+    })
+}
+
+fn register_private_commands(vm: &mut Vm, object: OoId, namespace: &str) {
+    let namespace = display(namespace);
+    let my = Command::Native(Rc::new(ObjectMy(object)));
+    let key = vm.register_written_command(&format!("{namespace}::my"), my);
+    let generations = [vm.command_generation(&key), None];
+    let my = vm.command_token_identity(&CommandSidecarKey::visible(key));
+    if let Some(object) = vm.oo.objects.get_mut(&object) {
+        object.my = my;
+    }
+    let is_class = vm.oo.classes.contains_key(&object);
+    vm.set_object_namespace_path(&namespace, is_class);
+    if let Some(object) = vm.oo.objects.get_mut(&object) {
+        object.private_commands = generations;
+    }
+    select_myclass(vm, object);
+}
+
+/// Give `object` its `myclass`, or take it, as the release has it.
+fn select_myclass(vm: &mut Vm, object: OoId) {
+    let wanted = vm.runtime_version().tcloo_objects_per_class() > 1;
+    let Some((ns, present)) = vm.oo.objects.get(&object).map(|object| {
+        let [_, present] = object.private_commands;
+        (display(&object.ns), present)
+    }) else {
+        return;
     };
-    let obj = fr.object;
-    let invoked = fr.invoked.clone();
+    let myclass = match present {
+        None if wanted => {
+            let myclass = Command::Native(Rc::new(ObjectMyClass(object)));
+            let key = vm.register_written_command(&format!("{ns}::myclass"), myclass);
+            vm.command_generation(&key)
+        }
+        Some(generation) if !wanted => {
+            vm.delete_command_of_generation(generation);
+            None
+        }
+        _ => return,
+    };
+    if let Some(object) = vm.oo.objects.get_mut(&object) {
+        object.private_commands[1] = myclass;
+    }
+}
+
+/// Delete those private commands of an object that a script has moved out of
+/// its namespace `ns`; the others go with the namespace.
+fn delete_moved_private_commands(vm: &mut Vm, object: OoId, ns: &str) {
+    let Some(generations) = vm.oo.objects.get(&object).map(|o| o.private_commands) else {
+        return;
+    };
+    for (name, generation) in PRIVATE_COMMANDS.iter().zip(generations) {
+        if let Some(generation) = generation
+            && vm.command_generation(&format!("{ns}::{name}")) != Some(generation)
+        {
+            vm.delete_command_of_generation(generation);
+        }
+    }
+}
+
+fn call_my(vm: &mut Vm, obj: OoId, args: &[Value]) -> Completion<Value> {
+    call_as(vm, obj, "my", args)
+}
+
+/// Call a method of `obj` for its private command `head`.
+fn call_as(vm: &mut Vm, obj: OoId, head: &str, args: &[Value]) -> Completion<Value> {
     let Some((method, rest)) = args.split_first() else {
-        return err("wrong # args: should be \"my methodName ?arg ...?\"");
+        let method = if head == "my" { "method" } else { "methodName" };
+        return err_wrong_args(&format!("{head} {method} ?arg ...?"));
     };
     let method = method.to_str().to_string();
-    oo_invoke(vm, obj, &method, rest, false, &invoked)
+    oo_invoke(vm, obj, Some(&method), rest, false, head)
 }
 
 /// The object a method frame reports as `self` — its command name (C's
@@ -2040,168 +2147,328 @@ fn frame_object_name(vm: &Vm, fr: &OoFrame) -> Value {
 /// The running method's object as `self` / `self object` reports it — `None`
 /// outside a method. The `tclooSelf` opcode's core.
 pub(crate) fn current_object_name(vm: &Vm) -> Option<Value> {
-    vm.oo
-        .call_stack
-        .last()
-        .map(|frame| frame_object_name(vm, frame))
+    active_method(vm).map(|frame| frame_object_name(vm, frame))
 }
 
 /// Whether a method invocation is running — the context `self`/`next`/`nextto`
 /// (and their opcodes) need.
 pub(crate) fn in_method(vm: &Vm) -> bool {
-    !vm.oo.call_stack.is_empty()
+    active_method(vm).is_some()
+}
+
+/// The running method as `errorInfo` names it (C's `CommonMethErrorHandler`):
+/// the object or class that declares it, and what it is.
+pub(crate) fn method_frame_text(vm: &Vm) -> String {
+    let Some(frame) = vm.oo.call_stack.last() else {
+        return String::new();
+    };
+    let step = &frame.chain[frame.index];
+    let kind = if step.is_object { "object" } else { "class" };
+    let declarer = if vm.oo.objects.contains_key(&step.provider) {
+        Vm::frame_name(&display_oo(vm, step.provider))
+    } else {
+        "unknown or deleted".to_owned()
+    };
+    let method = match step.method_name(&frame.method) {
+        "" => "constructor".to_owned(),
+        "<destructor>" => "destructor".to_owned(),
+        name => format!("method \"{}\"", Vm::frame_name(name)),
+    };
+    format!("{kind} \"{declarer}\" {method}")
+}
+
+/// The subcommands of `self` in a method.
+const SELF_SUBCOMMANDS: tcl_cmd_core::prefix::OptionTable<'static> =
+    tcl_cmd_core::prefix::OptionTable::abbreviating(
+        "subcommand",
+        &[
+            "call",
+            "caller",
+            "class",
+            "filter",
+            "method",
+            "namespace",
+            "next",
+            "object",
+            "target",
+        ],
+    );
+
+fn unmatched_context(message: &str) -> Completion<Value> {
+    err_code(message, &["TCL", "OO", "UNMATCHED_CONTEXT"])
+}
+
+/// The name of the running method `method` as `self` reports it.
+fn method_display(method: &str) -> &str {
+    if method.is_empty() {
+        "<constructor>"
+    } else {
+        method
+    }
 }
 
 fn cmd_self(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
-    let Some(fr) = vm.oo.call_stack.last() else {
-        return err("invalid command name \"self\"");
+    let Some(fr) = active_method(vm) else {
+        return if args.is_empty() {
+            context_required("self")
+        } else {
+            helpers::outside_method(vm, "self")
+        };
     };
-    let self_name = frame_object_name(vm, fr);
-    let obj = fr.object;
-    let sub = args.first().map(|v| v.to_str().to_string());
-    match sub.as_deref() {
-        None | Some("object") => ok(self_name),
-        Some("namespace") => {
-            let ns = vm.oo.objects.get(&obj).map_or_default(|o| o.ns.clone());
-            ok(Value::string(display(&ns)))
+    let Some(sub) = args.first() else {
+        return ok(frame_object_name(vm, fr));
+    };
+    let sub = match SELF_SUBCOMMANDS.index_of_str(&sub.to_str()) {
+        Ok(index) => SELF_SUBCOMMANDS.names()[index],
+        Err(error) => return crate::command::completion_from_cmd_error(error),
+    };
+    let step = &fr.chain[fr.index];
+    let name = |id: OoId| Value::string(display_oo(vm, id));
+    match sub {
+        "object" => ok(frame_object_name(vm, fr)),
+        "namespace" => ok(Value::string(display(&fr.namespace))),
+        // The class that declares the running method (its step provider).
+        "class" if step.is_object || !vm.oo.classes.contains_key(&step.provider) => {
+            unmatched_context("method not defined by a class")
         }
-        Some("class") => {
-            // The class that declares the running method (its step provider).
-            let step = &fr.chain[fr.index];
-            if step.is_object {
-                return err("method not defined by a class");
-            }
-            ok(Value::string(display_oo(vm, step.provider)))
-        }
-        Some("method") => ok(Value::string(fr.chain[fr.index].method_name(&fr.method))),
-        Some("call") => {
-            let steps: Vec<Value> = fr
-                .chain
-                .iter()
-                .map(|s| Value::string(display_oo(vm, s.provider)))
-                .collect();
+        "class" => ok(name(step.provider)),
+        "method" => ok(Value::string(method_display(step.method_name(&fr.method)))),
+        "call" => ok(Value::list(vec![
+            chain_report(vm, &fr.chain, &fr.method),
+            Value::int(i64::try_from(fr.index).unwrap_or(0)),
+        ])),
+        "next" => ok(fr
+            .chain
+            .get(fr.index + 1)
+            .map_or_else(Value::empty, |next| {
+                Value::list(vec![
+                    name(next.provider),
+                    Value::string(method_display(next.method_name(&fr.method))),
+                ])
+            })),
+        "caller" => {
+            let caller = vm
+                .current_level()
+                .checked_sub(1)
+                .and_then(|level| method_frame(vm, vm.frame_id_at(level)));
+            let Some(caller) = caller else {
+                return err_code(
+                    "caller is not an object",
+                    &["TCL", "OO", "CONTEXT_REQUIRED"],
+                );
+            };
+            let step = &caller.chain[caller.index];
             ok(Value::list(vec![
-                Value::list(steps),
-                Value::int(i64::try_from(fr.index).unwrap_or(0)),
+                name(step.provider),
+                name(caller.object),
+                Value::string(method_display(step.method_name(&caller.method))),
             ]))
         }
-        Some("target") => {
+        "target" => {
             // The first implementation past the filters, seen from a filter.
-            let Some(step) = fr.chain[fr.index]
-                .filter
-                .is_some()
-                .then(|| fr.chain.iter().find(|s| s.filter.is_none()))
-                .flatten()
-            else {
-                return err("not inside a filtering context");
-            };
-            ok(Value::list(vec![
-                Value::string(display_oo(vm, step.provider)),
-                Value::string(fr.method.clone()),
-            ]))
+            let target = fr.chain.iter().find(|s| s.filter.is_none());
+            match (&step.filter, target) {
+                (Some(_), Some(target)) => ok(Value::list(vec![
+                    name(target.provider),
+                    Value::string(fr.method.as_str()),
+                ])),
+                _ => unmatched_context("not inside a filtering context"),
+            }
         }
-        Some("filter") => {
-            let Some(tag) = &fr.chain[fr.index].filter else {
-                return err("not inside a filtering context");
-            };
-            ok(Value::list(vec![
-                Value::string(display_oo(vm, tag.declarer)),
+        _ => match &step.filter {
+            Some(tag) => ok(Value::list(vec![
+                name(tag.declarer),
                 Value::string(if tag.declarer_is_object {
                     "object"
                 } else {
                     "class"
                 }),
-                Value::string(tag.name.clone()),
-            ]))
-        }
-        Some(other) => err(format!("unsupported self subcommand \"{other}\"")),
+                Value::string(tag.name.as_str()),
+            ])),
+            None => unmatched_context("not inside a filtering context"),
+        },
     }
+}
+
+pub(crate) fn context_required(name: &str) -> Completion<Value> {
+    err_code(
+        format!("{name} may only be called from inside a method"),
+        &["TCL", "OO", "CONTEXT_REQUIRED"],
+    )
+}
+
+/// The method whose frame the running command is in. A procedure it calls, or a
+/// script that another command runs elsewhere, is outside it.
+fn active_method(vm: &Vm) -> Option<&OoFrame> {
+    method_frame(vm, vm.current_frame_id())
+}
+
+/// The method whose body runs in the call frame `id`.
+fn method_frame(vm: &Vm, id: Option<u64>) -> Option<&OoFrame> {
+    let id = id?;
+    vm.oo
+        .call_stack
+        .iter()
+        .rev()
+        .find(|frame| frame.frame_id == Some(id))
+}
+
+/// The type of the method `name` that `step` declares.
+fn method_type(vm: &Vm, step: &Step, name: &str) -> String {
+    match vm.oo.step_method(step, name) {
+        Some(method) if method.forward.is_some() => "forward".to_owned(),
+        Some(method) if method.native.is_some() => format!("core method: {name} slot"),
+        _ if vm.oo.is_terminus(step, name) => {
+            format!("core method: \"{}\"", method_display(name))
+        }
+        _ => "method".to_owned(),
+    }
+}
+
+/// A call chain of `method` as `self call` and `info object call` list it: for
+/// each step its role, the method's name, what declares it and its type.
+fn chain_report(vm: &Vm, chain: &[Step], method: &str) -> Value {
+    let steps = chain.iter().map(|step| {
+        let name = step.method_name(method);
+        let role = if step.filter.is_some() {
+            "filter"
+        } else if step.missed {
+            "unknown"
+        } else if vm.oo.step_method(step, name).is_some_and(|m| m.private) {
+            "private"
+        } else {
+            "method"
+        };
+        let declarer = if step.is_object || !vm.oo.classes.contains_key(&step.provider) {
+            "object".to_owned()
+        } else {
+            display_oo(vm, step.provider)
+        };
+        let kind = method_type(vm, step, name);
+        Value::list(vec![
+            Value::string(role),
+            Value::string(method_display(name)),
+            Value::string(declarer),
+            Value::string(kind),
+        ])
+    });
+    Value::list(steps.collect())
+}
+
+/// The chain a public call of `method` on `subject` runs, for
+/// `info object call` and `info class call`.
+fn call_report(vm: &Vm, subject: Subject, method: &str) -> Value {
+    let caller = Caller::default();
+    let chain = vm.oo.call_chain(subject, method, true, caller);
+    let (chain, method) = if chain.is_empty() {
+        let unknown = vm.oo.unknown_chain(subject);
+        (unknown, "unknown")
+    } else {
+        (chain, method)
+    };
+    chain_report(vm, &vm.oo.with_filters(subject, caller, chain), method)
 }
 
 /// `next ?arg…?` — run the next implementation on the method chain. Also the
 /// `tclooNext` opcode's core (which checks the method context itself, so it can
-/// report C's `INST_TCLOO_NEXT` message instead of the command's
-/// `invalid command name`).
+/// name the word it was compiled from).
 pub(crate) fn cmd_next(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
-    let Some(fr) = vm.oo.call_stack.last() else {
-        return err("invalid command name \"next\"");
-    };
-    let obj = fr.object;
-    let chain = fr.chain.clone();
-    let index = fr.index;
-    let method = fr.method.clone();
-    let external = fr.external;
-    let invoked = fr.invoked.clone();
-    let usage = fr.usage_prefix.clone();
-    if index + 1 >= chain.len() {
-        // Past the end there is no further implementation of this kind.
-        let kind = if method.is_empty() {
-            "constructor"
-        } else if method == "<destructor>" {
-            "destructor"
+    let Some(fr) = active_method(vm) else {
+        return if vm.runtime_version() < tcl_dialect::TclVersion::V9_1 {
+            context_required("next")
         } else {
-            "method"
+            helpers::outside_method(vm, "next")
         };
-        return err(format!("no next {kind} implementation"));
+    };
+    let position = fr.index + 1;
+    if position >= fr.chain.len() {
+        return nothing_next(fr);
     }
-    let mut call_identity = vec![Value::string("next")];
-    call_identity.extend_from_slice(args);
-    run_step(
-        vm,
-        obj,
-        &chain,
-        index + 1,
-        method,
-        args,
-        external,
-        invoked,
-        usage,
-        call_identity,
+    run_next(vm, position, &[Value::string("next")], args)
+}
+
+/// Past the end of the chain, or once the object is gone, there is no further
+/// implementation of this kind.
+fn nothing_next(frame: &OoFrame) -> Completion<Value> {
+    err_code(
+        format!("no next {} implementation", chain_kind(frame)),
+        &["TCL", "OO", "NOTHING_NEXT"],
     )
+}
+
+/// What a message calls the implementations on the running method's chain.
+fn chain_kind(frame: &OoFrame) -> &'static str {
+    match frame.method.as_str() {
+        "" => "constructor",
+        "<destructor>" => "destructor",
+        _ => "method",
+    }
+}
+
+/// Run step `position` of the running method's chain in the frame that called
+/// the method, as `TclNRObjectContextInvokeNext` does.
+fn run_next(vm: &mut Vm, position: usize, head: &[Value], args: &[Value]) -> Completion<Value> {
+    let fr = active_method(vm).expect("checked by the caller");
+    if !vm.oo.objects.contains_key(&fr.object) {
+        return nothing_next(fr);
+    }
+    let (object, chain) = (fr.object, fr.chain.clone());
+    let (method, external, invoked) = (fr.method.clone(), fr.external, fr.invoked.clone());
+    let shift = vm.enter_calling_frame();
+    let result = run_step(
+        vm, object, &chain, position, method, args, external, invoked, head,
+    );
+    match vm.pending_method_exit() {
+        Some(exit) => exit.callee = Some(Box::new(shift)),
+        None => vm.leave_level(shift),
+    }
+    result
 }
 
 /// `nextto class ?arg…?` — resume the method chain at `class`. Also the
 /// `tclooNextClass` opcode's core (see [`cmd_next`]).
 pub(crate) fn cmd_nextto(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
-    let Some(fr) = vm.oo.call_stack.last() else {
-        return err("invalid command name \"nextto\"");
+    let Some(fr) = active_method(vm) else {
+        return if args.is_empty() || vm.runtime_version() >= tcl_dialect::TclVersion::V9_1 {
+            helpers::outside_method(vm, "nextto")
+        } else {
+            context_required("nextto")
+        };
     };
-    let Some((cls, rest)) = args.split_first() else {
-        return err("wrong # args: should be \"nextto class ?arg...?\"");
+    let Some((class, rest)) = args.split_first() else {
+        return err_wrong_args("nextto class ?arg...?");
     };
-    let obj = fr.object;
-    let chain = fr.chain.clone();
-    let index = fr.index;
-    let method = fr.method.clone();
-    let external = fr.external;
-    let invoked = fr.invoked.clone();
-    let usage = fr.usage_prefix.clone();
-    let target = resolve_class(vm, &cls.to_str());
-    // Find the target class ahead of the current step.
-    if let Some(pos) = chain
-        .iter()
-        .enumerate()
-        .position(|(i, s)| i > index && !s.is_object && Some(s.provider) == target)
-    {
-        let mut call_identity = vec![Value::string("nextto")];
-        call_identity.extend_from_slice(args);
-        return run_step(
-            vm,
-            obj,
-            &chain,
-            pos,
-            method,
-            rest,
-            external,
-            invoked,
-            usage,
-            call_identity,
-        );
+    let written = class.to_str();
+    let Some(target) = resolve_object(vm, &written) else {
+        return not_an_object(&written);
+    };
+    if !vm.oo.classes.contains_key(&target) {
+        let message = format!("\"{written}\" is not a class");
+        return if vm.runtime_version() >= tcl_dialect::TclVersion::V9_1 {
+            lookup_error(message, "CLASS", &written)
+        } else {
+            err_code(message, &["TCL", "OO", "CLASS_REQUIRED"])
+        };
     }
-    err(format!(
-        "method has no non-filter implementation by \"{}\"",
-        cls.to_str()
-    ))
+    let provides =
+        |step: &Step| step.filter.is_none() && !step.is_object && step.provider == target;
+    let index = fr.index;
+    if let Some(ahead) = fr.chain[index + 1..].iter().position(provides) {
+        let head = vec![Value::string("nextto"), class.clone()];
+        return run_next(vm, index + 1 + ahead, &head, rest);
+    }
+    let kind = chain_kind(fr);
+    if fr.chain[..=index].iter().any(provides) {
+        err_code(
+            format!("{kind} implementation by \"{written}\" not reachable from here"),
+            &["TCL", "OO", "CLASS_NOT_REACHABLE"],
+        )
+    } else {
+        err_code(
+            format!("{kind} has no non-filter implementation by \"{written}\""),
+            &["TCL", "OO", "CLASS_NOT_THERE"],
+        )
+    }
 }
 
 // destroy / destructor
@@ -2210,36 +2477,16 @@ pub(crate) fn cmd_nextto(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
 /// descendants) down.
 fn oo_destroy(vm: &mut Vm, obj_key: OoId) -> Completion<Value> {
     match vm.oo.objects.get_mut(&obj_key) {
-        Some(o) if o.destroyed => return ok(Value::empty()),
+        Some(o) if o.deletion.is_some() && o.destroyed => return ok(Value::empty()),
+        Some(o) if o.destroyed => {
+            // Called again by its own destructor.
+            teardown(vm, obj_key);
+            return ok(Value::empty());
+        }
         Some(o) => o.destroyed = true,
         None => return ok(Value::empty()),
     }
-    // Destroying a class cascades to everything derived from it: its direct
-    // instances and its direct subclasses (each recursion in turn reaches their
-    // instances / subclasses), matching TclOO. The `destroyed` guard above makes
-    // this safe against cycles.
-    if vm.oo.classes.contains_key(&obj_key) {
-        let derived: Vec<OoId> = vm
-            .oo
-            .objects
-            .iter()
-            .filter(|(k, o)| {
-                **k != obj_key
-                    && (o.class == obj_key
-                        || vm
-                            .oo
-                            .classes
-                            .get(*k)
-                            .is_some_and(|c| c.supers.contains(&obj_key)))
-            })
-            .map(|(k, _)| *k)
-            .collect();
-        for d in derived {
-            let _ = oo_destroy(vm, d);
-        }
-    }
     let class = vm.oo.objects.get(&obj_key).map(|o| o.class);
-    let mut result = ok(Value::empty());
     if let Some(class) = class {
         let chain: Vec<Step> = vm
             .oo
@@ -2254,7 +2501,7 @@ fn oo_destroy(vm: &mut Vm, obj_key: OoId) -> Completion<Value> {
             .collect();
         if !chain.is_empty() {
             let d = display_oo(vm, obj_key);
-            let call_identity = vec![Value::string(d.as_str()), Value::string("destroy")];
+            let head = vec![Value::string(d.as_str()), Value::string("destroy")];
             let res = run_step(
                 vm,
                 obj_key,
@@ -2263,27 +2510,96 @@ fn oo_destroy(vm: &mut Vm, obj_key: OoId) -> Completion<Value> {
                 "<destructor>".to_string(),
                 &[],
                 false,
-                d.clone(),
                 d,
-                call_identity,
+                &head,
             );
-            if !res.code.is_ok() && res.code != Code::Return {
-                result = res;
-            }
+            return after_method(vm, res, AfterMethod::Destroyed(obj_key));
         }
     }
     teardown(vm, obj_key);
-    result
+    ok(Value::empty())
 }
 
-/// Remove an object's command and records (no destructor run).
-fn teardown(vm: &mut Vm, obj_key: OoId) {
-    if let Some(command_key) = vm.oo.command_keys.remove(&obj_key) {
-        vm.retire_command_lifecycle_key(&command_key);
+/// Destroy an object where no command waits for its destructor, whose failure
+/// is then a background error.
+fn destroy_in_background(vm: &mut Vm, object: OoId, deletion: Deletion) {
+    // A class can descend from itself: `oo::object` is an `oo::class`, which
+    // inherits from it.
+    match vm.oo.objects.get_mut(&object) {
+        Some(o) if o.deletion.is_none() => o.deletion = Some(deletion),
+        _ => return,
     }
+    // Here, unlike under `destroy`, the descendants go first.
+    destroy_descendants(vm, object);
+    if vm.oo.objects.get(&object).is_some_and(|o| o.destroyed) {
+        // Its destructor is running and has deleted the command or namespace.
+        teardown(vm, object);
+        return;
+    }
+    let destroyed = oo_destroy(vm, object);
+    let completion = vm.settle_native_invoke(destroyed);
+    report_destructor(vm, completion);
+}
+
+/// Destroy what a class leaves behind: the classes that mix it in or inherit
+/// from it, its instances and the objects that mix it in.
+fn destroy_descendants(vm: &mut Vm, class: OoId) {
+    if !vm.oo.classes.contains_key(&class) {
+        return;
+    }
+    let derives = |c: &Class| c.supers.contains(&class) || c.mixins.contains(&class);
+    let classes = vm.oo.classes.iter().filter(|(_, c)| derives(c));
+    let mut descendants: Vec<OoId> = classes.map(|(id, _)| *id).collect();
+    let instances = vm.oo.objects.iter();
+    let instances = instances.filter(|(_, o)| o.class == class || o.mixins.contains(&class));
+    descendants.extend(instances.map(|(id, _)| *id));
+    for object in descendants {
+        if object != class {
+            destroy_in_background(vm, object, Deletion::Command);
+        }
+    }
+}
+
+/// Destroy the object whose namespace `namespace` is going.
+pub(crate) fn oo_namespace_deleting(vm: &mut Vm, namespace: &str) {
+    if let Some(&object) = vm.oo.namespace_owners.get(namespace) {
+        destroy_in_background(vm, object, Deletion::Namespace);
+    }
+}
+
+/// Remove an object's namespace, command and records (no destructor run).
+fn teardown(vm: &mut Vm, obj_key: OoId) {
+    if let Some(object) = vm.oo.objects.get_mut(&obj_key) {
+        object.deletion.get_or_insert(Deletion::Command);
+        object.torn_down = true;
+    }
+    destroy_descendants(vm, obj_key);
+    let object = vm.oo.objects.get(&obj_key);
+    let Some((ns, deletion)) = object.map(|o| (o.ns.clone(), o.deletion)) else {
+        return;
+    };
+    if deletion == Some(Deletion::Namespace) {
+        delete_object_command(vm, obj_key);
+    }
+    delete_moved_private_commands(vm, obj_key, &ns);
+    if vm.oo.namespace_owners.get(&ns) == Some(&obj_key) {
+        vm.oo.namespace_owners.remove(&ns);
+        vm.delete_namespace_written(&display(&ns));
+    }
+    let running = vm.oo.call_stack.iter();
+    let running = running.filter(|frame| frame.object == obj_key);
+    let running: Vec<u64> = running.filter_map(|frame| frame.frame_id).collect();
+    vm.drop_tcloo_instance_links(&running);
+    delete_object_command(vm, obj_key);
     vm.oo.objects.remove(&obj_key);
     vm.oo.classes.remove(&obj_key);
     vm.oo.names.remove(&obj_key);
+}
+
+fn delete_object_command(vm: &mut Vm, object: OoId) {
+    if let Some(command_key) = vm.oo.command_keys.remove(&object) {
+        vm.retire_command_lifecycle_key(&command_key);
+    }
 }
 
 /// Move the mutable command-name projection attached to one stable `TclOO`
@@ -2315,8 +2631,13 @@ pub(crate) fn oo_command_exposed(vm: &mut Vm, object: OoId, new_key: String) {
 /// [`Vm::remove_command_exact`]; [`teardown`] reaches that same exact-key seam.
 pub(crate) fn oo_command_deleted(vm: &mut Vm, object: OoId) {
     vm.oo.command_keys.remove(&object);
-    let completion = oo_destroy(vm, object);
-    if completion.code == Code::Error {
+    destroy_in_background(vm, object, Deletion::Command);
+}
+
+/// Report a destructor's failure in the background, where no command waits for
+/// it.
+fn report_destructor(vm: &mut Vm, completion: Completion<Value>) {
+    if completion.code != Code::Ok {
         crate::cmd_event::queue_bg_error(vm, completion, None);
     }
 }
@@ -2333,221 +2654,12 @@ pub(crate) fn oo_command_replaced(vm: &mut Vm, object: OoId) {
 
 // oo::define / oo::objdefine and the definition-body commands.
 
-fn cmd_oo_define(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
-    run_define(vm, args, true)
-}
-
-fn cmd_oo_objdefine(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
-    run_define(vm, args, false)
-}
-
-/// `oo::define target …` / `oo::objdefine target …` — both the script form
-/// (`target {body}`) and the single-command form (`target sub args…`).
-fn run_define(vm: &mut Vm, args: &[Value], is_class: bool) -> Completion<Value> {
-    let verb = if is_class {
-        "oo::define"
-    } else {
-        "oo::objdefine"
-    };
-    if args.len() < 2 {
-        return err(format!(
-            "wrong # args: should be \"{verb} target ?arg ...?\""
-        ));
-    }
-    let Some(target) = resolve_object(vm, &args[0].to_str()) else {
-        return err(format!("{} does not refer to an object", args[0].to_str()));
-    };
-    if is_class && !vm.oo.classes.contains_key(&target) {
-        return err(format!(
-            "{} does not refer to a class",
-            display_oo(vm, target)
-        ));
-    }
-    let dt = if is_class {
-        DefTarget::Class(target)
-    } else {
-        DefTarget::Object(target)
-    };
-    let level = vm.current_level();
-    let inline_command = vm
-        .command_frame
-        .as_ref()
-        .filter(|_| args.len() > 2)
-        .map(|frame| (Rc::clone(frame), args.len() + 1));
-    vm.oo.def_stack.push(DefScope {
-        target: dt,
-        level,
-        inline_command,
-    });
-    let result = if args.len() == 2 {
-        // Script form: evaluate the body with the def target active. An error
-        // unwinding out of it gains the `(in definition script for …)` frame.
-        match vm.eval_located_body(&args[1]) {
-            Ok(c) if c.code == Code::Return => ok(c.result),
-            Ok(c) if c.code == Code::Error => {
-                append_define_frame(vm, is_class, target, &c.result.to_str());
-                c
-            }
-            Ok(c) => c,
-            Err(e) => {
-                append_define_frame(vm, is_class, target, &e.message);
-                err(e.message)
-            }
-        }
-    } else {
-        // Single-command form: dispatch `sub args…` as one definition directive
-        // (no definition-script frame — the directive is the command itself).
-        let name = args[1].to_str().to_string();
-        vm.invoke_command(&name, &args[2..])
-    };
-    vm.oo.def_stack.pop();
-    result
-}
-
-/// Append the `(in definition script for {class,object} "::NAME" line N)` frame
-/// to `errorInfo` as an error unwinds out of an `oo::define`/`oo::objdefine`
-/// *script* body — the context frame C's `TclOODefineObjCmd` adds. `line` is the
-/// body-relative source line of the failing directive (C's `iPtr->errorLine`).
-fn append_define_frame(vm: &mut Vm, is_class: bool, target: OoId, msg: &str) {
-    let kind = if is_class { "class" } else { "object" };
-    let line = vm.error_line();
-    let frame = format!(
-        "\n    (in definition script for {kind} \"{}\" line {line})",
-        display_oo(vm, target)
-    );
-    vm.seed_error_info_frame(msg, &frame);
-}
-
-/// The active definition target, iff evaluation is directly at its level.
-fn active_target(vm: &Vm) -> Option<(bool, OoId)> {
-    let scope = vm.oo.def_stack.last()?;
-    if scope.level != vm.current_level() {
-        return None;
-    }
-    Some(match scope.target {
-        DefTarget::Class(c) => (true, c),
-        DefTarget::Object(o) => (false, o),
-    })
-}
-
-/// If evaluation is directly inside an `oo::define`/`oo::objdefine` body,
-/// declare `args` as instance variables of the target and return `Some`;
-/// otherwise `None` so the ordinary `variable` command runs. The `variable`
-/// builtin calls this first (C's `TclOODefineVariablesObjCmd` vs the core
-/// `variable`).
-pub(crate) fn maybe_declare_variable(vm: &mut Vm, args: &[Value]) -> Option<Completion<Value>> {
-    active_target(vm)?;
-    // Inside a `private { … }` block this declaration is private (TIP 500).
-    let private = vm.oo.private_depth > 0;
-    Some(declare_variable(vm, args, private))
-}
-
-/// Write one `variable` declaration into the target's public or private slot.
-fn declare_variable(vm: &mut Vm, args: &[Value], private: bool) -> Completion<Value> {
-    let Some((is_class, target)) = active_target(vm) else {
-        return err("this command can only be called from within the body of a definition");
-    };
-    let list = if is_class {
-        vm.oo.classes.get_mut(&target).map(|c| {
-            if private {
-                &mut c.private_variables
-            } else {
-                &mut c.variables
-            }
-        })
-    } else {
-        vm.oo.objects.get_mut(&target).map(|o| {
-            if private {
-                &mut o.private_variables
-            } else {
-                &mut o.variables
-            }
-        })
-    };
-    let Some(list) = list else {
-        return ok(Value::empty());
-    };
-    match apply_variable_slot(list, args) {
-        Ok(()) => ok(Value::empty()),
-        Err(message) => err(message),
-    }
-}
-
-/// `private variable name …` inside a definition body.
-///
-/// The public analogue is [`maybe_declare_variable`], which the `variable`
-/// builtin consults first; `private` has no such builtin to fall back to, so
-/// this owns both the target resolution and the declaration.
-fn def_private_variable(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
-    declare_variable(vm, args, true)
-}
-
-/// The storage name a TIP 500 private variable occupies in the object's
-/// namespace: C's `PRIVATE_VARIABLE_PATTERN`, `"<creation id> : <name>"`,
-/// where the id is the *declaring provider's*.
-///
-/// That is what keeps a `Base` and a `Derived` each declaring `X` from sharing
-/// one slot — measured on tclsh 9.0.4 and 9.1b0, an object of such a `Derived`
-/// holds both `20 : X` and `22 : X`.
-fn private_storage_name(creation_id: u64, name: &str) -> String {
-    format!("{creation_id} : {name}")
-}
-
-/// The object-namespace storage name for `name` as seen from the running
-/// method, mangled when the method's own provider declares it private.
-///
-/// `my variable X` and `my varname X` must reach the same slot ordinary `$X`
-/// access does. Without this they target the unmangled `{ns}::X`, so
-/// `my variable X` would replace the private mapping with a public one and
-/// `my varname X` would hand back a path to a different variable (#1933).
-fn frame_storage_name(vm: &Vm, ns: &str, name: &str) -> String {
-    let is_private = vm.oo.call_stack.last().is_some_and(|fr| {
-        fr.chain.get(fr.index).is_some_and(|step| {
-            let declared = if step.is_object {
-                vm.oo
-                    .objects
-                    .get(&step.provider)
-                    .map(|o| &o.private_variables)
-            } else {
-                vm.oo
-                    .classes
-                    .get(&step.provider)
-                    .map(|c| &c.private_variables)
-            };
-            declared.is_some_and(|d| d.iter().any(|v| v == name))
-        })
-    });
-    if !is_private {
-        return format!("{ns}::{name}");
-    }
-    let creation_id = vm
-        .oo
-        .call_stack
-        .last()
-        .and_then(|fr| fr.chain.get(fr.index))
-        .and_then(|step| vm.oo.objects.get(&step.provider))
-        .map_or(0, |o| o.creation_id);
-    format!("{ns}::{}", private_storage_name(creation_id, name))
-}
-
-/// A definition-body command (`method`, `superclass`, …). Resolves the active
-/// target and applies the directive.
-fn def_body_cmd(vm: &mut Vm, verb: &str, args: &[Value]) -> Completion<Value> {
-    let Some((is_class, target)) = active_target(vm) else {
-        return err("this command can only be called from within the body of a definition");
-    };
-    match verb {
-        "method" => def_method(vm, is_class, target, args),
-        "constructor" => def_constructor(vm, is_class, target, args),
-        "destructor" => def_destructor(vm, is_class, target, args),
-        "superclass" => def_superclass(vm, is_class, target, args),
-        "export" => def_export(vm, is_class, target, args, true),
-        "unexport" => def_export(vm, is_class, target, args, false),
-        "mixin" => def_mixin(vm, is_class, target, args),
-        "forward" => def_forward(vm, is_class, target, args),
-        "filter" => def_filter(vm, is_class, target, args),
-        _ => err(format!("unknown definition command \"{verb}\"")),
-    }
+fn not_an_object(written: &str) -> Completion<Value> {
+    lookup_error(
+        format!("{written} does not refer to an object"),
+        "OBJECT",
+        written,
+    )
 }
 
 /// Compile a method/constructor body and build a [`Method`].
@@ -2564,7 +2676,9 @@ fn build_method(
         body_src: body.clone(),
         body_location: None,
         forward: None,
+        native: None,
         exported,
+        private: false,
     })
 }
 
@@ -2572,11 +2686,7 @@ fn method_location(vm: &Vm, body: &Value, argc: usize) -> Option<crate::cmd_fram
     if vm.runtime_version() == tcl_dialect::TclVersion::V8_6 {
         // Tcl 8.6 reads word 3 of the original definition command.
         let frame = vm.command_frame.as_ref()?;
-        let argc = vm
-            .oo
-            .def_stack
-            .last()
-            .and_then(|scope| scope.inline_command.as_ref())
+        let argc = define::inline_command(vm)
             .filter(|(original, _)| Rc::ptr_eq(original, frame))
             .map_or(argc, |(_, argc)| *argc);
         return frame.literal_argument_at_index(vm.lexer_config(), 3, argc);
@@ -2584,217 +2694,9 @@ fn method_location(vm: &Vm, body: &Value, argc: usize) -> Option<crate::cmd_fram
     vm.literal_body_location(body)
 }
 
-fn def_method(vm: &mut Vm, is_class: bool, target: OoId, args: &[Value]) -> Completion<Value> {
-    // `method name ?-export|-unexport? args body` (a subset of the flag set).
-    let mut idx = 0;
-    let mut vis: Option<bool> = None;
-    while let Some(a) = args.get(idx) {
-        match a.to_str().as_ref() {
-            "-export" => vis = Some(true),
-            "-unexport" | "-private" => vis = Some(false),
-            _ => break,
-        }
-        idx += 1;
-    }
-    let (Some(name), Some(params), Some(body)) =
-        (args.get(idx), args.get(idx + 1), args.get(idx + 2))
-    else {
-        return err("wrong # args: should be \"method name ?option? args body\"");
-    };
-    let name = name.to_str().to_string();
-    let exported = vis.unwrap_or_else(|| exported_by_default(&name));
-    let mut method = match build_method(&params.to_str(), body, exported) {
-        Ok(m) => m,
-        Err(e) => return e,
-    };
-    method.body_location = method_location(vm, body, args.len() + 1);
-    if is_class {
-        if let Some(c) = vm.oo.classes.get_mut(&target) {
-            c.methods.insert(name, method);
-        }
-    } else if let Some(o) = vm.oo.objects.get_mut(&target) {
-        o.methods.insert(name, method);
-    }
-    ok(Value::empty())
-}
-
-fn def_constructor(vm: &mut Vm, is_class: bool, target: OoId, args: &[Value]) -> Completion<Value> {
-    if !is_class {
-        return err("constructors are only for classes");
-    }
-    let [params, body] = args else {
-        return err("wrong # args: should be \"constructor arguments body\"");
-    };
-    // An empty (whitespace-only) body installs *no* constructor — C TclOO's
-    // optimisation, so `C new <extra args>` is then silently accepted.
-    if body.to_str().trim().is_empty() {
-        if let Some(c) = vm.oo.classes.get_mut(&target) {
-            c.constructor = None;
-        }
-        return ok(Value::empty());
-    }
-    let mut method = match build_method(&params.to_str(), body, true) {
-        Ok(m) => m,
-        Err(e) => return e,
-    };
-    method.body_location = method_location(vm, body, args.len() + 1);
-    if let Some(c) = vm.oo.classes.get_mut(&target) {
-        c.constructor = Some(method);
-    }
-    ok(Value::empty())
-}
-
-fn def_destructor(vm: &mut Vm, is_class: bool, target: OoId, args: &[Value]) -> Completion<Value> {
-    if !is_class {
-        return err("destructors are only for classes");
-    }
-    let [body] = args else {
-        return err("wrong # args: should be \"destructor body\"");
-    };
-    if body.to_str().trim().is_empty() {
-        if let Some(c) = vm.oo.classes.get_mut(&target) {
-            c.destructor = None;
-        }
-        return ok(Value::empty());
-    }
-    let mut method = match build_method("", body, true) {
-        Ok(m) => m,
-        Err(e) => return e,
-    };
-    method.body_location = method_location(vm, body, args.len() + 1);
-    if let Some(c) = vm.oo.classes.get_mut(&target) {
-        c.destructor = Some(method);
-    }
-    ok(Value::empty())
-}
-
-fn def_superclass(vm: &mut Vm, is_class: bool, target: OoId, args: &[Value]) -> Completion<Value> {
-    if !is_class {
-        return err("superclass is only for classes");
-    }
-    let mut supers = Vec::new();
-    for a in args {
-        let Some(s) = resolve_class(vm, &a.to_str()) else {
-            return err("only a class can be a superclass");
-        };
-        if s == target {
-            return err("attempt to form circular dependency graph");
-        }
-        supers.push(s);
-    }
-    if let Some(c) = vm.oo.classes.get_mut(&target) {
-        c.supers = supers;
-    }
-    ok(Value::empty())
-}
-
-fn def_export(
-    vm: &mut Vm,
-    is_class: bool,
-    target: OoId,
-    args: &[Value],
-    export: bool,
-) -> Completion<Value> {
-    for a in args {
-        let name = a.to_str().to_string();
-        if is_class {
-            if let Some(c) = vm.oo.classes.get_mut(&target) {
-                if export {
-                    c.unexported.remove(&name);
-                    c.exported.insert(name);
-                } else {
-                    c.exported.remove(&name);
-                    c.unexported.insert(name);
-                }
-            }
-        } else if let Some(o) = vm.oo.objects.get_mut(&target) {
-            if export {
-                o.unexported.remove(&name);
-                o.exported.insert(name);
-            } else {
-                o.exported.remove(&name);
-                o.unexported.insert(name);
-            }
-        }
-    }
-    ok(Value::empty())
-}
-
-fn def_mixin(vm: &mut Vm, is_class: bool, target: OoId, args: &[Value]) -> Completion<Value> {
-    let mut mixins = Vec::new();
-    for a in args {
-        let Some(s) = resolve_class(vm, &a.to_str()) else {
-            return err("may only mix in classes");
-        };
-        mixins.push(s);
-    }
-    if is_class {
-        if let Some(c) = vm.oo.classes.get_mut(&target) {
-            c.mixins = mixins;
-        }
-    } else if let Some(o) = vm.oo.objects.get_mut(&target) {
-        o.mixins = mixins;
-    }
-    ok(Value::empty())
-}
-
 /// A list of names as a Tcl list value.
 fn name_list(names: &[String]) -> Value {
     Value::list(names.iter().map(|n| Value::string(n.as_str())).collect())
-}
-
-/// `filter ?-op? ?methodName …?` — a slot whose default operation is
-/// `-append`; unlike `variable`, it keeps duplicates (tclsh 8.6 and 9.1).
-fn def_filter(vm: &mut Vm, is_class: bool, target: OoId, args: &[Value]) -> Completion<Value> {
-    let (op, names) = match args.split_first() {
-        Some((first, rest)) if first.to_str().starts_with('-') => (first.to_str(), rest),
-        _ => ("-append".into(), args),
-    };
-    let names: Vec<String> = names.iter().map(|v| v.to_str().to_string()).collect();
-    let list = if is_class {
-        vm.oo.classes.get_mut(&target).map(|c| &mut c.filters)
-    } else {
-        vm.oo.objects.get_mut(&target).map(|o| &mut o.filters)
-    };
-    let Some(list) = list else {
-        return ok(Value::empty());
-    };
-    match op.as_ref() {
-        "-set" => *list = names,
-        "-append" => list.extend(names),
-        "-prepend" => {
-            list.splice(0..0, names);
-        }
-        "-remove" => list.retain(|n| !names.contains(n)),
-        "-clear" => list.clear(),
-        other => return err(format!("unsupported slot operation \"{other}\"")),
-    }
-    ok(Value::empty())
-}
-
-fn def_forward(vm: &mut Vm, is_class: bool, target: OoId, args: &[Value]) -> Completion<Value> {
-    let Some((name, prefix)) = args.split_first().filter(|(_, prefix)| !prefix.is_empty()) else {
-        return err("wrong # args: should be \"forward name cmdName ?arg ...?\"");
-    };
-    let name = name.to_str().to_string();
-    let exported = exported_by_default(&name);
-    let method = Method {
-        params: Vec::new(),
-        has_args: true,
-        compiled_body: None,
-        body_src: Value::empty(),
-        body_location: None,
-        forward: Some(prefix.to_vec()),
-        exported,
-    };
-    if is_class {
-        if let Some(c) = vm.oo.classes.get_mut(&target) {
-            c.methods.insert(name, method);
-        }
-    } else if let Some(o) = vm.oo.objects.get_mut(&target) {
-        o.methods.insert(name, method);
-    }
-    ok(Value::empty())
 }
 
 // oo::class create — the metaclass factory, handled specially so the new
@@ -2806,11 +2708,21 @@ impl OoState {
     /// Whether `class_key` is reachable in the linearisation of object `obj`'s
     /// class (i.e. `obj` is an instance of `class_key`, honouring inheritance).
     fn is_a(&self, obj_key: OoId, class_key: OoId) -> bool {
-        self.objects.get(&obj_key).is_some_and(|o| {
-            self.class_linear_of(o.class)
-                .iter()
-                .any(|s| s.provider == class_key)
-        })
+        let object = self.objects.get(&obj_key);
+        object.is_some_and(|o| self.descends_from(o.class, class_key))
+    }
+
+    /// Whether `class_key` or a class derived from it is mixed into the object
+    /// itself.
+    fn mixes_in(&self, obj_key: OoId, class_key: OoId) -> bool {
+        let object = self.objects.get(&obj_key);
+        let mut mixins = object.into_iter().flat_map(|o| &o.mixins);
+        mixins.any(|mixin| self.descends_from(*mixin, class_key))
+    }
+
+    fn descends_from(&self, class: OoId, ancestor: OoId) -> bool {
+        let linear = self.class_linear_of(class);
+        linear.iter().any(|step| step.provider == ancestor)
     }
 
     /// Whether `class_key` is a metaclass (its instances are classes — its
@@ -2818,30 +2730,8 @@ impl OoState {
     fn is_metaclass(&self, class_key: OoId) -> bool {
         self.classes.contains_key(&class_key)
             && self
-                .class_linear_of(class_key)
-                .iter()
-                .any(|s| Some(s.provider) == self.class_root)
-    }
-
-    /// Whether `class_key`'s linearisation includes any `configurable` class —
-    /// i.e. it was built by `oo::configurable` or inherits from such a class
-    /// (TIP 558). Gates the `property` definition command.
-    fn class_is_configurable(&self, class_key: OoId) -> bool {
-        self.class_linear_of(class_key).iter().any(|s| {
-            self.classes
-                .get(&s.provider)
-                .is_some_and(|c| c.configurable)
-        })
-    }
-
-    /// Whether object `obj_key` should carry the `configure` method: its class
-    /// (via the MRO) is configurable, or it has per-object property slots.
-    fn object_is_configurable(&self, obj_key: OoId) -> bool {
-        self.objects.get(&obj_key).is_some_and(|o| {
-            !o.readable_properties.is_empty()
-                || !o.writable_properties.is_empty()
-                || self.class_is_configurable(o.class)
-        })
+                .class_root
+                .is_some_and(|root| self.descends_from(class_key, root))
     }
 }
 
@@ -2857,12 +2747,8 @@ pub(crate) fn is_object(vm: &Vm, name: &Value) -> bool {
 /// `tclooClass`/`tclooNamespace` opcodes share, so the compiled and dispatched
 /// forms resolve and complain identically.
 pub(crate) fn object_key(vm: &Vm, name: &Value) -> Result<OoId, Completion<Value>> {
-    resolve_object(vm, &name.to_str()).ok_or_else(|| {
-        err(format!(
-            "{} does not refer to an object",
-            vm.namespace_display_for_written(&name.to_str())
-        ))
-    })
+    let name = name.to_str();
+    resolve_object(vm, &name).ok_or_else(|| not_an_object(&name))
 }
 
 /// The class command name of the object `key` (`info object class`, the
@@ -2882,25 +2768,23 @@ pub(crate) fn object_namespace_name(vm: &Vm, key: OoId) -> Value {
 /// `info object subcommand object ?arg…?`.
 pub(crate) fn info_object(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let Some((sub, rest)) = args.split_first() else {
-        return err("wrong # args: should be \"info object subcommand object ?arg ...?\"");
+        return err("wrong # args: should be \"info object subcommand ?arg ...?\"");
     };
     let sub = sub.to_str();
     let subcommands = info_oo_subcommands(InfoOoEnsembleKind::Object, vm.runtime_version());
     let sub = match subcommands.resolve(sub.as_bytes()) {
         Ok(sub) => sub,
-        Err(message) => return err(String::from_utf8_lossy(&message).into_owned()),
+        Err(error) => return crate::command::completion_from_cmd_error(error),
     };
+    if let Some(usage) = subcommands.usage_against(sub, rest.len()) {
+        return err_wrong_args(&usage);
+    }
     // `isa` is the odd one out: `info object isa category object ?arg?` — the
     // object comes *after* the category.
     if sub == "isa" {
         return info_object_isa(vm, rest);
     }
-    let Some(obj_arg) = rest.first() else {
-        return err(format!(
-            "wrong # args: should be \"info object {sub} object ?arg ...?\""
-        ));
-    };
-    let obj = match object_key(vm, obj_arg) {
+    let obj = match object_key(vm, &rest[0]) {
         Ok(k) => k,
         Err(c) => return c,
     };
@@ -2908,9 +2792,13 @@ pub(crate) fn info_object(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     match sub {
         "class" => {
             if let Some(cls) = extra.first() {
-                let is_a =
-                    resolve_class(vm, &cls.to_str()).is_some_and(|class| vm.oo.is_a(obj, class));
-                ok(Value::bool(is_a))
+                match class_named(vm, &cls.to_str()) {
+                    Ok(class) => {
+                        let member = vm.oo.mixes_in(obj, class) || vm.oo.is_a(obj, class);
+                        ok(Value::bool(member))
+                    }
+                    Err(error) => error,
+                }
             } else {
                 ok(object_class_name(vm, obj))
             }
@@ -2928,48 +2816,28 @@ pub(crate) fn info_object(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                 .collect(),
         )),
         "variables" => {
-            // TIP 500: the plain form reports only public declarations; the
-            // `-private` form reports only the private ones.
-            let private = extra.iter().any(|v| v.to_str().as_ref() == "-private");
-            let o = &vm.oo.objects[&obj];
-            let names = if private {
-                &o.private_variables
-            } else {
-                &o.variables
-            };
-            ok(Value::list(
-                names.iter().cloned().map(Value::string).collect(),
-            ))
+            let object = &vm.oo.objects[&obj];
+            info_variables(extra, &object.variables, &object.private_variables)
         }
         "vars" => {
-            // The instance variables, glob-filtered. This reports the declared set
-            // (`variable`-listed); ad-hoc `set` vars in the object
-            // namespace are not enumerated.
             let pat = extra.first().map(|v| v.to_str().to_string());
-            let mut names: Vec<String> = vm.oo.objects[&obj]
-                .variables
-                .iter()
-                .filter(|n| {
-                    pat.as_ref()
-                        .is_none_or(|p| tcl_syntax::glob::string_match(p, n))
-                })
-                .cloned()
-                .collect();
+            let declared = variables::declared_storage(&vm.oo, obj);
+            let mut names = vm.set_variables(&display(&vm.oo.objects[&obj].ns), |name| {
+                declared.contains(name)
+            });
+            names.retain(|n| {
+                pat.as_ref()
+                    .is_none_or(|p| tcl_syntax::glob::string_match(p, n))
+            });
             names.sort();
             ok(Value::list(names.into_iter().map(Value::string).collect()))
         }
-        "methods" => {
-            let all = extra.iter().any(|v| v.to_str().as_ref() == "-all");
-            let mut names: BTreeSet<String> = vm.oo.objects[&obj].methods.keys().cloned().collect();
-            if all {
-                names.extend(vm.oo.visible_methods(obj, false));
-                names.remove("create");
-                names.remove("new");
-                names.remove("destroy");
-            }
-            ok(Value::list(names.into_iter().map(Value::string).collect()))
-        }
+        "methods" => info_methods(vm, obj, true, extra),
+        "call" => ok(call_report(vm, Subject::Object(obj), &extra[0].to_str())),
         "properties" => info_object_properties(vm, obj, extra),
+        "definition" | "forward" | "methodtype" => {
+            info_method(vm, &Step::new(obj, true), sub, &extra[0].to_str())
+        }
         _ => err(format!("unsupported info object subcommand \"{sub}\"")),
     }
 }
@@ -3023,7 +2891,7 @@ fn info_object_isa(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
     };
     let kind = match ISA_CATEGORIES.index_of_str(&kind.to_str()) {
         Ok(i) => ISA_CATEGORIES.names()[i],
-        Err(e) => return err(e.into_message()),
+        Err(error) => return crate::command::completion_from_cmd_error(error),
     };
     // Then each category pins an *exact* count — C's second stage,
     // `Tcl_WrongNumArgs(interp, 2, objv, …)`, whose noun carries the resolved
@@ -3056,43 +2924,111 @@ fn info_object_isa(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
             .get(2)
             .and_then(|c| resolve_class(vm, &c.to_str()))
             .is_some_and(|class| vm.oo.is_a(obj, class)),
-        "mixin" => rest.get(2).is_some_and(|c| {
-            resolve_class(vm, &c.to_str())
-                .is_some_and(|class| vm.oo.objects[&obj].mixins.contains(&class))
-        }),
+        "mixin" => rest
+            .get(2)
+            .and_then(|c| resolve_class(vm, &c.to_str()))
+            .is_some_and(|class| vm.oo.mixes_in(obj, class)),
         // Unreachable: `ISA_CATEGORIES` has exactly these five names.
         _ => false,
     };
     ok(Value::bool(res))
 }
 
+/// The names of `ids`, those that match `pattern` where there is one.
+fn names_matching(vm: &Vm, ids: impl Iterator<Item = OoId>, pattern: Option<&Value>) -> Value {
+    let pattern = pattern.map(Value::to_str);
+    let matches = |name: &String| {
+        let pattern = pattern.as_ref();
+        pattern.is_none_or(|pattern| tcl_syntax::glob::string_match(pattern, name))
+    };
+    let exists = |id: &OoId| {
+        let key = vm.oo.command_keys.get(id);
+        key.is_none_or(|key| vm.release_has_object(key.name()))
+    };
+    let names = ids.filter(exists).map(|id| display_oo(vm, id));
+    Value::list(names.filter(matches).map(Value::string).collect())
+}
+
+/// The class `written` names (C's `TclOOGetClassFromObj`).
+fn class_named(vm: &Vm, written: &str) -> Result<OoId, Completion<Value>> {
+    let Some(class) = resolve_object(vm, written) else {
+        return Err(not_an_object(written));
+    };
+    if vm.oo.classes.contains_key(&class) {
+        Ok(class)
+    } else {
+        let message = format!("\"{written}\" is not a class");
+        Err(lookup_error(message, "CLASS", written))
+    }
+}
+
+/// `info object|class definition|forward|methodtype`, of the method `name` that
+/// `step` declares.
+fn info_method(vm: &Vm, step: &Step, sub: &str, name: &str) -> Completion<Value> {
+    let method = vm.oo.step_method(step, name);
+    if method.is_none() && !vm.oo.is_terminus(step, name) {
+        return lookup_error(format!("unknown method \"{name}\""), "METHOD", name);
+    }
+    let unavailable = |what: &str| {
+        let error = info_oo_unavailable(what, name, vm.runtime_version());
+        crate::command::completion_from_cmd_error(error)
+    };
+    match (sub, method) {
+        ("methodtype", _) => ok(Value::string(method_type(vm, step, name))),
+        ("definition", Some(method)) if method.forward.is_none() && method.native.is_none() => {
+            ok(Value::list(vec![
+                params_value(&method.params),
+                method.body_src.clone(),
+            ]))
+        }
+        ("definition", _) => unavailable("definition"),
+        (_, Some(method)) if method.forward.is_some() => {
+            ok(Value::list(method.forward.clone().unwrap_or_default()))
+        }
+        _ => unavailable("prefix argument list"),
+    }
+}
+
+/// `info object|class variables name ?-private?`: the public declarations, or
+/// with the option only the private ones (TIP 500).
+fn info_variables(extra: &[Value], public: &[String], private: &[String]) -> Completion<Value> {
+    let names = match extra {
+        [] => public,
+        [option, ..] => match info_oo_private_option(option.to_str().as_bytes()) {
+            Ok(()) => private,
+            Err(error) => return crate::command::completion_from_cmd_error(error),
+        },
+    };
+    ok(name_list(names))
+}
+
 /// `info class subcommand class ?arg…?`.
 pub(crate) fn info_class(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let Some((sub, rest)) = args.split_first() else {
-        return err("wrong # args: should be \"info class subcommand class ?arg ...?\"");
+        return err("wrong # args: should be \"info class subcommand ?arg ...?\"");
     };
     let sub = sub.to_str();
     let subcommands = info_oo_subcommands(InfoOoEnsembleKind::Class, vm.runtime_version());
     let sub = match subcommands.resolve(sub.as_bytes()) {
         Ok(sub) => sub,
-        Err(message) => return err(String::from_utf8_lossy(&message).into_owned()),
+        Err(error) => return crate::command::completion_from_cmd_error(error),
     };
-    let Some(cls_arg) = rest.first() else {
-        return err(format!(
-            "wrong # args: should be \"info class {sub} class ?arg ...?\""
-        ));
-    };
-    let Some(cls) = resolve_object(vm, &cls_arg.to_str()) else {
-        return err(format!("{} does not refer to an object", cls_arg.to_str()));
-    };
-    if !vm.oo.classes.contains_key(&cls) {
-        return err(format!("\"{}\" is not a class", display_oo(vm, cls)));
+    if let Some(usage) = subcommands.usage_against(sub, rest.len()) {
+        return err_wrong_args(&usage);
     }
+    let cls = match class_named(vm, &rest[0].to_str()) {
+        Ok(class) => class,
+        Err(error) => return error,
+    };
     let extra = &rest[1..];
     match sub {
+        "call" => ok(call_report(vm, Subject::Instance(cls), &extra[0].to_str())),
+        "definition" | "forward" | "methodtype" => {
+            info_method(vm, &Step::new(cls, false), sub, &extra[0].to_str())
+        }
         "superclasses" => ok(Value::list(
-            vm.oo.classes[&cls]
-                .supers
+            vm.oo
+                .superclasses(cls)
                 .iter()
                 .map(|s| Value::string(display_oo(vm, *s)))
                 .collect(),
@@ -3106,43 +3042,35 @@ pub(crate) fn info_class(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                 .collect(),
         )),
         "subclasses" => {
-            let pat = extra.first().map(|v| v.to_str().to_string());
-            let mut subs: Vec<String> = vm
+            let derived = |k: &OoId| *k != cls && vm.oo.superclasses(*k).contains(&cls);
+            let derived = vm.oo.classes.keys().copied().filter(derived);
+            let mixing = vm
                 .oo
                 .classes
                 .iter()
-                .filter(|(k, c)| **k != cls && c.supers.contains(&cls))
-                .map(|(k, _)| display_oo(vm, *k))
-                .filter(|d| {
-                    pat.as_ref()
-                        .is_none_or(|p| tcl_syntax::glob::string_match(p, d))
-                })
-                .collect();
-            subs.sort();
-            ok(Value::list(subs.into_iter().map(Value::string).collect()))
+                .filter(|(_, c)| c.mixins.contains(&cls));
+            let mixing = mixing.map(|(k, _)| *k);
+            ok(names_matching(vm, derived.chain(mixing), extra.first()))
         }
         "instances" => {
-            let pat = extra.first().map(|v| v.to_str().to_string());
-            let mut inst: Vec<String> = vm
-                .oo
-                .objects
-                .iter()
-                .filter(|(k, o)| o.class == cls && !vm.oo.classes.contains_key(*k))
-                .map(|(k, _)| display_oo(vm, *k))
-                .filter(|d| {
-                    pat.as_ref()
-                        .is_none_or(|p| tcl_syntax::glob::string_match(p, d))
-                })
-                .collect();
-            inst.sort();
-            ok(Value::list(inst.into_iter().map(Value::string).collect()))
+            let objects = vm.oo.objects.iter();
+            let own = objects.clone().filter(|(_, o)| o.class == cls);
+            let mixing = objects.filter(|(_, o)| o.mixins.contains(&cls));
+            let instances = own.chain(mixing).map(|(k, _)| *k);
+            ok(names_matching(vm, instances, extra.first()))
         }
-        "methods" => info_class_methods(vm, cls, extra),
+        "methods" => info_methods(vm, cls, false, extra),
         "constructor" => match &vm.oo.classes[&cls].constructor {
             Some(m) => ok(Value::list(vec![
                 params_value(&m.params),
                 m.body_src.clone(),
             ])),
+            None if [vm.oo.class_root, vm.oo.metaclasses.configurable].contains(&Some(cls)) => {
+                err_code(
+                    "definition not available for this kind of method".to_owned(),
+                    &["TCL", "OO", "METHOD_TYPE"],
+                )
+            }
             None => ok(Value::empty()),
         },
         "destructor" => match &vm.oo.classes[&cls].destructor {
@@ -3150,19 +3078,11 @@ pub(crate) fn info_class(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             None => ok(Value::empty()),
         },
         "variables" => {
-            // TIP 500, as for `info object variables`.
-            let private = extra.iter().any(|v| v.to_str().as_ref() == "-private");
-            let c = &vm.oo.classes[&cls];
-            let names = if private {
-                &c.private_variables
-            } else {
-                &c.variables
-            };
-            ok(Value::list(
-                names.iter().cloned().map(Value::string).collect(),
-            ))
+            let class = &vm.oo.classes[&cls];
+            info_variables(extra, &class.variables, &class.private_variables)
         }
         "properties" => info_class_properties(vm, cls, extra),
+        "definitionnamespace" => define::info_namespace(vm, cls, extra.first()),
         _ => err(format!("unsupported info class subcommand \"{sub}\"")),
     }
 }
@@ -3225,26 +3145,30 @@ fn slot_ref_obj(o: &Object, writable: bool) -> &BTreeSet<String> {
     }
 }
 
-/// `info class methods class ?-all? ?-private?`.
-fn info_class_methods(vm: &mut Vm, cls: OoId, extra: &[Value]) -> Completion<Value> {
-    let all = extra.iter().any(|v| v.to_str().as_ref() == "-all");
-    let private = extra.iter().any(|v| v.to_str().as_ref() == "-private");
-    let mut names: Vec<String> = if all {
-        let mut s = vm.oo.visible_methods(cls, private);
-        s.remove("create");
-        s.remove("new");
-        s.remove("destroy");
-        s.into_iter().collect()
-    } else {
-        let c = &vm.oo.classes[&cls];
-        c.methods
-            .iter()
-            .filter(|(n, m)| private || m.exported || c.exported.contains(*n))
-            .filter(|(n, _)| private || !c.unexported.contains(*n))
-            .map(|(n, _)| n.clone())
-            .collect()
+/// `info object|class methods entity ?-option value …?`.
+fn info_methods(vm: &Vm, entity: OoId, is_object: bool, words: &[Value]) -> Completion<Value> {
+    let words: Vec<_> = words.iter().map(|word| word.to_str().to_string()).collect();
+    let (all, scope) = match info_oo_method_options(&words, vm.runtime_version()) {
+        Ok(options) => options,
+        Err(error) => return crate::command::completion_from_cmd_error(error),
     };
-    names.sort();
+    let public = scope != InfoOoMethodScope::Internal;
+    let names = if !all {
+        let own = Step::new(entity, is_object);
+        let of = |scope| vm.oo.names_in_scope(&own, scope);
+        match scope {
+            InfoOoMethodScope::Exported | InfoOoMethodScope::Only("public") => of(Scope::Public),
+            InfoOoMethodScope::Only("unexported") => of(Scope::Unexported),
+            InfoOoMethodScope::Only(_) => of(Scope::Private),
+            InfoOoMethodScope::Internal => &of(Scope::Public) | &of(Scope::Unexported),
+            InfoOoMethodScope::Local => BTreeSet::new(),
+        }
+    } else if is_object {
+        visible_methods(vm, entity, public, Caller::default())
+    } else {
+        let instance = Subject::Instance(entity);
+        vm.oo.method_names(instance, public, Caller::default())
+    };
     ok(Value::list(names.into_iter().map(Value::string).collect()))
 }
 
@@ -3262,103 +3186,18 @@ fn params_value(params: &[Param]) -> Value {
     )
 }
 
-/// Create a class named `class_key` (canonical), optionally running `body` as
-/// its definition script. `metaclass` is the class being instantiated to build
-/// it (`oo::class`, `oo::configurable`, or a user metaclass): it becomes the new
-/// class's object-facet class, and — when it is `oo::configurable` or descends
-/// from it — marks the new class `configurable` (TIP 558).
-pub(crate) fn make_class(
-    vm: &mut Vm,
-    class_key: &str,
-    body: Option<&Value>,
-    metaclass: OoId,
-) -> Completion<Value> {
-    if vm.lookup_command(class_key).is_some() {
-        return err(format!(
-            "can't create object \"{}\": command already exists with that name",
-            vm.namespace_display_for_written(class_key)
-        ));
-    }
-    // A class is configurable when instantiated *from* `oo::configurable` (or a
-    // metaclass descending from it) — an identity test, distinct from the MRO
-    // walk used for `configure` availability (which inherits down subclasses).
-    let configurable = Some(metaclass) == vm.oo.configurable_root
-        || vm
-            .oo
-            .class_linear_of(metaclass)
-            .iter()
-            .any(|s| Some(s.provider) == vm.oo.configurable_root);
-    let class_display = vm.namespace_display_for_written(class_key);
-    let class_namespace = class_display
-        .strip_prefix("::")
-        .unwrap_or_default()
-        .to_string();
-    let class_id = vm.oo.allocate(class_display);
-    vm.oo.classes.insert(
-        class_id,
-        Class {
-            configurable,
-            ..Class::default()
-        },
-    );
-    vm.oo.objects.insert(
-        class_id,
-        Object {
-            class: metaclass,
-            ns: class_namespace,
-            creation_id: class_id.0,
-            methods: BTreeMap::new(),
-            variables: Vec::new(),
-            private_variables: Vec::new(),
-            mixins: Vec::new(),
-            exported: BTreeSet::new(),
-            unexported: BTreeSet::new(),
-            readable_properties: BTreeSet::new(),
-            writable_properties: BTreeSet::new(),
-            destroyed: false,
-            filters: Vec::new(),
-            filter_handling: false,
-        },
-    );
-    vm.activate_namespace_written(class_key);
-    let command_key = vm.register_written_command(class_key, Command::Object(class_id));
-    vm.oo
-        .command_keys
-        .insert(class_id, CommandSidecarKey::visible(command_key));
-    if let Some(body) = body {
-        let level = vm.current_level();
-        vm.oo.def_stack.push(DefScope {
-            target: DefTarget::Class(class_id),
-            level,
-            inline_command: None,
-        });
-        // C hands the body to `oo::define`, which reads the line of word 2 of
-        // the command that was written: usually the class name.
-        let location = vm
-            .command_frame
-            .as_ref()
-            .and_then(|frame| frame.literal_argument_at_index(vm.lexer_config(), 2, 4));
-        let res = match vm.eval_source_with_location(
-            &body.to_str(),
-            tcl_runtime_api::CommandEvaluation::Compiled,
-            location,
-        ) {
-            Ok(c) if c.code == Code::Return => ok(c.result),
-            Ok(c) if c.code == Code::Error => {
-                append_define_frame(vm, true, class_id, &c.result.to_str());
-                c
-            }
-            Ok(c) => c,
-            Err(e) => {
-                append_define_frame(vm, true, class_id, &e.message);
-                err(e.message)
-            }
-        };
-        vm.oo.def_stack.pop();
-        if !res.code.is_ok() && res.code != Code::Return {
-            teardown(vm, class_id);
-            return res;
-        }
-    }
-    ok(Value::string(display_oo(vm, class_id)))
+/// `oo::class`'s constructor: run `body` as the definition script of `class_id`.
+fn class_constructor(vm: &mut Vm, class_id: OoId, body: Option<&Value>) -> Completion<Value> {
+    helpers::make_delegate(vm, class_id);
+    let Some(body) = body else {
+        helpers::mix_in_delegate(vm, class_id);
+        return ok(Value::empty());
+    };
+    // C hands the body to `oo::define`, which reads the line of word 2 of the
+    // command that was written: usually the class name.
+    let location = vm
+        .command_frame
+        .as_ref()
+        .and_then(|frame| frame.literal_argument_at_index(vm.lexer_config(), 2, 4));
+    define::define_new_class(vm, class_id, body, location)
 }

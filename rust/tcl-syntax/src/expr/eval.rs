@@ -83,6 +83,16 @@ pub trait ExprOps {
     fn string(&mut self, inner: &str, substitutes: bool) -> Result<Self::Value, Self::Error>;
     /// Resolve a `$name` reference.
     fn var(&mut self, name: &str) -> Result<Self::Value, Self::Error>;
+
+    /// Read the variable a `$` reference names, given as it is written. An
+    /// evaluator that can meet an array index holding a substitution
+    /// (`$a($i)`) substitutes it here.
+    fn reference(&mut self, written: &str) -> Result<Self::Value, Self::Error> {
+        self.var(crate::naming::var_reference(written))
+    }
+    /// Called before a quoted or command operand is evaluated, with where it
+    /// starts in the expression's text.
+    fn operand_at(&mut self, _start: super::ast::ExprOffset) {}
     /// Evaluate a `[script]` (brackets already stripped).
     fn command(&mut self, script: &str) -> Result<Self::Value, Self::Error>;
     /// A `func(args…)` math-function call (dispatched through `::tcl::mathfunc`).
@@ -131,6 +141,12 @@ pub trait ExprOps {
 
     /// Tcl boolean coercion (`Tcl_GetBoolean`) for conditions / `&&`/`||`/`!`.
     fn to_bool(&mut self, value: &Self::Value) -> Result<bool, Self::Error>;
+    /// Whether a condition's `!` turns the jump on its operand round, so that
+    /// the operand is read as a condition and not as an operand of `!`: a
+    /// compiled expression from 8.6 (`ConvertZeroEffectToNOP`).
+    fn turns_negated_jumps(&self) -> bool {
+        false
+    }
     /// Construct a boolean result value (`0`/`1`).
     fn bool_value(&mut self, b: bool) -> Self::Value;
 
@@ -142,7 +158,8 @@ pub trait ExprOps {
 pub fn eval<O: ExprOps>(node: &ExprNode, ops: &mut O) -> Result<O::Value, O::Error> {
     match node {
         ExprNode::Literal { text, .. } => ops.literal(text),
-        ExprNode::String { text, .. } => {
+        ExprNode::String { text, start, .. } => {
+            ops.operand_at(*start);
             ops.string(strip_delims(text), quoted_string_body(text).is_some())
         }
         // The value as-is — there are no delimiters to strip, which is the
@@ -166,8 +183,11 @@ pub fn eval<O: ExprOps>(node: &ExprNode, ops: &mut O) -> Result<O::Value, O::Err
         // Pass the index-preserving reference (`arr(idx)`), not the base name,
         // so an evaluator can read array elements; the base `name` field stays
         // for analysis (`.vars_with_grammar(...)`).
-        ExprNode::Var { text, .. } => ops.var(crate::naming::var_reference(text)),
-        ExprNode::Command { text, .. } => ops.command(strip_brackets(text)),
+        ExprNode::Var { text, .. } => ops.reference(text),
+        ExprNode::Command { text, start, .. } => {
+            ops.operand_at(*start);
+            ops.command(strip_brackets(text))
+        }
         ExprNode::Unary { op, operand } => {
             let v = eval(operand, ops)?;
             ops.unary(*op, v)
@@ -177,8 +197,7 @@ pub fn eval<O: ExprOps>(node: &ExprNode, ops: &mut O) -> Result<O::Value, O::Err
             true_branch,
             false_branch,
         } => {
-            let c = eval(condition, ops)?;
-            if ops.to_bool(&c)? {
+            if holds(condition, ops)? {
                 eval(true_branch, ops)
             } else {
                 eval(false_branch, ops)
@@ -196,6 +215,25 @@ pub fn eval<O: ExprOps>(node: &ExprNode, ops: &mut O) -> Result<O::Value, O::Err
     }
 }
 
+/// The operand a jump on the condition `node` tests, and whether the jump is
+/// turned round. C runs a constant part on its own, its `!` included.
+#[must_use]
+pub fn jump_operand(node: &ExprNode, turns_negated_jumps: bool) -> (&ExprNode, bool) {
+    match node {
+        ExprNode::Unary {
+            op: UnaryOp::Not,
+            operand,
+        } if turns_negated_jumps && !operand.is_constant() => (operand, true),
+        _ => (node, false),
+    }
+}
+
+fn holds<O: ExprOps>(node: &ExprNode, ops: &mut O) -> Result<bool, O::Error> {
+    let (operand, negated) = jump_operand(node, ops.turns_negated_jumps());
+    let value = eval(operand, ops)?;
+    Ok(ops.to_bool(&value)? != negated)
+}
+
 fn eval_binary<O: ExprOps>(
     op: BinOp,
     left: &ExprNode,
@@ -205,26 +243,12 @@ fn eval_binary<O: ExprOps>(
     // Short-circuit logical operators: the right operand is evaluated lazily.
     match op {
         BinOp::And | BinOp::WordAnd => {
-            let l = eval(left, ops)?;
-            let lb = ops.to_bool(&l)?;
-            let r = if lb {
-                let rv = eval(right, ops)?;
-                ops.to_bool(&rv)?
-            } else {
-                false
-            };
-            return Ok(ops.bool_value(lb && r));
+            let both = holds(left, ops)? && holds(right, ops)?;
+            return Ok(ops.bool_value(both));
         }
         BinOp::Or | BinOp::WordOr => {
-            let l = eval(left, ops)?;
-            let lb = ops.to_bool(&l)?;
-            let r = if lb {
-                true
-            } else {
-                let rv = eval(right, ops)?;
-                ops.to_bool(&rv)?
-            };
-            return Ok(ops.bool_value(lb || r));
+            let either = holds(left, ops)? || holds(right, ops)?;
+            return Ok(ops.bool_value(either));
         }
         _ => {}
     }
@@ -257,22 +281,38 @@ fn eval_binary<O: ExprOps>(
         // operand is unordered — unequal to everything, ordered before/after
         // nothing (`tclExecute.c`: "NaN arg: NaN != to everything, other
         // compares are false").
-        BinOp::Eq => matches!(num_or_str(ops, &l, &r), NumericCompare::Ordered(o) if o.is_eq()),
-        BinOp::Ne => !matches!(num_or_str(ops, &l, &r), NumericCompare::Ordered(o) if o.is_eq()),
-        BinOp::Lt => matches!(num_or_str(ops, &l, &r), NumericCompare::Ordered(o) if o.is_lt()),
-        BinOp::Le => matches!(num_or_str(ops, &l, &r), NumericCompare::Ordered(o) if o.is_le()),
-        BinOp::Gt => matches!(num_or_str(ops, &l, &r), NumericCompare::Ordered(o) if o.is_gt()),
-        BinOp::Ge => matches!(num_or_str(ops, &l, &r), NumericCompare::Ordered(o) if o.is_ge()),
+        BinOp::Eq => {
+            matches!(num_or_str(ops, (left, l), (right, r))?, NumericCompare::Ordered(o) if o.is_eq())
+        }
+        BinOp::Ne => {
+            !matches!(num_or_str(ops, (left, l), (right, r))?, NumericCompare::Ordered(o) if o.is_eq())
+        }
+        BinOp::Lt => {
+            matches!(num_or_str(ops, (left, l), (right, r))?, NumericCompare::Ordered(o) if o.is_lt())
+        }
+        BinOp::Le => {
+            matches!(num_or_str(ops, (left, l), (right, r))?, NumericCompare::Ordered(o) if o.is_le())
+        }
+        BinOp::Gt => {
+            matches!(num_or_str(ops, (left, l), (right, r))?, NumericCompare::Ordered(o) if o.is_gt())
+        }
+        BinOp::Ge => {
+            matches!(num_or_str(ops, (left, l), (right, r))?, NumericCompare::Ordered(o) if o.is_ge())
+        }
         // `eq`/`ne`/`lt`… always string-compare.
-        BinOp::StrEq | BinOp::StrEquals => ops.compare_string(&l, &r).is_eq(),
-        BinOp::StrNe => !ops.compare_string(&l, &r).is_eq(),
-        BinOp::StrLt => ops.compare_string(&l, &r).is_lt(),
-        BinOp::StrLe => ops.compare_string(&l, &r).is_le(),
-        BinOp::StrGt => ops.compare_string(&l, &r).is_gt(),
-        BinOp::StrGe => ops.compare_string(&l, &r).is_ge(),
+        BinOp::StrEq => spelled_order(ops, (left, l), (right, r))?.is_eq(),
+        BinOp::StrEquals => ops.compare_string(&l, &r).is_eq(),
+        BinOp::StrNe => !spelled_order(ops, (left, l), (right, r))?.is_eq(),
+        BinOp::StrLt => spelled_order(ops, (left, l), (right, r))?.is_lt(),
+        BinOp::StrLe => spelled_order(ops, (left, l), (right, r))?.is_le(),
+        BinOp::StrGt => spelled_order(ops, (left, l), (right, r))?.is_gt(),
+        BinOp::StrGe => spelled_order(ops, (left, l), (right, r))?.is_ge(),
         // List membership.
-        BinOp::In => ops.in_list(&l, &r)?,
-        BinOp::Ni => !ops.in_list(&l, &r)?,
+        BinOp::In | BinOp::Ni => {
+            let l = spelled(ops, left, l)?;
+            let r = spelled(ops, right, r)?;
+            ops.in_list(&l, &r)? == (op == BinOp::In)
+        }
         // `&&`/`||` handled above; the remaining (dialect) operators go to the
         // consumer's `binary_other` hook — which returns a value directly, so
         // short-circuit out of the boolean path here.
@@ -283,10 +323,38 @@ fn eval_binary<O: ExprOps>(
 
 /// The numeric-or-string comparison rule: numeric when both operands compare
 /// numerically (possibly unordered, for NaN), else a string comparison.
-fn num_or_str<O: ExprOps>(ops: &mut O, l: &O::Value, r: &O::Value) -> NumericCompare {
-    match ops.compare_numeric(l, r) {
-        Some(outcome) => outcome,
-        None => NumericCompare::Ordered(ops.compare_string(l, r)),
+fn num_or_str<O: ExprOps>(
+    ops: &mut O,
+    l: (&ExprNode, O::Value),
+    r: (&ExprNode, O::Value),
+) -> Result<NumericCompare, O::Error> {
+    match ops.compare_numeric(&l.1, &r.1) {
+        Some(outcome) => Ok(outcome),
+        None => spelled_order(ops, l, r).map(NumericCompare::Ordered),
+    }
+}
+
+/// The string order of two operands, each [`spelled`].
+fn spelled_order<O: ExprOps>(
+    ops: &mut O,
+    l: (&ExprNode, O::Value),
+    r: (&ExprNode, O::Value),
+) -> Result<Ordering, O::Error> {
+    let l = spelled(ops, l.0, l.1)?;
+    let r = spelled(ops, r.0, r.1)?;
+    Ok(ops.compare_string(&l, &r))
+}
+
+/// An operand as a string comparison reads it: a literal by its spelling, not
+/// its number, so `0x10 ne 16`.
+fn spelled<O: ExprOps>(
+    ops: &mut O,
+    node: &ExprNode,
+    value: O::Value,
+) -> Result<O::Value, O::Error> {
+    match node {
+        ExprNode::Literal { text, .. } => ops.string(text, false),
+        _ => Ok(value),
     }
 }
 

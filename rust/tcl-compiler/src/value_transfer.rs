@@ -49,8 +49,8 @@ use tcl_registry::value_transfer::{
     DependencyEvidence, DomainFact, EvalAnswer, EvalRoute, EvaluationState, EvaluatorOwner,
     ExactValue, ExactValueOrUnavailable, Existence, ExistenceOutcome, ExitRule, FactBounds,
     FactDomain, FactView, InvocationLayout, InvocationOutcome, IterableKind, IterationPlan,
-    LanguageProfileId, LiftedAnswer, LoopStep, NestedPolicy, NumericValue, OperandId, OperandView,
-    ParameterDefault, PlaceKind, PlaceRef, PlanAnswer, RepresentationEvidence,
+    LanguageProfileId, LiftedAnswer, LoopStep, NativeEvalId, NestedPolicy, NumericValue, OperandId,
+    OperandView, ParameterDefault, PlaceKind, PlaceRef, PlanAnswer, RepresentationEvidence,
     ResolvedInvocationView, RouteIdentity, SelectionFact, StoreOutcome, TargetId, TargetSemantics,
     TransferAnswer, TypeFacts, ValueIdentity, ValueShape, WordPart, WordStructure, WrittenPlace,
     evaluate_lifted, validate_outcome, written_in,
@@ -120,6 +120,8 @@ pub struct ConnectionScoped {
     pub names: Vec<String>,
     /// Whether a handler writes a computed name, so any name may be bound.
     pub any: bool,
+    /// The iRules beside the module, which share the connection.
+    pub others: crate::other_irules::OtherIrules,
 }
 
 impl ConnectionScoped {
@@ -131,6 +133,7 @@ impl ConnectionScoped {
                 .names
                 .binary_search_by(|held| held.as_str().cmp(name))
                 .is_ok()
+            || self.others.may_use_variable(name)
     }
 }
 
@@ -505,6 +508,9 @@ pub(crate) struct LatticeDriver<'a> {
     /// invocation was evaluated: Tcl substitutes every word before it runs
     /// the command, so the command never ran.
     word_error: Cell<bool>,
+    /// Whether a protected script ended in an error since
+    /// [`Self::take_caught_error`] last asked.
+    caught_error: Cell<bool>,
     /// The last explanation recorded per statement.
     explanations: RefCell<BTreeMap<(u32, u32), RouteExplanation>>,
     /// The folded type of each definition the last evaluation of its
@@ -642,6 +648,16 @@ impl ExistenceStep {
         }
     }
 
+    /// The step the array takes when one of its elements takes `self`: a
+    /// binding of the element binds the array.
+    pub(crate) const fn on_array(self) -> Self {
+        match self {
+            Self::Set(Existence::Bound(_)) => Self::Set(Existence::Bound(BindingKind::Array)),
+            Self::Join(Existence::Bound(_)) => Self::Join(Existence::Bound(BindingKind::Array)),
+            step => step,
+        }
+    }
+
     /// The fact afterwards on a place that held `prior`.
     pub(crate) const fn apply(self, prior: Existence) -> Existence {
         match self {
@@ -774,8 +790,9 @@ pub(crate) fn call_literal_words(
 
 /// The step each place a call statement's `Name` arguments name takes from
 /// its callee's transfer summary: what the read-before-set check reads of the
-/// call. Empty for any other statement, and for a call the summary does not
-/// answer or that never completes normally.
+/// call. A callee that always fails before it touches them leaves each as it
+/// was. Empty for any other statement, and for a call the summary does not
+/// answer or that never completes normally for another reason.
 pub(crate) fn summary_steps(
     module: &crate::interprocedural::ModuleProcedures<'_>,
     function: &str,
@@ -784,8 +801,50 @@ pub(crate) fn summary_steps(
 ) -> Vec<(String, ExistenceStep)> {
     match statement_transfer(module, function, statement, view) {
         Some(crate::interprocedural::CallTransfer::Places(places)) => places,
-        _ => Vec::new(),
+        Some(crate::interprocedural::CallTransfer::Never) => {
+            call_places(module, function, statement, view)
+                .map_or_else(Default::default, |(callee, words)| {
+                    let words: Vec<_> = words.iter().map(Option::as_deref).collect();
+                    module.places_left_alone(&callee, &words)
+                })
+                .into_iter()
+                .map(|place| (place, ExistenceStep::PRESERVE))
+                .collect()
+        }
+        None => Vec::new(),
     }
+}
+
+/// The places the call `statement` names that its callee binds unless one of its
+/// loops makes no pass
+/// ([`crate::interprocedural::ModuleProcedures::places_loops_bind`]).
+pub(crate) fn places_loops_bind(
+    module: &crate::interprocedural::ModuleProcedures<'_>,
+    function: &str,
+    statement: &Statement,
+    (config, profile): (&LexerConfig, Option<&tcl_dialect::DialectProfile>),
+) -> Vec<String> {
+    let Statement::Call {
+        command,
+        args,
+        tokens,
+        ..
+    } = statement
+    else {
+        return Vec::new();
+    };
+    let Some(callee) = module.resolve(command, function, FoldTrust::ObservedBindings) else {
+        return Vec::new();
+    };
+    let Some(words) = call_literal_words(args, tokens.as_ref(), config, profile) else {
+        return Vec::new();
+    };
+    let words: Vec<Option<&str>> = words.iter().map(Option::as_deref).collect();
+    module
+        .places_loops_bind(&callee, &words)
+        .into_iter()
+        .map(str::to_owned)
+        .collect()
 }
 
 /// The transfer summary of a call statement's callee, resolved from
@@ -794,8 +853,21 @@ fn statement_transfer(
     module: &crate::interprocedural::ModuleProcedures<'_>,
     function: &str,
     statement: &Statement,
-    (config, profile): (&LexerConfig, Option<&tcl_dialect::DialectProfile>),
+    view: (&LexerConfig, Option<&tcl_dialect::DialectProfile>),
 ) -> Option<crate::interprocedural::CallTransfer> {
+    let (callee, words) = call_places(module, function, statement, view)?;
+    let words: Vec<Option<&str>> = words.iter().map(Option::as_deref).collect();
+    module.call_transfer(&callee, &words)
+}
+
+/// The procedure a call statement reaches from `function`, and its literal
+/// words.
+fn call_places(
+    module: &crate::interprocedural::ModuleProcedures<'_>,
+    function: &str,
+    statement: &Statement,
+    (config, profile): (&LexerConfig, Option<&tcl_dialect::DialectProfile>),
+) -> Option<(String, Vec<Option<String>>)> {
     let Statement::Call {
         command,
         args,
@@ -811,8 +883,7 @@ fn statement_transfer(
     }
     let callee = module.resolve(command, function, FoldTrust::ObservedBindings)?;
     let words = call_literal_words(args, tokens.as_ref(), config, profile)?;
-    let words: Vec<Option<&str>> = words.iter().map(Option::as_deref).collect();
-    module.call_transfer(&callee, &words)
+    Some((callee, words))
 }
 
 /// Each word's literal text, `None` for a word that substitutes.
@@ -1288,6 +1359,59 @@ fn answer_label(answer: &LiftedAnswer) -> String {
     }
 }
 
+/// What the values at `uses` are where the words of statement `index` of
+/// `block` are read. A template that is run-time data may write any variable,
+/// which leaves none known in the function, but it runs after the words of its
+/// own command: a constant stored in the block since the last such script holds
+/// for them.
+fn values_before_own_script<S: std::hash::BuildHasher>(
+    (cfg_block, block): (Option<&crate::cfg::Block>, &crate::ssa::SsaBlock),
+    index: usize,
+    uses: &HashMap<Symbol, Version>,
+    values: &HashMap<ValueKey, LatticeValue, S>,
+) -> HashMap<ValueKey, LatticeValue> {
+    let own = block.statements.get(index).map_or_else(
+        || cfg_block?.terminator.as_ref()?.span(),
+        |at| Some(at.statement.span()),
+    );
+    let script = |at: &crate::ssa::SsaStatement| match at.statement {
+        Statement::Barrier { span, .. } | Statement::UpFrame { span, .. } => Some(span),
+        _ => None,
+    };
+    let before = &block.statements[..index.min(block.statements.len())];
+    let mut found: HashMap<_, _> = uses
+        .iter()
+        .filter_map(|(&symbol, &version)| {
+            let key = (symbol, version);
+            values.get(&key).map(|value| (key, value.clone()))
+        })
+        .collect();
+    // The script of a condition has the span of the whole `if`.
+    let runs_after =
+        |span: Span| own.is_some_and(|own| span.start() <= own.start() && own.end() <= span.end());
+    if !before.iter().any(|at| script(at).is_some_and(runs_after)) {
+        return found;
+    }
+    let since = before
+        .iter()
+        .rev()
+        .take_while(|at| script(at).is_none_or(runs_after));
+    for at in since {
+        let stored = match &at.statement {
+            Statement::AssignConst { value, .. } => value,
+            Statement::AssignValue { value, .. } if !value.contains(['$', '[', '\\']) => value,
+            _ => continue,
+        };
+        for (&symbol, &version) in &at.defs {
+            let value = found.get_mut(&(symbol, version));
+            if let Some(value) = value.filter(|value| **value == LatticeValue::Overdefined) {
+                *value = LatticeValue::Const(ConstValue::String(stored.clone()));
+            }
+        }
+    }
+    found
+}
+
 impl<'a> LatticeDriver<'a> {
     /// The driver for one SCCP run over `trace`'s registry and facts.
     pub(crate) fn new(
@@ -1307,6 +1431,7 @@ impl<'a> LatticeDriver<'a> {
             namespace: "::".to_owned(),
             profile,
             grammar: profile.map_or_else(tcl_dialect::LexerGrammar::default, |p| p.grammar),
+            source_encoding: lexer_config.source.declared(),
             traced_variables: trace.traced_variables.clone(),
             has_dynamic_variable_trace: trace.has_dynamic_variable_trace,
             precision_written: folds.is_some_and(|f| f.mutations.may_set_precision()),
@@ -1333,6 +1458,7 @@ impl<'a> LatticeDriver<'a> {
             explaining: Cell::new(None),
             throwing: Cell::new(false),
             word_error: Cell::new(false),
+            caught_error: Cell::new(false),
             explanations: RefCell::new(BTreeMap::new()),
             folded: RefCell::new(HashMap::new()),
             preserved: RefCell::new(HashMap::new()),
@@ -1891,6 +2017,12 @@ impl<'a> LatticeDriver<'a> {
         self.explaining.set(span);
     }
 
+    /// Whether a protected script ended in an error since the last call: Tcl
+    /// writes `errorInfo` and `errorCode` for it, caught or not.
+    pub(crate) fn take_caught_error(&self) -> bool {
+        self.caught_error.take()
+    }
+
     /// Say whether the statements about to be evaluated sit where a throw
     /// leaves from.
     pub(crate) fn set_throwing(&self, throwing: bool) {
@@ -2248,13 +2380,31 @@ impl<'a> LatticeDriver<'a> {
                 let base = crate::sccp::place_base(name);
                 self.existence_of(kind, base, base != *name, (ssa, prior))
             }
-            ([_, InvocationWord::Dynamic], [_, text]) => crate::naming::element_key(text)
-                .map(crate::naming::ElementKey::array)
-                .map_or(LiftedAnswer::Declined(DeclineReason::NotExact), |base| {
-                    self.existence_of(kind, base, true, (ssa, prior))
-                }),
+            ([_, InvocationWord::Dynamic], [_, text]) => match crate::naming::element_key(text) {
+                Some(element) if self.references_are_bound(text, ssa) => {
+                    self.existence_of(kind, element.array(), true, (ssa, prior))
+                }
+                Some(_) => LiftedAnswer::Declined(DeclineReason::StatefulNested),
+                None => LiftedAnswer::Declined(DeclineReason::NotExact),
+            },
             _ => LiftedAnswer::Declined(DeclineReason::NotExact),
         }
+    }
+
+    /// Whether every variable `text` substitutes is a scalar bound here: an
+    /// unset one raises an error before the command it is a word of runs.
+    fn references_are_bound(&self, text: &str, ssa: &SsaFunction) -> bool {
+        crate::var_refs::scan_var_ref_forms_with_config(text, self.lexer_config)
+            .iter()
+            .all(|name| {
+                !self.existence_is_external(ssa, name)
+                    && matches!(
+                        self.existence_fact(ssa, name),
+                        FactView::Domain(DomainFact::Existence(Existence::Bound(
+                            BindingKind::Scalar
+                        )))
+                    )
+            })
     }
 
     /// `info exists NAME` / `array exists NAME` over the existence rung at
@@ -2341,7 +2491,7 @@ impl<'a> LatticeDriver<'a> {
         values: &HashMap<ValueKey, LatticeValue, S>,
     ) -> Vec<crate::sccp::TemplatePlanRecord> {
         let mut records = Vec::new();
-        for stmt_ssa in &block.statements {
+        for (index, stmt_ssa) in block.statements.iter().enumerate() {
             if let Statement::Call {
                 command,
                 args,
@@ -2356,7 +2506,7 @@ impl<'a> LatticeDriver<'a> {
                     (args, tokens),
                     &stmt_ssa.uses,
                     ssa,
-                    values,
+                    &values_before_own_script((cfg_block, block), index, &stmt_ssa.uses, values),
                 ));
             }
         }
@@ -2364,9 +2514,13 @@ impl<'a> LatticeDriver<'a> {
         let hosts = (0..block.statements.len())
             .map(|index| SubstitutionHost::Statement(StatementId { block: id, index }))
             .chain(std::iter::once(SubstitutionHost::Terminator(id)));
-        for host in hosts {
+        for at in hosts {
+            let index = match at {
+                SubstitutionHost::Statement(at) => at.index,
+                SubstitutionHost::Terminator(_) => block.statements.len(),
+            };
             let Some(host) =
-                HostSubstitutions::of((cfg_block, block), host, self.lexer_config, Some(&surface))
+                HostSubstitutions::of((cfg_block, block), at, self.lexer_config, Some(&surface))
             else {
                 continue;
             };
@@ -2375,7 +2529,8 @@ impl<'a> LatticeDriver<'a> {
                     continue;
                 };
                 let uses = host.versions_at(words.argv.last().map(|span| span.start()));
-                records.extend(self.lifted_template_plan(call, words, &uses, ssa, values));
+                let values = values_before_own_script((cfg_block, block), index, &uses, values);
+                records.extend(self.lifted_template_plan(call, words, &uses, ssa, &values));
             }
         }
         records
@@ -2428,7 +2583,7 @@ impl<'a> LatticeDriver<'a> {
         let inputs = LatticeInputs {
             driver: self,
             prior_writes: Vec::new(),
-            words: Words::Independent,
+            words: Words::independent(),
             view: view_of(&resolved, &texts, &words, InvocationLayout::Source),
             uses,
             values,
@@ -2535,7 +2690,7 @@ impl<'a> LatticeDriver<'a> {
         let inputs = LatticeInputs {
             driver: self,
             prior_writes: Vec::new(),
-            words: Words::Independent,
+            words: Words::independent(),
             view: view_of(&resolved, &texts, &words, InvocationLayout::Source),
             uses: &stmt_ssa.uses,
             values,
@@ -2702,6 +2857,39 @@ impl<'a> LatticeDriver<'a> {
             .is_some_and(|f| f.mutations.builtin_verdict(head, f.trust).trusted())
     }
 
+    /// Whether an existence test spelled `head` guards the reads after it
+    /// ([`crate::command_binding::ModuleCommandMutations::keeps_existence_test`]).
+    pub(crate) fn guards(&self, head: &str) -> bool {
+        self.trusted(head)
+            || self
+                .folds
+                .is_some_and(|f| f.mutations.keeps_existence_test(head))
+    }
+
+    /// Whether the call `statement` runs the command it was lowered to: that
+    /// name holds ([`Self::trusted`]), and so does the alias or renamed name
+    /// the source spells.
+    fn trusted_call(&self, statement: &Statement) -> bool {
+        let through_another_name = match statement {
+            Statement::Call {
+                command,
+                canonical_command: Some(_),
+                ..
+            } => self
+                .folds
+                .is_some_and(|f| f.mutations.may_reach_another_command(command)),
+            _ => false,
+        };
+        let head = statement.canonical_command_or_source();
+        let renamed = || match statement {
+            Statement::Call { command, .. } => self
+                .folds
+                .is_some_and(|f| f.mutations.only_runs(command, head, f.trust)),
+            _ => false,
+        };
+        !through_another_name && (self.trusted(head) || renamed())
+    }
+
     /// The first command binding a declared implementation's answer rests on
     /// (`depends {… binding NAME}`) that the run's trust stance does not
     /// hold to be the command the declaration names: the body runs the
@@ -2819,7 +3007,7 @@ impl<'a> LatticeDriver<'a> {
         let inputs = LatticeInputs {
             driver: self,
             prior_writes: Vec::new(),
-            words: Words::Independent,
+            words: Words::independent(),
             view,
             uses,
             values,
@@ -2845,7 +3033,7 @@ impl<'a> LatticeDriver<'a> {
         let widen = || DefValues::PerDef(self.transferred(semantics, defs, inputs, widened(defs)));
         let route = semantics.route();
         match route {
-            EvalRoute::Direct { id } if id.owner() == EvaluatorOwner::Registry => {
+            EvalRoute::Direct { id } if self.may_evaluate(id) => {
                 self.enter_direct();
             }
             // A declared implementation is registry-owned too: the
@@ -2931,7 +3119,7 @@ impl<'a> LatticeDriver<'a> {
         let mut joined: Option<Vec<DefAnswer>> = None;
         for outcome in &outcomes {
             let applied = match self.apply_outcome(outcome, defs, inputs) {
-                Ok(applied) => applied,
+                Ok(applied) => self.keeping_elements(semantics, outcome, (defs, inputs), applied),
                 Err(reason) => {
                     self.explain(
                         head,
@@ -3095,6 +3283,47 @@ impl<'a> LatticeDriver<'a> {
         answers
     }
 
+    /// The `answers` of `outcome`. Where it stores nothing, each element the
+    /// command states it leaves alone is preserved (`array set a {}`).
+    fn keeping_elements(
+        &self,
+        semantics: &dyn CommandSemantics,
+        outcome: &InvocationOutcome,
+        (defs, inputs): (&[(String, ValueKey)], &dyn AnalysisInputs),
+        mut answers: Vec<DefAnswer>,
+    ) -> Vec<DefAnswer> {
+        if !outcome.ordered_stores.is_empty() {
+            return answers;
+        }
+        for (answer, (name, _)) in answers.iter_mut().zip(defs) {
+            let place = place_named(name);
+            let kept = crate::naming::split_element_ref(name).is_some_and(|(array, key)| {
+                semantics.array_element_existence(inputs, array, key)
+                    == Some(ExistenceOutcome::Preserve)
+            });
+            if kept && self.state_owns(&place) {
+                answer.preserved = true;
+                answer.existence = ExistenceStep::PRESERVE;
+            }
+        }
+        answers
+    }
+
+    /// Whether an outcome that writes only other elements of its array leaves
+    /// the element `name` alone, as `array set a {j 1}` leaves `a(k)`.
+    fn leaves_element(&self, placed: &[(PlaceRef, &StoreOutcome)], name: &str) -> bool {
+        let Some((array, _)) = crate::naming::split_element_ref(name) else {
+            return false;
+        };
+        !placed.is_empty()
+            && placed.iter().all(|(place, store)| {
+                matches!(store, StoreOutcome::WriteElement { .. })
+                    && place.is_element()
+                    && place.base() == array
+                    && !self.is_escaping(place)
+            })
+    }
+
     /// The value one outcome leaves in each of `defs`, the statement's
     /// definitions (`docs/design/compiler/value-transfers.md` § *Storage-
     /// writing commands*). Every store's target resolves to its place
@@ -3153,6 +3382,13 @@ impl<'a> LatticeDriver<'a> {
                     .filter(|(place, _)| place.name == *name)
                     .collect();
                 let Some((place, _)) = named.first() else {
+                    if self.leaves_element(placed, name) {
+                        return DefAnswer {
+                            preserved: true,
+                            existence: ExistenceStep::PRESERVE,
+                            ..DefAnswer::untyped(*key, LatticeValue::Overdefined)
+                        };
+                    }
                     return DefAnswer {
                         existence,
                         ..DefAnswer::untyped(*key, LatticeValue::Overdefined)
@@ -3549,7 +3785,7 @@ impl<'a> LatticeDriver<'a> {
         LatticeInputs {
             driver: self,
             prior_writes: Vec::new(),
-            words: Words::Independent,
+            words: Words::independent(),
             view: ResolvedInvocationView {
                 canonical_command: "expr",
                 subcommand: None,
@@ -3564,6 +3800,29 @@ impl<'a> LatticeDriver<'a> {
             ssa,
             sources: Vec::new(),
         }
+    }
+
+    /// Whether a nested command of `statement`'s words may write a variable:
+    /// one it names or may compute, or a definition of the statement that no
+    /// word of its own spells (a procedure's write through `upvar`).
+    fn words_may_store(
+        &self,
+        statement: &Statement,
+        args: &[String],
+        defs: &[(String, ValueKey)],
+    ) -> bool {
+        if !args.iter().any(|word| word.contains('[')) {
+            return false;
+        }
+        let nested = crate::ir_helpers::evaluated_command_substitutions(statement, self.registry);
+        let written = crate::ir_helpers::variable_write_effects_from_commands(
+            nested.all_commands(),
+            self.registry,
+        );
+        nested.opaque
+            || written.opaque
+            || !written.names.is_empty()
+            || defs.iter().any(|(name, _)| !args.contains(name))
     }
 
     /// A `Call` statement's defs, each with its value. The synthetic loop
@@ -3592,7 +3851,7 @@ impl<'a> LatticeDriver<'a> {
             return DefValues::PerDef(widened(&defs));
         };
         let head = stmt_ssa.statement.canonical_command_or_source();
-        if !self.trusted(head) {
+        if !self.trusted_call(&stmt_ssa.statement) {
             self.explain(head, None, "declined: rebinding-suspected".to_owned());
             return DefValues::PerDef(widened(&defs));
         }
@@ -3603,7 +3862,19 @@ impl<'a> LatticeDriver<'a> {
                 &self.lexer_config,
                 self.context.profile,
             );
-            return self.evaluate_source_call(head, &cooked, &defs, (uses, values, ssa), true);
+            let answer = self.evaluate_source_call(head, &cooked, &defs, (uses, values, ssa), true);
+            // A nested command that a word runs may have stored before the
+            // raise, and the answer names only what this command stores. No
+            // store counted keeps the path from before the statement open.
+            return match answer {
+                DefValues::Raised(_) if self.words_may_store(&stmt_ssa.statement, args, &defs) => {
+                    DefValues::Raised(Box::new(RaisedDefs {
+                        prefix: Some(widened(&defs)),
+                        written: 0,
+                    }))
+                }
+                answer => answer,
+            };
         };
         // Extra definitions mirror qualified binders in the namespace frame.
         let binder_count = groups.iter().sum::<usize>();
@@ -3619,6 +3890,16 @@ impl<'a> LatticeDriver<'a> {
                         .iter()
                         .find(|(binder, _)| binder == name && !aliases.contains(name))
                         .map_or(LatticeValue::Overdefined, |(_, value)| value.clone());
+                    let existence = if binders.contains(name) || aliases.contains(name) {
+                        existence
+                    } else if binders.iter().any(|binder| {
+                        let base = crate::sccp::place_base(binder);
+                        base != binder && base == name
+                    }) {
+                        existence.on_array()
+                    } else {
+                        ExistenceStep::UNKNOWN
+                    };
                     DefAnswer {
                         existence,
                         ..DefAnswer::untyped(*key, value)
@@ -3667,7 +3948,7 @@ impl<'a> LatticeDriver<'a> {
             _ => return None,
         };
         let head = statement.canonical_command_or_source();
-        if !self.trusted(head) {
+        if !self.trusted_call(statement) {
             return None;
         }
         let cooked = evaluation_arguments(
@@ -3732,7 +4013,7 @@ impl<'a> LatticeDriver<'a> {
                 ..
             } => {
                 let head = stmt_ssa.statement.canonical_command_or_source();
-                self.trusted(head).then(|| {
+                self.trusted_call(&stmt_ssa.statement).then(|| {
                     let cooked = call_arguments(
                         args,
                         tokens.as_ref(),
@@ -3826,7 +4107,7 @@ impl<'a> LatticeDriver<'a> {
                     }))
         };
         aliases
-            && self.trusted(head)
+            && self.trusted_call(&stmt_ssa.statement)
             && !tokens.has_argument_expansion()
             && literal(level).is_some_and(|level| level == "1" || level == "#0")
             && !pairs.is_empty()
@@ -3936,7 +4217,7 @@ impl<'a> LatticeDriver<'a> {
         let inputs = LatticeInputs {
             driver: self,
             prior_writes: Vec::new(),
-            words: Words::Independent,
+            words: Words::independent(),
             view,
             uses,
             values,
@@ -4037,7 +4318,7 @@ impl<'a> LatticeDriver<'a> {
         let mut inputs = LatticeInputs {
             driver: self,
             prior_writes: Vec::new(),
-            words: Words::Independent,
+            words: Words::independent(),
             view,
             uses,
             values,
@@ -4087,6 +4368,7 @@ impl<'a> LatticeDriver<'a> {
             trusts: &trusts,
             lookup_var: &lookup,
             availability: None,
+            source_encoding: self.context.source_encoding,
         }
         .fold_cmd_subst(inner)?;
         Some((exact_to_lattice(&ExactValue::from_literal(&folded)), None))
@@ -4327,6 +4609,7 @@ impl<'a> LatticeDriver<'a> {
             policy
         };
         let answer = self.route_answer(semantics, &inputs, (&binding, nested));
+        let answer = inputs.after_unread_words(answer);
         let raised = self.word_error.get();
         self.word_error.set(outer || raised);
         let answer = if raised {
@@ -4352,6 +4635,17 @@ impl<'a> LatticeDriver<'a> {
         })
     }
 
+    /// Whether the registry's own evaluator `id` answers for the target. It
+    /// computes Tcl's result, and a core that wrote the commands again (Jim)
+    /// can give another.
+    fn may_evaluate(&self, id: NativeEvalId) -> bool {
+        id.owner() == EvaluatorOwner::Registry
+            && !self
+                .policy
+                .dialect
+                .is_some_and(tcl_dialect::DialectProfile::reimplements_its_ancestor)
+    }
+
     /// The answer of `semantics`'s declared route over `inputs`, lifted
     /// over one finite input: a registry-owned evaluator, the expression
     /// engine over the analysis services, or a declared implementation.
@@ -4364,6 +4658,9 @@ impl<'a> LatticeDriver<'a> {
         (binding, nested): (&BindingIdentity, NestedPolicy),
     ) -> LiftedAnswer {
         match semantics.route() {
+            EvalRoute::Direct { id } if !self.may_evaluate(id) => {
+                LiftedAnswer::Declined(DeclineReason::Unsupported)
+            }
             EvalRoute::Direct { id } => {
                 self.enter_direct();
                 match id.owner() {
@@ -4582,6 +4879,7 @@ impl<'a> LatticeDriver<'a> {
                     error_code,
                     ..
                 } => {
+                    self.caught_error.set(true);
                     completion = CompletionOutcome::Error {
                         written: state.writes.len(),
                         message,
@@ -4645,7 +4943,7 @@ impl<'a> LatticeDriver<'a> {
                 .chain(&state.writes)
                 .cloned()
                 .collect(),
-            words: Words::Independent,
+            words: Words::independent(),
             view: view_of(&resolved, &texts, &words, InvocationLayout::Source),
             uses: from.uses,
             values: from.values,
@@ -5205,12 +5503,22 @@ impl HostSubstitutions {
         )
     }
 
+    /// The substitutions that have run before a word starting at `start`.
+    pub(crate) fn calls_before(
+        &self,
+        start: u32,
+    ) -> impl Iterator<Item = &crate::word_subst::LiftedCall> {
+        self.calls
+            .iter()
+            .filter(move |call| call.span.end() <= start)
+    }
+
     /// The versions a word of the host starting at `start` reads: the
     /// host's, without the names it writes once one of its substitutions
     /// has run before `start` (or `start` is unknown).
     pub(crate) fn versions_at(&self, start: Option<u32>) -> Cow<'_, HashMap<Symbol, Version>> {
         let ran = !self.writes.is_empty()
-            && start.is_none_or(|start| self.calls.iter().any(|call| call.span.end() <= start));
+            && start.is_none_or(|start| self.calls_before(start).next().is_some());
         if ran {
             Cow::Owned(
                 self.versions
@@ -5222,6 +5530,25 @@ impl HostSubstitutions {
         } else {
             Cow::Borrowed(&self.versions)
         }
+    }
+
+    /// Whether a substitution that runs before the word `text` at `start`
+    /// may write a variable the word reads ([`LiftedCall::spells`]).
+    ///
+    /// [`LiftedCall::spells`]: crate::word_subst::LiftedCall::spells
+    pub(crate) fn may_be_written_before(
+        &self,
+        ssa: &crate::ssa::SsaFunction,
+        text: &str,
+        start: u32,
+    ) -> bool {
+        text.contains('$')
+            && self.calls_before(start).any(|call| {
+                self.versions
+                    .keys()
+                    .map(|&symbol| ssa.var_name(symbol))
+                    .any(|name| text.contains(name) && call.spells(name))
+            })
     }
 
     /// Word `word` of `calls[call]` as the command receives it
@@ -6655,8 +6982,11 @@ struct LatticeInputs<'a, S1, S2> {
 
 /// How an invocation's substituting operand words are evaluated.
 enum Words {
-    /// Each word on its own, under the effect-free policy.
-    Independent,
+    /// Each word on its own, under the effect-free policy, evaluated when it
+    /// is first read and kept, by operand: the lift reads every operand
+    /// before the route does, so evaluating at each read would double the
+    /// work at each level of `[list [list …]]`.
+    Independent(RefCell<HashMap<usize, SubstitutedWord>>),
     /// Every substituting word once, in operand order, under one ordered
     /// state, evaluated when the first is read: the writes one word's
     /// commands make are seen by the next word and by the route that
@@ -6667,12 +6997,24 @@ enum Words {
     Ordered(RefCell<Option<Box<OrderedWords>>>),
 }
 
+/// One independent word after its evaluation.
+struct SubstitutedWord {
+    fact: FactView,
+    /// Whether a command of the word raised an error.
+    raised: bool,
+}
+
 impl Words {
+    /// Words each evaluated on its own, none of them yet.
+    fn independent() -> Self {
+        Self::Independent(RefCell::default())
+    }
+
     /// How an invocation's words are evaluated under `policy`: each on its
     /// own where it runs effect-free, else in order under one state.
     fn under(policy: NestedPolicy) -> Self {
         match policy {
-            NestedPolicy::EffectFreeOnly => Self::Independent,
+            NestedPolicy::EffectFreeOnly => Self::independent(),
             NestedPolicy::LocalWrites | NestedPolicy::Protected => {
                 Self::Ordered(RefCell::new(None))
             }
@@ -6687,7 +7029,7 @@ impl Words {
                 .borrow()
                 .as_ref()
                 .map_or_default(|words| words.state.writes.clone()),
-            Self::Independent => Vec::new(),
+            Self::Independent(_) => Vec::new(),
         }
     }
 }
@@ -6788,7 +7130,7 @@ impl<S1: std::hash::BuildHasher, S2: std::hash::BuildHasher> LatticeInputs<'_, S
     /// command's reads come after them.
     fn words_written(&self, name: &str) -> WrittenPlace {
         match &self.words {
-            Words::Independent => WrittenPlace::Untouched,
+            Words::Independent(_) => WrittenPlace::Untouched,
             Words::Ordered(evaluated) => evaluated
                 .borrow()
                 .as_ref()
@@ -6812,6 +7154,35 @@ impl<S1: std::hash::BuildHasher, S2: std::hash::BuildHasher> LatticeInputs<'_, S
             ))),
             WrittenPlace::Unknown => Some(FactView::Top(DeclineReason::StatefulNested)),
         }
+    }
+
+    /// `answer`, once the nested commands of every word have run. A route may
+    /// answer without reading the words (`error` raises whatever its message
+    /// is), but Tcl runs them first: a word that is not exact leaves the
+    /// effects of its commands unknown.
+    fn after_unread_words(&self, answer: LiftedAnswer) -> LiftedAnswer {
+        let LiftedAnswer::Evaluated(outcomes) = &answer else {
+            return answer;
+        };
+        // A route that completes normally has read its effect-free words.
+        if matches!(self.words, Words::Independent(_))
+            && outcomes
+                .iter()
+                .all(|outcome| outcome.completion.is_normal())
+        {
+            return answer;
+        }
+        for (index, (source, operand)) in self.sources.iter().zip(&self.view.operands).enumerate() {
+            if !matches!(source, OperandSource::Substituted) || !operand.text.contains('[') {
+                continue;
+            }
+            match self.operand(OperandId(index), FactDomain::ExactValue) {
+                FactView::Exact(..) => {}
+                FactView::Pending => return LiftedAnswer::Pending,
+                _ => return LiftedAnswer::Declined(DeclineReason::StatefulNested),
+            }
+        }
+        answer
     }
 
     /// `answer` with the writes the words made ahead of each outcome's own,
@@ -6871,7 +7242,9 @@ impl<S1: std::hash::BuildHasher, S2: std::hash::BuildHasher> AnalysisInputs
             }
             InvocationWordKind::Dynamic => match self.sources.get(id.0) {
                 Some(OperandSource::Substituted) => match &self.words {
-                    Words::Independent => self.substituted(operand.text),
+                    Words::Independent(evaluated) => {
+                        self.independent_word(evaluated, id, operand.text)
+                    }
                     Words::Ordered(evaluated) => self.ordered_word(evaluated, id),
                 },
                 _ => simple_var_ref_name(operand.text, self.driver.lexer_config)
@@ -6891,11 +7264,12 @@ impl<S1: std::hash::BuildHasher, S2: std::hash::BuildHasher> AnalysisInputs
             .operand(id)
             .map(|operand| operand.text)
             .ok_or(DeclineReason::NotExact)?;
-        // A dynamic-key target (`incr a($i)`) never interns a symbol — that
-        // miss is permanent, so it must widen: pending would launder a
+        // A dynamic-key target (`incr a($i)`) is an element that is not known,
+        // never the scalar `a`, so it must widen: pending would launder a
         // fanned element's stale constant through the join.
         let name = crate::naming::element_var_name(text);
-        if self.ssa.var_symbol(name).is_none() {
+        let dynamic_key = text.contains('(') && !name.contains('(');
+        if dynamic_key || self.ssa.var_symbol(name).is_none() {
             return Err(DeclineReason::DynamicName);
         }
         Ok(place_named(name))
@@ -7010,7 +7384,7 @@ impl<S1: std::hash::BuildHasher, S2: std::hash::BuildHasher> AnalysisInputs
 
     fn word_state(&self) -> Option<EvaluationState> {
         match &self.words {
-            Words::Independent => None,
+            Words::Independent(_) => None,
             Words::Ordered(evaluated) => {
                 evaluated.borrow().as_ref().map(|words| words.state.clone())
             }
@@ -7031,6 +7405,34 @@ impl<S1: std::hash::BuildHasher, S2: std::hash::BuildHasher> AnalysisInputs
 }
 
 impl<S1: std::hash::BuildHasher, S2: std::hash::BuildHasher> LatticeInputs<'_, S1, S2> {
+    /// The fact operand `id`, whose word is `text`, holds on its own
+    /// ([`Words::Independent`]). Each read leaves the driver's word-error flag
+    /// as evaluating the word would.
+    fn independent_word(
+        &self,
+        evaluated: &RefCell<HashMap<usize, SubstitutedWord>>,
+        id: OperandId,
+        text: &str,
+    ) -> FactView {
+        let flag = &self.driver.word_error;
+        if let Some(word) = evaluated.borrow().get(&id.0) {
+            flag.set(flag.get() || word.raised);
+            return word.fact.clone();
+        }
+        let outer = flag.replace(false);
+        let fact = self.substituted(text);
+        let raised = flag.get();
+        flag.set(outer || raised);
+        evaluated.borrow_mut().insert(
+            id.0,
+            SubstitutedWord {
+                fact: fact.clone(),
+                raised,
+            },
+        );
+        fact
+    }
+
     /// The fact operand `id` holds once every substituting word has been
     /// evaluated in order under one state ([`Words::Ordered`]): the first
     /// read evaluates them all, so the order of the reads never orders the
@@ -7591,6 +7993,34 @@ impl StateInputs<'_> {
         Ok(exact_of_bytes(bytes))
     }
 
+    /// Whether the nested commands of every word are known to store nothing
+    /// ahead of `completion`. A route may raise without reading its words
+    /// (`error` raises whatever its message is), but Tcl runs their commands
+    /// first; an exact word stored nothing ([`Self::run_nested`]).
+    fn ran_nested_words(&self, completion: &CompletionOutcome) -> Result<(), DeclineReason> {
+        if completion.is_normal() {
+            return Ok(());
+        }
+        let known = self
+            .view
+            .operands
+            .iter()
+            .enumerate()
+            .all(|(index, operand)| {
+                operand.kind == InvocationWordKind::Literal
+                    || !operand.text.contains('[')
+                    || matches!(
+                        self.operand(OperandId(index), FactDomain::ExactValue),
+                        FactView::Exact(..)
+                    )
+            });
+        if known {
+            Ok(())
+        } else {
+            Err(DeclineReason::StatefulNested)
+        }
+    }
+
     /// The one command of `script` run over the state by its declared route —
     /// a registry-owned evaluator or the expression engine — under the
     /// effect-free policy: a command that stores declines, as one with no
@@ -7627,7 +8057,7 @@ impl StateInputs<'_> {
         };
         let mut budget = self.driver.budget();
         let answer = match semantics.route() {
-            EvalRoute::Direct { id } if id.owner() == EvaluatorOwner::Registry => {
+            EvalRoute::Direct { id } if self.driver.may_evaluate(id) => {
                 semantics.evaluate(&inputs, &mut budget)
             }
             // A pack's arity or option row can switch the declared route
@@ -7649,6 +8079,11 @@ impl StateInputs<'_> {
             EvalRoute::None { reason } => EvalAnswer::Declined(DeclineReason::NoRoute(reason)),
             _ => EvalAnswer::Declined(DeclineReason::Unsupported),
         };
+        if let EvalAnswer::Evaluated(outcome) = &answer
+            && let Err(reason) = inputs.ran_nested_words(&outcome.completion)
+        {
+            return EvalAnswer::Declined(reason);
+        }
         match answer {
             EvalAnswer::Evaluated(outcome)
                 if !outcome.ordered_stores.is_empty() || !outcome.nested_writes.is_empty() =>
@@ -7734,7 +8169,7 @@ impl LatticeDriver<'_> {
             .semantics()
             .ok_or(DeclineReason::NoSemantics)?;
         match semantics.route() {
-            EvalRoute::Direct { id } if id.owner() == EvaluatorOwner::Registry => {}
+            EvalRoute::Direct { id } if self.may_evaluate(id) => {}
             EvalRoute::None { reason } => return Err(DeclineReason::NoRoute(reason)),
             _ => return Err(DeclineReason::Unsupported),
         }
@@ -7748,6 +8183,7 @@ impl LatticeDriver<'_> {
             EvalAnswer::Pending => return Err(DeclineReason::NotExact),
             EvalAnswer::Declined(reason) => return Err(reason),
         };
+        inputs.ran_nested_words(&outcome.completion)?;
         let mut stores = outcome.nested_writes.clone();
         for store in &outcome.ordered_stores {
             stores.push((inputs.place(store.target().0)?, store.clone()));
@@ -10061,7 +10497,7 @@ mod tests {
         let inputs = LatticeInputs {
             driver: &driver,
             prior_writes: Vec::new(),
-            words: Words::Independent,
+            words: Words::independent(),
             view: ResolvedInvocationView {
                 canonical_command: "expr",
                 subcommand: None,

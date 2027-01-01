@@ -82,8 +82,10 @@ mod http;
 mod if_;
 mod incr_;
 mod info_;
+pub(crate) use info_::info_operation_values;
 pub use info_::{
-    InfoOoEnsembleKind, InfoOoPropertiesOption, InfoOoSubcommands, info_oo_subcommands,
+    InfoOoEnsembleKind, InfoOoMethodScope, InfoOoPropertiesOption, InfoOoSubcommands,
+    info_oo_method_options, info_oo_private_option, info_oo_subcommands, info_oo_unavailable,
     resolve_info_oo_properties_option,
 };
 mod interp;
@@ -107,7 +109,7 @@ mod lrepeat;
 mod lreplace;
 pub use lreplace::list_replace_clamps_past_end;
 mod lreverse;
-mod lsearch_;
+pub(crate) mod lsearch_;
 mod lseq;
 mod lset;
 mod lsort_;
@@ -135,6 +137,7 @@ pub(crate) use oo_define::{dialect_definition_script_timing, oo_definer_arg_role
 mod oo_helpers;
 mod oo_link;
 mod oo_my;
+mod oo_myclass;
 mod oo_next;
 mod oo_objdefine;
 mod oo_object;
@@ -190,6 +193,7 @@ pub(crate) use subst_::fold_subst;
 mod switch_;
 mod tailcall_;
 mod tcl__build_info;
+mod tcl__init_auto_path;
 mod tcl_findlibrary;
 mod tcl_idna;
 mod tcl_process;
@@ -205,7 +209,7 @@ mod throw_;
 mod time;
 mod timer;
 mod timerate;
-mod trace;
+pub(crate) mod trace;
 mod try_;
 mod unicode_;
 mod unknown;
@@ -266,6 +270,7 @@ pub fn tcl_command_specs() -> Vec<CommandSpec> {
         pkg_mkindex::spec(),
         pwd::spec(),
         tcl__build_info::spec(),
+        tcl__init_auto_path::spec(),
         tcl_findlibrary::spec(),
     ]);
     specs
@@ -284,7 +289,12 @@ pub(crate) fn release_gated_runtime_member(
             .find(|row| row.namespace == "array")?;
         return Some(("array", member, array.ensemble_surface));
     }
-    (name == "tcl::string::insert").then_some(("string", "insert", &[]))
+    match name {
+        "tcl::string::insert" => Some(("string", "insert", &[])),
+        // The handler `interp bgerror` reports by default arrived with it.
+        "tcl::Bgerror" => Some(("interp", "bgerror", &[])),
+        _ => None,
+    }
 }
 
 /// `tcl` dialect specs for commands `a` through `l` (~half of the
@@ -385,6 +395,7 @@ fn tcl_specs_m_through_z() -> Vec<CommandSpec> {
         oo_callback::mymethod_spec(),
         oo_callback::mymethod_spec_ooutil_86(),
         oo_my::spec(),
+        oo_myclass::spec(),
         oo_next::spec(),
         oo_objdefine::spec(),
         oo_object::spec(),
@@ -436,6 +447,8 @@ fn tcl_specs_m_through_z() -> Vec<CommandSpec> {
         time::spec(),
         timer::spec(),
         timerate::spec_tcl86(),
+        timerate::spec_unsupported(),
+        timerate::spec_unsupported_qualified(),
         timerate::spec(),
         trace::spec(),
         try_::spec(),
@@ -470,6 +483,9 @@ mod tests {
     const LOOP_VAR: &str = "binds a loop variable, which empty input leaves unset";
     const UNMEASURED: &str = "writes only on some paths; not measured, so left conservative";
 
+    const RESULTS_ON_RETURN: &str =
+        "sets its results only on return, and a peek past the end may set none";
+
     /// Writers left deliberately without a class, so every consumer treats
     /// their target as possibly unset afterwards.
     const LEFT_POSSIBLY_UNSET: &[(&str, &str)] = &[
@@ -499,6 +515,29 @@ mod tests {
         ("struct::list filterfor", LOOP_VAR),
         ("struct::list foreachperm", LOOP_VAR),
         ("struct::list mapfor", LOOP_VAR),
+        ("asn::asnGetApplication", RESULTS_ON_RETURN),
+        ("asn::asnGetBMPString", RESULTS_ON_RETURN),
+        ("asn::asnGetBitString", RESULTS_ON_RETURN),
+        ("asn::asnGetBoolean", RESULTS_ON_RETURN),
+        ("asn::asnGetContext", RESULTS_ON_RETURN),
+        ("asn::asnGetEnumeration", RESULTS_ON_RETURN),
+        ("asn::asnGetIA5String", RESULTS_ON_RETURN),
+        ("asn::asnGetInteger", RESULTS_ON_RETURN),
+        ("asn::asnGetLength", RESULTS_ON_RETURN),
+        ("asn::asnGetNull", RESULTS_ON_RETURN),
+        ("asn::asnGetNumericString", RESULTS_ON_RETURN),
+        ("asn::asnGetObjectIdentifier", RESULTS_ON_RETURN),
+        ("asn::asnGetOctetString", RESULTS_ON_RETURN),
+        ("asn::asnGetPrintableString", RESULTS_ON_RETURN),
+        ("asn::asnGetResponse", RESULTS_ON_RETURN),
+        ("asn::asnGetSequence", RESULTS_ON_RETURN),
+        ("asn::asnGetSet", RESULTS_ON_RETURN),
+        ("asn::asnGetString", RESULTS_ON_RETURN),
+        ("asn::asnGetUTCTime", RESULTS_ON_RETURN),
+        ("asn::asnGetUTF8String", RESULTS_ON_RETURN),
+        ("asn::asnPeekByte", RESULTS_ON_RETURN),
+        ("asn::asnPeekTag", RESULTS_ON_RETURN),
+        ("asn::asnRetag", RESULTS_ON_RETURN),
         ("base32::core::define", UNMEASURED),
         ("base32::core::valid", UNMEASURED),
         ("fileutil::test", UNMEASURED),

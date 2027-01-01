@@ -34,6 +34,8 @@
 //! preserves bytes > 127; `lappend` works over list *element values*, which are
 //! never stringified, so it is byte-exact for free.
 
+use tcl_dialect::TclVersion;
+use tcl_syntax::text::TclText;
 use tcl_syntax::value::ValueOps;
 
 use crate::error::{CmdError, VarMiss, VarOp};
@@ -120,7 +122,11 @@ where
     for val in &values[grew..] {
         buf.extend_from_slice(&ops.as_bytes(val));
     }
-    ops.new_bytes(&buf)
+    if TclText::is_text(&buf) {
+        ops.new_characters(TclText::from_bytes(buf))
+    } else {
+        ops.new_bytes(&buf)
+    }
 }
 
 /// `lappend`'s new value: `cur` (or `None` → an empty list) with every `values`
@@ -154,4 +160,80 @@ where
     let mut items = ops.list_elements(&v)?;
     items.extend(values[grew..].iter().cloned());
     Ok(ops.new_list(items))
+}
+
+/// How a loop command reports that it could not store into a loop variable.
+#[derive(Debug, PartialEq, Eq)]
+pub enum LoopStoreFailure {
+    /// The command's own message instead of the store's.
+    Replaced(String),
+    /// The store's error, with this frame added to `errorInfo`.
+    Traced(String),
+    /// The store's error as it is.
+    Plain,
+}
+
+/// The report of `command` (`foreach`, `lmap`, `dict for`, `dict map` or
+/// `dict filter`) for its variable `name`, the `position`th of its group. A
+/// loop the release `compiled` stores as `set` does.
+#[must_use]
+pub fn loop_store_failure(
+    command: &str,
+    position: usize,
+    name: &str,
+    release: TclVersion,
+    compiled: bool,
+) -> LoopStoreFailure {
+    let half = if position == 0 { "key" } else { "value" };
+    match command {
+        _ if compiled => LoopStoreFailure::Plain,
+        "foreach" if release < TclVersion::V8_5 => {
+            LoopStoreFailure::Replaced(format!("couldn't set loop variable: \"{name}\""))
+        }
+        "foreach" | "lmap" => {
+            LoopStoreFailure::Traced(format!("setting {command} loop variable \"{name}\""))
+        }
+        "dict for" | "dict filter" if release < TclVersion::V8_6 => {
+            LoopStoreFailure::Replaced(format!("couldn't set {half} variable: \"{name}\""))
+        }
+        "dict filter" => {
+            LoopStoreFailure::Traced(format!("\"dict filter\" filter script {half} variable"))
+        }
+        _ => LoopStoreFailure::Plain,
+    }
+}
+
+/// `catch`'s own message when it cannot store into its result (`position` 0)
+/// or options variable, up to 8.5.
+#[must_use]
+pub fn catch_store_failure(position: usize, release: TclVersion) -> Option<&'static str> {
+    (release < TclVersion::V8_6).then_some(if position == 0 {
+        "couldn't save command result in variable"
+    } else {
+        "couldn't save return options in variable"
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{LoopStoreFailure, catch_store_failure, loop_store_failure};
+    use tcl_dialect::TclVersion;
+
+    #[test]
+    fn a_failed_store_is_reported_as_the_release_does() {
+        assert_eq!(
+            loop_store_failure("foreach", 0, "y(c)", TclVersion::V8_4, false),
+            LoopStoreFailure::Replaced("couldn't set loop variable: \"y(c)\"".into())
+        );
+        assert_eq!(
+            loop_store_failure("dict for", 1, "v", TclVersion::V8_5, false),
+            LoopStoreFailure::Replaced("couldn't set value variable: \"v\"".into())
+        );
+        assert_eq!(
+            loop_store_failure("dict for", 1, "v", TclVersion::V8_6, false),
+            LoopStoreFailure::Plain
+        );
+        assert!(catch_store_failure(1, TclVersion::V8_5).is_some());
+        assert!(catch_store_failure(1, TclVersion::V8_6).is_none());
+    }
 }

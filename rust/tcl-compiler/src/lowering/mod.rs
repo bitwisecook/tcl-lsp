@@ -27,9 +27,10 @@ use std::collections::{HashMap, HashSet};
 use tcl_lexer::TokenType;
 use tcl_registry::definer::{
     DefinitionBodyGrammar, InitTiming, MemberCurrentNamespace, MemberEffect, MemberReceiver,
-    MemberRow,
+    MemberRow, TclOoDefinitionSide,
 };
 use tcl_registry::events::{IrulesCommandPlacement, IrulesExecutionContext};
+use tcl_registry::frame_effect::FrameArgLayout;
 use tcl_registry::hooks::LoweringHookId;
 use tcl_registry::{ArgRole, CommandRegistry, InvocationArguments, InvocationWord};
 
@@ -51,10 +52,12 @@ use tcl_dialect::model::surface_admits;
 use tcl_syntax::word_rules::WordValueRules;
 
 pub(crate) mod hooks;
+mod loop_constants;
 // `pub(crate)` for one item: `structured::parse_switch_options`, which the
 // dispatch chain's lowering asks where a `switch`'s options end, and whether
 // `--` closed them, rather than carrying a second copy of that rule.
 pub(crate) mod structured;
+mod written_traces;
 
 /// Stand-in `Script` for a body past [`MAX_LOWER_NEST_DEPTH`]: a single
 /// [`Statement::Barrier`] spanning `[base_offset, base_offset + len)`, so
@@ -147,10 +150,22 @@ impl Lowerer<'_> {
         if dialect.is_none() {
             return false;
         }
-        self.registry
+        let Some(resolved) = self
+            .registry
             .resolve_invocation(command, &arg_refs, dialect)
-            .and_then(|resolved| resolved.semantics.safe_on_uninit)
-            .is_none_or(|allowed| surface_admits(allowed, dialect.as_ref()))
+        else {
+            return true;
+        };
+        resolved.semantics.safe_on_uninit.map_or_else(
+            // `lset` and `lpop` fail on a variable that isn't set.
+            || {
+                !resolved
+                    .semantics
+                    .traits
+                    .contains(tcl_registry::Traits::READS_BEFORE_WRITE)
+            },
+            |allowed| surface_admits(allowed, dialect.as_ref()),
+        )
     }
 
     /// Classify one command as a statically-extractable definer call, from
@@ -228,7 +243,12 @@ impl Lowerer<'_> {
             return None;
         }
         let member = texts.get(2)?;
-        if texts.len() < 4 || is_dynamic_word(member) || grammar.member(member).is_none() {
+        if texts.len() < 4
+            || is_dynamic_word(member)
+            || grammar
+                .member_named(member, self.registry.own_surface_query())
+                .is_none()
+        {
             return None;
         }
         Some(DefinerCall {
@@ -410,12 +430,32 @@ fn word_is_static_braced(kinds: &[TokenType], single: &[bool], idx: usize) -> bo
     idx < kinds.len() && idx < single.len() && single[idx] && kinds[idx] == TokenType::Str
 }
 
+/// Whether a wrapper's members belong to the class object, not its instances.
+fn moves_off_the_instances(wrapper: &tcl_registry::definer::MemberSpec) -> bool {
+    wrapper
+        .wrapper_shift
+        .and_then(|shift| shift.receiver)
+        .is_some_and(|receiver| receiver != MemberReceiver::Instance)
+}
+
 /// `SegmentedCommand` variant of [`word_is_static_braced`]: word
 /// `idx` is a single braced-literal (`Str`) token.
 fn seg_word_is_static_braced(seg: &SegmentedCommand, idx: usize) -> bool {
     seg.single_token_word.get(idx).copied().unwrap_or(false)
         && seg.argv.get(idx).is_some_and(|t| t.kind == TokenType::Str)
 }
+
+/// The literal subcommand word of `seg`, a call of the ensemble `command`.
+fn literal_member<'a>(seg: &'a SegmentedCommand, command: &str) -> Option<&'a str> {
+    let word = seg
+        .texts
+        .get(1)
+        .filter(|_| seg_word_is_static_literal(seg, 1))?;
+    tcl_registry::shipped_ensembles::literal_member_word(command, &[word.as_str()])
+}
+
+/// Why the bytecode leaves a command with such a body to the runtime.
+const BODY_PARSE_FAULT: &str = "a body with a parse fault";
 
 /// Word `idx` is a single substitution-free literal: a `{braced}` (`Str`) word
 /// or a plain bareword (`Esc`) — exactly the body words C's `TclCompileIfCmd`
@@ -463,6 +503,29 @@ fn seg_word_substitutes(seg: &SegmentedCommand, idx: usize) -> bool {
             .get(idx)
             .is_some_and(|tok| matches!(tok.kind, TokenType::Var | TokenType::Cmd)),
     }
+}
+
+/// The `names` a loop's or a handler's variable list `word` binds, or no name
+/// and the word itself when it substitutes: which names `"$v q"` binds, and in
+/// a `try` whether `q` is one of them, depends on how many `$v` holds.
+fn known_binders(
+    seg: &SegmentedCommand,
+    idx: usize,
+    word: &str,
+    names: Vec<String>,
+) -> (Vec<String>, Option<String>) {
+    if seg_word_substitutes(seg, idx) {
+        (Vec::new(), Some(word.to_owned()))
+    } else {
+        (names, None)
+    }
+}
+
+/// The variable the word at `idx`, spelt `text`, names. A word that substitutes
+/// nothing is a name as it stands: `{$i}` names `$i`.
+fn bound_name(seg: &SegmentedCommand, idx: usize, text: &str) -> String {
+    let literal = !seg_word_substitutes(seg, idx);
+    crate::naming::normalise_var_name_braced(text, literal).to_owned()
 }
 
 /// True iff `nm` is a static instance-variable name (not a `$var` /
@@ -1065,6 +1128,10 @@ pub struct Lowerer<'r> {
     /// `oo::`, `when`, or nested `proc`) where isolated lowering is byte-identical;
     /// `None` ⇒ the normal whole-file lowering.  See [`lower_to_ir_with_body_cache`].
     body_cache: Option<&'r BodyCacheFn<'r>>,
+    /// The last segment of each registered command that defines a procedure,
+    /// a pack's included: the isolated lowering of a body that names one would
+    /// drop the procedure it defines. Filled with [`Self::body_cache`].
+    procedure_definers: Vec<&'r str>,
     /// Current `lower_script` / `lower_body` recursion depth, bounded by
     /// [`MAX_LOWER_NEST_DEPTH`] so deeply-nested bodies cannot overflow the
     /// stack. Mirrors [`crate::cfg_builder::CfgBuilder`]'s `depth` field —
@@ -1088,6 +1155,11 @@ pub struct Lowerer<'r> {
     /// script is lowered, which the guard reads as "nothing to compare
     /// against" and leaves every body text alone.
     source: String,
+    /// The position [`Self::source`] starts at: 0, or past the document for a
+    /// carried script ([`crate::carried`]).
+    source_base: u32,
+    /// Where the next carried script goes.
+    next_carried: u32,
     /// The buffer each word model is read from — see [`WordSpace`].
     word_space: WordSpace,
 }
@@ -1206,8 +1278,11 @@ impl<'r> Lowerer<'r> {
             dialect_context: None,
             target: CompileTarget::Analysis,
             body_cache: None,
+            procedure_definers: Vec::new(),
             nest_depth: 0,
             source: String::new(),
+            source_base: 0,
+            next_carried: crate::carried::CARRIED_BASE,
             word_space: WordSpace::new("", 0),
             root_bindings: crate::realm::CommandBindingRealm::default(),
         }
@@ -1255,6 +1330,12 @@ impl<'r> Lowerer<'r> {
     #[must_use]
     pub fn with_body_cache(mut self, cache: &'r BodyCacheFn<'r>) -> Self {
         self.body_cache = Some(cache);
+        self.procedure_definers = self
+            .registry
+            .commands_with_trait(tcl_registry::prelude::Traits::DEFINES_PROCEDURE)
+            .into_iter()
+            .map(|name| name.rsplit("::").next().unwrap_or(name))
+            .collect();
         self
     }
 
@@ -1373,24 +1454,45 @@ impl<'r> Lowerer<'r> {
         result
     }
 
-    /// Lower a source-text literal into a [`Script`] without
-    /// installing it as the module top-level. Used by passes that
-    /// need to lower a sub-script (e.g. the
-    /// [`crate::inline_uplevel`] rewriter materialising a
-    /// brace-literal callsite body).
-    pub fn lower_into_script(&mut self, source: &str, namespace: &str) -> Script {
-        self.lower_script(source, namespace)
+    /// Lower `source` as a carried script ([`crate::carried`]) placed at
+    /// `base`, and return it with the next free position.
+    pub(crate) fn lower_carried_at(
+        &mut self,
+        source: &str,
+        base: u32,
+        namespace: &str,
+    ) -> (Script, u32) {
+        self.next_carried = base;
+        let script = self.lower_carried_script(source, namespace);
+        (script, self.next_carried)
+    }
+
+    /// Lower a script whose text is not in the document at the place that runs
+    /// it. Bytecode keeps positions relative to the script, which its error
+    /// lines are counted in.
+    fn lower_carried_script(&mut self, source: &str, namespace: &str) -> Script {
+        if self.target.is_bytecode() {
+            return self.lower_script(source, namespace);
+        }
+        let base = self.next_carried;
+        self.next_carried = crate::carried::after(base, source.len());
+        self.lower_script_at(source, base, namespace)
     }
 
     /// [`Self::lower_into_script`] for a literal that starts at `offset` of the
-    /// module's source, so its statements keep their place there.
+    /// module's source, so its statements keep their place there. The carried
+    /// scripts it holds go from `carried` up; the next free position is
+    /// returned with it.
     pub(crate) fn lower_into_script_at(
         &mut self,
         source: &str,
         offset: u32,
+        carried: u32,
         namespace: &str,
-    ) -> Script {
-        self.lower_body(source, offset, namespace)
+    ) -> (Script, u32) {
+        self.next_carried = carried;
+        let script = self.lower_body(source, offset, namespace);
+        (script, self.next_carried)
     }
 
     /// Lower a source string to an IR script.
@@ -1404,18 +1506,24 @@ impl<'r> Lowerer<'r> {
     /// downstream passes (SCCP, dead-code elimination, …) must treat
     /// unanalysed content as having unknown effects, not as empty/dead.
     fn lower_script(&mut self, source: &str, namespace: &str) -> Script {
+        self.lower_script_at(source, 0, namespace)
+    }
+
+    fn lower_script_at(&mut self, source: &str, base: u32, namespace: &str) -> Script {
         self.nest_depth += 1;
         if MAX_LOWER_NEST_DEPTH.exceeded(self.nest_depth) {
             self.nest_depth -= 1;
-            return over_depth_script(0, source.len());
+            return over_depth_script(base, source.len());
         }
         // `source` starts a span space: its statements' offsets are relative
         // to it, whether it is the document or a literal materialised inside
         // one.  Swap it in for the descent and restore the enclosing one after
         // (see [`Self::source`]).
         let enclosing_source = std::mem::replace(&mut self.source, source.to_owned());
-        let result = self.lower_script_inner(source, namespace);
+        let enclosing_base = std::mem::replace(&mut self.source_base, base);
+        let result = self.lower_script_inner(source, base, namespace);
         self.source = enclosing_source;
+        self.source_base = enclosing_base;
         self.nest_depth -= 1;
         result
     }
@@ -1430,8 +1538,8 @@ impl<'r> Lowerer<'r> {
         result
     }
 
-    fn lower_script_inner(&mut self, source: &str, namespace: &str) -> Script {
-        let commands = segment_commands_with_offset_and_config(source, 0, self.config);
+    fn lower_script_inner(&mut self, source: &str, base: u32, namespace: &str) -> Script {
+        let commands = segment_commands_with_offset_and_config(source, base, self.config);
         if self.is_root_analysis_script(namespace) {
             self.root_bindings = crate::realm::document_realm_bindings_from_segments(
                 source,
@@ -1442,8 +1550,9 @@ impl<'r> Lowerer<'r> {
         }
         self.const_map_stack.push(HashMap::new());
         self.command_binding_site_stack.push(Vec::new());
-        let stmts =
-            self.in_word_space(source, 0, |this| this.lower_segmented(&commands, namespace));
+        let stmts = self.in_word_space(source, base, |this| {
+            this.lower_segmented(&commands, namespace)
+        });
         let command_binding_sites = self
             .command_binding_site_stack
             .pop()
@@ -1517,7 +1626,7 @@ impl<'r> Lowerer<'r> {
         context: IrulesExecutionContext,
     ) -> Script {
         let previous = std::mem::replace(&mut self.irules_execution_context, context);
-        let result = self.lower_script(source, namespace);
+        let result = self.lower_carried_script(source, namespace);
         self.irules_execution_context = previous;
         result
     }
@@ -1548,9 +1657,27 @@ impl<'r> Lowerer<'r> {
         }
         crate::segmenter::body_text_in_region(
             &self.source,
-            (tok.span.start() + u32::from(tok.content_offset)) as usize,
-            tok.span.end() as usize,
+            (tok.span.start() - self.source_base + u32::from(tok.content_offset)) as usize,
+            (tok.span.end() - self.source_base) as usize,
             text,
+        )
+    }
+
+    /// `seg`'s argument tokens at their offsets in [`Self::source`].
+    fn tokens_in_source(&self, seg: &SegmentedCommand) -> Vec<tcl_lexer::Token> {
+        seg.arg_tokens()
+            .iter()
+            .map(|token| tcl_lexer::Token {
+                span: self.span_in_source(token.span),
+                ..*token
+            })
+            .collect()
+    }
+
+    fn span_in_source(&self, span: tcl_lexer::Span) -> tcl_lexer::Span {
+        tcl_lexer::Span::new(
+            span.start().saturating_sub(self.source_base),
+            span.end().saturating_sub(self.source_base),
         )
     }
 
@@ -1614,15 +1741,19 @@ impl<'r> Lowerer<'r> {
     fn debug_assert_spans_in_source(&self, stmts: &[Statement]) {
         debug_assert!(
             self.source.is_empty()
-                || stmts
-                    .iter()
-                    .all(|stmt| self.source.get(stmt.span().as_range()).is_some()),
+                || stmts.iter().all(|stmt| self
+                    .source
+                    .get(self.span_in_source(stmt.span()).as_range())
+                    .is_some()),
             "lowering emitted a span outside its {} byte source: {:?}",
             self.source.len(),
             stmts
                 .iter()
                 .map(Statement::span)
-                .filter(|span| self.source.get(span.as_range()).is_none())
+                .filter(|span| self
+                    .source
+                    .get(self.span_in_source(*span).as_range())
+                    .is_none())
                 .collect::<Vec<_>>(),
         );
     }
@@ -1658,17 +1789,17 @@ impl<'r> Lowerer<'r> {
         ) else {
             return;
         };
-        match crate::cell_reads::linked_names(stmt, self.registry) {
-            Some(names) => {
-                for name in names {
-                    let name = normalise_var_name(&name);
-                    scope.remove(name);
-                    if let Some(aliases) = aliases.as_mut() {
-                        aliases.insert(name.to_owned());
+        if let Some(tied) = aliases.as_mut() {
+            match crate::cell_reads::linked_names(stmt, self.registry) {
+                Some(names) => {
+                    for name in names {
+                        let name = normalise_var_name(&name);
+                        scope.remove(name);
+                        tied.insert(name.to_owned());
                     }
                 }
+                None => *aliases = None,
             }
-            None => *aliases = None,
         }
 
         if let Some((name, value)) = set_literal_body(seg) {
@@ -1684,6 +1815,13 @@ impl<'r> Lowerer<'r> {
         invalidate_const_map_for(stmt, scope);
         if aliases.is_none() {
             scope.clear();
+        }
+    }
+
+    /// Forget each literal the loop `seg` may replace before it runs again.
+    fn enter_loop(&mut self, seg: &SegmentedCommand) {
+        if let Some(scope) = self.const_map_stack.last_mut() {
+            loop_constants::forget_written(scope, seg.args(), self.registry, self.config);
         }
     }
 
@@ -1829,6 +1967,20 @@ impl<'r> Lowerer<'r> {
         }
     }
 
+    /// Whether a literal body of `seg` holds a command Tcl cannot parse. The
+    /// lowering would read one (an open quote ends at the end of the body),
+    /// while the runtime command runs those before it and raises the error.
+    fn a_body_has_a_parse_fault(&self, cmd_name: &str, seg: &SegmentedCommand) -> bool {
+        let args: Vec<&str> = seg.args().iter().map(String::as_str).collect();
+        self.command_surface()
+            .arg_indices_for_role(cmd_name, &args, ArgRole::Body)
+            .into_iter()
+            .any(|index| {
+                seg_word_is_simple(seg, index + 1)
+                    && tcl_lexer::first_parse_cut(args[index], self.config).is_some()
+            })
+    }
+
     /// Try to dispatch *`cmd_name`* through the registry's typed
     /// [`LoweringHookId`] for structured commands dispatched from
     /// [`lower_command`](Self::lower_command).  Returns
@@ -1874,6 +2026,12 @@ impl<'r> Lowerer<'r> {
                 .is_some_and(|ew| ew.iter().any(|&e| e))
         {
             return Some(self.structured_expand_barrier(cmd_name, args, seg));
+        }
+        if self.target.is_bytecode()
+            && !matches!(hook, LoweringHookId::Proc | LoweringHookId::When)
+            && self.a_body_has_a_parse_fault(cmd_name, seg)
+        {
+            return Some(self.barrier(seg, BODY_PARSE_FAULT));
         }
         match hook {
             // Static-body uplevel.  Match `uplevel 1 {body}`,
@@ -2105,7 +2263,8 @@ impl<'r> Lowerer<'r> {
                 resolution_namespace,
                 seg.name(),
                 canonical_command,
-            ),
+            )
+            .with_member(literal_member(seg, canonical_command)),
             shape,
         });
     }
@@ -2172,6 +2331,28 @@ impl<'r> Lowerer<'r> {
         Some(lowered)
     }
 
+    /// `{*}[list unset b]`: one command, whose words `list` spells, for
+    /// analysis. The bytecode expands the word at run time.
+    fn try_lower_spelled_command(
+        &mut self,
+        seg: &SegmentedCommand,
+        namespace: &str,
+    ) -> Option<Statement> {
+        if self.target != CompileTarget::Analysis || seg.expand_word.as_deref() != Some(&[true]) {
+            return None;
+        }
+        let word =
+            (seg.texts.first()?.strip_prefix('[')).and_then(|text| text.strip_suffix(']'))?;
+        let script = eval_list_literal_body(word, self.config)?;
+        Some(Statement::Block {
+            span: seg.span,
+            body: self.lower_carried_script(&script, namespace),
+            namespace: namespace.to_string(),
+            tokens: Some(self.cmd_tokens(seg)),
+            error_context: None,
+        })
+    }
+
     fn lower_eval_structured(
         &mut self,
         seg: &SegmentedCommand,
@@ -2227,7 +2408,7 @@ impl<'r> Lowerer<'r> {
             let arg_refs: Vec<&str> = seg.args().iter().map(String::as_str).collect();
             let closed = tcl_registry::events::closed_braced_argument_words(
                 &self.source,
-                seg.arg_tokens(),
+                &self.tokens_in_source(seg),
                 seg.arg_single_token(),
             )?;
             let declaration = tcl_registry::events::IrulesDeclarationArguments::new(
@@ -2266,7 +2447,7 @@ impl<'r> Lowerer<'r> {
         let arg_refs: Vec<&str> = seg.args().iter().map(String::as_str).collect();
         let closed = tcl_registry::events::closed_braced_argument_words(
             &self.source,
-            seg.arg_tokens(),
+            &self.tokens_in_source(seg),
             seg.arg_single_token(),
         )?;
         let arguments = tcl_registry::events::IrulesDeclarationArguments::new(
@@ -2297,10 +2478,11 @@ impl<'r> Lowerer<'r> {
     ) -> Statement {
         if let Some(binding) = lowered.binding {
             let shape = self.invocation_shape(seg);
+            let member = literal_member(seg, &binding.identity).map(Into::into);
             if let Some(sites) = self.command_binding_site_stack.last_mut() {
                 sites.push(CommandBindingSite {
                     span: seg.span,
-                    binding,
+                    binding: tcl_runtime_api::CommandBindingIdentity { member, ..binding },
                     shape,
                 });
             }
@@ -2308,33 +2490,8 @@ impl<'r> Lowerer<'r> {
         lowered.statement
     }
 
-    /// Lower a single command.
-    fn lower_command(&mut self, seg: &SegmentedCommand, namespace: &str) -> Option<Statement> {
-        if seg.texts.is_empty() {
-            return None;
-        }
-
-        let cmd_name = seg.name();
-        let args = seg.args();
-
-        if self.is_rebound_root_command(seg, namespace) {
-            return Some(self.lower_rebound_call(seg));
-        }
-
-        if self.irules_execution_context == IrulesExecutionContext::TopLevel {
-            let arg_refs: Vec<&str> = args.iter().map(String::as_str).collect();
-            if let Some(resolved) = self.registry.resolve_invocation(
-                cmd_name,
-                &arg_refs,
-                self.registry.own_surface_query(),
-            ) && let Some(tcl_registry::events::IrulesTopLevelDeclaration::Priority { value }) =
-                self.registry
-                    .irules_top_level_effect(resolved.canonical_command, &arg_refs)
-            {
-                self.irules_priority = value;
-            }
-        }
-
+    /// Note the names that `interp alias` and `rename` give to commands.
+    fn record_command_names(&mut self, cmd_name: &str, args: &[String], namespace: &str) {
         // Detect `interp alias {} name {} target ?args?` and static
         // `rename oldName newName` — both feed the same alias table, since
         // calling through a renamed name and calling through an `interp
@@ -2349,12 +2506,11 @@ impl<'r> Lowerer<'r> {
         // already-`::`-qualified NEW rooted globally, matching how
         // `resolve_alias` looks the name back up (current namespace, then
         // global) and `command_binding`'s own namespace-relative candidates.
-        let args_owned: Vec<String> = args.to_vec();
         // What the call did to the command table is registry data, read
         // through the one transition vocabulary (ledger C8); the alias
         // table is this pass's *index* over those facts.
         for transition in
-            command_table_transitions(self.registry, cmd_name, &args_owned).command_bindings()
+            command_table_transitions(self.registry, cmd_name, args).command_bindings()
         {
             match transition {
                 tcl_registry::CommandBindingTransition::Alias {
@@ -2390,8 +2546,16 @@ impl<'r> Lowerer<'r> {
                     let (Some(old), Some(new)) = (from.literal(), to.literal()) else {
                         continue;
                     };
-                    self.aliases
-                        .insert(join_namespace(namespace, new), (old.to_owned(), Vec::new()));
+                    // `rename unset a; rename a b` leaves `b` as `unset`.
+                    let old_name = join_namespace(namespace, old);
+                    let renamed = self
+                        .aliases
+                        .get(&old_name)
+                        .filter(|_| !self.module.procedures.contains_key(&old_name));
+                    let target = renamed
+                        .cloned()
+                        .unwrap_or_else(|| (old.to_owned(), Vec::new()));
+                    self.aliases.insert(join_namespace(namespace, new), target);
                 }
                 // A definition feeds the alias table nothing — it is lowered
                 // by its own hook below — and a deletion or an unknown
@@ -2401,7 +2565,36 @@ impl<'r> Lowerer<'r> {
                 | tcl_registry::CommandBindingTransition::Unknown { .. } => {}
             }
         }
+    }
 
+    /// Lower a single command.
+    fn lower_command(&mut self, seg: &SegmentedCommand, namespace: &str) -> Option<Statement> {
+        if seg.texts.is_empty() {
+            return None;
+        }
+
+        let cmd_name = seg.name();
+        let args = seg.args();
+
+        if self.is_rebound_root_command(seg, namespace) {
+            return Some(self.lower_rebound_call(seg));
+        }
+
+        if self.irules_execution_context == IrulesExecutionContext::TopLevel {
+            let arg_refs: Vec<&str> = args.iter().map(String::as_str).collect();
+            if let Some(resolved) = self.registry.resolve_invocation(
+                cmd_name,
+                &arg_refs,
+                self.registry.own_surface_query(),
+            ) && let Some(tcl_registry::events::IrulesTopLevelDeclaration::Priority { value }) =
+                self.registry
+                    .irules_top_level_effect(resolved.canonical_command, &arg_refs)
+            {
+                self.irules_priority = value;
+            }
+        }
+
+        self.record_command_names(cmd_name, args, namespace);
         self.record_namespace_directives(cmd_name, args, seg, namespace);
 
         // Trace-visible compilation (`CompileTarget::BytecodeTraced`)
@@ -2413,6 +2606,10 @@ impl<'r> Lowerer<'r> {
         // resolve).
         if self.target.is_trace_visible() {
             return Some(self.lower_default(seg, namespace));
+        }
+
+        if let Some(block) = self.try_lower_spelled_command(seg, namespace) {
+            return Some(block);
         }
 
         // Try registered lowering hooks first.
@@ -2454,6 +2651,7 @@ impl<'r> Lowerer<'r> {
             return Some(stmt);
         }
 
+        self.record_defined_procedure_body(seg, namespace);
         Some(self.lower_default(seg, namespace))
     }
 
@@ -2465,7 +2663,18 @@ impl<'r> Lowerer<'r> {
                 self.root_bindings.resolve(seg.name(), before).is_rebound()
             })
             && self.structured_dispatch(seg.name(), seg.args()).is_some_and(|(hook, _, _)| {
-                matches!(hook, LoweringHookId::If | LoweringHookId::Switch)
+                matches!(
+                    hook,
+                    LoweringHookId::If
+                        | LoweringHookId::Switch
+                        | LoweringHookId::For
+                        | LoweringHookId::While
+                        | LoweringHookId::Foreach
+                        | LoweringHookId::ForeachLine
+                        | LoweringHookId::Lmap
+                        | LoweringHookId::Catch
+                        | LoweringHookId::Try
+                )
             })
     }
 
@@ -2721,11 +2930,26 @@ impl<'r> Lowerer<'r> {
                         .profile()
                         .is_some_and(tcl_dialect::DialectProfile::is_irules)
                     && body_cache_eligible(body_text)
+                    && !lowerer
+                        .procedure_definers
+                        .iter()
+                        .any(|name| contains_word_followed_by_ws(body_text, name))
             }) {
                 // Only context-free Tcl bodies can use the offset-zero body cache.
                 let mut script = cache(body_text, body_namespace);
-                crate::lattice_rebase::rebase_script(&mut script, i64::from(body_offset));
-                script
+                if crate::carried::contains_carried(&script) {
+                    // Carried positions are unique in a module, and the
+                    // isolated lowering numbered these on its own.
+                    lowerer.lower_body_in_irules_context(
+                        body_text,
+                        body_offset,
+                        body_namespace,
+                        IrulesExecutionContext::ProcedureBody,
+                    )
+                } else {
+                    crate::lattice_rebase::rebase_script(&mut script, i64::from(body_offset));
+                    script
+                }
             } else {
                 lowerer.lower_body_in_irules_context(
                     body_text,
@@ -3004,9 +3228,12 @@ impl<'r> Lowerer<'r> {
             // const-map to a brace-string literal — fold the literal
             // in and lower as a static UpFrame.
             let literal = self.const_map_lookup(&args[body_tok_idx])?;
-            self.lower_script(&literal, body_namespace)
-        } else {
+            self.lower_carried_script(&literal, body_namespace)
+        } else if args.len() == 1 && parse_uplevel_level(&args[0]).is_some() {
+            // A level and no script.
             return None;
+        } else {
+            self.lower_constant_word_script(seg, body_tok_idx, body_namespace)?
         };
         Some(Statement::UpFrame {
             span: seg.span,
@@ -3136,7 +3363,7 @@ impl<'r> Lowerer<'r> {
             if body_has_dynamic_barrier(&literal, self.registry, self.config) {
                 return None;
             }
-            let mut body = self.lower_script(&literal, namespace);
+            let mut body = self.lower_carried_script(&literal, namespace);
             // The script word still reads its variable before the script
             // runs: without this the `set s {…}` that fed it would look
             // like a dead store (W220, #2684).
@@ -3175,9 +3402,9 @@ impl<'r> Lowerer<'r> {
             if crate::const_subst::folded_literal_reads_apart(&synthesised, release) {
                 return None;
             }
-            self.lower_script(&synthesised, namespace)
+            self.lower_carried_script(&synthesised, namespace)
         } else {
-            return None;
+            self.lower_constant_word_script(seg, start, namespace)?
         };
         Some(Statement::Block {
             span: seg.span,
@@ -3186,6 +3413,28 @@ impl<'r> Lowerer<'r> {
             tokens: Some(self.cmd_tokens(seg)),
             error_context,
         })
+    }
+
+    /// The script in argument `index`, a quoted or bare word that substitutes
+    /// nothing, for analysis: the bytecode still hands the word to the command
+    /// (#3148).
+    fn lower_constant_word_script(
+        &mut self,
+        seg: &SegmentedCommand,
+        index: usize,
+        namespace: &str,
+    ) -> Option<Script> {
+        let text = seg.args().get(index)?;
+        if self.target.is_bytecode()
+            || seg.arg_tokens().get(index)?.kind != tcl_lexer::TokenType::Esc
+            || seg.arg_single_token().get(index) != Some(&true)
+            || text.contains(['$', '[', '\\'])
+            || body_has_dynamic_barrier(text, self.registry, self.config)
+            || tcl_lexer::first_parse_cut(text, self.config).is_some()
+        {
+            return None;
+        }
+        Some(self.lower_carried_script(text, namespace))
     }
 
     /// Register a lowered script body with its execution namespace.
@@ -3224,6 +3473,67 @@ impl<'r> Lowerer<'r> {
                 base_priority: 500,
             },
         );
+    }
+
+    /// Record the body of a procedure that a command other than `proc` defines
+    /// (a pack's `MyDef name params body`), or of a `snit::macro`, so that
+    /// analysis reads it with its parameters bound. The call itself stays a
+    /// call of that command: what else it does with the words is its own
+    /// affair.
+    ///
+    /// A command with an analyser hook of its own does not take a plain
+    /// parameter list (`tcl::OptProc` takes option descriptions).
+    fn record_defined_procedure_body(&mut self, seg: &SegmentedCommand, namespace: &str) {
+        let args: Vec<&str> = seg.args().iter().map(String::as_str).collect();
+        let tokens = seg.arg_tokens();
+        let Some(words) = self.registry.framed_definition_words(seg.name(), &args) else {
+            return;
+        };
+        if self
+            .registry
+            .get(seg.name())
+            .is_none_or(|spec| spec.analyser_hook.is_some())
+            || words.statics.is_some()
+            || seg
+                .expand_word
+                .as_ref()
+                .is_some_and(|expanded| expanded.contains(&true))
+        {
+            return;
+        }
+        let single = seg.arg_single_token();
+        let literal = |index: usize| {
+            single.get(index).copied().unwrap_or(false)
+                && tokens
+                    .get(index)
+                    .is_some_and(|token| !matches!(token.kind, TokenType::Var | TokenType::Cmd))
+        };
+        if !literal(words.params)
+            || !literal(words.body)
+            || tokens[words.body].kind != TokenType::Str
+        {
+            return;
+        }
+        let Some(params) = parse_formal_param_names(
+            args[words.params],
+            WordValueRules::from_config(&self.config),
+        ) else {
+            return;
+        };
+        let body_namespace = if literal(words.name) {
+            proc_body_namespace(&qualify_proc_name(namespace, args[words.name]), namespace)
+        } else {
+            namespace.to_owned()
+        };
+        let token = tokens[words.body];
+        let text = self.guarded_body_text(token, args[words.body]).to_owned();
+        let offset = token.span.start() + u32::from(token.content_offset);
+        let body = self.lower_proc_body(None, false, &text, offset, &body_namespace);
+        let span = tcl_lexer::Span::new(
+            offset,
+            offset + u32::try_from(text.len()).unwrap_or(u32::MAX),
+        );
+        self.register_body_unit(seg.name(), &body_namespace, params, span, body, true);
     }
 
     /// `apply {{params} body ?ns?} ?arg ...?` — an anonymous lambda.
@@ -3374,10 +3684,12 @@ impl<'r> Lowerer<'r> {
             // regex-source / taint), while codegen barriers it to the byte-
             // identical `::tcl::array::for` invoke — see `lower_foreach_dispatch`.
             let body = self.lower_body_from_tok(&args[3], Some(body_tok), namespace);
+            let (vars, vars_word) = known_binders(seg, 2, &args[1], vars);
             return Statement::Foreach {
                 span: seg.span,
                 iterators: vec![ForeachIterator {
                     vars,
+                    vars_word,
                     list_arg: args[2].clone(),
                     // `array for {k v} {arr} …` — a braced array-name word
                     // is a literal name, not a substitution.
@@ -3389,6 +3701,7 @@ impl<'r> Lowerer<'r> {
                 raw_args: args.to_vec(),
                 is_dict_iteration: false,
                 is_array_iteration: true,
+                is_file_iteration: false,
                 raw_tokens: Some(self.cmd_tokens(seg)),
             };
         }
@@ -3556,10 +3869,11 @@ impl<'r> Lowerer<'r> {
             && let crate::realm::HeadVerdict::Builtin(target) =
                 self.root_bindings.verdict_at(cmd_name, seg.span.start())
             && target != cmd_name
-            && self
-                .registry
-                .get(&target)
-                .is_some_and(|spec| spec.ordered_caller_scripts.is_some())
+            && self.registry.get(&target).is_some_and(|spec| {
+                spec.test_call.is_some()
+                    || !spec.command_prefixes.is_empty()
+                    || spec.is_namespace_exported
+            })
             && !self
                 .cmd_tokens(seg)
                 .word_exprs
@@ -3994,6 +4308,12 @@ impl<'r> Lowerer<'r> {
         segments: &[SegmentedCommand],
         namespace: &str,
     ) {
+        let side = if call.per_object {
+            TclOoDefinitionSide::Object
+        } else {
+            TclOoDefinitionSide::Class
+        };
+        let segments = &*self.with_own_member_names(call.grammar, side, segments);
         let class_qname = if call.per_object {
             // An `oo::objdefine` receiver is usually a substitution
             // (`oo::objdefine $obj { … }`) — that is the common shape and
@@ -4004,11 +4324,16 @@ impl<'r> Lowerer<'r> {
             // class or pollute its instance-variable union.
             let tail = target.trim().trim_start_matches('$');
             let tail = tail.trim_matches(|c| c == '{' || c == '}');
-            if tail.is_empty() || tail.contains('[') {
-                self.module.oo_evidence.unretained_executable_roots = true;
+            let Some(first) = segments.first() else {
                 return;
+            };
+            if tail.is_empty() || tail.contains('[') {
+                // The receiver of `[C new]` has no name; each block is the
+                // definition of another object.
+                format!("::@objdefine@::@{}", first.span.start())
+            } else {
+                format!("::@objdefine@::{tail}")
             }
-            format!("::@objdefine@::{tail}")
         } else {
             // Dynamic class names can't be resolved statically — and the
             // block may (re)define methods on ANY class, so whole-module OO
@@ -4063,6 +4388,13 @@ impl<'r> Lowerer<'r> {
         {
             self.module.oo_evidence.receiver_namespace_script_reachable = true;
         }
+    }
+
+    /// The commands of the braced block that is the second word of `seg`.
+    fn block_segments(&self, seg: &SegmentedCommand) -> Vec<SegmentedCommand> {
+        let block = seg.argv[1];
+        let offset = block.span.start() + u32::from(block.content_offset);
+        segment_commands_with_offset_and_config(&seg.texts[1], offset, self.config)
     }
 
     /// The per-segment member walk behind [`Self::extract_definer_members`],
@@ -4123,13 +4455,7 @@ impl<'r> Lowerer<'r> {
                     {
                         // `self { … }` / `private { … }` — a nested
                         // definition script with the same member grammar.
-                        let block_tok = seg.argv[1];
-                        let off = block_tok.span.start() + u32::from(block_tok.content_offset);
-                        let sub = segment_commands_with_offset_and_config(
-                            &seg.texts[1],
-                            off,
-                            self.config,
-                        );
+                        let sub = self.block_segments(seg);
                         // A block whose wrapper moves its members off the
                         // instances (`self { variable v }`) declares
                         // per-class-object state, not instance state; keep
@@ -4137,15 +4463,18 @@ impl<'r> Lowerer<'r> {
                         // are lifted.
                         let wrapped_call = DefinerCall { ..*call };
                         let empty = HashSet::new();
-                        let moves_off_the_instances = member
-                            .wrapper_shift
-                            .and_then(|shift| shift.receiver)
-                            .is_some_and(|receiver| receiver != MemberReceiver::Instance);
+                        let moves_off_the_instances = moves_off_the_instances(member);
                         let ivars = if moves_off_the_instances {
                             &empty
                         } else {
                             class_ivars
                         };
+                        let side = if call.per_object || moves_off_the_instances {
+                            TclOoDefinitionSide::Object
+                        } else {
+                            TclOoDefinitionSide::Class
+                        };
+                        let sub = self.with_own_member_names(call.grammar, side, &sub);
                         self.extract_members_from_wrapper_block(
                             &wrapped_call,
                             &sub,
@@ -4191,6 +4520,24 @@ impl<'r> Lowerer<'r> {
                 namespace,
             );
         }
+    }
+
+    /// `segments` with every shortened or qualified member word (`meth`,
+    /// `::oo::define::method`) replaced by the member's own name.
+    fn with_own_member_names<'s>(
+        &self,
+        grammar: &tcl_registry::definer::DefinitionBodyGrammar,
+        side: TclOoDefinitionSide,
+        segments: &'s [SegmentedCommand],
+    ) -> std::borrow::Cow<'s, [SegmentedCommand]> {
+        let dialect = self.registry.own_surface_query();
+        let mut named = std::borrow::Cow::Borrowed(segments);
+        for (at, segment) in segments.iter().enumerate() {
+            for (index, keyword) in grammar.respelled_members(&segment.texts, side, dialect) {
+                keyword.clone_into(&mut named.to_mut()[at].texts[index]);
+            }
+        }
+        named
     }
 
     /// Recurse into a wrapper's block form with the wrapper prefixed onto
@@ -4271,6 +4618,16 @@ impl<'r> Lowerer<'r> {
             frame,
         } = ex;
         let args = &seg.texts[base..];
+        if let MemberEffect::Forward { prefix_slot, .. } = member.effect {
+            let word = base + usize::from(prefix_slot);
+            let target = seg.texts.get(word).map_or("", String::as_str);
+            let spec = self.registry.get(target.trim_start_matches(':'));
+            let any = spec.is_none_or(|spec| spec.lowering_hook == Some(LoweringHookId::Return));
+            let makes = |jump| any || spec.is_some_and(|spec| spec.traits.contains(jump));
+            let jumps = &mut self.module.oo_evidence.forwarded_jumps;
+            jumps.breaks |= makes(tcl_registry::Traits::BREAKS_LOOP);
+            jumps.continues |= makes(tcl_registry::Traits::CONTINUES_LOOP);
+        }
         // Argument layout comes from the grammar: which relative index (0-
         // based after the keyword) is the body / name / parameter list.
         let Some(body_rel) = member
@@ -4735,6 +5092,27 @@ pub fn lower_proc_body_module_for_bytecode(
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     plain_command_dispatch: bool,
 ) -> Module {
+    let mut module = lower_proc_body_module_before_callbacks(
+        body_text,
+        namespace,
+        registry,
+        config,
+        dialect,
+        plain_command_dispatch,
+    );
+    module.deferred_writes = crate::deferred_writes::scan_module(&module, registry, None);
+    module
+}
+
+/// [`lower_proc_body_module_for_bytecode`] with [`Module::deferred_writes`] left empty.
+pub(crate) fn lower_proc_body_module_before_callbacks(
+    body_text: &str,
+    namespace: &str,
+    registry: &CommandRegistry,
+    config: tcl_lexer::LexerConfig,
+    dialect: Option<&'static tcl_dialect::DialectProfile>,
+    plain_command_dispatch: bool,
+) -> Module {
     let mut lowerer = Lowerer::with_config(registry, config)
         .with_dialect(dialect)
         .for_bytecode_backend();
@@ -4742,13 +5120,34 @@ pub fn lower_proc_body_module_for_bytecode(
         lowerer = lowerer.trace_visible();
     }
     lowerer.lower_procedure_target(body_text, namespace);
-    lowerer.finish_module(body_text)
+    lowerer.finish_module_before_callbacks(body_text)
 }
 
 /// Lower one runtime script as a complete bytecode IR module in its exact
 /// constructed command-resolution namespace.
 #[must_use]
 pub fn lower_script_module_for_bytecode(
+    source: &str,
+    namespace: &str,
+    registry: &CommandRegistry,
+    config: tcl_lexer::LexerConfig,
+    dialect: Option<&'static tcl_dialect::DialectProfile>,
+    plain_command_dispatch: bool,
+) -> Module {
+    let mut module = lower_script_module_before_callbacks(
+        source,
+        namespace,
+        registry,
+        config,
+        dialect,
+        plain_command_dispatch,
+    );
+    module.deferred_writes = crate::deferred_writes::scan_module(&module, registry, None);
+    module
+}
+
+/// [`lower_script_module_for_bytecode`] with [`Module::deferred_writes`] left empty.
+pub(crate) fn lower_script_module_before_callbacks(
     source: &str,
     namespace: &str,
     registry: &CommandRegistry,
@@ -4763,7 +5162,7 @@ pub fn lower_script_module_for_bytecode(
         lowerer = lowerer.trace_visible();
     }
     lowerer.lower_script_target(source, namespace);
-    lowerer.finish_module(source)
+    lowerer.finish_module_before_callbacks(source)
 }
 
 /// Whether a single top-level `proc` body can be lowered in isolation (through
@@ -5278,9 +5677,17 @@ impl Lowerer<'_> {
     /// lowering.
     pub(crate) fn finish_module(self, source: &str) -> Module {
         let registry = self.registry;
+        let mut module = self.finish_module_before_callbacks(source);
+        module.deferred_writes = crate::deferred_writes::scan_module(&module, registry, None);
+        module
+    }
+
+    /// [`Self::finish_module`] with [`Module::deferred_writes`] left empty, for
+    /// a caller that does not read it or fills it from the context it prepares.
+    pub(crate) fn finish_module_before_callbacks(self, source: &str) -> Module {
+        let registry = self.registry;
         let mut module = self.finish_module_structure(source);
         populate_trace_facts(&mut module, registry);
-        module.deferred_writes = crate::deferred_writes::scan_module(&module, registry);
         module
     }
 
@@ -5325,7 +5732,8 @@ impl Lowerer<'_> {
 /// `ArgRole::VarWrite` resolution for `trace add|remove|variable|vdelete`,
 /// covering both the modern and deprecated legacy spellings — land in
 /// `traced_variables`; non-literal targets flip
-/// `has_dynamic_variable_trace`.
+/// `has_dynamic_variable_trace`. A variable trace written anywhere but as a
+/// command of one of those bodies is found by [`written_traces`].
 fn populate_trace_facts(module: &mut Module, registry: &CommandRegistry) {
     let top_level = module.top_level.clone();
     walk_for_trace(&top_level, module, registry, 0);
@@ -5342,30 +5750,38 @@ fn populate_trace_facts(module: &mut Module, registry: &CommandRegistry) {
         .chain(module.body_units.values().map(|p| p.body.clone()))
         .chain(module.methods.values().map(|m| m.body.clone()))
         .collect();
+    let mut links = false;
     for body in &bodies {
+        let others = std::mem::take(&mut module.traced_variables);
         walk_for_trace(body, module, registry, 0);
+        // A trace on a link is one on the variable it stands for, which some
+        // other frame knows by another name.
+        links |= links_a_name_of(body, &module.traced_variables, registry);
+        module.traced_variables.extend(others);
     }
+    written_traces::scan(module, registry);
+    module.has_dynamic_variable_trace |= links;
 }
 
-/// Resolve a `trace add|remove` type word (`variable`/`command`/
-/// `execution`) against C Tcl 9.0's `Tcl_GetIndexFromObj` abbreviation
-/// rule: a unique, non-empty prefix is accepted (`trace add e foo enter
-/// h` installs the same execution trace as the full spelling, checked
-/// against tclsh 8.6.14). Mirrors
-/// `tcl_registry::commands::tcl::trace`'s private resolver of the same
-/// name — duplicated rather than exposed across the crate boundary for
-/// one three-word list.
-fn resolve_trace_type_word(word: &str) -> Option<&'static str> {
-    const TYPES: &[&str] = &["variable", "command", "execution"];
-    if word.is_empty() {
-        return None;
+/// Whether `body` links one of `names` to a variable of another frame.
+fn links_a_name_of(
+    body: &Script,
+    names: &std::collections::BTreeSet<String>,
+    registry: &CommandRegistry,
+) -> bool {
+    let mut links = false;
+    if names.is_empty() {
+        return links;
     }
-    let mut hits = TYPES.iter().copied().filter(|t| t.starts_with(word));
-    let first = hits.next()?;
-    if hits.next().is_some() {
-        return None; // ambiguous prefix
-    }
-    Some(first)
+    crate::ir::for_each_statement(body, &mut |stmt| {
+        if let Statement::Call { args, .. } | Statement::Barrier { args, .. } = stmt {
+            links |= registry
+                .frame_effect(stmt.canonical_command_or_source())
+                .is_some_and(|effect| effect.layout == FrameArgLayout::AliasPairs)
+                && args.iter().any(|arg| names.contains(arg));
+        }
+    });
+    links
 }
 
 /// `depth` is the nesting level of `script` — see [`MAX_LOWER_NEST_DEPTH`]
@@ -5387,27 +5803,9 @@ fn walk_for_trace(script: &Script, module: &mut Module, registry: &CommandRegist
                 if stmt.canonical_command_or_source().trim_start_matches("::") == "trace" =>
             {
                 let command = stmt.canonical_command_or_source();
-                let is_add = args.first().is_some_and(|w| {
-                    registry
-                        .get(command)
-                        .and_then(|spec| spec.resolve_subcommand(w))
-                        .is_some_and(|sub| sub.name == "add")
-                });
-                if args.len() >= 4
-                    && is_add
-                    && resolve_trace_type_word(&args[1]) == Some("execution")
-                {
-                    let target = &args[2];
-                    if is_literal_trace_target(target) {
-                        let canonical = target.trim_start_matches("::").to_string();
-                        if !canonical.is_empty() {
-                            module.traced_commands.insert(canonical);
-                        }
-                    } else {
-                        module.has_dynamic_trace = true;
-                    }
-                }
+                populate_execution_trace_facts(command, args, module, registry);
                 populate_variable_trace_facts(command, args, module, registry);
+                state_variable_traces(command, args, module, registry);
             }
             Statement::If {
                 clauses, else_body, ..
@@ -5494,6 +5892,79 @@ pub(crate) fn variable_trace_write_indices(
     registry.arg_indices_for_role(command, &arg_strs, ArgRole::VarWrite)
 }
 
+/// The traces the registry says `command` installs or removes.
+fn trace_transitions(
+    command: &str,
+    args: &[String],
+    registry: &CommandRegistry,
+) -> Vec<tcl_registry::TraceTransition> {
+    use tcl_registry::{InvocationWord, InvocationWords, StateTransition};
+    let words: Vec<InvocationWord<'_>> = args
+        .iter()
+        .map(|word| {
+            if word.contains(['$', '[']) {
+                InvocationWord::Dynamic
+            } else {
+                InvocationWord::Literal(word)
+            }
+        })
+        .collect();
+    let words = InvocationWords::structured(InvocationWord::Literal(command), &words);
+    let Some(invocation) = registry
+        .resolve_structured_invocation(words, registry.own_surface_query())
+        .resolved()
+    else {
+        return Vec::new();
+    };
+    invocation
+        .state_transitions()
+        .facts()
+        .iter()
+        .filter_map(|fact| match &fact.transition {
+            StateTransition::Trace(transition) => Some(transition.clone()),
+            _ => None,
+        })
+        .collect()
+}
+
+/// Record the execution trace `command` installs, as the registry states it.
+/// A step trace watches every command its target runs, so it counts as a trace
+/// on a command the source does not name.
+fn populate_execution_trace_facts(
+    command: &str,
+    args: &[String],
+    module: &mut Module,
+    registry: &CommandRegistry,
+) {
+    use tcl_registry::{TraceOperation, TraceOperationSet, TraceTarget, TraceTransition};
+    for transition in trace_transitions(command, args, registry) {
+        let TraceTransition::Add {
+            target: TraceTarget::Execution(target),
+            operations,
+            ..
+        } = &transition
+        else {
+            continue;
+        };
+        let steps = match operations {
+            TraceOperationSet::Known(operations) => operations.iter().any(|operation| {
+                matches!(
+                    operation,
+                    TraceOperation::EnterStep | TraceOperation::LeaveStep
+                )
+            }),
+            TraceOperationSet::Unknown(_) => true,
+        };
+        match target.literal().map(|name| name.trim_start_matches("::")) {
+            Some("") => {}
+            Some(name) if !steps => {
+                module.traced_commands.insert(name.to_owned());
+            }
+            _ => module.has_dynamic_trace = true,
+        }
+    }
+}
+
 /// Registry-driven half of [`walk_for_trace`]: record every literal
 /// variable name a `trace` call targets via a
 /// `Traits::ESTABLISHES_VARIABLE_TRACE` subcommand (`add`/`remove`/
@@ -5508,26 +5979,60 @@ fn populate_variable_trace_facts(
     module: &mut Module,
     registry: &CommandRegistry,
 ) {
-    for idx in variable_trace_write_indices(registry, command, args) {
-        let Some(target) = args.get(idx) else {
-            continue;
-        };
-        if is_literal_trace_target(target) {
-            // `::`-stripped to match the canonical key — mirrors
-            // `traced_commands`'s treatment of an execution-trace
-            // target, so a top-level `set x 5` (chain key `x`) matches
-            // a `trace add variable ::x ...` target the same way an
-            // unqualified `trace add variable x ...` would.
-            let canonical = crate::naming::normalise_var_name(&format!("${target}"))
-                .trim_start_matches("::")
-                .to_string();
-            if !canonical.is_empty() {
-                module.traced_variables.insert(canonical);
+    for target in variable_trace_targets(command, args, registry) {
+        match target {
+            Some(name) => {
+                module.traced_variables.insert(name);
             }
-        } else {
-            module.has_dynamic_variable_trace = true;
+            None => module.has_dynamic_variable_trace = true,
         }
     }
+}
+
+/// Record the variables `command` starts to trace. One that only ends a trace
+/// is no sign that a variable's value comes from a callback (#2577).
+fn state_variable_traces(
+    command: &str,
+    args: &[String],
+    module: &mut Module,
+    registry: &CommandRegistry,
+) {
+    if registry
+        .get(command)
+        .is_some_and(|tracer| written_traces::removes_a_trace(tracer, args, registry))
+    {
+        return;
+    }
+    for target in variable_trace_targets(command, args, registry) {
+        match target {
+            Some(name) => {
+                module.stated_variable_traces.names.insert(name);
+            }
+            None => module.stated_variable_traces.any = true,
+        }
+    }
+}
+
+/// The variables a `trace` call targets, `None` for a name computed at run
+/// time. A leading `::` is stripped to match the canonical key, so a top-level
+/// `set x 5` matches both `trace add variable ::x ...` and the unqualified form.
+fn variable_trace_targets(
+    command: &str,
+    args: &[String],
+    registry: &CommandRegistry,
+) -> Vec<Option<String>> {
+    variable_trace_write_indices(registry, command, args)
+        .into_iter()
+        .filter_map(|index| args.get(index))
+        .map(|target| {
+            is_literal_trace_target(target).then(|| {
+                crate::naming::normalise_var_name(&format!("${target}"))
+                    .trim_start_matches("::")
+                    .to_owned()
+            })
+        })
+        .filter(|name| name.as_ref().is_none_or(|name| !name.is_empty()))
+        .collect()
 }
 
 /// True when a `trace` target word names a static variable literally —
@@ -5563,6 +6068,7 @@ mod tests {
     const FOLD_RULES: WordValueRules = WordValueRules {
         brace: tcl_dialect::BraceBackslashNewline::Folds,
         list: tcl_dialect::ListParse::Strict,
+        escapes: tcl_dialect::EscapeSyntax::Tcl90,
     };
 
     /// `JimTcl`: the braced word keeps its bytes, and a malformed remainder is
@@ -5570,6 +6076,7 @@ mod tests {
     const LITERAL_RULES: WordValueRules = WordValueRules {
         brace: tcl_dialect::BraceBackslashNewline::Literal,
         list: tcl_dialect::ListParse::Lenient,
+        escapes: tcl_dialect::EscapeSyntax::Jim,
     };
 
     /// A brace-word line continuation is folded to a space by every build of
@@ -5647,10 +6154,14 @@ mod tests {
             );
         }
         for &release in Family::Tcl.releases() {
-            let config = tcl_lexer::LexerConfig::from_grammar(grammar(Family::Tcl, release));
+            let grammar = grammar(Family::Tcl, release);
+            let config = tcl_lexer::LexerConfig::from_grammar(grammar);
             assert_eq!(
                 WordValueRules::from_config(&config),
-                FOLD_RULES,
+                WordValueRules {
+                    escapes: grammar.escapes,
+                    ..FOLD_RULES
+                },
                 "{release}"
             );
         }
@@ -6291,19 +6802,21 @@ mod tests {
         );
     }
 
-    // TN: a dynamic objdefine receiver that is not a simple variable
-    // reference (a command substitution) stays un-extracted.
+    /// The object that a command gives has no name, so each block keeps its
+    /// methods apart from those of every other one.
     #[test]
-    fn objdefine_command_substitution_receiver_abstains() {
+    fn objdefine_on_the_result_of_a_command_retains_its_methods() {
         let src = "oo::class create C {}\n\
-                   oo::objdefine [C new] { method m {} { return 1 } }\n";
+                   oo::objdefine [C new] { method m {} { return 1 } }\n\
+                   oo::objdefine [C new] method m {} { return 2 }\n";
         let m = lower_to_ir(src, &reg());
-        assert!(
-            !m.methods.keys().any(|k| k.starts_with("::@objdefine@")),
-            "methods: {:?}",
-            m.methods.keys().collect::<Vec<_>>()
-        );
-        assert!(m.oo_evidence.unretained_executable_roots);
+        let retained = m
+            .methods
+            .keys()
+            .filter(|key| key.starts_with("::@objdefine@::"))
+            .count();
+        assert_eq!(retained, 2, "{:?}", m.methods.keys().collect::<Vec<_>>());
+        assert!(!m.oo_evidence.unretained_executable_roots);
     }
 
     #[test]
@@ -7743,6 +8256,54 @@ mod tests {
     fn trace_legacy_vdelete_form_recorded() {
         let m = lower_to_ir("trace vdelete x r onread", &reg());
         assert!(m.traced_variables.contains("x"), "{:?}", m.traced_variables);
+    }
+
+    #[test]
+    fn trace_in_a_spelled_script_is_not_a_stated_one() {
+        let m = lower_to_ir(
+            "proc h {v} {uplevel 1 [list trace add variable $v read cb]}\ntrace add variable x read cb",
+            &reg(),
+        );
+        assert!(m.has_dynamic_variable_trace);
+        assert!(!m.stated_variable_traces.any);
+        assert!(m.stated_variable_traces.names.contains("x"));
+    }
+
+    #[test]
+    fn a_stated_removal_stops_rewrites_only() {
+        for script in [
+            "trace remove variable $v read cb",
+            "trace remove variable $v {*}$info",
+            "trace vdelete $v r cb",
+        ] {
+            let m = lower_to_ir(&format!("proc h {{v info}} {{{script}}}"), &reg());
+            assert!(m.has_dynamic_variable_trace, "{script}");
+            assert_eq!(
+                m.stated_variable_traces,
+                crate::ir::StatedVariableTraces::default(),
+                "{script}"
+            );
+        }
+    }
+
+    #[test]
+    fn trace_removal_in_a_spelled_script_does_not_record() {
+        for script in [
+            "uplevel 1 [list trace remove variable $v read cb]",
+            "eval [list trace remove variable $v]",
+            "uplevel #0 [list trace vdelete $v r cb]",
+            "uplevel 1 [list trace info variable $v]",
+            "uplevel 1 [list trace remove execution $v enter cb]",
+        ] {
+            let m = lower_to_ir(&format!("proc h {{v}} {{{script}}}"), &reg());
+            assert!(!m.has_dynamic_variable_trace, "{script}");
+            assert!(!m.has_dynamic_trace, "{script}");
+        }
+        let m = lower_to_ir(
+            "proc h {v} {uplevel #0 [list trace variable $v r cb]}",
+            &reg(),
+        );
+        assert!(m.has_dynamic_variable_trace);
     }
 
     #[test]

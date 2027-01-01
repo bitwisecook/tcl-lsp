@@ -3449,9 +3449,32 @@ const PINNED_ROUTE_STAMPS: &[(&str, &str, &str)] = &[
     ("array unset", "none:unauthored", "-"),
     ("ascii85::decode", "none:unauthored", "-"),
     ("ascii85::encode", "none:unauthored", "-"),
+    ("asn::asnGetNull", "none:unauthored", "-"),
+    ("asn::asnRetag", "none:unauthored", "-"),
     ("auto_qualify", "none:unauthored", "-"),
     ("b64decode", "direct:base64-decode", "registry"),
     ("b64encode", "direct:base64-encode", "registry"),
+    ("asn::asnGetApplication", "none:unauthored", "-"),
+    ("asn::asnGetBMPString", "none:unauthored", "-"),
+    ("asn::asnGetBitString", "none:unauthored", "-"),
+    ("asn::asnGetBoolean", "none:unauthored", "-"),
+    ("asn::asnGetContext", "none:unauthored", "-"),
+    ("asn::asnGetEnumeration", "none:unauthored", "-"),
+    ("asn::asnGetIA5String", "none:unauthored", "-"),
+    ("asn::asnGetInteger", "none:unauthored", "-"),
+    ("asn::asnGetLength", "none:unauthored", "-"),
+    ("asn::asnGetNumericString", "none:unauthored", "-"),
+    ("asn::asnGetObjectIdentifier", "none:unauthored", "-"),
+    ("asn::asnGetOctetString", "none:unauthored", "-"),
+    ("asn::asnGetPrintableString", "none:unauthored", "-"),
+    ("asn::asnGetResponse", "none:unauthored", "-"),
+    ("asn::asnGetSequence", "none:unauthored", "-"),
+    ("asn::asnGetSet", "none:unauthored", "-"),
+    ("asn::asnGetString", "none:unauthored", "-"),
+    ("asn::asnGetUTCTime", "none:unauthored", "-"),
+    ("asn::asnGetUTF8String", "none:unauthored", "-"),
+    ("asn::asnPeekByte", "none:unauthored", "-"),
+    ("asn::asnPeekTag", "none:unauthored", "-"),
     ("base32::core::define", "none:unauthored", "-"),
     ("base32::core::valid", "none:unauthored", "-"),
     ("base32::decode", "direct:base32-decode", "registry"),
@@ -3504,6 +3527,8 @@ const PINNED_ROUTE_STAMPS: &[(&str, &str, &str)] = &[
     ("cmdline::getArgv0", "none:declared", "-"),
     ("cmdline::getKnownOpt", "none:unauthored", "-"),
     ("cmdline::getKnownOptions", "none:unauthored", "-"),
+    ("cmdline::getopt", "none:unauthored", "-"),
+    ("cmdline::getoptions", "none:unauthored", "-"),
     ("cmdline::typedGetopt", "none:unauthored", "-"),
     ("cmdline::typedGetoptions", "none:unauthored", "-"),
     ("cmdline::typedUsage", "none:declared", "-"),
@@ -3565,6 +3590,7 @@ const PINNED_ROUTE_STAMPS: &[(&str, &str, &str)] = &[
     ("dict values", "none:unauthored", "-"),
     ("dict with", "none:unauthored", "-"),
     ("divmod", "none:unauthored", "-"),
+    ("doctools::cvs::scanLog", "none:unauthored", "-"),
     ("domain", "direct:domain-labels", "registry"),
     ("encoding names", "none:platform", "-"),
     ("encoding profiles", "none:unauthored", "-"),
@@ -3610,12 +3636,15 @@ const PINNED_ROUTE_STAMPS: &[(&str, &str, &str)] = &[
     ("getfield", "direct:string-field", "registry"),
     ("gets", "none:declared", "-"),
     ("global", "none:declared", "-"),
+    ("grammar::peg::interp::parse", "none:unauthored", "-"),
     ("gt", "none:unauthored", "-"),
     ("html::doctype", "none:unauthored", "-"),
+    ("html::extractParam", "none:unauthored", "-"),
     ("html::html_entities", "none:unauthored", "-"),
     ("html::mailto", "none:unauthored", "-"),
     ("html::nl2br", "none:unauthored", "-"),
     ("html::quoteFormValue", "none:unauthored", "-"),
+    ("html::set", "none:unauthored", "-"),
     ("html::tagstrip", "none:unauthored", "-"),
     ("html::urlParent", "none:unauthored", "-"),
     ("htonl", "none:platform", "-"),
@@ -3720,6 +3749,8 @@ const PINNED_ROUTE_STAMPS: &[(&str, &str, &str)] = &[
     ("lsearch", "none:unauthored", "-"),
     ("lset", "direct:list-set", "registry"),
     ("lt", "none:unauthored", "-"),
+    ("math::bignum::clearbit", "none:unauthored", "-"),
+    ("math::bignum::setbit", "none:unauthored", "-"),
     ("math::cov", "none:unauthored", "-"),
     ("math::fibonacci", "none:unauthored", "-"),
     ("math::fuzzy::tceil", "none:unauthored", "-"),
@@ -3733,6 +3764,13 @@ const PINNED_ROUTE_STAMPS: &[(&str, &str, &str)] = &[
     ("math::fuzzy::tround", "none:unauthored", "-"),
     ("math::fuzzy::troundn", "none:unauthored", "-"),
     ("math::integrate", "none:unauthored", "-"),
+    ("math::linearalgebra::dger", "none:unauthored", "-"),
+    ("math::linearalgebra::dgetrf", "none:unauthored", "-"),
+    ("math::linearalgebra::setcol", "none:unauthored", "-"),
+    ("math::linearalgebra::setelem", "none:unauthored", "-"),
+    ("math::linearalgebra::setrow", "none:unauthored", "-"),
+    ("math::linearalgebra::swapcols", "none:unauthored", "-"),
+    ("math::linearalgebra::swaprows", "none:unauthored", "-"),
     ("math::max", "none:unauthored", "-"),
     ("math::mean", "none:unauthored", "-"),
     ("math::min", "none:unauthored", "-"),
@@ -3840,6 +3878,8 @@ const PINNED_ROUTE_STAMPS: &[(&str, &str, &str)] = &[
     ("namespace qualifiers", "none:unauthored", "-"),
     ("namespace tail", "none:unauthored", "-"),
     ("namespace which", "none:declared", "-"),
+    ("ncgi::import", "none:unauthored", "-"),
+    ("ncgi::importAll", "none:unauthored", "-"),
     ("ne", "none:unauthored", "-"),
     ("ni", "none:unauthored", "-"),
     ("node", "none:declared", "-"),
@@ -3868,6 +3908,7 @@ const PINNED_ROUTE_STAMPS: &[(&str, &str, &str)] = &[
     ("regsub", "direct:regsub-substitute", "registry"),
     ("remove_from_collection", "none:declared", "-"),
     ("remquo", "none:unauthored", "-"),
+    ("rest::substitute", "none:unauthored", "-"),
     ("return", "direct:return-complete", "registry"),
     ("ripemd::hmac128", "none:unauthored", "-"),
     ("ripemd::hmac160", "none:unauthored", "-"),
@@ -5801,19 +5842,22 @@ fn destructuring_writers_run_the_shared_cores() {
 
 /// [`destructuring_writers_run_the_shared_cores`]'s `scan` declines where
 /// the shared matcher and the releases part: `%u` (the matcher reads it
-/// signed, where `scan -1 %u` is `18446744073709551615` on every release),
-/// an infinity spelling (`-Inf` from 8.5, no conversion in the matcher) and
-/// a negative zero (`scan -0 %f` is `0.0` from 8.5).
+/// signed, where `scan -1 %u` is `18446744073709551615` on every release) and
+/// an infinity spelling (`-Inf` from 8.5, no conversion before).
 fn scan_declines_what_the_matcher_reads_apart() {
     let (t, w) = (target, word);
     let tcl90 = Some("tcl9.0");
-    for (subject, format) in [("-1", "%u"), ("-inf", "%f"), ("-0", "%f")] {
+    for (subject, format) in [("-1", "%u"), ("-inf", "%f")] {
         assert_eq!(
             destructured("scan", None, &[w(subject), w(format), t("v")], tcl90),
             Err(DeclineReason::Unsupported),
             "scan {subject} {format}"
         );
     }
+    assert_eq!(
+        destructured("scan", None, &[w("-0"), w("%f"), t("v")], tcl90),
+        Ok(answered("1", &["write 2 0.0"]))
+    );
 }
 
 /// [`destructuring_writers_run_the_shared_cores`]'s `binary scan` and
@@ -6727,6 +6771,23 @@ fn a_template_plan_joins_proven_switches_and_reads_indexes() {
             .collect::<Vec<_>>(),
         ["set b"]
     );
+}
+
+/// Every index of a deep nest is a read of its own, the innermost first
+/// (#2979).
+#[test]
+fn a_template_plan_reads_every_nested_index() {
+    let nest = |depth: usize| format!("{}$v{}", "$m(k".repeat(depth), ")".repeat(depth));
+    let template: &'static str = nest(80).leak();
+    let PlanAnswer::TemplateWord(plan) = template_plan_of("tcl8.6", &[], template) else {
+        panic!("a template plan");
+    };
+    assert_eq!(plan.reads.len(), 81);
+    assert_eq!(plan.reads[0].name, "v");
+    for (depth, read) in plan.reads[1..].iter().enumerate() {
+        assert_eq!(read.name, "m");
+        assert_eq!(read.element, Some(format!("k{}", nest(depth))));
+    }
 }
 
 /// `switch words…` under `dialect` (`tcl` is the lenient sink, which names

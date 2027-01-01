@@ -357,28 +357,39 @@ fn terminator_read_vars(
         }) => {
             let mut set: std::collections::BTreeMap<String, UseClass> =
                 std::collections::BTreeMap::new();
-            let value_class = if *braced {
-                UseClass::Quoted
+            let (value_class, forms): (_, fn(&str, _) -> _) = if *braced {
+                (
+                    UseClass::Quoted,
+                    crate::var_refs::scan_var_ref_forms_braced_with_config,
+                )
             } else {
-                UseClass::Substituted
+                (
+                    UseClass::Substituted,
+                    crate::var_refs::substituted_ref_forms,
+                )
             };
             if let Some(v) = value {
                 set.extend(
-                    crate::var_refs::scan_var_ref_forms_braced_with_config(
-                        v,
-                        scanner.lexer_config(),
-                    )
-                    .into_iter()
-                    // A `${…}` read's content is a literal name — `${$n}`
-                    // reads the variable called `$n` — so its `$` must
-                    // survive canonicalisation.
-                    .map(|(n, braced)| {
-                        (
-                            crate::naming::element_var_name_braced(&n, braced).to_string(),
-                            value_class,
-                        )
-                    }),
+                    forms(v, scanner.lexer_config())
+                        .into_iter()
+                        // A `${…}` read's content is a literal name — `${$n}`
+                        // reads the variable called `$n` — so its `$` must
+                        // survive canonicalisation.
+                        .map(|(n, braced)| {
+                            (
+                                crate::naming::element_var_name_braced(&n, braced).to_string(),
+                                value_class,
+                            )
+                        }),
                 );
+            }
+            // A braced expression of a nested command (`[f [expr {$x}]]`) runs
+            // in this frame. A guard in it may skip the read, so it keeps the
+            // store and claims no more.
+            if let Some(v) = value.as_deref().filter(|_| !*braced) {
+                for name in scanner.scan_nested_expressions(v, registry, 0) {
+                    set.entry(name).or_insert(UseClass::Quoted);
+                }
             }
             if let Some(e) = expr {
                 set.extend(
@@ -758,9 +769,9 @@ mod tests {
             jim.iter().any(|(name, _)| name == "a"),
             "Jim's $(...) expression sugar exposes its inner variable: {jim:?}"
         );
-        assert!(
-            !tcl.iter().any(|(name, _)| name == "a"),
-            "the Tcl grammar reads $(...) as a different variable form: {tcl:?}"
-        );
+        // Tcl reads the element of the empty-named array, so its index too.
+        let mut tcl: Vec<&str> = tcl.iter().map(|(name, _)| name.as_str()).collect();
+        tcl.sort_unstable();
+        assert_eq!(tcl, ["", "a"]);
     }
 }

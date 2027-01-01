@@ -29,18 +29,19 @@
 //! [`VarReferenceScanner::scan_script`]) can legitimately disagree about
 //! the same text.
 
+use std::borrow::Cow;
 use std::collections::{BTreeSet, HashMap, VecDeque};
 
 use tcl_lexer::{Lexer, LexerConfig, SourceMap, Span, Token, TokenType};
 use tcl_registry::{ArgRole, CommandRegistry};
 
 use crate::expr_ast::ExprNode;
+use crate::ir::Statement;
 use crate::segmenter::SegmentedCommand;
 use crate::tcl_expr_eval::{
-    ConditionReading, ExpressionSuccess, FoldPolicy, changes_no_place, condition_edge_facts,
-    constant_condition, literal_arithmetic_raises, short_circuit_rhs, trusted_existence_query,
+    ConditionReading, ExpressionSuccess, FoldPolicy, PlaceBindings, constant_condition,
+    literal_arithmetic_raises, short_circuit_rhs, trusted_existence_query,
 };
-use tcl_registry::value_transfer::{DomainFact, Existence, FactView};
 
 /// One argument word whose registry role **is** a variable name
 /// ([`ArgRole::names_variable`]) — the cell it denotes, where it is written,
@@ -96,6 +97,27 @@ pub fn variable_name_role_words(
     cmd: &SegmentedCommand,
     registry: &CommandRegistry,
 ) -> Vec<NameRoleWord> {
+    role_words(cmd, registry, crate::naming::is_dynamic_word)
+}
+
+/// [`variable_name_role_words`] with the words whose array is written and only
+/// the element computed: `info exists a($k)`.
+#[must_use]
+pub fn variable_or_array_name_role_words(
+    cmd: &SegmentedCommand,
+    registry: &CommandRegistry,
+) -> Vec<NameRoleWord> {
+    role_words(cmd, registry, |word| {
+        let array = word.split_once('(').filter(|_| word.ends_with(')'));
+        crate::naming::is_dynamic_word(array.map_or(word, |(array, _)| array))
+    })
+}
+
+fn role_words(
+    cmd: &SegmentedCommand,
+    registry: &CommandRegistry,
+    is_computed: impl Fn(&str) -> bool,
+) -> Vec<NameRoleWord> {
     if cmd.texts.is_empty() {
         return Vec::new();
     }
@@ -113,7 +135,7 @@ pub fn variable_name_role_words(
             };
             let braced_literal =
                 tok.kind == TokenType::Str && cmd.single_token_word.get(word) == Some(&true);
-            if !braced_literal && crate::naming::is_dynamic_word(text) {
+            if !braced_literal && is_computed(text) {
                 continue;
             }
             if crate::naming::normalise_var_name_braced(text, braced_literal).is_empty() {
@@ -296,6 +318,56 @@ impl VarReferenceScanner {
         self.scan_cached(source, registry, false)
     }
 
+    /// The variables that the commands in `text` read by name, if something
+    /// runs it: `x` in `set x`. Empty unless the options ask for such reads.
+    pub(crate) fn names_read_if_run(
+        &self,
+        text: &str,
+        registry: &CommandRegistry,
+    ) -> BTreeSet<String> {
+        if !self.options.include_var_read_roles {
+            return BTreeSet::new();
+        }
+        scan_var_read_role_names(
+            text,
+            registry,
+            self.options.include_reads_before_write,
+            self.options.element_qualified,
+            self.config,
+        )
+    }
+
+    /// The variables that `stmt` reads by a name only a literal argument
+    /// expansion spells: `n` in `incr {*}{n 3}`.
+    pub(crate) fn names_read_by_expansion(
+        &self,
+        stmt: &Statement,
+        registry: &CommandRegistry,
+    ) -> BTreeSet<String> {
+        use crate::registry_invocation::{EffectiveInvocationWord, expanded_command_arguments};
+        let (Statement::Call { tokens, .. } | Statement::Barrier { tokens, .. }) = stmt else {
+            return BTreeSet::new();
+        };
+        let words =
+            (tokens.as_ref()).and_then(|tokens| expanded_command_arguments(tokens, &self.config));
+        let Some(words) = words else {
+            return BTreeSet::new();
+        };
+        let words = words.into_iter().map(|word| match word {
+            EffectiveInvocationWord::Literal(text) => text,
+            _ => String::new(),
+        });
+        let command = std::iter::once(stmt.canonical_command_or_source().to_owned()).chain(words);
+        let command = tcl_syntax::list::join_list(command);
+        scan_var_read_role_names(
+            &command,
+            registry,
+            true,
+            self.options.element_qualified,
+            self.config,
+        )
+    }
+
     /// Reads of a parsed expression in Tcl evaluation order.
     pub(crate) fn scan_expression(
         &mut self,
@@ -332,7 +404,7 @@ impl VarReferenceScanner {
     ) -> bool {
         let walk = ExpressionWalk {
             policy: reading.policy,
-            place: Some((name, reading)),
+            place: Some(PlaceBindings::new(name, reading)),
             stop_at_error: false,
         };
         let mut guarded = false;
@@ -408,6 +480,19 @@ impl VarReferenceScanner {
         depth: u32,
     ) -> BTreeSet<String> {
         let mut names = self.scan_word(text, registry);
+        names.extend(self.scan_nested_expressions(text, registry, depth));
+        names
+    }
+
+    /// The names the braced expressions of a word's nested commands read:
+    /// `x` in `[f [expr {$x}]]`.
+    pub(crate) fn scan_nested_expressions(
+        &mut self,
+        text: &str,
+        registry: &CommandRegistry,
+        depth: u32,
+    ) -> BTreeSet<String> {
+        let mut names = BTreeSet::new();
         if self.options.recurse_cmd_substitutions
             && text.contains('[')
             && !crate::depth_guard::MAX_BRACKET_TEXT_DEPTH.exceeded(depth)
@@ -418,6 +503,29 @@ impl VarReferenceScanner {
             }
         }
         names
+    }
+
+    /// Every name a block's terminator reads or may read. SSA places its phis
+    /// by these, so each use the def-use chains give a terminator is here too.
+    pub(crate) fn scan_terminator(
+        &mut self,
+        terminator: Option<&crate::cfg::Terminator>,
+        registry: &CommandRegistry,
+    ) -> BTreeSet<String> {
+        use crate::cfg::Terminator;
+        match terminator {
+            Some(Terminator::Branch { condition, .. }) => self.scan_expression(condition, registry),
+            Some(Terminator::Return { value, expr, .. }) => {
+                let mut names = value.as_deref().map_or_else(BTreeSet::new, |value| {
+                    self.scan_expression_word(value, registry, 0)
+                });
+                if let Some(expr) = expr {
+                    names.extend(self.scan_expression(expr, registry));
+                }
+                names
+            }
+            _ => BTreeSet::new(),
+        }
     }
 
     /// Shared cache lookup/insert for both scan modes.
@@ -557,12 +665,25 @@ pub(crate) enum ExpressionStep<'a> {
         arity: usize,
         conditional: bool,
     },
-    Fork,
+    Fork {
+        condition: &'a ExprNode,
+    },
     Alternate {
         completes: bool,
     },
     Merge {
         completes: bool,
+    },
+    /// The right side of `&&` or `||`, which runs where `left` is `required`.
+    Rhs {
+        left: &'a ExprNode,
+        required: bool,
+    },
+    /// `node`, whose right side has run on some path.
+    ShortCircuit {
+        node: &'a ExprNode,
+        right: &'a ExprNode,
+        required: bool,
     },
 }
 
@@ -602,7 +723,7 @@ fn walk_expression_paths<'a>(
 
 struct ExpressionWalk<'a> {
     policy: FoldPolicy,
-    place: Option<(&'a str, ConditionReading<'a>)>,
+    place: Option<PlaceBindings<'a>>,
     stop_at_error: bool,
 }
 
@@ -615,7 +736,7 @@ impl ExpressionWalk<'_> {
         depth: u32,
         visit: &mut impl FnMut(ExpressionStep<'a>) -> bool,
     ) -> ExpressionSuccess {
-        use ExpressionSuccess::{NoValue, Truth, Unknown};
+        use ExpressionSuccess::{NoValue, Unknown};
 
         if crate::depth_guard::MAX_EXPR_NODE_DEPTH.exceeded(depth) {
             visit(ExpressionStep::Operand {
@@ -629,41 +750,14 @@ impl ExpressionWalk<'_> {
             self.visit(operand, bound, conditional, depth + 1, visit)
         };
         match node {
-            ExprNode::Binary { op, left, right } => {
-                let left_outcome = descend(left, bound, conditional, visit);
-                if left_outcome == NoValue {
-                    return NoValue;
-                }
-                let required = short_circuit_rhs(*op);
-                let decision = required.and_then(|_| self.condition_truth(left_outcome, left));
-                if let Some(decision) = decision
-                    && Some(decision) != required
-                {
-                    return Truth(decision);
-                }
-                let right_outcome = descend(
-                    right,
-                    self.bound_after(left, bound, required),
-                    conditional || (required.is_some() && decision.is_none()),
-                    visit,
-                );
-                if !self.stop_at_error {
-                    return Unknown;
-                }
-                if let Some(required) = required {
-                    let outcome = right_outcome.as_condition(right, self.policy);
-                    return if decision.is_some() {
-                        outcome
-                    } else {
-                        outcome.either(Truth(!required))
-                    };
-                }
-                if right_outcome == NoValue || literal_arithmetic_raises(node, self.policy) {
-                    NoValue
-                } else {
-                    Unknown
-                }
-            }
+            ExprNode::Binary { op, left, right } => self.visit_binary(
+                node,
+                (*op, left, right),
+                bound,
+                conditional,
+                depth + 1,
+                visit,
+            ),
             ExprNode::Ternary {
                 condition,
                 true_branch,
@@ -716,6 +810,65 @@ impl ExpressionWalk<'_> {
         }
     }
 
+    fn visit_binary<'a>(
+        &self,
+        node: &'a ExprNode,
+        (op, left, right): (crate::expr_ast::BinOp, &'a ExprNode, &'a ExprNode),
+        bound: bool,
+        conditional: bool,
+        depth: u32,
+        visit: &mut impl FnMut(ExpressionStep<'a>) -> bool,
+    ) -> ExpressionSuccess {
+        use ExpressionSuccess::{NoValue, Truth, Unknown};
+
+        let left_outcome = self.visit(left, bound, conditional, depth, visit);
+        if left_outcome == NoValue {
+            return NoValue;
+        }
+        let required = short_circuit_rhs(op);
+        let decision = required.and_then(|_| self.condition_truth(left_outcome, left));
+        if let Some(decision) = decision
+            && Some(decision) != required
+        {
+            return Truth(decision);
+        }
+        let skipped = required
+            .filter(|_| self.stop_at_error && decision.is_none())
+            .inspect(|&required| {
+                visit(ExpressionStep::Rhs { left, required });
+            });
+        let right_outcome = self.visit(
+            right,
+            self.bound_after(left, bound, required),
+            conditional || (required.is_some() && decision.is_none()),
+            depth,
+            visit,
+        );
+        if let Some(required) = skipped {
+            visit(ExpressionStep::ShortCircuit {
+                node,
+                right,
+                required,
+            });
+        }
+        if !self.stop_at_error {
+            return Unknown;
+        }
+        if let Some(required) = required {
+            let outcome = right_outcome.as_condition(right, self.policy);
+            return if decision.is_some() {
+                outcome
+            } else {
+                outcome.either(Truth(!required))
+            };
+        }
+        if right_outcome == NoValue || literal_arithmetic_raises(node, self.policy) {
+            NoValue
+        } else {
+            Unknown
+        }
+    }
+
     fn visit_ternary<'a>(
         &self,
         [condition, true_branch, false_branch]: [&'a ExprNode; 3],
@@ -733,7 +886,7 @@ impl ExpressionWalk<'_> {
         let decision = self.condition_truth(condition_outcome, condition);
         let branches = self.stop_at_error && decision.is_none();
         if branches {
-            visit(ExpressionStep::Fork);
+            visit(ExpressionStep::Fork { condition });
         }
         let mut result = NoValue;
         for (outcome, arm) in [(true, true_branch), (false, false_branch)] {
@@ -771,27 +924,21 @@ impl ExpressionWalk<'_> {
     }
 
     fn bound_after(&self, node: &ExprNode, bound: bool, outcome: Option<bool>) -> bool {
-        let Some((name, reading)) = self.place else {
+        let Some(place) = &self.place else {
             return false;
         };
-        if bound && changes_no_place(node, reading) {
-            return true;
+        if !bound && outcome.is_none() {
+            return false;
         }
-        outcome.is_some_and(|outcome| {
-            let facts = condition_edge_facts(node, reading);
-            let edge = if outcome {
-                facts.on_true
-            } else {
-                facts.on_false
-            };
-            edge.into_iter().any(|fact| {
-                fact.place == name
-                    && matches!(
-                        fact.fact,
-                        FactView::Domain(DomainFact::Existence(Existence::Bound(_)))
-                    )
+        let binding = place.of(node);
+        (bound && binding.stable)
+            || outcome.is_some_and(|outcome| {
+                if outcome {
+                    binding.on_true
+                } else {
+                    binding.on_false
+                }
             })
-        })
     }
 }
 
@@ -845,8 +992,8 @@ enum ScanMode {
 ///   non-substituting argument — tclsh-verified).
 ///
 /// Every `[…]` substitution found, in *either* mode, recurses in command-
-/// words mode. Array indexes themselves are value bodies without command-role
-/// reads at their outer level.
+/// words mode. A value body names no variable at its outer level, even where
+/// it spells a command: `puts "set x"` reads nothing.
 fn scan_tokens(
     source: &str,
     registry: &CommandRegistry,
@@ -857,6 +1004,10 @@ fn scan_tokens(
 ) -> BTreeSet<String> {
     let mut vars_found = BTreeSet::new();
     if crate::depth_guard::MAX_BRACKET_TEXT_DEPTH.exceeded(depth) {
+        vars_found.extend(
+            names_after_dollars(source)
+                .map(|name| crate::naming::element_var_name_braced(name, false).to_string()),
+        );
         return vars_found;
     }
     let source_map = SourceMap::new(source);
@@ -925,7 +1076,7 @@ fn scan_tokens(
         }
     }
 
-    if options.include_var_read_roles && mode != ScanMode::ArrayIndex {
+    if options.include_var_read_roles && mode == ScanMode::Script {
         let role_vars = scan_var_read_role_names(
             source,
             registry,
@@ -973,7 +1124,8 @@ fn scan_var_read_role_names(
             return;
         }
         let cmd_name = &words[0].text;
-        let args: Vec<&str> = words[1..].iter().map(|w| w.text.as_str()).collect();
+        let names: Vec<Cow<'_, str>> = words[1..].iter().map(ScannedWord::name).collect();
+        let args: Vec<&str> = names.iter().map(AsRef::as_ref).collect();
         let mut read_idx: Vec<usize> =
             registry.arg_indices_for_role(cmd_name, &args, ArgRole::VarRead);
         // A read-modify-write command (`incr` / `append` / `lappend`) reads
@@ -1001,6 +1153,12 @@ fn scan_var_read_role_names(
                     continue;
                 }
                 let braced = words[idx + 1].braced;
+                // A computed name (`[pick]`, `b[pick]`) is not the text of the
+                // command that computes it.
+                if !braced && crate::dynamic_names::names_a_dynamic_variable(&words[idx + 1].spelt)
+                {
+                    continue;
+                }
                 let name = if element_qualified {
                     crate::naming::element_var_name_braced(args[idx], braced)
                 } else {
@@ -1056,6 +1214,17 @@ struct ScannedWord {
     braced: bool,
 }
 
+impl ScannedWord {
+    /// The word's text, or the plain name it spells with character codes.
+    fn name(&self) -> Cow<'_, str> {
+        if self.braced {
+            return Cow::Borrowed(&self.text);
+        }
+        crate::naming::decoded_identifier(&self.text)
+            .map_or(Cow::Borrowed(self.text.as_str()), Cow::Owned)
+    }
+}
+
 /// Extract variable names from Tcl words without caching.
 ///
 /// Convenience function that creates a temporary scanner, scans the
@@ -1072,7 +1241,9 @@ pub fn vars_in_word(text: &str, registry: &CommandRegistry) -> BTreeSet<String> 
         },
         registry,
     );
-    scanner.scan_word(text, registry)
+    let mut names = scanner.scan_word(text, registry);
+    names.extend(scanner.names_read_if_run(text, registry));
+    names
 }
 
 /// Extract variable names from an expression AST node, reading any `Raw`
@@ -1088,12 +1259,55 @@ pub fn vars_in_expr(
     expr.vars_with_grammar(grammar).into_iter().collect()
 }
 
-fn collect_ref_forms(text: &str, out: &mut Vec<(String, bool)>, config: LexerConfig) {
+/// Which text [`collect_ref_forms`] reads, and whether an array index's own
+/// reads are forms too.
+#[derive(Clone, Copy)]
+enum RefForms {
+    /// Command words, an index kept only as its element's suffix.
+    Script,
+    /// Command words inside a [`RefForms::Value`].
+    ValueScript,
+    /// A substituted word's text, where `{` groups nothing.
+    Value,
+}
+
+/// Every name that follows a `$` in text nested too deeply to tokenise. It may
+/// name a literal's text too, which keeps a store and never loses a read.
+pub(crate) fn names_after_dollars(text: &str) -> impl Iterator<Item = &str> {
+    text.split('$').skip(1).filter_map(|rest| {
+        let name = rest.strip_prefix('{').map_or_else(
+            || {
+                let end = rest
+                    .find(|c: char| !(c.is_ascii_alphanumeric() || c == '_' || c == ':'))
+                    .unwrap_or(rest.len());
+                &rest[..end]
+            },
+            |braced| braced.split('}').next().unwrap_or(braced),
+        );
+        (!name.is_empty()).then_some(name)
+    })
+}
+
+fn collect_ref_forms(
+    text: &str,
+    out: &mut Vec<(String, bool)>,
+    config: LexerConfig,
+    mode: RefForms,
+    depth: u32,
+) {
     if text.is_empty() {
         return;
     }
+    if crate::depth_guard::MAX_BRACKET_TEXT_DEPTH.exceeded(depth) {
+        out.extend(names_after_dollars(text).map(|name| (name.to_owned(), false)));
+        return;
+    }
     let source_map = SourceMap::new(text);
-    let Ok(tokens) = Lexer::with_config(text, config).tokenise_all() else {
+    let mut lexer = Lexer::with_config(text, config);
+    if matches!(mode, RefForms::Value) {
+        lexer = lexer.as_quoted_body();
+    }
+    let Ok(tokens) = lexer.tokenise_all() else {
         return;
     };
     for tok in &tokens {
@@ -1111,6 +1325,12 @@ fn collect_ref_forms(text: &str, out: &mut Vec<(String, bool)>, config: LexerCon
                 if !form.is_empty() {
                     out.push((form.to_owned(), braced));
                 }
+                if !braced
+                    && !matches!(mode, RefForms::Script)
+                    && let Some((_, index)) = crate::naming::split_element_ref(form)
+                {
+                    collect_ref_forms(index, out, config, RefForms::Value, depth + 1);
+                }
             }
             // `ExprSugar` is `JimTcl`'s `$(…)`. Its body is an *expression*
             // rather than a nested script, but either way the reference forms
@@ -1118,7 +1338,11 @@ fn collect_ref_forms(text: &str, out: &mut Vec<(String, bool)>, config: LexerCon
             TokenType::Cmd | TokenType::ExprSugar => {
                 let inner = source_map.token_text(*tok);
                 if !inner.is_empty() {
-                    collect_ref_forms(inner, out, config);
+                    let inner_mode = match mode {
+                        RefForms::Script => RefForms::Script,
+                        RefForms::Value | RefForms::ValueScript => RefForms::ValueScript,
+                    };
+                    collect_ref_forms(inner, out, config, inner_mode, depth + 1);
                 }
             }
             _ => {}
@@ -1158,35 +1382,72 @@ pub fn scan_var_ref_forms_braced_with_config(
     config: LexerConfig,
 ) -> Vec<(String, bool)> {
     let mut out = Vec::new();
-    collect_ref_forms(text, &mut out, config.nested().normalized());
+    collect_ref_forms(
+        text,
+        &mut out,
+        config.nested().normalized(),
+        RefForms::Script,
+        0,
+    );
+    out
+}
+
+/// Every reference a substituted word reads, given its text without the
+/// quotes: [`scan_var_ref_forms_braced_with_config`]'s forms, and those in the
+/// index of each `$name(index)`.
+pub(crate) fn substituted_ref_forms(text: &str, config: LexerConfig) -> Vec<(String, bool)> {
+    let mut out = Vec::new();
+    collect_ref_forms(
+        text,
+        &mut out,
+        config.nested().normalized(),
+        RefForms::Value,
+        0,
+    );
     out
 }
 
 /// Return the inner text of every top-level `[...]` command substitution in
-/// *text* (without the surrounding brackets).  Used by the place bridge to
+/// *text* (without the surrounding brackets), those in the index of a
+/// `$name(index)` and in Jim's `$(…)` included.  Used by the place bridge to
 /// recover the reads of commands nested in an argument word.
 /// `config` is the document's own [`LexerConfig`], so the `[…]` boundaries it
 /// reports are the ones the document's grammar draws.
 #[must_use]
 pub fn command_subst_texts_with_config(text: &str, config: LexerConfig) -> Vec<String> {
     let mut out = Vec::new();
+    collect_command_substs(text, config.nested().normalized(), 0, &mut out);
+    out
+}
+
+fn collect_command_substs(text: &str, config: LexerConfig, depth: u32, out: &mut Vec<String>) {
     if !text.contains('[') {
-        return out;
+        return;
     }
-    let config = config.nested().normalized();
+    if crate::depth_guard::MAX_BRACKET_TEXT_DEPTH.exceeded(depth) {
+        // Too deep to split: the whole index stands for whatever it runs.
+        out.push(text.to_owned());
+        return;
+    }
     let source_map = SourceMap::new(text);
     let Ok(tokens) = Lexer::with_config(text, config).tokenise_all() else {
-        return out;
+        return;
     };
     for tok in &tokens {
+        if tok.kind == TokenType::Var
+            && let Some(index) = crate::word_subst::var_index(text, *tok, config)
+        {
+            collect_command_substs(&text[index], config, depth + 1, out);
+        }
         if tok.kind == TokenType::Cmd {
             let inner = source_map.token_text(*tok);
             if !inner.is_empty() {
                 out.push(inner.to_owned());
             }
+        } else if tok.kind == TokenType::ExprSugar {
+            collect_command_substs(source_map.token_text(*tok), config, depth + 1, out);
         }
     }
-    out
 }
 
 #[cfg(test)]
@@ -1211,6 +1472,28 @@ mod tests {
 
     fn command_subst_texts_cfg(text: &str) -> Vec<String> {
         command_subst_texts_with_config(text, LexerConfig::default())
+    }
+
+    #[test]
+    fn a_command_in_a_deeply_nested_index_is_still_reported() {
+        let depth = 100_000;
+        let text = format!("{}[incr n]{}", "$a(".repeat(depth), ")".repeat(depth));
+        let texts = command_subst_texts_cfg(&text);
+        assert!(texts.iter().any(|text| text.contains("incr n")));
+    }
+
+    #[test]
+    fn a_read_in_a_deeply_nested_index_is_still_reported_3337() {
+        let config = LexerConfig::default();
+        let depth = 100_000;
+        let text = format!("{}$k${{j}}{}", "$a(".repeat(depth), ")".repeat(depth));
+        let forms = substituted_ref_forms(&text, config);
+        for name in ["k", "j"] {
+            assert!(forms.iter().any(|(form, _)| form == name), "{name}");
+        }
+        let mut scanner = VarReferenceScanner::with_config(VarScanOptions::default(), config);
+        let names = scanner.scan_word(&text, &default_registry());
+        assert!(names.contains("k") && names.contains("j"));
     }
 
     #[test]

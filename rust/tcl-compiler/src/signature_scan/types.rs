@@ -612,6 +612,25 @@ pub struct SignatureCommandInvocation {
     /// [`EnsembleSubcommandProvenance`] for why a `-map` dispatch word must
     /// survive a rename of its target unchanged.
     pub ensemble_dispatch: Option<EnsembleSubcommandProvenance>,
+    /// Content span of the first argument when it is a literal word: the
+    /// subcommand, should the head turn out to be an ensemble. `None` for a
+    /// computed or `{*}`-expanded word.
+    pub subcommand_word: Option<Span>,
+    /// Offset just past the command's last word, or `None` for a command that
+    /// is not written out as one. Its other words can be read from the source.
+    pub command_end: Option<u32>,
+}
+
+/// The first argument of a call whose head no definition in its document
+/// explains, so an ensemble of another document may dispatch it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OpenEnsembleDispatch {
+    /// The subcommand as written.
+    pub subcommand: String,
+    /// Span of the subcommand.
+    pub range: Span,
+    /// Every qualified name the head could mean, in Tcl's order.
+    pub heads: Vec<String>,
 }
 
 /// The full result returned by `extract_signatures`.

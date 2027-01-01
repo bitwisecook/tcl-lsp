@@ -35,32 +35,14 @@ use tcl_syntax::naming::split_written_element_ref;
 /// invokes so the peephole pass can selectively remove them.
 pub(crate) const SC_GENERIC_TAG: &str = "sc:generic";
 
-/// Whether `s` contains a `$` or `[` that is *not* backslash-escaped, i.e. a
-/// real variable / command substitution that must be resolved at runtime.
-///
-/// A word with only escaped markers (`\$`, `\[`) and other backslash escapes is
-/// a pure compile-time literal: it can be backslash-substituted and pushed
-/// directly. Without this distinction a word like `x\$y` or list-1.11's
-/// `list e\n} f\$}` would keep its backslashes (real Tcl delivers `x$y` /
-/// `list e\n} f$}`).
-pub(crate) fn has_unescaped_subst(s: &str) -> bool {
-    let b = s.as_bytes();
-    let mut i = 0;
-    while i < b.len() {
-        match b[i] {
-            // A backslash escapes the next byte (`\$`, `\[`, `\\`); skip both.
-            b'\\' => i += 2,
-            b'$' | b'[' => return true,
-            _ => i += 1,
-        }
-    }
-    false
-}
+/// Tag of the `pop` that drops the result of an inline `catch` from above its
+/// return code, which is no statement's own `pop`.
+pub(crate) const CATCH_RESULT_TAG: &str = "catch:result";
 
 /// Whether `s` contains a **backslash-escaped** substitution marker (`\$` or
 /// `\[`).
 ///
-/// The sibling of [`has_unescaped_subst`], and the question that decides
+/// The sibling of [`CodegenCtx::has_unescaped_subst`], and the question that decides
 /// whether a word may be deferred to the VM's `subst_word`. It may not: the
 /// VM reads a compiled literal under the convention that codegen already
 /// decoded the word's escapes, so a surviving backslash is an ordinary
@@ -101,6 +83,32 @@ pub(super) struct StoreTarget {
 }
 
 impl CodegenCtx<'_> {
+    /// Whether `s` holds a live substitution: a `[`, or a `$` that starts a
+    /// variable reference, outside a backslash escape.
+    ///
+    /// A word without one is a compile-time literal: it can be
+    /// backslash-substituted and pushed directly. Without this distinction a
+    /// word like `x\$y` or list-1.11's `list e\n} f\$}` would keep its
+    /// backslashes (real Tcl delivers `x$y` / `list e\n} f$}`).
+    ///
+    /// Both ends come from the lexer's owners under the target release's
+    /// grammar: [`tcl_lexer::var_ref_extent`] says which `$` is text, and
+    /// [`tcl_lexer::backslash_escape_end_in`] where an escape ends.
+    pub(crate) fn has_unescaped_subst(&self, s: &str) -> bool {
+        let config = self.word_config();
+        let bytes = s.as_bytes();
+        let mut i = 0;
+        while i < bytes.len() {
+            match bytes[i] {
+                b'\\' => i = tcl_lexer::backslash_escape_end_in(s, i, config.escapes),
+                b'[' => return true,
+                b'$' if tcl_lexer::var_ref_extent(bytes, i, config).is_some() => return true,
+                _ => i += 1,
+            }
+        }
+        false
+    }
+
     /// Emit a statement, wrapping with `startCommand` if needed.
     ///
     /// `count_override` overrides the default count of 1 (e.g. 2 when
@@ -137,7 +145,7 @@ impl CodegenCtx<'_> {
         } else {
             count_override.unwrap_or(1)
         };
-        let emit_sc = self.cmd_index > 0 && (!empty_clause || deferred_end_label.is_some());
+        let emit_sc = self.past_entry() && (!empty_clause || deferred_end_label.is_some());
         let mut end_label: Option<String> = None;
         let mut sc_idx: Option<usize> = None;
 
@@ -172,10 +180,13 @@ impl CodegenCtx<'_> {
 
         if used_generic_invoke {
             self.seen_generic_invoke = true;
-            // Tag this startCommand as wrapping a generic invoke
-            if let Some(idx) = sc_idx
-                && !self.is_proc
-            {
+            if deferred_end_label.is_some() {
+                // The marker is the enclosing `for`'s, which starts alone.
+                if let Some(idx) = sc_idx {
+                    self.instructions[idx].operands[1] = Operand::Imm(1);
+                }
+            } else if let Some(idx) = sc_idx {
+                // Tag this startCommand as wrapping a generic invoke.
                 SC_GENERIC_TAG.clone_into(&mut self.instructions[idx].comment);
             }
         }
@@ -281,7 +292,7 @@ impl CodegenCtx<'_> {
                 key_is_literal: true,
             };
         }
-        if has_unescaped_subst(name) {
+        if self.has_unescaped_subst(name) {
             // Live key: keep the key's source spelling so `push_array_key`
             // substitutes it, but resolve the escape-only base as Tcl does.
             let name = match split_written_element_ref(name) {
@@ -309,9 +320,9 @@ impl CodegenCtx<'_> {
         if !self.compiles_locals() {
             return None;
         }
-        if !braced && has_unescaped_subst(word) {
+        if !braced && self.has_unescaped_subst(word) {
             let (base, _) = split_written_element_ref(word)?;
-            if has_unescaped_subst(base) {
+            if self.has_unescaped_subst(base) {
                 return None;
             }
         }
@@ -528,12 +539,11 @@ impl CodegenCtx<'_> {
         // name (`invalid command name "<global-frame-script>"`).
         if let Some(marker) = tokens.and_then(|t| t.synthetic) {
             if marker == crate::ir::SyntheticMarker::EmptyClause {
-                // tclsh's bytecode keeps the blanked `push ""; pop` where a
-                // `for` clause is empty; match it so the instruction stream
-                // stays byte-true. They are compiler control, never a
-                // replayable command.
+                // An empty `for` clause is a `push ""; pop`: compiler control,
+                // never a replayable command.
                 self.set_control_source_span(self.current_span);
-                self.emit_blanked_push_pop();
+                self.push_lit("");
+                self.emit(Op::POP, vec![]);
             }
             return;
         }
@@ -574,6 +584,7 @@ impl CodegenCtx<'_> {
         if !stmt.is_executable_invocation() {
             return;
         }
+        self.statement_start = self.instructions.len();
         if self.emit_assign_or_incr(stmt) {
             return;
         }
@@ -728,7 +739,7 @@ impl CodegenCtx<'_> {
     fn emit_value_interpolated_from_word(&mut self, value: &str, word: Option<&WordExpr>) {
         // Variable reference: ${var} → load
         if let Some(var_name) = parse_simple_var_ref(value, self.braced_var) {
-            self.load_var(var_name);
+            self.load_braced_var(var_name);
             return;
         }
         // The `[list …]` / `[format …]` / `[dict create …]` folds and the two
@@ -778,13 +789,13 @@ impl CodegenCtx<'_> {
             && let Some(parts) = parse_subst_template(value, self.word_config())
             && parts.len() > 1
             && (parts.iter().any(|p| match p {
-                SubstPart::EscapedLit(_) => true,
+                SubstPart::EscapedLit(_) | SubstPart::BracedElement(_) => true,
                 SubstPart::Var(name) => split_array_ref(name).is_some(),
                 _ => false,
             }) || (tcl_syntax::word_rules::whole_braced_word(value).is_some()
                 && parts
                     .iter()
-                    .any(|p| matches!(p, SubstPart::Cmd(_) | SubstPart::Var(_)))))
+                    .any(|p| !matches!(p, SubstPart::Lit(_) | SubstPart::EscapedLit(_)))))
         {
             for part in &parts {
                 match part {
@@ -794,6 +805,7 @@ impl CodegenCtx<'_> {
                     SubstPart::EscapedLit(text) => self.push_escaped_word(text),
                     SubstPart::Cmd(cmd_text) => self.emit_inline_cmd_subst(cmd_text),
                     SubstPart::Var(name) => self.load_var(name),
+                    SubstPart::BracedElement(name) => self.load_braced_var(name),
                 }
             }
             self.emit(
@@ -818,7 +830,7 @@ impl CodegenCtx<'_> {
             && !value.contains("${")
             && !value.contains('[')
         {
-            self.push_lit(&tcl_lexer::backslash_subst_in(value, self.escapes));
+            self.push_escaped_word(value);
             return;
         }
         // A whole-word command substitution compiles inline (on the explicit
@@ -843,6 +855,7 @@ impl CodegenCtx<'_> {
                     SubstPart::EscapedLit(text) => self.push_escaped_word(text),
                     SubstPart::Cmd(cmd_text) => self.emit_inline_cmd_subst(cmd_text),
                     SubstPart::Var(name) => self.load_var(name),
+                    SubstPart::BracedElement(name) => self.load_braced_var(name),
                 }
             }
             if parts.len() > 1 {
@@ -964,7 +977,7 @@ impl CodegenCtx<'_> {
         if value.contains("\\[")
             || value.contains("\\]")
             || value.contains("{*}")
-            || has_command_separator(value)
+            || has_command_separator(value, self.word_config())
         {
             return None;
         }
@@ -974,7 +987,7 @@ impl CodegenCtx<'_> {
         ) {
             return None;
         }
-        let parts = parse_cmd_parts(value);
+        let parts = parse_cmd_parts(value, self.word_config());
         (!parts.is_empty()).then_some(parts)
     }
 
@@ -1035,11 +1048,12 @@ impl CodegenCtx<'_> {
         if self.try_emit_compiled_index_command(&head.0, args) {
             return true;
         }
-        // A one-word expression compiles in place in a procedure. A word
-        // with substitutions becomes the operand of exprStk. Releases that
-        // revalidate running bytecode also keep a nested replay boundary.
+        // A one-word expression compiles in place in a script the release
+        // compiles. A word with substitutions becomes the operand of exprStk.
+        // Releases that revalidate running bytecode also keep a nested replay
+        // boundary.
         let revalidates = self.vm_release().revalidates_running_bytecode();
-        if self.is_proc
+        if !self.in_direct_statement()
             && args.len() == 1
             && (revalidates || !super::cmd_subst::lone_spelled_expression(args))
             && self.inline_cmd_subst_hook_candidate(&head.0, args)
@@ -1059,7 +1073,7 @@ impl CodegenCtx<'_> {
         // A source snapshot may be unavailable for a compatibility caller.
         // Preserve its established generic value emission rather than
         // guessing from flattened text.
-        self.emit_generic_cmd_subst(&head.0, &parts[1..]);
+        self.emit_generic_cmd_subst_words(&parts);
         true
     }
 
@@ -1123,7 +1137,7 @@ impl CodegenCtx<'_> {
     fn emit_word_from_source(&mut self, a: &str, braced: bool, word: Option<&WordExpr>) {
         if braced {
             self.push_lit_verbatim(a);
-        } else if a.contains('\\') && !has_unescaped_subst(a) {
+        } else if a.contains('\\') && !self.has_unescaped_subst(a) {
             // Escapes are the word's only substitutions, so it is a literal.
             self.push_escaped_word(a);
         } else {
@@ -1137,11 +1151,22 @@ impl CodegenCtx<'_> {
     pub(super) fn emit_value_word(&mut self, word: &str, braced: bool) {
         if braced {
             self.push_lit_verbatim(word);
-        } else if word.contains('\\') && !has_unescaped_subst(word) {
+        } else if word.contains('\\') && !self.has_unescaped_subst(word) {
             self.push_escaped_word(word);
         } else {
             self.emit_value(word, true);
         }
+    }
+
+    /// Leave the loop's body for `target`: `escape` raised in place where the
+    /// release does so, a jump otherwise.
+    fn emit_loop_escape(&mut self, escape: Op, target: String, comment: &str) {
+        if self.vm_release().compiles_loop_escape_jumps() {
+            self.emit_comment(Op::JUMP4, vec![Operand::Label(target)], comment);
+        } else {
+            self.emit(escape, vec![]);
+        }
+        self.escaped_at = Some(self.instructions.len());
     }
 
     /// Emit a `{*}`-expanded command call: push each word (braced words stay
@@ -1162,10 +1187,7 @@ impl CodegenCtx<'_> {
                 // expanded: the split operates on its list value without
                 // substituting `[…]` / `$…` inside it. This applies equally to
                 // the command head (index zero) and to every argument.
-                let braced = tokens.is_some_and(|t| {
-                    t.argv_kinds.get(index) == Some(&tcl_lexer::TokenType::Str)
-                        && t.single_token_word.get(index).copied().unwrap_or(false)
-                });
+                let braced = single_braced_word(tokens, index);
                 let expanded = expand_word.get(index).copied().unwrap_or(false);
                 (word, braced, expanded)
             });
@@ -1202,7 +1224,7 @@ impl CodegenCtx<'_> {
             && args.is_empty()
             && let Some(cont_lbl) = self.continue_target.clone()
         {
-            self.emit_comment(Op::JUMP4, vec![Operand::Label(cont_lbl)], "continue");
+            self.emit_loop_escape(Op::CONTINUE, cont_lbl, "continue");
             return;
         }
         if !self.plain_command_dispatch
@@ -1210,7 +1232,7 @@ impl CodegenCtx<'_> {
             && args.is_empty()
             && let Some(brk_lbl) = self.break_target.clone()
         {
-            self.emit_comment(Op::JUMP4, vec![Operand::Label(brk_lbl)], "break");
+            self.emit_loop_escape(Op::BREAK, brk_lbl, "break");
             return;
         }
 
@@ -1222,12 +1244,7 @@ impl CodegenCtx<'_> {
         // (concat-1.4, llength-2.3). A word can hold a script whose own commands
         // come back through here, so each call restores its caller's flags.
         let braced_flags: Vec<bool> = (0..args.len())
-            .map(|i| {
-                tokens.is_some_and(|t| {
-                    t.argv_kinds.get(i + 1) == Some(&tcl_lexer::TokenType::Str)
-                        && t.single_token_word.get(i + 1).copied().unwrap_or(false)
-                })
-            })
+            .map(|i| single_braced_word(tokens, i + 1))
             .collect();
         let outer_flags = std::mem::replace(&mut self.cmd_arg_braced, braced_flags);
         self.emit_call_words(cmd, args, tokens, used_generic_invoke);
@@ -1285,7 +1302,7 @@ impl CodegenCtx<'_> {
             .collect();
         let release_compiled = self.release_compiled(cmd, &words);
         let release_binding = self.release_invoke_binding(cmd, &words);
-        self.emit_cmd_word(cmd, false);
+        self.emit_cmd_word(cmd, single_braced_word(tokens, 0));
         for (i, a) in args.iter().enumerate() {
             let braced = self.cmd_arg_braced.get(i).copied().unwrap_or(false);
             let word = tokens.and_then(|tokens| tokens.words().get(i + 1));
@@ -1301,7 +1318,11 @@ impl CodegenCtx<'_> {
         let invoke = self.emit_comment(op, vec![Operand::Imm(arg_count)], cmd);
         if release_compiled.is_some()
             && let Some(site) = tokens
-                .and_then(|words| words.words().get(args.len()))
+                .and_then(|tokens| {
+                    tokens
+                        .words()
+                        .get(1 + self.release_script_index(cmd, &words))
+                })
                 .and_then(WordExpr::source_span)
         {
             self.instructions[invoke].nested_script_line = self.source_line(site);
@@ -1311,6 +1332,18 @@ impl CodegenCtx<'_> {
         self.emit(Op::POP, vec![]);
         *used_generic_invoke = true;
     }
+}
+
+/// Whether the word at `index` is one braced token, whose text is its value.
+fn single_braced_word(tokens: Option<&crate::ir::CommandTokens>, index: usize) -> bool {
+    tokens.is_some_and(|tokens| {
+        tokens.argv_kinds.get(index) == Some(&tcl_lexer::TokenType::Str)
+            && tokens
+                .single_token_word
+                .get(index)
+                .copied()
+                .unwrap_or(false)
+    })
 }
 
 #[cfg(test)]
@@ -1553,7 +1586,7 @@ mod tests {
         let mut ctx = CodegenCtx::new(true, &[], &registry);
         let mut ugi = false;
         ctx.emit_stmt(&empty_clause_call(true), &mut ugi);
-        assert_eq!(opcodes(&ctx), vec![Op::NOP, Op::NOP, Op::NOP]);
+        assert_eq!(opcodes(&ctx), vec![Op::PUSH1, Op::POP]);
     }
 
     /// The marker identity is the typed `SyntheticMarker`, never the command

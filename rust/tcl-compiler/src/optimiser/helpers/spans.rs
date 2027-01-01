@@ -48,7 +48,8 @@ use tcl_lexer::Span;
 /// `"`) whose matching openers lie within the covered text.
 ///
 /// The algorithm walks the covered bytes tracking `[`/`]` and
-/// `{`/`}` depth and `"…"` state (with `\` escapes skipped). If
+/// `{`/`}` depth, the parentheses of Jim's `$(…)` and `"…"` state (with
+/// `\` escapes skipped). C Tcl's `$(…)` span holds its own `)`. If
 /// any opener is unmatched at the end of the span, the span end
 /// advances past the matching closer(s) immediately following.
 /// Stops at the first non-matching byte so unrelated source
@@ -68,6 +69,7 @@ pub fn full_rewrite_span(source: &str, span: Span) -> Span {
 
     // Count imbalance within the covered text.
     let (mut bracket_depth, mut brace_depth, mut in_quote) = (0i32, 0i32, false);
+    let mut paren_depth = 0i32;
     let mut i = start;
     while i < end {
         let b = bytes[i];
@@ -76,6 +78,8 @@ pub fn full_rewrite_span(source: &str, span: Span) -> Span {
             continue;
         }
         match b {
+            b'(' if paren_depth > 0 || (i > start && bytes[i - 1] == b'$') => paren_depth += 1,
+            b')' if paren_depth > 0 => paren_depth -= 1,
             b'[' if !in_quote => bracket_depth += 1,
             b']' if !in_quote && bracket_depth > 0 => bracket_depth -= 1,
             b'{' if !in_quote => brace_depth += 1,
@@ -87,9 +91,14 @@ pub fn full_rewrite_span(source: &str, span: Span) -> Span {
     }
 
     // Advance through matching closers immediately following.
-    while (bracket_depth > 0 || brace_depth > 0 || in_quote) && end < bytes.len() {
+    while (bracket_depth > 0 || brace_depth > 0 || paren_depth > 0 || in_quote) && end < bytes.len()
+    {
         let b = bytes[end];
         match b {
+            b')' if paren_depth > 0 => {
+                paren_depth -= 1;
+                end += 1;
+            }
             b']' if !in_quote && bracket_depth > 0 => {
                 bracket_depth -= 1;
                 end += 1;
@@ -107,6 +116,28 @@ pub fn full_rewrite_span(source: &str, span: Span) -> Span {
     }
 
     Span::new(span.start(), u32::try_from(end).unwrap_or(span.end()))
+}
+
+/// The whole written word the condition span `span` denotes, the closer of its
+/// last fragment included: a span stops one byte short of it, whether the
+/// fragment is the word (`{$x eq {}}`) or ends it (`![info exists a]`, `!${a}`).
+#[must_use]
+pub fn condition_word_span(source: &str, span: Span, config: tcl_lexer::LexerConfig) -> Span {
+    let start = span.start();
+    // The closer of a quoted or braced word is the word's, not a fragment's.
+    if matches!(source.as_bytes().get(start as usize), Some(b'"' | b'{')) {
+        return tcl_lexer::word_span_at(source, span);
+    }
+    let range = start as usize..(span.end() as usize + 1).min(source.len());
+    source
+        .get(range)
+        .and_then(|word| {
+            let commands =
+                crate::segmenter::segment_commands_with_offset_and_config(word, start, config);
+            crate::segmenter::written_word_span(commands.first()?.word_fragments.first()?, source)
+        })
+        .filter(|word| word.end() >= span.end())
+        .unwrap_or_else(|| tcl_lexer::word_span_at(source, span))
 }
 
 /// Extend a statement's span over the whole source line it occupies — back to
@@ -149,6 +180,50 @@ pub fn line_delete_span(source: &str, span: Span) -> Span {
         u32::try_from(start).unwrap_or(span.start()),
         u32::try_from(end).unwrap_or(span.end()),
     )
+}
+
+/// The edit that puts `comment` on a line of its own above the statement at
+/// `stmt`. `None` where the comment is there already, where the statement does
+/// not follow `{`, `;` or a line end, so a comment could change the script, or
+/// where the comment holds a character that could end the script around it.
+#[must_use]
+pub fn comment_above(source: &str, stmt: Span, comment: &str) -> Option<(Span, String)> {
+    let start = stmt.start() as usize;
+    if comment.contains(['{', '}', '[', ']', '"', '\\', '\n', '\r']) {
+        return None;
+    }
+    let before = source.get(..start)?;
+    let anchor = before.trim_end_matches([' ', '\t']);
+    let Some(opener) = anchor.chars().next_back() else {
+        // The first statement of the document: the edit takes its first
+        // character, so that it overlaps an edit of the statement.
+        let first = source[start..].chars().next()?;
+        let end = u32::try_from(start + first.len_utf8()).ok()?;
+        return Some((Span::new(stmt.start(), end), format!("{comment}\n{first}")));
+    };
+    let line = &before[before.rfind('\n').map_or(0, |at| at + 1)..];
+    let indent = &line[..line.len() - line.trim_start().len()];
+    let mut from = anchor.len() - opener.len_utf8();
+    let text = match opener {
+        '\n' => {
+            let above = anchor.trim_end_matches(['\r', '\n']);
+            if above.ends_with('\\') || above.lines().next_back()?.trim() == comment {
+                return None;
+            }
+            let edit = format!("{indent}{comment}\n{indent}");
+            if indent.is_empty() {
+                format!("\n{edit}")
+            } else {
+                // Leave the line end to an edit of the line above.
+                from = anchor.len();
+                edit
+            }
+        }
+        '{' | ';' => format!("{opener}\n{indent}    {comment}\n{indent}    "),
+        _ => return None,
+    };
+    let from = u32::try_from(from).ok()?;
+    Some((Span::new(from, stmt.start()), text))
 }
 
 /// Compute the deletion range for a statement being removed, swallowing
@@ -210,8 +285,13 @@ pub fn statement_delete_rewrite_range(
 /// opening the inner `"b"`, so O129's auto-fix replaces that truncated
 /// prefix and leaves `]c"` behind.
 #[must_use]
-pub fn full_quoted_string_span(source: &str, argv_span: Span) -> Span {
-    let Some(close) = tcl_lexer::close_quote_offset(source, argv_span.start() as usize) else {
+pub fn full_quoted_string_span(
+    source: &str,
+    argv_span: Span,
+    config: tcl_lexer::LexerConfig,
+) -> Span {
+    let Some(close) = tcl_lexer::close_quote_offset(source, argv_span.start() as usize, config)
+    else {
         return argv_span;
     };
     let Ok(end) = u32::try_from(close + 1) else {
@@ -275,6 +355,60 @@ mod tests {
     use super::*;
 
     #[test]
+    fn condition_word_span_includes_the_closer_of_the_last_fragment() {
+        for word in [
+            "{1 < 2}",
+            "{$x eq {}}",
+            "{}",
+            "$a",
+            "${a}",
+            "!${a}",
+            "[f]",
+            "![info exists a]",
+            "![f]||[g]",
+            "!$a(x)",
+            "![f]&&1",
+            r#"![f "]"]"#,
+            "\"[f]\"",
+            "\"$b == 2\"",
+            "\"2 == $b\"",
+            "\"2 == ${b}\"",
+        ] {
+            let source = format!("if {word} {{}}");
+            let commands = crate::segmenter::segment_commands(&source);
+            let span = commands[0].argv[1].span;
+            let whole = condition_word_span(&source, span, tcl_lexer::LexerConfig::default());
+            assert_eq!(&source[whole.as_range()], word);
+        }
+    }
+
+    #[test]
+    fn a_comment_goes_above_its_statement_once() {
+        let add = |source: &str| {
+            let at = u32::try_from(source.find("set v").unwrap()).unwrap();
+            comment_above(source, Span::new(at, at + 7), "# c").map(|(span, text)| {
+                let mut out = source.to_owned();
+                out.replace_range(span.as_range(), &text);
+                out
+            })
+        };
+        let lines = add("when E {\n    set v 1\n}").unwrap();
+        assert_eq!(lines, "when E {\n    # c\n    set v 1\n}");
+        assert_eq!(add(&lines), None);
+        assert_eq!(
+            add("when E { set v 1 }").unwrap(),
+            "when E {\n    # c\n    set v 1 }"
+        );
+        assert_eq!(
+            add("  a; set v 1").unwrap(),
+            "  a;\n      # c\n      set v 1"
+        );
+        assert_eq!(add("set v 1").unwrap(), "# c\nset v 1");
+        assert_eq!(add("puts [set v 1]"), None);
+        assert_eq!(add("puts \"set v 1\""), None);
+    }
+
+    #[test]
     fn full_rewrite_span_balanced_span_unchanged() {
         // `[cmd]` balanced → no extension.
         let source = "foo [cmd] bar";
@@ -299,6 +433,28 @@ mod tests {
         assert_eq!(
             &source[extended.start() as usize..extended.end() as usize],
             "return [gcd $b [expr {$a % $b}]]",
+        );
+    }
+
+    #[test]
+    fn full_rewrite_span_closes_an_expression_substitution() {
+        for (source, end) in [
+            ("set c $($a*$b)", 13),
+            ("set c $(($a+1)*2)", 16),
+            ("set c $(($a+1))", 14),
+            ("set c \"x$($a*2)\"", 15),
+            ("set c $(a)", 10),
+        ] {
+            let whole = Span::new(0, u32::try_from(source.len()).unwrap());
+            assert_eq!(
+                full_rewrite_span(source, Span::new(0, end)),
+                whole,
+                "{source}"
+            );
+        }
+        assert_eq!(
+            full_rewrite_span("puts ($(a))", Span::new(6, 10)),
+            Span::new(6, 10)
         );
     }
 
@@ -345,7 +501,7 @@ mod tests {
         // Argv span points at just the opening `"` token (5..7
         // covering `"$`). Extension should reach the closing `"`.
         assert_eq!(
-            full_quoted_string_span(source, Span::new(5, 7)),
+            full_quoted_string_span(source, Span::new(5, 7), tcl_lexer::LexerConfig::default()),
             Span::new(5, 15),
         );
     }
@@ -355,7 +511,7 @@ mod tests {
         // `"a\"b"` — the `\"` is an escape, not the close quote.
         let source = "\"a\\\"b\"";
         assert_eq!(
-            full_quoted_string_span(source, Span::new(0, 1)),
+            full_quoted_string_span(source, Span::new(0, 1), tcl_lexer::LexerConfig::default()),
             Span::new(0, 6),
         );
     }
@@ -364,7 +520,7 @@ mod tests {
     fn full_quoted_string_span_no_open_quote_unchanged() {
         let source = "plain";
         assert_eq!(
-            full_quoted_string_span(source, Span::new(0, 3)),
+            full_quoted_string_span(source, Span::new(0, 3), tcl_lexer::LexerConfig::default()),
             Span::new(0, 3),
         );
     }
@@ -376,7 +532,8 @@ mod tests {
         // quote would make O129's auto-fix replace `"a[foo "` and leave
         // `b"]c"` behind as a stray fragment.
         let source = "set x \"a[foo \"b\"]c\"";
-        let span = full_quoted_string_span(source, Span::new(6, 8));
+        let span =
+            full_quoted_string_span(source, Span::new(6, 8), tcl_lexer::LexerConfig::default());
         assert_eq!(
             span,
             Span::new(6, u32::try_from(source.len()).unwrap()),
@@ -392,7 +549,8 @@ mod tests {
         // inner `"b"` would give O129 a truncated rewrite span and corrupt
         // otherwise valid source.
         let source = "set x \"a[\n# ] comment\nset y \"b\"\n]c\"";
-        let span = full_quoted_string_span(source, Span::new(6, 8));
+        let span =
+            full_quoted_string_span(source, Span::new(6, 8), tcl_lexer::LexerConfig::default());
         assert_eq!(
             span,
             Span::new(6, u32::try_from(source.len()).unwrap()),
@@ -407,7 +565,8 @@ mod tests {
         // closes at the final `"`; anchoring on the inner `"b"` instead made
         // O129 rewrite `set y "b"` into `set y b""b"`.
         let source = "set x \"a[\n\\\n# ] comment\nset y \"b\"\n]c\"";
-        let span = full_quoted_string_span(source, Span::new(6, 8));
+        let span =
+            full_quoted_string_span(source, Span::new(6, 8), tcl_lexer::LexerConfig::default());
         assert_eq!(
             span,
             Span::new(6, u32::try_from(source.len()).unwrap()),
@@ -421,7 +580,7 @@ mod tests {
         // rewrite anchors on a guessed offset.
         let source = "puts \"abc";
         assert_eq!(
-            full_quoted_string_span(source, Span::new(5, 7)),
+            full_quoted_string_span(source, Span::new(5, 7), tcl_lexer::LexerConfig::default()),
             Span::new(5, 7),
         );
     }

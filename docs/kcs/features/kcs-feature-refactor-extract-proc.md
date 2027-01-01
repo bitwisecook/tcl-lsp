@@ -41,7 +41,15 @@ The extraction classifies each variable the selection touches:
 |---|---|
 | Read, never written | An ordinary value parameter — a copy is correct, nothing writes it back. |
 | Written, and read again after the selection | Passed **by name** and re-bound with `upvar 1`, so the assignment lands in the caller's frame. |
+| Read and then written, in the body of a loop (`puts $prev; set prev $i`) | Passed **by name** too: the next round reads what this one assigned. |
 | Written, and never read again | A proc local. It stops leaking into the caller entirely. |
+| An array the selection reads or writes, or a name it uses other than by its value (`incr n`, `info exists n`, `helper n`) | Passed **by name**: an array has no value to pass, and the command needs the variable itself. |
+| Linked to another frame by the code around the selection (`global n`, `variable n`, `upvar 1 x n`) and written | Passed **by name** too, so the assignment still reaches the other frame. |
+| Written, and the code around the selection uses a variable that the text does not name (`set $n`, `dict with d {}`), or an `uplevel` script mentions it | Passed **by name** too, because that code may read it. |
+| Read, while the selection writes another name and both are linked (`upvar 0 t q`) | Passed **by name** too: the two can be one variable. |
+| Global, and in the selection itself a deferred script or `vwait` reaches it (`after 1 {set v 1}`) | Passed **by name** too: that script runs in the global frame. |
+| Written by a selection inside such a script, or inside `uplevel 1 {…}` | Passed **by name** too: the variable belongs to other code. |
+| Named `args` | Passed under another formal name, because a last formal called `args` collects the remaining words. |
 | Bound by a loop the selection contains (`foreach n …`, `dict for {k v} …`) | Written, and classified by the two rows above — the caller keeps a loop variable after the loop exactly as it keeps an assignment. |
 
 A name the selection reads *before* it writes is a parameter either way: the
@@ -100,7 +108,9 @@ which prints `1` then `after=1`, exactly as the original did.
 
 The definition is placed immediately **above the enclosing top-level
 command**, not at line 0, so it lands after any `package require` or
-`namespace` prologue. The generated name is checked against the workspace's
+`namespace` prologue, and above any comment that sits directly on that command.
+Inside `proc ::app::run`, the new procedure is `::app::extracted_proc`, because
+the moved commands resolve in `::app`. The generated name is checked against the workspace's
 symbols and the command registry, so it never accidentally shadows a builtin.
 
 ## What it will not do, and why
@@ -109,9 +119,10 @@ A refused extraction still appears in the menu, greyed out, with its reason.
 
 | Refused | Reason |
 |---|---|
-| The selection contains `return`, `break`, `continue`, `upvar`, `uplevel`, `global`, `variable`, `info level`, … | These act on the *call frame*. `return` would return from the new proc; `break` would escape a loop that no longer encloses it; `upvar 1` would alias one frame too far. |
-| A written variable's name is computed (`set $n 1`) | Which variable leaves the selection is a run-time fact. |
-| A written variable is an array element (`set a(x) 1`) | An array element is not a place the scalar `upvar` protocol can carry. |
+| The selection contains `return`, `break`, `continue`, `upvar`, `uplevel`, `global`, `variable`, `info level`, …, or runs a script in a frame of its own that observes the frames above it (`apply {{} {info level}}`) | These act on the *call frame*. `return` would return from the new proc; `break` would escape a loop that no longer encloses it; `upvar 1` would alias one frame too far. |
+| A written variable's name is computed (`set $n 1`), or is a key of a dictionary (`dict with d {}`) | Which variable leaves the selection is a run-time fact. |
+| A quoted script or a `subst` template names a variable (`eval "set x $y"`), or the clauses of a `switch` are not in braces (`switch $k [list x $s]`) | Its text is built at run time, so which variables it uses is not known. |
+| A brace in the selection has no partner (`;# }`) | The selection cannot be the body of a `proc`. |
 | A command head is computed (`$cmd …`, `{*}$words`) | Its argument roles — and so which variables it reads and writes — are unknown. |
 | The selection is inside a `namespace eval` or a class definition body | The extracted proc would be created in a different namespace, changing what its unqualified calls and variables resolve to. |
 
@@ -146,7 +157,7 @@ the walk.
 - A selection that covers no complete command offers nothing at all.
 - Variables reached only through `upvar`, a trace, or a computed name are not
   modelled; those selections are refused rather than guessed at.
-- The extracted proc is always created at the top level of the current file;
+- The extracted proc is always written at the top level of the current file;
   cross-file placement is not supported.
 
 ## Test anchors

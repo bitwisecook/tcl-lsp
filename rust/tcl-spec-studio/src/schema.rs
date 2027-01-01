@@ -1001,6 +1001,13 @@ pub const COMMAND_FIELDS: &[FieldSchema] = &[
         "Argument indices whose declared values are an exhaustive legal set (W127).",
     ),
     f(
+        "arg_values_accept_prefix",
+        "Values accept a prefix",
+        OPTS,
+        FieldKind::Bool,
+        "Whether a closed value is accepted as a unique prefix rather than an exact match.",
+    ),
+    f(
         "event_requires",
         "Event requirements",
         ADVANCED,
@@ -1480,16 +1487,16 @@ pub const COMMAND_FIELDS: &[FieldSchema] = &[
         "Expected completion",
         ADVANCED,
         FieldKind::TextList,
-        "Two option names: the one listing the completion codes a script may finish with, then that script option (`-returnCodes -body`). An error-admitting value marks the script's failures as the test's subject.",
+        "Option names: the one listing the completion codes a script may finish with, that script option, and optionally the error-code pattern (`-returnCodes -body -errorCode`). An error-admitting value marks the script's failures as the test's subject.",
     ),
     f(
-        "ordered_caller_scripts",
-        "Ordered caller scripts",
+        "test_call",
+        "Test call",
         ADVANCED,
         FieldKind::RustExpr {
-            hint: "Some(resolve_caller_scripts)",
+            hint: "Some(TEST_CALL)",
         },
-        "Native resolver for the setup, body and cleanup scripts evaluated in the caller's frame.",
+        "What the words of a test-definition command mean: its name, its scripts and what it expects.",
     ),
     f(
         "self_receiver_words",
@@ -2300,6 +2307,23 @@ pub const SUBCOMMAND_FIELDS: &[FieldSchema] = &[
         OPTS,
         FieldKind::OptIndex,
         "Cap on leading option words consumed; further option-shaped words are positional.",
+    ),
+    f(
+        "reserved_trailing_words",
+        "Reserved trailing words",
+        OPTS,
+        FieldKind::Count,
+        "Trailing words C Tcl's own option scan never treats as option candidates.",
+    ),
+    f(
+        "reserved_trailing_surface",
+        "Reserved trailing words apply in",
+        OPTS,
+        FieldKind::FlagSet {
+            catalogue: "dialects",
+            optional: true,
+        },
+        "Dialects where the trailing words are reserved; unset means all of them.",
     ),
 ];
 

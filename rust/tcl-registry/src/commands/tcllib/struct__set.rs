@@ -18,6 +18,7 @@
 
 //! `struct::set` command.
 use crate::prelude::*;
+use tcl_dialect::model::SpecSurface;
 
 /// The command's subcommands.
 const SUBCOMMANDS: &[SubCommand] = &[
@@ -87,6 +88,7 @@ const SUBCOMMANDS: &[SubCommand] = &[
         arg_roles: &[(0, ArgRole::VarWrite)],
         traits: Traits::READS_BEFORE_WRITE.union(Traits::UNCONDITIONAL_VARIABLE_WRITE),
         mutator: true,
+        safe_on_uninit: Some(SpecSurface::ALL_TCL),
         ..SubCommand::DEFAULT
     },
     SubCommand {
@@ -163,6 +165,7 @@ const SUBCOMMANDS: &[SubCommand] = &[
         arg_roles: &[(0, ArgRole::VarWrite)],
         traits: Traits::READS_BEFORE_WRITE.union(Traits::UNCONDITIONAL_VARIABLE_WRITE),
         mutator: true,
+        safe_on_uninit: Some(SpecSurface::ALL_TCL),
         ..SubCommand::DEFAULT
     },
     SubCommand {

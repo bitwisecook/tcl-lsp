@@ -92,8 +92,9 @@ fn run(src: &str) -> (bool, String, String) {
 
 /// Runtime compiler which deliberately emits ordinary command dispatch for
 /// every dynamic script. This isolates the generic/plain `catch` and `try`
-/// path without relying on execution-trace side effects to select it.
-struct PlainRuntimeCompiler(BytecodeCompileService);
+/// path without relying on execution-trace side effects to select it. Its list
+/// holds every script it was asked to split.
+struct PlainRuntimeCompiler(BytecodeCompileService, Rc<RefCell<Vec<String>>>);
 
 impl CompileService for PlainRuntimeCompiler {
     type Module = tcl_bytecode::ModuleAsm;
@@ -115,6 +116,7 @@ impl CompileService for PlainRuntimeCompiler {
         src: &str,
         profile: &'static tcl_dialect::DialectProfile,
     ) -> ScriptCommandPlan {
+        self.1.borrow_mut().push(src.to_owned());
         self.0.script_command_plan_for_profile(src, profile)
     }
 
@@ -130,6 +132,10 @@ impl CompileService for PlainRuntimeCompiler {
 }
 
 fn run_with_plain_runtime_compiler(src: &str) -> (bool, String, String) {
+    run_noting_splits(src, &Rc::default())
+}
+
+fn run_noting_splits(src: &str, splits: &Rc<RefCell<Vec<String>>>) -> (bool, String, String) {
     let registry = CommandRegistry::build_default();
     let ir = lower_to_ir(src, &registry);
     let cfg = build_cfg_codegen(&ir, false);
@@ -139,6 +145,7 @@ fn run_with_plain_runtime_compiler(src: &str) -> (bool, String, String) {
     let mut vm = Vm::with_output(Box::new(Capture(Rc::clone(&buf))));
     vm.set_compiler(Box::new(PlainRuntimeCompiler(
         BytecodeCompileService::default(),
+        Rc::clone(splits),
     )));
     let completion = vm.run_module(&asm);
     let out = String::from_utf8(buf.borrow().clone()).expect("utf-8 output");
@@ -147,6 +154,19 @@ fn run_with_plain_runtime_compiler(src: &str) -> (bool, String, String) {
         completion.result.to_str().to_string(),
         out,
     )
+}
+
+#[test]
+fn a_body_run_on_every_pass_is_split_into_commands_once() {
+    let splits = Rc::default();
+    let ran = run_noting_splits(
+        "set c if; set n 0; for {set i 0} {$i < 5} {incr i} {$c 1 {incr n; incr n}}; set n",
+        &splits,
+    );
+    assert_eq!(ran.1, "10");
+    let splits = splits.borrow();
+    let body = splits.iter().filter(|text| *text == "incr n; incr n");
+    assert_eq!(body.count(), 1, "{splits:?}");
 }
 
 /// A literal `catch` in a procedure may inline its exception range, but its
@@ -1982,48 +2002,25 @@ fn try_handler_var_bind_array_on_scalar_should_fail() {
     assert_eq!(msg, "can't set \"x(y)\": variable isn't array");
 }
 
-// Native-stack safety: the runtime `if`/`while`/`for` fallback
-// (this file) recurses on the host stack via `Vm::eval_source` when driven
-// through a computed command name (`set c if; $c ...`, defeating the
-// compiled fast path — see this file's module doc comment). Confirmed
-// empirically: before `NATIVE_EVAL_SOURCE_DEPTH_LIMIT`, this reliably
-// overflowed the stack (SIGABRT) between depth 50 and 60 on a 2 MiB thread.
-
-/// Deep dynamic-dispatch `if` nesting returns a catchable error instead of
-/// crashing the process. 100 is comfortably past both the measured 50-60
-/// crash range and `NATIVE_EVAL_SOURCE_DEPTH_LIMIT` (16).
+/// `if` run through a computed command name nests to the interpreter's
+/// recursion limit, not to the native stack.
 #[test]
-fn deeply_nested_dynamic_if_errors_instead_of_crashing() {
-    const DEPTH: usize = 100;
-    let mut src = "set c if\n".to_owned();
-    for _ in 0..DEPTH {
-        src.push_str("$c {1} {\n");
-    }
-    src.push_str("set done 1\n");
-    for _ in 0..DEPTH {
-        src.push_str("}\n");
-    }
-    let (ok, result, _) = run(&src);
+fn a_dynamic_if_nests_to_the_recursion_limit() {
+    let nested = "set c if\nset body {$c 1 {if {[incr n] < $limit} {eval $body} else {set n}}}\n";
+    let (ok, result, _) = run(&format!("{nested}set limit 100\neval $body\n"));
+    assert!(ok, "{result}");
+    assert_eq!(result, "100");
+    let (ok, result, _) = run(&format!("{nested}set limit 5000\neval $body\n"));
     assert!(!ok, "expected a catchable error, got ok with: {result}");
     assert_eq!(result, "too many nested evaluations (infinite loop?)");
 }
 
-/// A shallow dynamic-dispatch `if` (well under the safety net) still runs
-/// normally — the safety net must not fire on realistic nesting depths.
 #[test]
 fn shallow_dynamic_if_still_runs() {
     assert_eq!(run("set c if\n$c {1} {\n    set done 1\n}\n").1, "1");
 }
 
-/// `CONTROL_FALLBACK_DEPTH_LIMIT` is scoped to `cmd_control.rs`'s runtime
-/// fallback specifically (see that constant's doc comment) — ordinary
-/// nested `[…]` command substitution, unrelated to this file's fallback
-/// commands, must not be affected by it. Capping `Vm::eval_source` itself
-/// (the shared mechanism command substitution also uses) would break exactly
-/// this: 45 real nested substitutions is far more than any realistic iRule
-/// needs, comfortably past what a low, uniform cap would allow, and
-/// nowhere near where pure substitution recursion actually becomes
-/// dangerous (empirically safe to at least depth 1000 on a 2 MiB thread).
+/// 45 nested substitutions are far below any limit.
 #[test]
 fn deeply_nested_command_substitution_is_unaffected() {
     const DEPTH: usize = 45;

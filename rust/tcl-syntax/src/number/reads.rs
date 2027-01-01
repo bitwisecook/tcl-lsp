@@ -251,6 +251,20 @@ impl NumberRead {
         }
     }
 
+    /// Narrow a double to a binary field's single precision (`FormatNumber`
+    /// in `tclBinary.c`). A value past `FLT_MAX` stays there up to 8.6; Tcl 9
+    /// keeps it only up to the tie with the next power of two.
+    #[must_use]
+    pub fn single_field(self, value: f64) -> f32 {
+        let limit = f64::from(f32::MAX);
+        let tie = limit + 2f64.powi(103);
+        let past = value.abs() > limit;
+        if past && (!self.syntax.is_tcl9_or_later() || value.abs() <= tie) {
+            return f32::MAX.copysign(narrow(value));
+        }
+        narrow(value)
+    }
+
     /// A held double needs only the release's NaN check.
     ///
     /// # Errors
@@ -431,6 +445,33 @@ impl BinaryMagnitude {
     }
 }
 
+/// The single nearest to `value`, a tie going to the even one.
+fn narrow(value: f64) -> f32 {
+    /// How far the exponent biases of the two formats are apart.
+    const REBIAS: u64 = 1023 - 127;
+    const INFINITY: u32 = f32::INFINITY.to_bits();
+
+    let bits = value.to_bits();
+    let sign = u32::from(value.is_sign_negative()) << 31;
+    let (exponent, fraction) = (bits >> 52 & 0x7ff, bits & ((1 << 52) - 1));
+    if value.is_nan() {
+        let payload = u32::try_from(fraction >> 29).unwrap_or(0);
+        return f32::from_bits(sign | f32::NAN.to_bits() | payload);
+    }
+    let (significant, dropped) = if exponent > REBIAS {
+        ((exponent - REBIAS) << 52 | fraction, 29)
+    } else {
+        (1 << 52 | fraction, (30 + REBIAS - exponent).min(63))
+    };
+    let kept = significant >> dropped;
+    let rest = significant & ((1 << dropped) - 1);
+    let half = 1 << (dropped - 1);
+    let up = rest > half || rest == half && kept & 1 == 1;
+    // A carry out of the fraction gives the next exponent, up to infinity.
+    let magnitude = u32::try_from(kept + u64::from(up)).map_or(INFINITY, |bits| bits.min(INFINITY));
+    f32::from_bits(sign | magnitude)
+}
+
 fn nan_from_tag(negative: bool, payload: u64) -> f64 {
     let quiet_nan = 0x7ff8_0000_0000_0000;
     let tag = payload & 0x0007_ffff_ffff_ffff;
@@ -536,5 +577,44 @@ fn binary_exponent(bytes: &[u8], at: usize) -> (usize, i64) {
         (at, 0)
     } else {
         (end, if negative { -value } else { value })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::narrow;
+
+    #[test]
+    fn narrow_rounds_to_the_nearest_single() {
+        // Every exponent, with fractions at both ends and in the middle.
+        for exponent in 0..=0xff_u32 {
+            for fraction in [0, 1, 2, 0x2a_aaaa, 0x7f_fffe, 0x7f_ffff] {
+                let bits = exponent << 23 | fraction;
+                let single = f32::from_bits(bits);
+                let next = f32::from_bits(bits + 1);
+                if !single.is_finite() || !next.is_finite() {
+                    continue;
+                }
+                assert_eq!(narrow(f64::from(single)).to_bits(), bits);
+                assert_eq!(narrow(-f64::from(single)).to_bits(), 1 << 31 | bits);
+                let tie = f64::midpoint(f64::from(single), f64::from(next));
+                assert_eq!(narrow(tie).to_bits(), bits + (bits & 1), "{tie:e}");
+                assert_eq!(narrow(tie.next_down()).to_bits(), bits);
+                assert_eq!(narrow(tie.next_up()).to_bits(), bits + 1);
+            }
+        }
+        let tie = f64::from(f32::MAX) + 2f64.powi(103);
+        for (value, bits) in [
+            (tie.next_down(), 0x7f7f_ffff),
+            (tie, 0x7f80_0000),
+            (f64::MAX, 0x7f80_0000),
+            (f64::NEG_INFINITY, 0xff80_0000),
+            (f64::from_bits(1), 0),
+            (2f64.powi(-150), 0),
+            (f64::NAN, 0x7fc0_0000),
+            (f64::from_bits(0xfff8_0000_2000_0000), 0xffc0_0001),
+        ] {
+            assert_eq!(narrow(value).to_bits(), bits, "{value:e}");
+        }
     }
 }

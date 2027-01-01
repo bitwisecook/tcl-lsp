@@ -878,8 +878,7 @@ pub unsafe extern "C" fn tcl_codegen_local_get(slot: i32) -> *mut TclObj {
         return ptr::null_mut();
     }
     let Some(value) = interp.var_get(&name) else {
-        let msg = interp.read_miss_msg(&name, None);
-        interp.set_error(&msg);
+        interp.report_read_miss(&name, None);
         return ptr::null_mut();
     };
     // SAFETY: the frame owns the existing reference; the stack claims another.
@@ -1189,8 +1188,7 @@ pub unsafe extern "C" fn tcl_codegen_var_get(name_ptr: *const u8, name_len: i32)
         return ptr::null_mut();
     }
     let Some(value) = interp.var_get(name) else {
-        let msg = interp.read_miss_msg(name, None);
-        interp.set_error(&msg);
+        interp.report_read_miss(name, None);
         return ptr::null_mut();
     };
     // SAFETY: variable storage owns the existing reference; the stack claims one.
@@ -1232,8 +1230,7 @@ pub unsafe extern "C" fn tcl_codegen_var_get_element(
         return ptr::null_mut();
     }
     let Some(value) = interp.var_get_elem(name, key) else {
-        let msg = interp.read_miss_msg(name, Some(key));
-        interp.set_error(&msg);
+        interp.report_read_miss(name, Some(key));
         return ptr::null_mut();
     };
     // SAFETY: the array cell owns the existing reference; the stack claims one.
@@ -2141,7 +2138,7 @@ unsafe fn expr_bool_impl(interp: *mut Interp, expr: *mut TclObj) -> i32 {
         return 0;
     }
     // SAFETY: `interp` is the live current interp.
-    let ok = crate::builtins::eval_bool_expr(unsafe { &mut *interp }, expr);
+    let ok = crate::builtins::eval_bool_expr(unsafe { &mut *interp }, expr, true);
     i32::from(matches!(ok, Ok(true)))
 }
 
@@ -4315,11 +4312,9 @@ mod tests {
                 //  - no `while executing "<source text>"` frame, and
                 //    `error_line` never advances, so the procedure frame reads
                 //    `line 1` where the interpreted body reads `line 3`;
-                //  - no TIP 348 `CALL` entry either. `error_stack_push_call`
-                //    still runs, but it deliberately refuses to chain a `CALL`
-                //    onto an error stack with no inner context yet
-                //    (`reset_error_stack`), so the errorstack holds only the
-                //    caller's own `INNER`.
+                //  - no TIP 348 `CALL` entry either, which the logged command
+                //    adds, so the errorstack holds only the caller's own
+                //    `INNER`.
                 assert!(
                     !info.windows(16).any(|w| w == b"while executing "),
                     "unexpected `while executing` frame: {}",

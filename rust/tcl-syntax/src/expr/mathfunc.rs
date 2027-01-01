@@ -574,7 +574,7 @@ pub fn accepts_boolean_operand(name: &str) -> bool {
 /// The message and `-errorcode` `release` gives an argument of the math
 /// function `name` that is no number: 8.4's `ExprUnaryFunc` and kin one
 /// message and no code, from 8.5 the reader's own words with `TCL VALUE
-/// NUMBER`.
+/// NUMBER`. A NaN, which only 8.4 computes with, has a message of its own.
 #[must_use]
 pub fn non_numeric_argument_error(
     name: &str,
@@ -582,12 +582,25 @@ pub fn non_numeric_argument_error(
     release: tcl_dialect::TclVersion,
 ) -> (String, &'static str) {
     if release == tcl_dialect::TclVersion::V8_4 {
-        return (
-            "argument to math function didn't have numeric value".to_owned(),
-            "NONE",
-        );
+        let message = if super::errors::check_bad_octal(value, false) {
+            "argument to math function was an invalid octal number"
+        } else {
+            "argument to math function didn't have numeric value"
+        };
+        return (message.to_owned(), "NONE");
     }
     let classic_min_max = matches!(name, "min" | "max") && release < tcl_dialect::TclVersion::V9_0;
+    if matches!(
+        crate::number::parse_whole(value),
+        Some(crate::number::Number::Nan { .. })
+    ) {
+        let code = if classic_min_max || release == tcl_dialect::TclVersion::V8_5 {
+            "NONE"
+        } else {
+            "TCL VALUE DOUBLE NAN"
+        };
+        return (super::errors::NAN_MESSAGE.to_owned(), code);
+    }
     let expected = if classic_min_max || expects_floating_operand_error(name) {
         "floating-point number"
     } else {
@@ -598,7 +611,8 @@ pub fn non_numeric_argument_error(
     } else {
         "TCL VALUE NUMBER"
     };
-    (format!("expected {expected} but got \"{value}\""), code)
+    let described = crate::list::describe_bad_number(value, Some(release));
+    (format!("expected {expected} but got {described}"), code)
 }
 
 /// Whether a failed operand parse uses Tcl's floating-point error wording.
@@ -1080,6 +1094,22 @@ fn round_exact<B: super::super::number_tower::BigIntOps>(f: f64) -> Option<NumVa
     trunc_exact(f.round())
 }
 
+/// Whether `abs` returns its operand itself, spelling and all, rather than a
+/// new number (`ExprAbsFunc` from 8.5): one that is positive, or a zero
+/// written without a minus sign.
+#[must_use]
+pub fn abs_returns_operand<B: super::super::number_tower::BigIntOps>(
+    value: &NumValue<B>,
+    spelling: &str,
+) -> bool {
+    match value {
+        NumValue::Int(0) => !spelling.contains('-'),
+        NumValue::Int(i) => *i > 0,
+        NumValue::Big(b) => !b.is_negative(),
+        NumValue::Float(f) => *f > 0.0 || (*f == 0.0 && f.is_sign_positive()),
+    }
+}
+
 /// The exact integer square root of a non-negative `i`, `isqrt`'s core.
 ///
 /// Float `sqrt` is only an estimate: a near-2^62 operand rounds up in the
@@ -1161,6 +1191,14 @@ fn unary_float<B: super::super::number_tower::BigIntOps>(
 ) -> Option<NumValue<B>> {
     if vals.len() != 1 {
         return None;
+    }
+    // C takes the integer root of an integer past the doubles.
+    if name == "sqrt"
+        && let NumValue::Big(value) = &vals[0]
+        && vals[0].as_f64() == f64::INFINITY
+        && let Some(root) = super::super::number_tower::int_sqrt(value)
+    {
+        return Some(NumValue::Float(NumValue::Big(root).as_f64()));
     }
     let f: fn(f64) -> f64 = match name {
         "sqrt" => f64::sqrt,

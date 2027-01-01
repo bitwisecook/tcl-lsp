@@ -515,6 +515,12 @@ fn class_side_manufacturer_override_controls_2596() {
     );
 }
 
+fn assert_unproven(refusal: &serde_json::Value, class_src: &str) {
+    let message = refusal["message"].as_str().unwrap_or_default();
+    let expected = "nothing proves which class `[Kid new]` has";
+    assert!(message.contains(expected), "{refusal}\n{class_src}");
+}
+
 const XF_SELF_NEW_CONSUMER_SRC: &str = "puts [[Kid new] greet]\n";
 
 /// The same override seen from a pure consumer: the class file publishes
@@ -568,7 +574,8 @@ const XF_FILTER_NEW_CLASS_SRC: &str = "oo::class create Actual { method greet {}
 
 /// A class-side mixin or filter seen from a pure consumer: with the class
 /// file sourced first, tclsh 8.6.18, 9.0.5 and 9.1.0 print `a` for the
-/// consumer's `[Kid new] greet`, so it is not `Kid::greet`'s.
+/// consumer's `[Kid new] greet`, so it is not `Kid::greet`'s. Such a method
+/// can also call `next` and answer with a `Kid`, so a rename is refused there.
 #[test]
 fn consumer_class_side_mixin_or_filter_constructs_nothing_2596() {
     for (class_src, greet_line) in [(XF_MIXIN_NEW_CLASS_SRC, 4), (XF_FILTER_NEW_CLASS_SRC, 6)] {
@@ -587,12 +594,7 @@ fn consumer_class_side_mixin_or_filter_constructs_nothing_2596() {
             at(&a, &[(i64::from(greet_line), 11)]),
             "{class_src}"
         );
-        let edits = rename_edits(&lsp.rename(&a, greet_line, 11, "hello"));
-        assert_eq!(
-            apply_edits(XF_SELF_NEW_CONSUMER_SRC, &edits, &b),
-            XF_SELF_NEW_CONSUMER_SRC,
-            "{class_src}"
-        );
+        assert_unproven(&lsp.rename_error(&a, greet_line, 11, "hello"), class_src);
     }
 }
 
@@ -684,6 +686,59 @@ fn constructor_head_after_its_class_is_renamed_away_2596() {
     );
 }
 
+/// The ensemble has a subcommand of the method's name, so the last call must
+/// keep it: tclsh 8.6.18 prints `e`.
+#[test]
+fn method_rename_beside_an_ensemble_with_its_name_is_refused() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    let source = "oo::class create A { method sum {} { return a } }\nnamespace eval ens {\n    proc sum {} { return e }\n    namespace export sum\n    namespace ensemble create\n}\nproc mk {} { A new }\nset o [mk]\nset n o\nset $n ens\nputs [$o sum]\n";
+    lsp.open_ready(&uri, source);
+    let error = lsp.rename_error(&uri, 0, 29, "hello");
+    let message = error["message"].as_str().unwrap_or_default();
+    assert!(message.contains("line 11"), "{message}");
+}
+
+/// `[mk 0]` is empty, so the call runs the procedure: tclsh 8.6.18 prints `p`.
+#[test]
+fn method_rename_beside_a_procedure_behind_an_empty_result_is_refused() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    let start = "oo::class create A { method sum {} { return a } }\nproc mk f { if {$f} { return [A new] } }\nproc sum args { return p }\n";
+    for call in ["puts [{*}[mk 0] sum]\n", "set o [mk 0]; puts [{*}$o sum]\n"] {
+        lsp.open_ready(&uri, &format!("{start}{call}"));
+        let error = lsp.rename_error(&uri, 0, 29, "hello");
+        let message = error["message"].as_str().unwrap_or_default();
+        assert!(message.contains("line 4"), "{call}{message}");
+    }
+}
+
+/// `[mk 0]` is empty, so the last call runs the handler of the other file,
+/// which doesn't write the method's name.
+#[test]
+fn method_rename_beside_a_handler_in_another_file_is_refused() {
+    for handler in [
+        "proc unknown args { return $args }\n",
+        "proc other args { return $args }\nnamespace unknown other\n",
+        "proc {} name { return $name }\n",
+    ] {
+        let mut lsp = Lsp::tcl();
+        let uri = unique_uri("tcl");
+        let other = unique_uri("tcl");
+        let tail = other.rsplit('/').next().expect("a file name");
+        let source = format!(
+            "source [file join [file dirname [info script]] {tail}]\n\
+             oo::class create A {{ method sum {{}} {{ return a }} }}\n\
+             proc mk f {{ if {{$f}} {{ return [A new] }} }}\nset o [mk 0]\nputs [$o sum]\n"
+        );
+        lsp.open_ready(&other, handler);
+        lsp.open_ready(&uri, &source);
+        let error = lsp.rename_error(&uri, 1, 29, "hello");
+        let message = error["message"].as_str().unwrap_or_default();
+        assert!(message.contains("line 5"), "{handler}{message}");
+    }
+}
+
 const XF_OBJDEFINE_NEW_CLASS_SRC: &str = "oo::class create Actual { method greet {} { return a } }\noo::class create Kid {\n    method greet {} { return k }\n}\noo::objdefine Kid method new {} { return [Actual new] }\n";
 
 /// `oo::objdefine Kid method new` seen from a pure consumer: with the class
@@ -697,11 +752,8 @@ fn consumer_objdefine_manufacturer_override_constructs_nothing_2596() {
     lsp.open_ready(&b, XF_SELF_NEW_CONSUMER_SRC);
     assert_eq!(sites(&lsp.references(&a, 2, 11, false)), Sites::new());
     assert_ne!(sites(&lsp.definition(&b, 0, 17)), at(&a, &[(2, 11)]));
-    let edits = rename_edits(&lsp.rename(&a, 2, 11, "hello"));
-    assert_eq!(
-        apply_edits(XF_SELF_NEW_CONSUMER_SRC, &edits, &b),
-        XF_SELF_NEW_CONSUMER_SRC
-    );
+    let refusal = lsp.rename_error(&a, 2, 11, "hello");
+    assert_unproven(&refusal, XF_OBJDEFINE_NEW_CLASS_SRC);
 }
 
 const PREPEND_ALIAS_HEAD_SRC: &str = "oo::class create Actual {\n    method greet {} { return a }\n    self method make args { return [Actual new] }\n}\noo::class create Kid { method greet {} { return k } }\ninterp alias {} Kid {} Actual make\nputs [[Kid new] greet]\n";

@@ -1,0 +1,820 @@
+==== 8.4 file ====
+r {-encoding utf-8} 4 tell 2 tell 5 eof tell 1 eof: 63.61.66.e9. | t5 | a.20ac. | t9 | 78.a. | e1 | t11 |  | e1
+r+ {-encoding utf-8} 4 tell 2 tell 5 eof tell 1 eof: 63.61.66.e9. | t5 | a.20ac. | t9 | 78.a. | e1 | t11 |  | e1
+r {-encoding iso8859-1} 4 tell 2 tell all eof: 63.61.66.c3. | t4 | a9.a. | t6 | e2.82.ac.78.a. | e1
+r+ {-encoding iso8859-1} 4 tell 2 tell all eof: 63.61.66.c3. | t4 | a9.a. | t6 | e2.82.ac.78.a. | e1
+r {-encoding utf-8} gets tell eof gets tell eof gets eof: 0 4 63.61.66.e9. | t6 | e0 | 0 2 20ac.78. | t11 | e0 | 0 -1  | e1
+r+ {-encoding utf-8} gets tell eof gets tell eof gets eof: 0 4 63.61.66.e9. | t6 | e0 | 0 2 20ac.78. | t11 | e0 | 0 -1  | e1
+r {-encoding iso8859-1} gets eof nn eof: 0 5 63.61.66.c3.a9. | e0 | e2.82.ac.78. | e1
+r+ {-encoding iso8859-1} gets eof nn eof: 0 5 63.61.66.c3.a9. | e0 | e2.82.ac.78. | e1
+r {-translation binary} gets eof nn eof: 0 5 63.61.66.c3.a9. | e0 | e2.82.ac.78. | e1
+r+ {-translation binary} gets eof nn eof: 0 5 63.61.66.c3.a9. | e0 | e2.82.ac.78. | e1
+r {-encoding ascii} all: 63.61.66.c3.a9.a.e2.82.ac.78.a.
+r+ {-encoding ascii} all: 63.61.66.c3.a9.a.e2.82.ac.78.a.
+r {-encoding cp1252} all: 63.61.66.c3.a9.a.e2.201a.ac.78.a.
+r+ {-encoding cp1252} all: 63.61.66.c3.a9.a.e2.201a.ac.78.a.
+r {-encoding cp1252} all: 20ac.e9.
+r+ {-encoding cp1252} all: 20ac.e9.
+r {-translation binary} all: 80.e9.
+r+ {-translation binary} all: 80.e9.
+r {-translation auto} all eof: 61.a.62.a.63.a.64.a. | e1
+r+ {-translation auto} all eof: 61.a.62.a.63.a.64.a. | e1
+r {-translation auto} 2 tell 1 tell 1 all eof: 61.a. | t2 | 62. | t4 | a. | 63.a.64.a. | e1
+r+ {-translation auto} 2 tell 1 tell 1 all eof: 61.a. | t2 | 62. | t4 | a. | 63.a.64.a. | e1
+r {-translation auto} gets tell gets tell gets eof gets eof gets eof: 0 1 61. | t3 | 0 1 62. | t5 | 0 1 63. | e0 | 0 1 64. | e0 | 0 -1  | e1
+r+ {-translation auto} gets tell gets tell gets eof gets eof gets eof: 0 1 61. | t3 | 0 1 62. | t5 | 0 1 63. | e0 | 0 1 64. | e0 | 0 -1  | e1
+r {-translation crlf} all: 61.a.62.d.63.a.64.d.
+r+ {-translation crlf} all: 61.a.62.d.63.a.64.d.
+r {-translation crlf} gets gets eof gets: 0 1 61. | 0 6 62.d.63.a.64.d. | e1 | 0 -1 
+r+ {-translation crlf} gets gets eof gets: 0 1 61. | 0 6 62.d.63.a.64.d. | e1 | 0 -1 
+r {-translation crlf} 2 tell 2 1 all: 61.a. | t3 | 62.d. | 63. | a.64.d.
+r+ {-translation crlf} 2 tell 2 1 all: 61.a. | t3 | 62.d. | 63. | a.64.d.
+r {-translation cr} all: 61.a.a.62.a.63.a.64.a.
+r+ {-translation cr} all: 61.a.a.62.a.63.a.64.a.
+r {-translation cr} gets gets gets eof: 0 1 61. | 0 2 a.62. | 0 3 63.a.64. | e0
+r+ {-translation cr} gets gets gets eof: 0 1 61. | 0 2 a.62. | 0 3 63.a.64. | e0
+r {-translation lf} gets gets eof gets: 0 2 61.d. | 0 3 62.d.63. | e0 | 0 2 64.d.
+r+ {-translation lf} gets gets eof gets: 0 2 61.d. | 0 3 62.d.63. | e0 | 0 2 64.d.
+r {-translation lf} all: 61.d.a.62.d.63.a.64.d.
+r+ {-translation lf} all: 61.d.a.62.d.63.a.64.d.
+r {-translation lf} nn eof: 61.a.62.a. | e1
+r+ {-translation lf} nn eof: 61.a.62.a. | e1
+r {} gets eof gets eof gets eof: 0 1 61. | e0 | 0 1 62. | e1 | 0 -1  | e1
+r+ {} gets eof gets eof gets eof: 0 1 61. | e0 | 0 1 62. | e1 | 0 -1  | e1
+r {} 3 eof 1 eof: 61.a.62. | e0 |  | e1
+r+ {} 3 eof 1 eof: 61.a.62. | e0 |  | e1
+r {} 0 eof 10 eof s0 eof 1:  | e0 | 61.a.62. | e1 | seek | e0 | 61.
+r+ {} 0 eof 10 eof s0 eof 1:  | e0 | 61.a.62. | e1 | seek | e0 | 61.
+r {-encoding utf-8} all tell all eof: 61.62.cd.a.c3. | t5 |  | e1
+r+ {-encoding utf-8} all tell all eof: 61.62.cd.a.c3. | t5 |  | e1
+r {-encoding utf-8} 2 1 tell 1 tell 2: 61.62. | cd. | t3 | a. | t4 | c3.
+r+ {-encoding utf-8} 2 1 tell 1 tell 2: 61.62. | cd. | t3 | a. | t4 | c3.
+r {-encoding utf-8} gets tell gets tell eof: 0 3 61.62.cd. | t4 | 0 1 c3. | t5 | e1
+r+ {-encoding utf-8} gets tell gets tell eof: 0 3 61.62.cd. | t4 | 0 1 c3. | t5 | e1
+r {-encoding utf-8} gets gets gets tell eof gets: 0 2 61.62. | 0 2 63.64. | 0 1 c3. | t7 | e1 | 0 -1 
+r+ {-encoding utf-8} gets gets gets tell eof gets: 0 2 61.62. | 0 2 63.64. | 0 1 c3. | t7 | e1 | 0 -1 
+r {-encoding utf-8} all eof: 61.62.a.63.64.a.c3. | e1
+r+ {-encoding utf-8} all eof: 61.62.a.63.64.a.c3. | e1
+r {-encoding utf-8} 1 1 1 tell all: 61. | f0. | 9f. | t3 | 98.b.
+r+ {-encoding utf-8} 1 1 1 tell all: 61. | f0. | 9f. | t3 | 98.b.
+r {-encoding utf-8} gets: 0 5 61.f0.9f.98.b.
+r+ {-encoding utf-8} gets: 0 5 61.f0.9f.98.b.
+r {} all eof: 61.ab. | e1
+r+ {} all eof: 61.ab. | e1
+r {-encoding unicode} gets all: 0 3 b61.a00.ac00. | 
+r+ {-encoding unicode} gets all: 0 3 b61.a00.ac00. | 
+r {-encoding unicode} gets all eof: 0 3 b61.a00.ac00. |  | e1
+r+ {-encoding unicode} gets all eof: 0 3 b61.a00.ac00. |  | e1
+r {-encoding unicode} gets all: 0 1 61. | b0a.
+r+ {-encoding unicode} gets all: 0 1 61. | b0a.
+no -encoding utf-8 -profile tcl8
+no -encoding utf-8 -profile replace
+no -encoding utf-8 -profile replace
+no -encoding ascii -profile replace
+no -encoding ascii -profile tcl8
+r {-encoding ascii} all tell 1: 61.62.cd. | t3 | 
+r+ {-encoding ascii} all tell 1: 61.62.cd. | t3 | 
+r {} gets eof: 0 2 61.e9. | e1
+r+ {} gets eof: 0 2 61.e9. | e1
+r {} gets eof gets eof gets eof: 0 0  | e0 | 0 0  | e0 | 0 -1  | e1
+r+ {} gets eof gets eof gets eof: 0 0  | e0 | 0 0  | e0 | 0 -1  | e1
+==== 8.4 stdin ====
+r {-encoding utf-8} 4 tell 2 tell 5 eof tell 1 eof: 63.61.66.e9. | t5 | a.20ac. | t9 | 78.a. | e1 | t11 |  | e1
+r+ {-encoding utf-8} 4 tell 2 tell 5 eof tell 1 eof: 63.61.66.e9. | t5 | a.20ac. | t9 | 78.a. | e1 | t11 |  | e1
+r {-encoding iso8859-1} 4 tell 2 tell all eof: 63.61.66.c3. | t4 | a9.a. | t6 | e2.82.ac.78.a. | e1
+r+ {-encoding iso8859-1} 4 tell 2 tell all eof: 63.61.66.c3. | t4 | a9.a. | t6 | e2.82.ac.78.a. | e1
+r {-encoding utf-8} gets tell eof gets tell eof gets eof: 0 4 63.61.66.e9. | t6 | e0 | 0 2 20ac.78. | t11 | e0 | 0 -1  | e1
+r+ {-encoding utf-8} gets tell eof gets tell eof gets eof: 0 4 63.61.66.e9. | t6 | e0 | 0 2 20ac.78. | t11 | e0 | 0 -1  | e1
+r {-encoding iso8859-1} gets eof nn eof: 0 5 63.61.66.c3.a9. | e0 | e2.82.ac.78. | e1
+r+ {-encoding iso8859-1} gets eof nn eof: 0 5 63.61.66.c3.a9. | e0 | e2.82.ac.78. | e1
+r {-translation binary} gets eof nn eof: 0 5 63.61.66.c3.a9. | e0 | e2.82.ac.78. | e1
+r+ {-translation binary} gets eof nn eof: 0 5 63.61.66.c3.a9. | e0 | e2.82.ac.78. | e1
+r {-encoding ascii} all: 63.61.66.c3.a9.a.e2.82.ac.78.a.
+r+ {-encoding ascii} all: 63.61.66.c3.a9.a.e2.82.ac.78.a.
+r {-encoding cp1252} all: 63.61.66.c3.a9.a.e2.201a.ac.78.a.
+r+ {-encoding cp1252} all: 63.61.66.c3.a9.a.e2.201a.ac.78.a.
+r {-encoding cp1252} all: 20ac.e9.
+r+ {-encoding cp1252} all: 20ac.e9.
+r {-translation binary} all: 80.e9.
+r+ {-translation binary} all: 80.e9.
+r {-translation auto} all eof: 61.a.62.a.63.a.64.a. | e1
+r+ {-translation auto} all eof: 61.a.62.a.63.a.64.a. | e1
+r {-translation auto} 2 tell 1 tell 1 all eof: 61.a. | t2 | 62. | t4 | a. | 63.a.64.a. | e1
+r+ {-translation auto} 2 tell 1 tell 1 all eof: 61.a. | t2 | 62. | t4 | a. | 63.a.64.a. | e1
+r {-translation auto} gets tell gets tell gets eof gets eof gets eof: 0 1 61. | t3 | 0 1 62. | t5 | 0 1 63. | e0 | 0 1 64. | e0 | 0 -1  | e1
+r+ {-translation auto} gets tell gets tell gets eof gets eof gets eof: 0 1 61. | t3 | 0 1 62. | t5 | 0 1 63. | e0 | 0 1 64. | e0 | 0 -1  | e1
+r {-translation crlf} all: 61.a.62.d.63.a.64.d.
+r+ {-translation crlf} all: 61.a.62.d.63.a.64.d.
+r {-translation crlf} gets gets eof gets: 0 1 61. | 0 6 62.d.63.a.64.d. | e1 | 0 -1 
+r+ {-translation crlf} gets gets eof gets: 0 1 61. | 0 6 62.d.63.a.64.d. | e1 | 0 -1 
+r {-translation crlf} 2 tell 2 1 all: 61.a. | t3 | 62.d. | 63. | a.64.d.
+r+ {-translation crlf} 2 tell 2 1 all: 61.a. | t3 | 62.d. | 63. | a.64.d.
+r {-translation cr} all: 61.a.a.62.a.63.a.64.a.
+r+ {-translation cr} all: 61.a.a.62.a.63.a.64.a.
+r {-translation cr} gets gets gets eof: 0 1 61. | 0 2 a.62. | 0 3 63.a.64. | e0
+r+ {-translation cr} gets gets gets eof: 0 1 61. | 0 2 a.62. | 0 3 63.a.64. | e0
+r {-translation lf} gets gets eof gets: 0 2 61.d. | 0 3 62.d.63. | e0 | 0 2 64.d.
+r+ {-translation lf} gets gets eof gets: 0 2 61.d. | 0 3 62.d.63. | e0 | 0 2 64.d.
+r {-translation lf} all: 61.d.a.62.d.63.a.64.d.
+r+ {-translation lf} all: 61.d.a.62.d.63.a.64.d.
+r {-translation lf} nn eof: 61.a.62.a. | e1
+r+ {-translation lf} nn eof: 61.a.62.a. | e1
+r {} gets eof gets eof gets eof: 0 1 61. | e0 | 0 1 62. | e1 | 0 -1  | e1
+r+ {} gets eof gets eof gets eof: 0 1 61. | e0 | 0 1 62. | e1 | 0 -1  | e1
+r {} 3 eof 1 eof: 61.a.62. | e0 |  | e1
+r+ {} 3 eof 1 eof: 61.a.62. | e0 |  | e1
+r {} 0 eof 10 eof s0 eof 1:  | e0 | 61.a.62. | e1 | seek | e0 | 61.
+r+ {} 0 eof 10 eof s0 eof 1:  | e0 | 61.a.62. | e1 | seek | e0 | 61.
+r {-encoding utf-8} all tell all eof: 61.62.cd.a.c3. | t5 |  | e1
+r+ {-encoding utf-8} all tell all eof: 61.62.cd.a.c3. | t5 |  | e1
+r {-encoding utf-8} 2 1 tell 1 tell 2: 61.62. | cd. | t3 | a. | t4 | c3.
+r+ {-encoding utf-8} 2 1 tell 1 tell 2: 61.62. | cd. | t3 | a. | t4 | c3.
+r {-encoding utf-8} gets tell gets tell eof: 0 3 61.62.cd. | t4 | 0 1 c3. | t5 | e1
+r+ {-encoding utf-8} gets tell gets tell eof: 0 3 61.62.cd. | t4 | 0 1 c3. | t5 | e1
+r {-encoding utf-8} gets gets gets tell eof gets: 0 2 61.62. | 0 2 63.64. | 0 1 c3. | t7 | e1 | 0 -1 
+r+ {-encoding utf-8} gets gets gets tell eof gets: 0 2 61.62. | 0 2 63.64. | 0 1 c3. | t7 | e1 | 0 -1 
+r {-encoding utf-8} all eof: 61.62.a.63.64.a.c3. | e1
+r+ {-encoding utf-8} all eof: 61.62.a.63.64.a.c3. | e1
+r {-encoding utf-8} 1 1 1 tell all: 61. | f0. | 9f. | t3 | 98.b.
+r+ {-encoding utf-8} 1 1 1 tell all: 61. | f0. | 9f. | t3 | 98.b.
+r {-encoding utf-8} gets: 0 5 61.f0.9f.98.b.
+r+ {-encoding utf-8} gets: 0 5 61.f0.9f.98.b.
+r {} all eof: 61.ab. | e1
+r+ {} all eof: 61.ab. | e1
+r {-encoding unicode} gets all: 0 3 b61.a00.ac00. | 
+r+ {-encoding unicode} gets all: 0 3 b61.a00.ac00. | 
+r {-encoding unicode} gets all eof: 0 3 b61.a00.ac00. |  | e1
+r+ {-encoding unicode} gets all eof: 0 3 b61.a00.ac00. |  | e1
+r {-encoding unicode} gets all: 0 1 61. | b0a.
+r+ {-encoding unicode} gets all: 0 1 61. | b0a.
+no -encoding utf-8 -profile tcl8
+no -encoding utf-8 -profile replace
+no -encoding utf-8 -profile replace
+no -encoding ascii -profile replace
+no -encoding ascii -profile tcl8
+r {-encoding ascii} all tell 1: 61.62.cd. | t3 | 
+r+ {-encoding ascii} all tell 1: 61.62.cd. | t3 | 
+r {} gets eof: 0 2 61.e9. | e1
+r+ {} gets eof: 0 2 61.e9. | e1
+r {} gets eof gets eof gets eof: 0 0  | e0 | 0 0  | e0 | 0 -1  | e1
+r+ {} gets eof gets eof gets eof: 0 0  | e0 | 0 0  | e0 | 0 -1  | e1
+==== 8.5 file ====
+r {-encoding utf-8} 4 tell 2 tell 5 eof tell 1 eof: 63.61.66.e9. | t5 | a.20ac. | t9 | 78.a. | e1 | t11 |  | e1
+r+ {-encoding utf-8} 4 tell 2 tell 5 eof tell 1 eof: 63.61.66.e9. | t5 | a.20ac. | t9 | 78.a. | e1 | t11 |  | e1
+r {-encoding iso8859-1} 4 tell 2 tell all eof: 63.61.66.c3. | t4 | a9.a. | t6 | e2.82.ac.78.a. | e1
+r+ {-encoding iso8859-1} 4 tell 2 tell all eof: 63.61.66.c3. | t4 | a9.a. | t6 | e2.82.ac.78.a. | e1
+r {-encoding utf-8} gets tell eof gets tell eof gets eof: 0 4 63.61.66.e9. | t6 | e0 | 0 2 20ac.78. | t11 | e0 | 0 -1  | e1
+r+ {-encoding utf-8} gets tell eof gets tell eof gets eof: 0 4 63.61.66.e9. | t6 | e0 | 0 2 20ac.78. | t11 | e0 | 0 -1  | e1
+r {-encoding iso8859-1} gets eof nn eof: 0 5 63.61.66.c3.a9. | e0 | e2.82.ac.78. | e1
+r+ {-encoding iso8859-1} gets eof nn eof: 0 5 63.61.66.c3.a9. | e0 | e2.82.ac.78. | e1
+r {-translation binary} gets eof nn eof: 0 5 63.61.66.c3.a9. | e0 | e2.82.ac.78. | e1
+r+ {-translation binary} gets eof nn eof: 0 5 63.61.66.c3.a9. | e0 | e2.82.ac.78. | e1
+r {-encoding ascii} all: 63.61.66.c3.a9.a.e2.82.ac.78.a.
+r+ {-encoding ascii} all: 63.61.66.c3.a9.a.e2.82.ac.78.a.
+r {-encoding cp1252} all: 63.61.66.c3.a9.a.e2.201a.ac.78.a.
+r+ {-encoding cp1252} all: 63.61.66.c3.a9.a.e2.201a.ac.78.a.
+r {-encoding cp1252} all: 20ac.e9.
+r+ {-encoding cp1252} all: 20ac.e9.
+r {-translation binary} all: 80.e9.
+r+ {-translation binary} all: 80.e9.
+r {-translation auto} all eof: 61.a.62.a.63.a.64.a. | e1
+r+ {-translation auto} all eof: 61.a.62.a.63.a.64.a. | e1
+r {-translation auto} 2 tell 1 tell 1 all eof: 61.a. | t2 | 62. | t4 | a. | 63.a.64.a. | e1
+r+ {-translation auto} 2 tell 1 tell 1 all eof: 61.a. | t2 | 62. | t4 | a. | 63.a.64.a. | e1
+r {-translation auto} gets tell gets tell gets eof gets eof gets eof: 0 1 61. | t3 | 0 1 62. | t5 | 0 1 63. | e0 | 0 1 64. | e0 | 0 -1  | e1
+r+ {-translation auto} gets tell gets tell gets eof gets eof gets eof: 0 1 61. | t3 | 0 1 62. | t5 | 0 1 63. | e0 | 0 1 64. | e0 | 0 -1  | e1
+r {-translation crlf} all: 61.a.62.d.63.a.64.d.
+r+ {-translation crlf} all: 61.a.62.d.63.a.64.d.
+r {-translation crlf} gets gets eof gets: 0 1 61. | 0 6 62.d.63.a.64.d. | e1 | 0 -1 
+r+ {-translation crlf} gets gets eof gets: 0 1 61. | 0 6 62.d.63.a.64.d. | e1 | 0 -1 
+r {-translation crlf} 2 tell 2 1 all: 61.a. | t3 | 62.d. | 63. | a.64.d.
+r+ {-translation crlf} 2 tell 2 1 all: 61.a. | t3 | 62.d. | 63. | a.64.d.
+r {-translation cr} all: 61.a.a.62.a.63.a.64.a.
+r+ {-translation cr} all: 61.a.a.62.a.63.a.64.a.
+r {-translation cr} gets gets gets eof: 0 1 61. | 0 2 a.62. | 0 3 63.a.64. | e0
+r+ {-translation cr} gets gets gets eof: 0 1 61. | 0 2 a.62. | 0 3 63.a.64. | e0
+r {-translation lf} gets gets eof gets: 0 2 61.d. | 0 3 62.d.63. | e0 | 0 2 64.d.
+r+ {-translation lf} gets gets eof gets: 0 2 61.d. | 0 3 62.d.63. | e0 | 0 2 64.d.
+r {-translation lf} all: 61.d.a.62.d.63.a.64.d.
+r+ {-translation lf} all: 61.d.a.62.d.63.a.64.d.
+r {-translation lf} nn eof: 61.a.62.a. | e1
+r+ {-translation lf} nn eof: 61.a.62.a. | e1
+r {} gets eof gets eof gets eof: 0 1 61. | e0 | 0 1 62. | e1 | 0 -1  | e1
+r+ {} gets eof gets eof gets eof: 0 1 61. | e0 | 0 1 62. | e1 | 0 -1  | e1
+r {} 3 eof 1 eof: 61.a.62. | e0 |  | e1
+r+ {} 3 eof 1 eof: 61.a.62. | e0 |  | e1
+r {} 0 eof 10 eof s0 eof 1:  | e0 | 61.a.62. | e1 | seek | e0 | 61.
+r+ {} 0 eof 10 eof s0 eof 1:  | e0 | 61.a.62. | e1 | seek | e0 | 61.
+r {-encoding utf-8} all tell all eof: 61.62.cd.a.c3. | t5 |  | e1
+r+ {-encoding utf-8} all tell all eof: 61.62.cd.a.c3. | t5 |  | e1
+r {-encoding utf-8} 2 1 tell 1 tell 2: 61.62. | cd. | t3 | a. | t4 | c3.
+r+ {-encoding utf-8} 2 1 tell 1 tell 2: 61.62. | cd. | t3 | a. | t4 | c3.
+r {-encoding utf-8} gets tell gets tell eof: 0 3 61.62.cd. | t4 | 0 1 c3. | t5 | e1
+r+ {-encoding utf-8} gets tell gets tell eof: 0 3 61.62.cd. | t4 | 0 1 c3. | t5 | e1
+r {-encoding utf-8} gets gets gets tell eof gets: 0 2 61.62. | 0 2 63.64. | 0 1 c3. | t7 | e1 | 0 -1 
+r+ {-encoding utf-8} gets gets gets tell eof gets: 0 2 61.62. | 0 2 63.64. | 0 1 c3. | t7 | e1 | 0 -1 
+r {-encoding utf-8} all eof: 61.62.a.63.64.a.c3. | e1
+r+ {-encoding utf-8} all eof: 61.62.a.63.64.a.c3. | e1
+r {-encoding utf-8} 1 1 1 tell all: 61. | f0. | 9f. | t3 | 98.b.
+r+ {-encoding utf-8} 1 1 1 tell all: 61. | f0. | 9f. | t3 | 98.b.
+r {-encoding utf-8} gets: 0 5 61.f0.9f.98.b.
+r+ {-encoding utf-8} gets: 0 5 61.f0.9f.98.b.
+r {} all eof: 61.ab. | e1
+r+ {} all eof: 61.ab. | e1
+r {-encoding unicode} gets all: 0 3 b61.a00.ac00. | 
+r+ {-encoding unicode} gets all: 0 3 b61.a00.ac00. | 
+r {-encoding unicode} gets all eof: 0 3 b61.a00.ac00. |  | e1
+r+ {-encoding unicode} gets all eof: 0 3 b61.a00.ac00. |  | e1
+r {-encoding unicode} gets all: 0 1 61. | b0a.
+r+ {-encoding unicode} gets all: 0 1 61. | b0a.
+no -encoding utf-8 -profile tcl8
+no -encoding utf-8 -profile replace
+no -encoding utf-8 -profile replace
+no -encoding ascii -profile replace
+no -encoding ascii -profile tcl8
+r {-encoding ascii} all tell 1: 61.62.cd. | t3 | 
+r+ {-encoding ascii} all tell 1: 61.62.cd. | t3 | 
+r {} gets eof: 0 2 61.e9. | e1
+r+ {} gets eof: 0 2 61.e9. | e1
+r {} gets eof gets eof gets eof: 0 0  | e0 | 0 0  | e0 | 0 -1  | e1
+r+ {} gets eof gets eof gets eof: 0 0  | e0 | 0 0  | e0 | 0 -1  | e1
+==== 8.5 stdin ====
+r {-encoding utf-8} 4 tell 2 tell 5 eof tell 1 eof: 63.61.66.e9. | t5 | a.20ac. | t9 | 78.a. | e1 | t11 |  | e1
+r+ {-encoding utf-8} 4 tell 2 tell 5 eof tell 1 eof: 63.61.66.e9. | t5 | a.20ac. | t9 | 78.a. | e1 | t11 |  | e1
+r {-encoding iso8859-1} 4 tell 2 tell all eof: 63.61.66.c3. | t4 | a9.a. | t6 | e2.82.ac.78.a. | e1
+r+ {-encoding iso8859-1} 4 tell 2 tell all eof: 63.61.66.c3. | t4 | a9.a. | t6 | e2.82.ac.78.a. | e1
+r {-encoding utf-8} gets tell eof gets tell eof gets eof: 0 4 63.61.66.e9. | t6 | e0 | 0 2 20ac.78. | t11 | e0 | 0 -1  | e1
+r+ {-encoding utf-8} gets tell eof gets tell eof gets eof: 0 4 63.61.66.e9. | t6 | e0 | 0 2 20ac.78. | t11 | e0 | 0 -1  | e1
+r {-encoding iso8859-1} gets eof nn eof: 0 5 63.61.66.c3.a9. | e0 | e2.82.ac.78. | e1
+r+ {-encoding iso8859-1} gets eof nn eof: 0 5 63.61.66.c3.a9. | e0 | e2.82.ac.78. | e1
+r {-translation binary} gets eof nn eof: 0 5 63.61.66.c3.a9. | e0 | e2.82.ac.78. | e1
+r+ {-translation binary} gets eof nn eof: 0 5 63.61.66.c3.a9. | e0 | e2.82.ac.78. | e1
+r {-encoding ascii} all: 63.61.66.c3.a9.a.e2.82.ac.78.a.
+r+ {-encoding ascii} all: 63.61.66.c3.a9.a.e2.82.ac.78.a.
+r {-encoding cp1252} all: 63.61.66.c3.a9.a.e2.201a.ac.78.a.
+r+ {-encoding cp1252} all: 63.61.66.c3.a9.a.e2.201a.ac.78.a.
+r {-encoding cp1252} all: 20ac.e9.
+r+ {-encoding cp1252} all: 20ac.e9.
+r {-translation binary} all: 80.e9.
+r+ {-translation binary} all: 80.e9.
+r {-translation auto} all eof: 61.a.62.a.63.a.64.a. | e1
+r+ {-translation auto} all eof: 61.a.62.a.63.a.64.a. | e1
+r {-translation auto} 2 tell 1 tell 1 all eof: 61.a. | t2 | 62. | t4 | a. | 63.a.64.a. | e1
+r+ {-translation auto} 2 tell 1 tell 1 all eof: 61.a. | t2 | 62. | t4 | a. | 63.a.64.a. | e1
+r {-translation auto} gets tell gets tell gets eof gets eof gets eof: 0 1 61. | t3 | 0 1 62. | t5 | 0 1 63. | e0 | 0 1 64. | e0 | 0 -1  | e1
+r+ {-translation auto} gets tell gets tell gets eof gets eof gets eof: 0 1 61. | t3 | 0 1 62. | t5 | 0 1 63. | e0 | 0 1 64. | e0 | 0 -1  | e1
+r {-translation crlf} all: 61.a.62.d.63.a.64.d.
+r+ {-translation crlf} all: 61.a.62.d.63.a.64.d.
+r {-translation crlf} gets gets eof gets: 0 1 61. | 0 6 62.d.63.a.64.d. | e1 | 0 -1 
+r+ {-translation crlf} gets gets eof gets: 0 1 61. | 0 6 62.d.63.a.64.d. | e1 | 0 -1 
+r {-translation crlf} 2 tell 2 1 all: 61.a. | t3 | 62.d. | 63. | a.64.d.
+r+ {-translation crlf} 2 tell 2 1 all: 61.a. | t3 | 62.d. | 63. | a.64.d.
+r {-translation cr} all: 61.a.a.62.a.63.a.64.a.
+r+ {-translation cr} all: 61.a.a.62.a.63.a.64.a.
+r {-translation cr} gets gets gets eof: 0 1 61. | 0 2 a.62. | 0 3 63.a.64. | e0
+r+ {-translation cr} gets gets gets eof: 0 1 61. | 0 2 a.62. | 0 3 63.a.64. | e0
+r {-translation lf} gets gets eof gets: 0 2 61.d. | 0 3 62.d.63. | e0 | 0 2 64.d.
+r+ {-translation lf} gets gets eof gets: 0 2 61.d. | 0 3 62.d.63. | e0 | 0 2 64.d.
+r {-translation lf} all: 61.d.a.62.d.63.a.64.d.
+r+ {-translation lf} all: 61.d.a.62.d.63.a.64.d.
+r {-translation lf} nn eof: 61.a.62.a. | e1
+r+ {-translation lf} nn eof: 61.a.62.a. | e1
+r {} gets eof gets eof gets eof: 0 1 61. | e0 | 0 1 62. | e1 | 0 -1  | e1
+r+ {} gets eof gets eof gets eof: 0 1 61. | e0 | 0 1 62. | e1 | 0 -1  | e1
+r {} 3 eof 1 eof: 61.a.62. | e0 |  | e1
+r+ {} 3 eof 1 eof: 61.a.62. | e0 |  | e1
+r {} 0 eof 10 eof s0 eof 1:  | e0 | 61.a.62. | e1 | seek | e0 | 61.
+r+ {} 0 eof 10 eof s0 eof 1:  | e0 | 61.a.62. | e1 | seek | e0 | 61.
+r {-encoding utf-8} all tell all eof: 61.62.cd.a.c3. | t5 |  | e1
+r+ {-encoding utf-8} all tell all eof: 61.62.cd.a.c3. | t5 |  | e1
+r {-encoding utf-8} 2 1 tell 1 tell 2: 61.62. | cd. | t3 | a. | t4 | c3.
+r+ {-encoding utf-8} 2 1 tell 1 tell 2: 61.62. | cd. | t3 | a. | t4 | c3.
+r {-encoding utf-8} gets tell gets tell eof: 0 3 61.62.cd. | t4 | 0 1 c3. | t5 | e1
+r+ {-encoding utf-8} gets tell gets tell eof: 0 3 61.62.cd. | t4 | 0 1 c3. | t5 | e1
+r {-encoding utf-8} gets gets gets tell eof gets: 0 2 61.62. | 0 2 63.64. | 0 1 c3. | t7 | e1 | 0 -1 
+r+ {-encoding utf-8} gets gets gets tell eof gets: 0 2 61.62. | 0 2 63.64. | 0 1 c3. | t7 | e1 | 0 -1 
+r {-encoding utf-8} all eof: 61.62.a.63.64.a.c3. | e1
+r+ {-encoding utf-8} all eof: 61.62.a.63.64.a.c3. | e1
+r {-encoding utf-8} 1 1 1 tell all: 61. | f0. | 9f. | t3 | 98.b.
+r+ {-encoding utf-8} 1 1 1 tell all: 61. | f0. | 9f. | t3 | 98.b.
+r {-encoding utf-8} gets: 0 5 61.f0.9f.98.b.
+r+ {-encoding utf-8} gets: 0 5 61.f0.9f.98.b.
+r {} all eof: 61.ab. | e1
+r+ {} all eof: 61.ab. | e1
+r {-encoding unicode} gets all: 0 3 b61.a00.ac00. | 
+r+ {-encoding unicode} gets all: 0 3 b61.a00.ac00. | 
+r {-encoding unicode} gets all eof: 0 3 b61.a00.ac00. |  | e1
+r+ {-encoding unicode} gets all eof: 0 3 b61.a00.ac00. |  | e1
+r {-encoding unicode} gets all: 0 1 61. | b0a.
+r+ {-encoding unicode} gets all: 0 1 61. | b0a.
+no -encoding utf-8 -profile tcl8
+no -encoding utf-8 -profile replace
+no -encoding utf-8 -profile replace
+no -encoding ascii -profile replace
+no -encoding ascii -profile tcl8
+r {-encoding ascii} all tell 1: 61.62.cd. | t3 | 
+r+ {-encoding ascii} all tell 1: 61.62.cd. | t3 | 
+r {} gets eof: 0 2 61.e9. | e1
+r+ {} gets eof: 0 2 61.e9. | e1
+r {} gets eof gets eof gets eof: 0 0  | e0 | 0 0  | e0 | 0 -1  | e1
+r+ {} gets eof gets eof gets eof: 0 0  | e0 | 0 0  | e0 | 0 -1  | e1
+==== 8.6 file ====
+r {-encoding utf-8} 4 tell 2 tell 5 eof tell 1 eof: 63.61.66.e9. | t5 | a.20ac. | t9 | 78.a. | e1 | t11 |  | e1
+r+ {-encoding utf-8} 4 tell 2 tell 5 eof tell 1 eof: 63.61.66.e9. | t5 | a.20ac. | t9 | 78.a. | e1 | t11 |  | e1
+r {-encoding iso8859-1} 4 tell 2 tell all eof: 63.61.66.c3. | t4 | a9.a. | t6 | e2.82.ac.78.a. | e1
+r+ {-encoding iso8859-1} 4 tell 2 tell all eof: 63.61.66.c3. | t4 | a9.a. | t6 | e2.82.ac.78.a. | e1
+r {-encoding utf-8} gets tell eof gets tell eof gets eof: 0 4 63.61.66.e9. | t6 | e0 | 0 2 20ac.78. | t11 | e0 | 0 -1  | e1
+r+ {-encoding utf-8} gets tell eof gets tell eof gets eof: 0 4 63.61.66.e9. | t6 | e0 | 0 2 20ac.78. | t11 | e0 | 0 -1  | e1
+r {-encoding iso8859-1} gets eof nn eof: 0 5 63.61.66.c3.a9. | e0 | e2.82.ac.78. | e1
+r+ {-encoding iso8859-1} gets eof nn eof: 0 5 63.61.66.c3.a9. | e0 | e2.82.ac.78. | e1
+r {-translation binary} gets eof nn eof: 0 5 63.61.66.c3.a9. | e0 | e2.82.ac.78. | e1
+r+ {-translation binary} gets eof nn eof: 0 5 63.61.66.c3.a9. | e0 | e2.82.ac.78. | e1
+r {-encoding ascii} all: 63.61.66.c3.a9.a.e2.82.ac.78.a.
+r+ {-encoding ascii} all: 63.61.66.c3.a9.a.e2.82.ac.78.a.
+r {-encoding cp1252} all: 63.61.66.c3.a9.a.e2.201a.ac.78.a.
+r+ {-encoding cp1252} all: 63.61.66.c3.a9.a.e2.201a.ac.78.a.
+r {-encoding cp1252} all: 20ac.e9.
+r+ {-encoding cp1252} all: 20ac.e9.
+r {-translation binary} all: 80.e9.
+r+ {-translation binary} all: 80.e9.
+r {-translation auto} all eof: 61.a.62.a.63.a.64.a. | e1
+r+ {-translation auto} all eof: 61.a.62.a.63.a.64.a. | e1
+r {-translation auto} 2 tell 1 tell 1 all eof: 61.a. | t2 | 62. | t4 | a. | 63.a.64.a. | e1
+r+ {-translation auto} 2 tell 1 tell 1 all eof: 61.a. | t2 | 62. | t4 | a. | 63.a.64.a. | e1
+r {-translation auto} gets tell gets tell gets eof gets eof gets eof: 0 1 61. | t3 | 0 1 62. | t5 | 0 1 63. | e0 | 0 1 64. | e0 | 0 -1  | e1
+r+ {-translation auto} gets tell gets tell gets eof gets eof gets eof: 0 1 61. | t3 | 0 1 62. | t5 | 0 1 63. | e0 | 0 1 64. | e0 | 0 -1  | e1
+r {-translation crlf} all: 61.a.62.d.63.a.64.d.
+r+ {-translation crlf} all: 61.a.62.d.63.a.64.d.
+r {-translation crlf} gets gets eof gets: 0 1 61. | 0 6 62.d.63.a.64.d. | e1 | 0 -1 
+r+ {-translation crlf} gets gets eof gets: 0 1 61. | 0 6 62.d.63.a.64.d. | e1 | 0 -1 
+r {-translation crlf} 2 tell 2 1 all: 61.a. | t3 | 62.d. | 63. | a.64.d.
+r+ {-translation crlf} 2 tell 2 1 all: 61.a. | t3 | 62.d. | 63. | a.64.d.
+r {-translation cr} all: 61.a.a.62.a.63.a.64.a.
+r+ {-translation cr} all: 61.a.a.62.a.63.a.64.a.
+r {-translation cr} gets gets gets eof: 0 1 61. | 0 2 a.62. | 0 3 63.a.64. | e0
+r+ {-translation cr} gets gets gets eof: 0 1 61. | 0 2 a.62. | 0 3 63.a.64. | e0
+r {-translation lf} gets gets eof gets: 0 2 61.d. | 0 3 62.d.63. | e0 | 0 2 64.d.
+r+ {-translation lf} gets gets eof gets: 0 2 61.d. | 0 3 62.d.63. | e0 | 0 2 64.d.
+r {-translation lf} all: 61.d.a.62.d.63.a.64.d.
+r+ {-translation lf} all: 61.d.a.62.d.63.a.64.d.
+r {-translation lf} nn eof: 61.a.62.a. | e1
+r+ {-translation lf} nn eof: 61.a.62.a. | e1
+r {} gets eof gets eof gets eof: 0 1 61. | e0 | 0 1 62. | e1 | 0 -1  | e1
+r+ {} gets eof gets eof gets eof: 0 1 61. | e0 | 0 1 62. | e1 | 0 -1  | e1
+r {} 3 eof 1 eof: 61.a.62. | e0 |  | e1
+r+ {} 3 eof 1 eof: 61.a.62. | e0 |  | e1
+r {} 0 eof 10 eof s0 eof 1:  | e0 | 61.a.62. | e1 | seek | e0 | 61.
+r+ {} 0 eof 10 eof s0 eof 1:  | e0 | 61.a.62. | e1 | seek | e0 | 61.
+r {-encoding utf-8} all tell all eof: 61.62.ff.63.64.a.c3. | t7 |  | e1
+r+ {-encoding utf-8} all tell all eof: 61.62.ff.63.64.a.c3. | t7 |  | e1
+r {-encoding utf-8} 2 1 tell 1 tell 2: 61.62. | ff. | t3 | 63. | t4 | 64.a.
+r+ {-encoding utf-8} 2 1 tell 1 tell 2: 61.62. | ff. | t3 | 63. | t4 | 64.a.
+r {-encoding utf-8} gets tell gets tell eof: 0 5 61.62.ff.63.64. | t6 | 0 1 c3. | t7 | e1
+r+ {-encoding utf-8} gets tell gets tell eof: 0 5 61.62.ff.63.64. | t6 | 0 1 c3. | t7 | e1
+r {-encoding utf-8} gets gets gets tell eof gets: 0 2 61.62. | 0 2 63.64. | 0 1 c3. | t7 | e1 | 0 -1 
+r+ {-encoding utf-8} gets gets gets tell eof gets: 0 2 61.62. | 0 2 63.64. | 0 1 c3. | t7 | e1 | 0 -1 
+r {-encoding utf-8} all eof: 61.62.a.63.64.a.c3. | e1
+r+ {-encoding utf-8} all eof: 61.62.a.63.64.a.c3. | e1
+r {-encoding utf-8} 1 1 1 tell all: 61. | d83d. | de00. | t5 | 62.
+r+ {-encoding utf-8} 1 1 1 tell all: 61. | d83d. | de00. | t5 | 62.
+r {-encoding utf-8} gets: 0 4 61.1f600.62.
+r+ {-encoding utf-8} gets: 0 4 61.1f600.62.
+r {} all eof: 61.1a.62. | e1
+r+ {} all eof: 61.1a.62. | e1
+r {-encoding unicode} gets all: 0 2 61.62. | 20ac.
+r+ {-encoding unicode} gets all: 0 2 61.62. | 20ac.
+r {-encoding unicode} gets all eof: 0 2 61.62. | fffd. | e1
+r+ {-encoding unicode} gets all eof: 0 2 61.62. | fffd. | e1
+r {-encoding unicode} gets all: 0 1 61. | 62.
+r+ {-encoding unicode} gets all: 0 1 61. | 62.
+no -encoding utf-8 -profile tcl8
+no -encoding utf-8 -profile replace
+no -encoding utf-8 -profile replace
+no -encoding ascii -profile replace
+no -encoding ascii -profile tcl8
+r {-encoding ascii} all tell 1: 61.62.ff.63.64. | t5 | 
+r+ {-encoding ascii} all tell 1: 61.62.ff.63.64. | t5 | 
+r {} gets eof: 0 2 61.e9. | e1
+r+ {} gets eof: 0 2 61.e9. | e1
+r {} gets eof gets eof gets eof: 0 0  | e0 | 0 0  | e0 | 0 -1  | e1
+r+ {} gets eof gets eof gets eof: 0 0  | e0 | 0 0  | e0 | 0 -1  | e1
+==== 8.6 stdin ====
+r {-encoding utf-8} 4 tell 2 tell 5 eof tell 1 eof: 63.61.66.e9. | t5 | a.20ac. | t9 | 78.a. | e1 | t11 |  | e1
+r+ {-encoding utf-8} 4 tell 2 tell 5 eof tell 1 eof: 63.61.66.e9. | t5 | a.20ac. | t9 | 78.a. | e1 | t11 |  | e1
+r {-encoding iso8859-1} 4 tell 2 tell all eof: 63.61.66.c3. | t4 | a9.a. | t6 | e2.82.ac.78.a. | e1
+r+ {-encoding iso8859-1} 4 tell 2 tell all eof: 63.61.66.c3. | t4 | a9.a. | t6 | e2.82.ac.78.a. | e1
+r {-encoding utf-8} gets tell eof gets tell eof gets eof: 0 4 63.61.66.e9. | t6 | e0 | 0 2 20ac.78. | t11 | e0 | 0 -1  | e1
+r+ {-encoding utf-8} gets tell eof gets tell eof gets eof: 0 4 63.61.66.e9. | t6 | e0 | 0 2 20ac.78. | t11 | e0 | 0 -1  | e1
+r {-encoding iso8859-1} gets eof nn eof: 0 5 63.61.66.c3.a9. | e0 | e2.82.ac.78. | e1
+r+ {-encoding iso8859-1} gets eof nn eof: 0 5 63.61.66.c3.a9. | e0 | e2.82.ac.78. | e1
+r {-translation binary} gets eof nn eof: 0 5 63.61.66.c3.a9. | e0 | e2.82.ac.78. | e1
+r+ {-translation binary} gets eof nn eof: 0 5 63.61.66.c3.a9. | e0 | e2.82.ac.78. | e1
+r {-encoding ascii} all: 63.61.66.c3.a9.a.e2.82.ac.78.a.
+r+ {-encoding ascii} all: 63.61.66.c3.a9.a.e2.82.ac.78.a.
+r {-encoding cp1252} all: 63.61.66.c3.a9.a.e2.201a.ac.78.a.
+r+ {-encoding cp1252} all: 63.61.66.c3.a9.a.e2.201a.ac.78.a.
+r {-encoding cp1252} all: 20ac.e9.
+r+ {-encoding cp1252} all: 20ac.e9.
+r {-translation binary} all: 80.e9.
+r+ {-translation binary} all: 80.e9.
+r {-translation auto} all eof: 61.a.62.a.63.a.64.a. | e1
+r+ {-translation auto} all eof: 61.a.62.a.63.a.64.a. | e1
+r {-translation auto} 2 tell 1 tell 1 all eof: 61.a. | t2 | 62. | t4 | a. | 63.a.64.a. | e1
+r+ {-translation auto} 2 tell 1 tell 1 all eof: 61.a. | t2 | 62. | t4 | a. | 63.a.64.a. | e1
+r {-translation auto} gets tell gets tell gets eof gets eof gets eof: 0 1 61. | t3 | 0 1 62. | t5 | 0 1 63. | e0 | 0 1 64. | e0 | 0 -1  | e1
+r+ {-translation auto} gets tell gets tell gets eof gets eof gets eof: 0 1 61. | t3 | 0 1 62. | t5 | 0 1 63. | e0 | 0 1 64. | e0 | 0 -1  | e1
+r {-translation crlf} all: 61.a.62.d.63.a.64.d.
+r+ {-translation crlf} all: 61.a.62.d.63.a.64.d.
+r {-translation crlf} gets gets eof gets: 0 1 61. | 0 6 62.d.63.a.64.d. | e1 | 0 -1 
+r+ {-translation crlf} gets gets eof gets: 0 1 61. | 0 6 62.d.63.a.64.d. | e1 | 0 -1 
+r {-translation crlf} 2 tell 2 1 all: 61.a. | t3 | 62.d. | 63. | a.64.d.
+r+ {-translation crlf} 2 tell 2 1 all: 61.a. | t3 | 62.d. | 63. | a.64.d.
+r {-translation cr} all: 61.a.a.62.a.63.a.64.a.
+r+ {-translation cr} all: 61.a.a.62.a.63.a.64.a.
+r {-translation cr} gets gets gets eof: 0 1 61. | 0 2 a.62. | 0 3 63.a.64. | e0
+r+ {-translation cr} gets gets gets eof: 0 1 61. | 0 2 a.62. | 0 3 63.a.64. | e0
+r {-translation lf} gets gets eof gets: 0 2 61.d. | 0 3 62.d.63. | e0 | 0 2 64.d.
+r+ {-translation lf} gets gets eof gets: 0 2 61.d. | 0 3 62.d.63. | e0 | 0 2 64.d.
+r {-translation lf} all: 61.d.a.62.d.63.a.64.d.
+r+ {-translation lf} all: 61.d.a.62.d.63.a.64.d.
+r {-translation lf} nn eof: 61.a.62.a. | e1
+r+ {-translation lf} nn eof: 61.a.62.a. | e1
+r {} gets eof gets eof gets eof: 0 1 61. | e0 | 0 1 62. | e1 | 0 -1  | e1
+r+ {} gets eof gets eof gets eof: 0 1 61. | e0 | 0 1 62. | e1 | 0 -1  | e1
+r {} 3 eof 1 eof: 61.a.62. | e0 |  | e1
+r+ {} 3 eof 1 eof: 61.a.62. | e0 |  | e1
+r {} 0 eof 10 eof s0 eof 1:  | e0 | 61.a.62. | e1 | seek | e0 | 61.
+r+ {} 0 eof 10 eof s0 eof 1:  | e0 | 61.a.62. | e1 | seek | e0 | 61.
+r {-encoding utf-8} all tell all eof: 61.62.ff.63.64.a.c3. | t7 |  | e1
+r+ {-encoding utf-8} all tell all eof: 61.62.ff.63.64.a.c3. | t7 |  | e1
+r {-encoding utf-8} 2 1 tell 1 tell 2: 61.62. | ff. | t3 | 63. | t4 | 64.a.
+r+ {-encoding utf-8} 2 1 tell 1 tell 2: 61.62. | ff. | t3 | 63. | t4 | 64.a.
+r {-encoding utf-8} gets tell gets tell eof: 0 5 61.62.ff.63.64. | t6 | 0 1 c3. | t7 | e1
+r+ {-encoding utf-8} gets tell gets tell eof: 0 5 61.62.ff.63.64. | t6 | 0 1 c3. | t7 | e1
+r {-encoding utf-8} gets gets gets tell eof gets: 0 2 61.62. | 0 2 63.64. | 0 1 c3. | t7 | e1 | 0 -1 
+r+ {-encoding utf-8} gets gets gets tell eof gets: 0 2 61.62. | 0 2 63.64. | 0 1 c3. | t7 | e1 | 0 -1 
+r {-encoding utf-8} all eof: 61.62.a.63.64.a.c3. | e1
+r+ {-encoding utf-8} all eof: 61.62.a.63.64.a.c3. | e1
+r {-encoding utf-8} 1 1 1 tell all: 61. | d83d. | de00. | t5 | 62.
+r+ {-encoding utf-8} 1 1 1 tell all: 61. | d83d. | de00. | t5 | 62.
+r {-encoding utf-8} gets: 0 4 61.1f600.62.
+r+ {-encoding utf-8} gets: 0 4 61.1f600.62.
+r {} all eof: 61.1a.62. | e1
+r+ {} all eof: 61.1a.62. | e1
+r {-encoding unicode} gets all: 0 2 61.62. | 20ac.
+r+ {-encoding unicode} gets all: 0 2 61.62. | 20ac.
+r {-encoding unicode} gets all eof: 0 2 61.62. | fffd. | e1
+r+ {-encoding unicode} gets all eof: 0 2 61.62. | fffd. | e1
+r {-encoding unicode} gets all: 0 1 61. | 62.
+r+ {-encoding unicode} gets all: 0 1 61. | 62.
+no -encoding utf-8 -profile tcl8
+no -encoding utf-8 -profile replace
+no -encoding utf-8 -profile replace
+no -encoding ascii -profile replace
+no -encoding ascii -profile tcl8
+r {-encoding ascii} all tell 1: 61.62.ff.63.64. | t5 | 
+r+ {-encoding ascii} all tell 1: 61.62.ff.63.64. | t5 | 
+r {} gets eof: 0 2 61.e9. | e1
+r+ {} gets eof: 0 2 61.e9. | e1
+r {} gets eof gets eof gets eof: 0 0  | e0 | 0 0  | e0 | 0 -1  | e1
+r+ {} gets eof gets eof gets eof: 0 0  | e0 | 0 0  | e0 | 0 -1  | e1
+==== 9.0 file ====
+r {-encoding utf-8} 4 tell 2 tell 5 eof tell 1 eof: 63.61.66.e9. | t5 | a.20ac. | t9 | 78.a. | e1 | t11 |  | e1
+r+ {-encoding utf-8} 4 tell 2 tell 5 eof tell 1 eof: 63.61.66.e9. | t5 | a.20ac. | t9 | 78.a. | e1 | t11 |  | e1
+r {-encoding iso8859-1} 4 tell 2 tell all eof: 63.61.66.c3. | t4 | a9.a. | t6 | e2.82.ac.78.a. | e1
+r+ {-encoding iso8859-1} 4 tell 2 tell all eof: 63.61.66.c3. | t4 | a9.a. | t6 | e2.82.ac.78.a. | e1
+r {-encoding utf-8} gets tell eof gets tell eof gets eof: 0 4 63.61.66.e9. | t6 | e0 | 0 2 20ac.78. | t11 | e0 | 0 -1  | e1
+r+ {-encoding utf-8} gets tell eof gets tell eof gets eof: 0 4 63.61.66.e9. | t6 | e0 | 0 2 20ac.78. | t11 | e0 | 0 -1  | e1
+r {-encoding iso8859-1} gets eof nn eof: 0 5 63.61.66.c3.a9. | e0 | e2.82.ac.78. | e1
+r+ {-encoding iso8859-1} gets eof nn eof: 0 5 63.61.66.c3.a9. | e0 | e2.82.ac.78. | e1
+r {-translation binary} gets eof nn eof: 0 5 63.61.66.c3.a9. | e0 | e2.82.ac.78. | e1
+r+ {-translation binary} gets eof nn eof: 0 5 63.61.66.c3.a9. | e0 | e2.82.ac.78. | e1
+r {-encoding ascii} all: E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ
+r+ {-encoding ascii} all: E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ
+r {-encoding cp1252} all: 63.61.66.c3.a9.a.e2.201a.ac.78.a.
+r+ {-encoding cp1252} all: 63.61.66.c3.a9.a.e2.201a.ac.78.a.
+r {-encoding cp1252} all: 20ac.e9.
+r+ {-encoding cp1252} all: 20ac.e9.
+r {-translation binary} all: 80.e9.
+r+ {-translation binary} all: 80.e9.
+r {-translation auto} all eof: 61.a.62.a.63.a.64.a. | e1
+r+ {-translation auto} all eof: 61.a.62.a.63.a.64.a. | e1
+r {-translation auto} 2 tell 1 tell 1 all eof: 61.a. | t2 | 62. | t4 | a. | 63.a.64.a. | e1
+r+ {-translation auto} 2 tell 1 tell 1 all eof: 61.a. | t2 | 62. | t4 | a. | 63.a.64.a. | e1
+r {-translation auto} gets tell gets tell gets eof gets eof gets eof: 0 1 61. | t3 | 0 1 62. | t5 | 0 1 63. | e0 | 0 1 64. | e0 | 0 -1  | e1
+r+ {-translation auto} gets tell gets tell gets eof gets eof gets eof: 0 1 61. | t3 | 0 1 62. | t5 | 0 1 63. | e0 | 0 1 64. | e0 | 0 -1  | e1
+r {-translation crlf} all: 61.a.62.d.63.a.64.d.
+r+ {-translation crlf} all: 61.a.62.d.63.a.64.d.
+r {-translation crlf} gets gets eof gets: 0 1 61. | 0 6 62.d.63.a.64.d. | e1 | 0 -1 
+r+ {-translation crlf} gets gets eof gets: 0 1 61. | 0 6 62.d.63.a.64.d. | e1 | 0 -1 
+r {-translation crlf} 2 tell 2 1 all: 61.a. | t3 | 62.d. | 63. | a.64.d.
+r+ {-translation crlf} 2 tell 2 1 all: 61.a. | t3 | 62.d. | 63. | a.64.d.
+r {-translation cr} all: 61.a.a.62.a.63.a.64.a.
+r+ {-translation cr} all: 61.a.a.62.a.63.a.64.a.
+r {-translation cr} gets gets gets eof: 0 1 61. | 0 2 a.62. | 0 3 63.a.64. | e0
+r+ {-translation cr} gets gets gets eof: 0 1 61. | 0 2 a.62. | 0 3 63.a.64. | e0
+r {-translation lf} gets gets eof gets: 0 2 61.d. | 0 3 62.d.63. | e0 | 0 2 64.d.
+r+ {-translation lf} gets gets eof gets: 0 2 61.d. | 0 3 62.d.63. | e0 | 0 2 64.d.
+r {-translation lf} all: 61.d.a.62.d.63.a.64.d.
+r+ {-translation lf} all: 61.d.a.62.d.63.a.64.d.
+r {-translation lf} nn eof: 61.a.62.a. | e1
+r+ {-translation lf} nn eof: 61.a.62.a. | e1
+r {} gets eof gets eof gets eof: 0 1 61. | e0 | 0 1 62. | e1 | 0 -1  | e1
+r+ {} gets eof gets eof gets eof: 0 1 61. | e0 | 0 1 62. | e1 | 0 -1  | e1
+r {} 3 eof 1 eof: 61.a.62. | e0 |  | e1
+r+ {} 3 eof 1 eof: 61.a.62. | e0 |  | e1
+r {} 0 eof 10 eof s0 eof 1:  | e0 | 61.a.62. | e1 | seek | e0 | 61.
+r+ {} 0 eof 10 eof s0 eof 1:  | e0 | 61.a.62. | e1 | seek | e0 | 61.
+r {-encoding utf-8} all tell all eof: E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ | t2 | E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ | e0
+r+ {-encoding utf-8} all tell all eof: E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ | t2 | E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ | e0
+r {-encoding utf-8} 2 1 tell 1 tell 2: 61.62. | E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ | t2 | E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ | t2 | E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ
+r+ {-encoding utf-8} 2 1 tell 1 tell 2: 61.62. | E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ | t2 | E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ | t2 | E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ
+r {-encoding utf-8} gets tell gets tell eof: 1 E:error reading "F": invalid or incomplete multibyte or wide character 40. | t0 | 1 E:error reading "F": invalid or incomplete multibyte or wide character 40. | t0 | e0
+r+ {-encoding utf-8} gets tell gets tell eof: 1 E:error reading "F": invalid or incomplete multibyte or wide character 40. | t0 | 1 E:error reading "F": invalid or incomplete multibyte or wide character 40. | t0 | e0
+r {-encoding utf-8} gets gets gets tell eof gets: 0 2 61.62. | 0 2 63.64. | 1 E:error reading "F": invalid or incomplete multibyte or wide character 40. | t6 | e0 | 1 E:error reading "F": invalid or incomplete multibyte or wide character 40.
+r+ {-encoding utf-8} gets gets gets tell eof gets: 0 2 61.62. | 0 2 63.64. | 1 E:error reading "F": invalid or incomplete multibyte or wide character 40. | t6 | e0 | 1 E:error reading "F": invalid or incomplete multibyte or wide character 40.
+r {-encoding utf-8} all eof: E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ | e0
+r+ {-encoding utf-8} all eof: E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ | e0
+r {-encoding utf-8} 1 1 1 tell all: 61. | 1f600. | 62. | t6 | 
+r+ {-encoding utf-8} 1 1 1 tell all: 61. | 1f600. | 62. | t6 | 
+r {-encoding utf-8} gets: 0 3 61.1f600.62.
+r+ {-encoding utf-8} gets: 0 3 61.1f600.62.
+r {} all eof: 61.1a.62. | e1
+r+ {} all eof: 61.1a.62. | e1
+r {-encoding unicode} gets all: 0 2 61.62. | 20ac.
+r+ {-encoding unicode} gets all: 0 2 61.62. | 20ac.
+r {-encoding unicode} gets all eof: 0 2 61.62. | E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ | e0
+r+ {-encoding unicode} gets all eof: 0 2 61.62. | E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ | e0
+r {-encoding unicode} gets all: 0 1 61. | 62.
+r+ {-encoding unicode} gets all: 0 1 61. | 62.
+r {-encoding utf-8 -profile tcl8} all: 61.62.ff.63.64.
+r+ {-encoding utf-8 -profile tcl8} all: 61.62.ff.63.64.
+r {-encoding utf-8 -profile replace} all: 61.62.fffd.63.64.
+r+ {-encoding utf-8 -profile replace} all: 61.62.fffd.63.64.
+r {-encoding utf-8 -profile replace} all eof: 61.62.fffd. | e1
+r+ {-encoding utf-8 -profile replace} all eof: 61.62.fffd. | e1
+r {-encoding ascii -profile replace} all: 61.62.fffd.63.64.
+r+ {-encoding ascii -profile replace} all: 61.62.fffd.63.64.
+r {-encoding ascii -profile tcl8} all: 61.62.ff.63.64.
+r+ {-encoding ascii -profile tcl8} all: 61.62.ff.63.64.
+r {-encoding ascii} all tell 1: E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ | t2 | E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ
+r+ {-encoding ascii} all tell 1: E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ | t2 | E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ
+r {} gets eof: 0 2 61.e9. | e1
+r+ {} gets eof: 0 2 61.e9. | e1
+r {} gets eof gets eof gets eof: 0 0  | e0 | 0 0  | e0 | 0 -1  | e1
+r+ {} gets eof gets eof gets eof: 0 0  | e0 | 0 0  | e0 | 0 -1  | e1
+==== 9.0 stdin ====
+r {-encoding utf-8} 4 tell 2 tell 5 eof tell 1 eof: 63.61.66.e9. | t5 | a.20ac. | t9 | 78.a. | e1 | t11 |  | e1
+r+ {-encoding utf-8} 4 tell 2 tell 5 eof tell 1 eof: 63.61.66.e9. | t5 | a.20ac. | t9 | 78.a. | e1 | t11 |  | e1
+r {-encoding iso8859-1} 4 tell 2 tell all eof: 63.61.66.c3. | t4 | a9.a. | t6 | e2.82.ac.78.a. | e1
+r+ {-encoding iso8859-1} 4 tell 2 tell all eof: 63.61.66.c3. | t4 | a9.a. | t6 | e2.82.ac.78.a. | e1
+r {-encoding utf-8} gets tell eof gets tell eof gets eof: 0 4 63.61.66.e9. | t6 | e0 | 0 2 20ac.78. | t11 | e0 | 0 -1  | e1
+r+ {-encoding utf-8} gets tell eof gets tell eof gets eof: 0 4 63.61.66.e9. | t6 | e0 | 0 2 20ac.78. | t11 | e0 | 0 -1  | e1
+r {-encoding iso8859-1} gets eof nn eof: 0 5 63.61.66.c3.a9. | e0 | e2.82.ac.78. | e1
+r+ {-encoding iso8859-1} gets eof nn eof: 0 5 63.61.66.c3.a9. | e0 | e2.82.ac.78. | e1
+r {-translation binary} gets eof nn eof: 0 5 63.61.66.c3.a9. | e0 | e2.82.ac.78. | e1
+r+ {-translation binary} gets eof nn eof: 0 5 63.61.66.c3.a9. | e0 | e2.82.ac.78. | e1
+r {-encoding ascii} all: E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ
+r+ {-encoding ascii} all: E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ
+r {-encoding cp1252} all: 63.61.66.c3.a9.a.e2.201a.ac.78.a.
+r+ {-encoding cp1252} all: 63.61.66.c3.a9.a.e2.201a.ac.78.a.
+r {-encoding cp1252} all: 20ac.e9.
+r+ {-encoding cp1252} all: 20ac.e9.
+r {-translation binary} all: 80.e9.
+r+ {-translation binary} all: 80.e9.
+r {-translation auto} all eof: 61.a.62.a.63.a.64.a. | e1
+r+ {-translation auto} all eof: 61.a.62.a.63.a.64.a. | e1
+r {-translation auto} 2 tell 1 tell 1 all eof: 61.a. | t2 | 62. | t4 | a. | 63.a.64.a. | e1
+r+ {-translation auto} 2 tell 1 tell 1 all eof: 61.a. | t2 | 62. | t4 | a. | 63.a.64.a. | e1
+r {-translation auto} gets tell gets tell gets eof gets eof gets eof: 0 1 61. | t3 | 0 1 62. | t5 | 0 1 63. | e0 | 0 1 64. | e0 | 0 -1  | e1
+r+ {-translation auto} gets tell gets tell gets eof gets eof gets eof: 0 1 61. | t3 | 0 1 62. | t5 | 0 1 63. | e0 | 0 1 64. | e0 | 0 -1  | e1
+r {-translation crlf} all: 61.a.62.d.63.a.64.d.
+r+ {-translation crlf} all: 61.a.62.d.63.a.64.d.
+r {-translation crlf} gets gets eof gets: 0 1 61. | 0 6 62.d.63.a.64.d. | e1 | 0 -1 
+r+ {-translation crlf} gets gets eof gets: 0 1 61. | 0 6 62.d.63.a.64.d. | e1 | 0 -1 
+r {-translation crlf} 2 tell 2 1 all: 61.a. | t3 | 62.d. | 63. | a.64.d.
+r+ {-translation crlf} 2 tell 2 1 all: 61.a. | t3 | 62.d. | 63. | a.64.d.
+r {-translation cr} all: 61.a.a.62.a.63.a.64.a.
+r+ {-translation cr} all: 61.a.a.62.a.63.a.64.a.
+r {-translation cr} gets gets gets eof: 0 1 61. | 0 2 a.62. | 0 3 63.a.64. | e0
+r+ {-translation cr} gets gets gets eof: 0 1 61. | 0 2 a.62. | 0 3 63.a.64. | e0
+r {-translation lf} gets gets eof gets: 0 2 61.d. | 0 3 62.d.63. | e0 | 0 2 64.d.
+r+ {-translation lf} gets gets eof gets: 0 2 61.d. | 0 3 62.d.63. | e0 | 0 2 64.d.
+r {-translation lf} all: 61.d.a.62.d.63.a.64.d.
+r+ {-translation lf} all: 61.d.a.62.d.63.a.64.d.
+r {-translation lf} nn eof: 61.a.62.a. | e1
+r+ {-translation lf} nn eof: 61.a.62.a. | e1
+r {} gets eof gets eof gets eof: 0 1 61. | e0 | 0 1 62. | e1 | 0 -1  | e1
+r+ {} gets eof gets eof gets eof: 0 1 61. | e0 | 0 1 62. | e1 | 0 -1  | e1
+r {} 3 eof 1 eof: 61.a.62. | e0 |  | e1
+r+ {} 3 eof 1 eof: 61.a.62. | e0 |  | e1
+r {} 0 eof 10 eof s0 eof 1:  | e0 | 61.a.62. | e1 | seek | e0 | 61.
+r+ {} 0 eof 10 eof s0 eof 1:  | e0 | 61.a.62. | e1 | seek | e0 | 61.
+r {-encoding utf-8} all tell all eof: E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ | t2 | E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ | e0
+r+ {-encoding utf-8} all tell all eof: E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ | t2 | E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ | e0
+r {-encoding utf-8} 2 1 tell 1 tell 2: 61.62. | E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ | t2 | E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ | t2 | E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ
+r+ {-encoding utf-8} 2 1 tell 1 tell 2: 61.62. | E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ | t2 | E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ | t2 | E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ
+r {-encoding utf-8} gets tell gets tell eof: 1 E:error reading "F": invalid or incomplete multibyte or wide character 40. | t0 | 1 E:error reading "F": invalid or incomplete multibyte or wide character 40. | t0 | e0
+r+ {-encoding utf-8} gets tell gets tell eof: 1 E:error reading "F": invalid or incomplete multibyte or wide character 40. | t0 | 1 E:error reading "F": invalid or incomplete multibyte or wide character 40. | t0 | e0
+r {-encoding utf-8} gets gets gets tell eof gets: 0 2 61.62. | 0 2 63.64. | 1 E:error reading "F": invalid or incomplete multibyte or wide character 40. | t6 | e0 | 1 E:error reading "F": invalid or incomplete multibyte or wide character 40.
+r+ {-encoding utf-8} gets gets gets tell eof gets: 0 2 61.62. | 0 2 63.64. | 1 E:error reading "F": invalid or incomplete multibyte or wide character 40. | t6 | e0 | 1 E:error reading "F": invalid or incomplete multibyte or wide character 40.
+r {-encoding utf-8} all eof: E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ | e0
+r+ {-encoding utf-8} all eof: E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ | e0
+r {-encoding utf-8} 1 1 1 tell all: 61. | 1f600. | 62. | t6 | 
+r+ {-encoding utf-8} 1 1 1 tell all: 61. | 1f600. | 62. | t6 | 
+r {-encoding utf-8} gets: 0 3 61.1f600.62.
+r+ {-encoding utf-8} gets: 0 3 61.1f600.62.
+r {} all eof: 61.1a.62. | e1
+r+ {} all eof: 61.1a.62. | e1
+r {-encoding unicode} gets all: 0 2 61.62. | 20ac.
+r+ {-encoding unicode} gets all: 0 2 61.62. | 20ac.
+r {-encoding unicode} gets all eof: 0 2 61.62. | E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ | e0
+r+ {-encoding unicode} gets all eof: 0 2 61.62. | E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ | e0
+r {-encoding unicode} gets all: 0 1 61. | 62.
+r+ {-encoding unicode} gets all: 0 1 61. | 62.
+r {-encoding utf-8 -profile tcl8} all: 61.62.ff.63.64.
+r+ {-encoding utf-8 -profile tcl8} all: 61.62.ff.63.64.
+r {-encoding utf-8 -profile replace} all: 61.62.fffd.63.64.
+r+ {-encoding utf-8 -profile replace} all: 61.62.fffd.63.64.
+r {-encoding utf-8 -profile replace} all eof: 61.62.fffd. | e1
+r+ {-encoding utf-8 -profile replace} all eof: 61.62.fffd. | e1
+r {-encoding ascii -profile replace} all: 61.62.fffd.63.64.
+r+ {-encoding ascii -profile replace} all: 61.62.fffd.63.64.
+r {-encoding ascii -profile tcl8} all: 61.62.ff.63.64.
+r+ {-encoding ascii -profile tcl8} all: 61.62.ff.63.64.
+r {-encoding ascii} all tell 1: E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ | t2 | E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ
+r+ {-encoding ascii} all tell 1: E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ | t2 | E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ
+r {} gets eof: 0 2 61.e9. | e1
+r+ {} gets eof: 0 2 61.e9. | e1
+r {} gets eof gets eof gets eof: 0 0  | e0 | 0 0  | e0 | 0 -1  | e1
+r+ {} gets eof gets eof gets eof: 0 0  | e0 | 0 0  | e0 | 0 -1  | e1
+==== 9.1 file ====
+r {-encoding utf-8} 4 tell 2 tell 5 eof tell 1 eof: 63.61.66.e9. | t5 | a.20ac. | t9 | 78.a. | e1 | t11 |  | e1
+r+ {-encoding utf-8} 4 tell 2 tell 5 eof tell 1 eof: 63.61.66.e9. | t5 | a.20ac. | t9 | 78.a. | e1 | t11 |  | e1
+r {-encoding iso8859-1} 4 tell 2 tell all eof: 63.61.66.c3. | t4 | a9.a. | t6 | e2.82.ac.78.a. | e1
+r+ {-encoding iso8859-1} 4 tell 2 tell all eof: 63.61.66.c3. | t4 | a9.a. | t6 | e2.82.ac.78.a. | e1
+r {-encoding utf-8} gets tell eof gets tell eof gets eof: 0 4 63.61.66.e9. | t6 | e0 | 0 2 20ac.78. | t11 | e0 | 0 -1  | e1
+r+ {-encoding utf-8} gets tell eof gets tell eof gets eof: 0 4 63.61.66.e9. | t6 | e0 | 0 2 20ac.78. | t11 | e0 | 0 -1  | e1
+r {-encoding iso8859-1} gets eof nn eof: 0 5 63.61.66.c3.a9. | e0 | e2.82.ac.78. | e1
+r+ {-encoding iso8859-1} gets eof nn eof: 0 5 63.61.66.c3.a9. | e0 | e2.82.ac.78. | e1
+r {-translation binary} gets eof nn eof: 0 5 63.61.66.c3.a9. | e0 | e2.82.ac.78. | e1
+r+ {-translation binary} gets eof nn eof: 0 5 63.61.66.c3.a9. | e0 | e2.82.ac.78. | e1
+r {-encoding ascii} all: E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ
+r+ {-encoding ascii} all: E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ
+r {-encoding cp1252} all: 63.61.66.c3.a9.a.e2.201a.ac.78.a.
+r+ {-encoding cp1252} all: 63.61.66.c3.a9.a.e2.201a.ac.78.a.
+r {-encoding cp1252} all: 20ac.e9.
+r+ {-encoding cp1252} all: 20ac.e9.
+r {-translation binary} all: 80.e9.
+r+ {-translation binary} all: 80.e9.
+r {-translation auto} all eof: 61.a.62.a.63.a.64.a. | e1
+r+ {-translation auto} all eof: 61.a.62.a.63.a.64.a. | e1
+r {-translation auto} 2 tell 1 tell 1 all eof: 61.a. | t2 | 62. | t4 | a. | 63.a.64.a. | e1
+r+ {-translation auto} 2 tell 1 tell 1 all eof: 61.a. | t2 | 62. | t4 | a. | 63.a.64.a. | e1
+r {-translation auto} gets tell gets tell gets eof gets eof gets eof: 0 1 61. | t3 | 0 1 62. | t5 | 0 1 63. | e0 | 0 1 64. | e0 | 0 -1  | e1
+r+ {-translation auto} gets tell gets tell gets eof gets eof gets eof: 0 1 61. | t3 | 0 1 62. | t5 | 0 1 63. | e0 | 0 1 64. | e0 | 0 -1  | e1
+r {-translation crlf} all: 61.a.62.d.63.a.64.d.
+r+ {-translation crlf} all: 61.a.62.d.63.a.64.d.
+r {-translation crlf} gets gets eof gets: 0 1 61. | 0 6 62.d.63.a.64.d. | e1 | 0 -1 
+r+ {-translation crlf} gets gets eof gets: 0 1 61. | 0 6 62.d.63.a.64.d. | e1 | 0 -1 
+r {-translation crlf} 2 tell 2 1 all: 61.a. | t3 | 62.d. | 63. | a.64.d.
+r+ {-translation crlf} 2 tell 2 1 all: 61.a. | t3 | 62.d. | 63. | a.64.d.
+r {-translation cr} all: 61.a.a.62.a.63.a.64.a.
+r+ {-translation cr} all: 61.a.a.62.a.63.a.64.a.
+r {-translation cr} gets gets gets eof: 0 1 61. | 0 2 a.62. | 0 3 63.a.64. | e0
+r+ {-translation cr} gets gets gets eof: 0 1 61. | 0 2 a.62. | 0 3 63.a.64. | e0
+r {-translation lf} gets gets eof gets: 0 2 61.d. | 0 3 62.d.63. | e0 | 0 2 64.d.
+r+ {-translation lf} gets gets eof gets: 0 2 61.d. | 0 3 62.d.63. | e0 | 0 2 64.d.
+r {-translation lf} all: 61.d.a.62.d.63.a.64.d.
+r+ {-translation lf} all: 61.d.a.62.d.63.a.64.d.
+r {-translation lf} nn eof: 61.a.62.a. | e1
+r+ {-translation lf} nn eof: 61.a.62.a. | e1
+r {} gets eof gets eof gets eof: 0 1 61. | e0 | 0 1 62. | e1 | 0 -1  | e1
+r+ {} gets eof gets eof gets eof: 0 1 61. | e0 | 0 1 62. | e1 | 0 -1  | e1
+r {} 3 eof 1 eof: 61.a.62. | e0 |  | e1
+r+ {} 3 eof 1 eof: 61.a.62. | e0 |  | e1
+r {} 0 eof 10 eof s0 eof 1:  | e0 | 61.a.62. | e1 | seek | e0 | 61.
+r+ {} 0 eof 10 eof s0 eof 1:  | e0 | 61.a.62. | e1 | seek | e0 | 61.
+r {-encoding utf-8} all tell all eof: E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ | t2 | E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ | e0
+r+ {-encoding utf-8} all tell all eof: E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ | t2 | E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ | e0
+r {-encoding utf-8} 2 1 tell 1 tell 2: 61.62. | E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ | t2 | E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ | t2 | E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ
+r+ {-encoding utf-8} 2 1 tell 1 tell 2: 61.62. | E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ | t2 | E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ | t2 | E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ
+r {-encoding utf-8} gets tell gets tell eof: 1 E:error reading "F": invalid or incomplete multibyte or wide character 40. | t0 | 1 E:error reading "F": invalid or incomplete multibyte or wide character 40. | t0 | e0
+r+ {-encoding utf-8} gets tell gets tell eof: 1 E:error reading "F": invalid or incomplete multibyte or wide character 40. | t0 | 1 E:error reading "F": invalid or incomplete multibyte or wide character 40. | t0 | e0
+r {-encoding utf-8} gets gets gets tell eof gets: 0 2 61.62. | 0 2 63.64. | 1 E:error reading "F": invalid or incomplete multibyte or wide character 40. | t6 | e0 | 1 E:error reading "F": invalid or incomplete multibyte or wide character 40.
+r+ {-encoding utf-8} gets gets gets tell eof gets: 0 2 61.62. | 0 2 63.64. | 1 E:error reading "F": invalid or incomplete multibyte or wide character 40. | t6 | e0 | 1 E:error reading "F": invalid or incomplete multibyte or wide character 40.
+r {-encoding utf-8} all eof: E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ | e0
+r+ {-encoding utf-8} all eof: E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ | e0
+r {-encoding utf-8} 1 1 1 tell all: 61. | 1f600. | 62. | t6 | 
+r+ {-encoding utf-8} 1 1 1 tell all: 61. | 1f600. | 62. | t6 | 
+r {-encoding utf-8} gets: 0 3 61.1f600.62.
+r+ {-encoding utf-8} gets: 0 3 61.1f600.62.
+r {} all eof: 61.1a.62. | e1
+r+ {} all eof: 61.1a.62. | e1
+r {-encoding unicode} gets all: 0 2 61.62. | 20ac.
+r+ {-encoding unicode} gets all: 0 2 61.62. | 20ac.
+r {-encoding unicode} gets all eof: 0 2 61.62. | E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ | e0
+r+ {-encoding unicode} gets all eof: 0 2 61.62. | E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ | e0
+r {-encoding unicode} gets all: 0 1 61. | 62.
+r+ {-encoding unicode} gets all: 0 1 61. | 62.
+r {-encoding utf-8 -profile tcl8} all: 61.62.ff.63.64.
+r+ {-encoding utf-8 -profile tcl8} all: 61.62.ff.63.64.
+r {-encoding utf-8 -profile replace} all: 61.62.fffd.63.64.
+r+ {-encoding utf-8 -profile replace} all: 61.62.fffd.63.64.
+r {-encoding utf-8 -profile replace} all eof: 61.62.fffd. | e1
+r+ {-encoding utf-8 -profile replace} all eof: 61.62.fffd. | e1
+r {-encoding ascii -profile replace} all: 61.62.fffd.63.64.
+r+ {-encoding ascii -profile replace} all: 61.62.fffd.63.64.
+r {-encoding ascii -profile tcl8} all: 61.62.ff.63.64.
+r+ {-encoding ascii -profile tcl8} all: 61.62.ff.63.64.
+r {-encoding ascii} all tell 1: E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ | t2 | E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ
+r+ {-encoding ascii} all tell 1: E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ | t2 | E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ
+r {} gets eof: 0 2 61.e9. | e1
+r+ {} gets eof: 0 2 61.e9. | e1
+r {} gets eof gets eof gets eof: 0 0  | e0 | 0 0  | e0 | 0 -1  | e1
+r+ {} gets eof gets eof gets eof: 0 0  | e0 | 0 0  | e0 | 0 -1  | e1
+==== 9.1 stdin ====
+r {-encoding utf-8} 4 tell 2 tell 5 eof tell 1 eof: 63.61.66.e9. | t5 | a.20ac. | t9 | 78.a. | e1 | t11 |  | e1
+r+ {-encoding utf-8} 4 tell 2 tell 5 eof tell 1 eof: 63.61.66.e9. | t5 | a.20ac. | t9 | 78.a. | e1 | t11 |  | e1
+r {-encoding iso8859-1} 4 tell 2 tell all eof: 63.61.66.c3. | t4 | a9.a. | t6 | e2.82.ac.78.a. | e1
+r+ {-encoding iso8859-1} 4 tell 2 tell all eof: 63.61.66.c3. | t4 | a9.a. | t6 | e2.82.ac.78.a. | e1
+r {-encoding utf-8} gets tell eof gets tell eof gets eof: 0 4 63.61.66.e9. | t6 | e0 | 0 2 20ac.78. | t11 | e0 | 0 -1  | e1
+r+ {-encoding utf-8} gets tell eof gets tell eof gets eof: 0 4 63.61.66.e9. | t6 | e0 | 0 2 20ac.78. | t11 | e0 | 0 -1  | e1
+r {-encoding iso8859-1} gets eof nn eof: 0 5 63.61.66.c3.a9. | e0 | e2.82.ac.78. | e1
+r+ {-encoding iso8859-1} gets eof nn eof: 0 5 63.61.66.c3.a9. | e0 | e2.82.ac.78. | e1
+r {-translation binary} gets eof nn eof: 0 5 63.61.66.c3.a9. | e0 | e2.82.ac.78. | e1
+r+ {-translation binary} gets eof nn eof: 0 5 63.61.66.c3.a9. | e0 | e2.82.ac.78. | e1
+r {-encoding ascii} all: E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ
+r+ {-encoding ascii} all: E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ
+r {-encoding cp1252} all: 63.61.66.c3.a9.a.e2.201a.ac.78.a.
+r+ {-encoding cp1252} all: 63.61.66.c3.a9.a.e2.201a.ac.78.a.
+r {-encoding cp1252} all: 20ac.e9.
+r+ {-encoding cp1252} all: 20ac.e9.
+r {-translation binary} all: 80.e9.
+r+ {-translation binary} all: 80.e9.
+r {-translation auto} all eof: 61.a.62.a.63.a.64.a. | e1
+r+ {-translation auto} all eof: 61.a.62.a.63.a.64.a. | e1
+r {-translation auto} 2 tell 1 tell 1 all eof: 61.a. | t2 | 62. | t4 | a. | 63.a.64.a. | e1
+r+ {-translation auto} 2 tell 1 tell 1 all eof: 61.a. | t2 | 62. | t4 | a. | 63.a.64.a. | e1
+r {-translation auto} gets tell gets tell gets eof gets eof gets eof: 0 1 61. | t3 | 0 1 62. | t5 | 0 1 63. | e0 | 0 1 64. | e0 | 0 -1  | e1
+r+ {-translation auto} gets tell gets tell gets eof gets eof gets eof: 0 1 61. | t3 | 0 1 62. | t5 | 0 1 63. | e0 | 0 1 64. | e0 | 0 -1  | e1
+r {-translation crlf} all: 61.a.62.d.63.a.64.d.
+r+ {-translation crlf} all: 61.a.62.d.63.a.64.d.
+r {-translation crlf} gets gets eof gets: 0 1 61. | 0 6 62.d.63.a.64.d. | e1 | 0 -1 
+r+ {-translation crlf} gets gets eof gets: 0 1 61. | 0 6 62.d.63.a.64.d. | e1 | 0 -1 
+r {-translation crlf} 2 tell 2 1 all: 61.a. | t3 | 62.d. | 63. | a.64.d.
+r+ {-translation crlf} 2 tell 2 1 all: 61.a. | t3 | 62.d. | 63. | a.64.d.
+r {-translation cr} all: 61.a.a.62.a.63.a.64.a.
+r+ {-translation cr} all: 61.a.a.62.a.63.a.64.a.
+r {-translation cr} gets gets gets eof: 0 1 61. | 0 2 a.62. | 0 3 63.a.64. | e0
+r+ {-translation cr} gets gets gets eof: 0 1 61. | 0 2 a.62. | 0 3 63.a.64. | e0
+r {-translation lf} gets gets eof gets: 0 2 61.d. | 0 3 62.d.63. | e0 | 0 2 64.d.
+r+ {-translation lf} gets gets eof gets: 0 2 61.d. | 0 3 62.d.63. | e0 | 0 2 64.d.
+r {-translation lf} all: 61.d.a.62.d.63.a.64.d.
+r+ {-translation lf} all: 61.d.a.62.d.63.a.64.d.
+r {-translation lf} nn eof: 61.a.62.a. | e1
+r+ {-translation lf} nn eof: 61.a.62.a. | e1
+r {} gets eof gets eof gets eof: 0 1 61. | e0 | 0 1 62. | e1 | 0 -1  | e1
+r+ {} gets eof gets eof gets eof: 0 1 61. | e0 | 0 1 62. | e1 | 0 -1  | e1
+r {} 3 eof 1 eof: 61.a.62. | e0 |  | e1
+r+ {} 3 eof 1 eof: 61.a.62. | e0 |  | e1
+r {} 0 eof 10 eof s0 eof 1:  | e0 | 61.a.62. | e1 | seek | e0 | 61.
+r+ {} 0 eof 10 eof s0 eof 1:  | e0 | 61.a.62. | e1 | seek | e0 | 61.
+r {-encoding utf-8} all tell all eof: E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ | t2 | E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ | e0
+r+ {-encoding utf-8} all tell all eof: E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ | t2 | E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ | e0
+r {-encoding utf-8} 2 1 tell 1 tell 2: 61.62. | E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ | t2 | E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ | t2 | E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ
+r+ {-encoding utf-8} 2 1 tell 1 tell 2: 61.62. | E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ | t2 | E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ | t2 | E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ
+r {-encoding utf-8} gets tell gets tell eof: 1 E:error reading "F": invalid or incomplete multibyte or wide character 40. | t0 | 1 E:error reading "F": invalid or incomplete multibyte or wide character 40. | t0 | e0
+r+ {-encoding utf-8} gets tell gets tell eof: 1 E:error reading "F": invalid or incomplete multibyte or wide character 40. | t0 | 1 E:error reading "F": invalid or incomplete multibyte or wide character 40. | t0 | e0
+r {-encoding utf-8} gets gets gets tell eof gets: 0 2 61.62. | 0 2 63.64. | 1 E:error reading "F": invalid or incomplete multibyte or wide character 40. | t6 | e0 | 1 E:error reading "F": invalid or incomplete multibyte or wide character 40.
+r+ {-encoding utf-8} gets gets gets tell eof gets: 0 2 61.62. | 0 2 63.64. | 1 E:error reading "F": invalid or incomplete multibyte or wide character 40. | t6 | e0 | 1 E:error reading "F": invalid or incomplete multibyte or wide character 40.
+r {-encoding utf-8} all eof: E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ | e0
+r+ {-encoding utf-8} all eof: E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ | e0
+r {-encoding utf-8} 1 1 1 tell all: 61. | 1f600. | 62. | t6 | 
+r+ {-encoding utf-8} 1 1 1 tell all: 61. | 1f600. | 62. | t6 | 
+r {-encoding utf-8} gets: 0 3 61.1f600.62.
+r+ {-encoding utf-8} gets: 0 3 61.1f600.62.
+r {} all eof: 61.1a.62. | e1
+r+ {} all eof: 61.1a.62. | e1
+r {-encoding unicode} gets all: 0 2 61.62. | 20ac.
+r+ {-encoding unicode} gets all: 0 2 61.62. | 20ac.
+r {-encoding unicode} gets all eof: 0 2 61.62. | E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ | e0
+r+ {-encoding unicode} gets all eof: 0 2 61.62. | E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ | e0
+r {-encoding unicode} gets all: 0 1 61. | 62.
+r+ {-encoding unicode} gets all: 0 1 61. | 62.
+r {-encoding utf-8 -profile tcl8} all: 61.62.ff.63.64.
+r+ {-encoding utf-8 -profile tcl8} all: 61.62.ff.63.64.
+r {-encoding utf-8 -profile replace} all: 61.62.fffd.63.64.
+r+ {-encoding utf-8 -profile replace} all: 61.62.fffd.63.64.
+r {-encoding utf-8 -profile replace} all eof: 61.62.fffd. | e1
+r+ {-encoding utf-8 -profile replace} all eof: 61.62.fffd. | e1
+r {-encoding ascii -profile replace} all: 61.62.fffd.63.64.
+r+ {-encoding ascii -profile replace} all: 61.62.fffd.63.64.
+r {-encoding ascii -profile tcl8} all: 61.62.ff.63.64.
+r+ {-encoding ascii -profile tcl8} all: 61.62.ff.63.64.
+r {-encoding ascii} all tell 1: E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ | t2 | E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ
+r+ {-encoding ascii} all tell 1: E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ | t2 | E:error reading "F": invalid or incomplete multibyte or wide character EILSEQ
+r {} gets eof: 0 2 61.e9. | e1
+r+ {} gets eof: 0 2 61.e9. | e1
+r {} gets eof gets eof gets eof: 0 0  | e0 | 0 0  | e0 | 0 -1  | e1
+r+ {} gets eof gets eof gets eof: 0 0  | e0 | 0 0  | e0 | 0 -1  | e1

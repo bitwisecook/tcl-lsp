@@ -1,0 +1,561 @@
+// tcl-lsp — a language server and toolchain for Tcl
+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//! W210 after a script the program builds, and in the order the words of a
+//! command run.
+
+mod common;
+#[path = "common/unset_reads.rs"]
+mod unset_reads;
+
+use unset_reads::{Case, check, check_reports, check_runs, missed, right};
+
+/// The words of `return` are read in the order they run, whatever they set.
+#[test]
+fn w210_a_read_in_return_after_another_command_3774() {
+    const CASES: &[Case] = &[
+        right("proc p {} {return [set q 1; string length $r]}\np", &["r"]),
+        right("proc p {} {return [list [set q 1] $r]}\np", &["r"]),
+        right("proc p {} {return \"[append q 2]$r\"}\np", &["r"]),
+        right(
+            "proc p {c} {return [if {$c eq {a}} {set q 1}; list $r]}\np a",
+            &["r"],
+        ),
+        right(
+            "proc p {c} {if {$c} {set r 1}; return [lappend q 1; list $r]}\np 0",
+            &["r"],
+        ),
+        right(
+            "proc p {} {set r 1; unset r; return [set q 1; list $r]}\np",
+            &["r"],
+        ),
+        right("proc p {} {return [set r 1; string length $r]}\np", &[]),
+        right("proc p {r} {return [set q 1; string length $r]}\np a", &[]),
+        right(
+            "proc p {} {foreach j {1 2} {set r $j}; return [set q 1; list $r]}\np",
+            &[],
+        ),
+        right(
+            "set r 1\nproc p {} {global r; return [set q 1; list $r]}\np",
+            &[],
+        ),
+        // No bracket here writes, so no order is read.
+        missed("proc p {} {return [puts x; expr {$r}]}\np", &["r"]),
+    ];
+    check(CASES);
+}
+
+#[test]
+fn w210_after_a_script_a_command_word_builds_3743() {
+    const CASES: &[Case] = &[
+        right(
+            "proc run s {uplevel 1 $s}\nproc p {} {catch [list run {append z 1}]; puts $b}\np",
+            &["b"],
+        ),
+        right(
+            "proc run s {uplevel 1 $s}\nproc p {} {catch [list run {set b 1}]; puts $b}\np",
+            &[],
+        ),
+        right(
+            "proc log args {return 0}\nproc p c {catch [list [namespace which log] $c]; puts $b}\np x",
+            &["b"],
+        ),
+        right(
+            "namespace eval nn {proc g n {upvar 1 $n v; info exists v}}\nproc p {} {catch [list ::nn::g b]; puts $b}\np",
+            &["b"],
+        ),
+        right(
+            "proc g n {upvar 1 $n v; set v 2}\nproc p {} {catch [list g b]; puts $b}\np",
+            &[],
+        ),
+        right(
+            "set c 1\ncatch [list switch $c [list 0 {list 3}]]\nputs $b",
+            &["b"],
+        ),
+        right(
+            "set c 1\ncatch [list switch $c [list 1 {set b 3}]]\nputs $b",
+            &[],
+        ),
+        right(
+            "proc p c {catch [concat [list puts $c]]; puts $b}\np 1",
+            &["b"],
+        ),
+        right(
+            "proc p c {eval [concat [list set b] [list $c]]; puts $b}\np 1",
+            &[],
+        ),
+        right(
+            "foreach k {1 2} {uplevel 0 [list append z 1]; puts $b}",
+            &["b"],
+        ),
+        right(
+            "foreach k {1 2} {uplevel #0 [list append z 1]; puts $b}",
+            &["b"],
+        ),
+        right(
+            "foreach k {1 2} {uplevel 0 [list append b 1]; puts $b}",
+            &[],
+        ),
+        right(
+            "proc run s {catch {uplevel #0 $s}; puts $t}\nrun {append ::t 1}",
+            &["t"],
+        ),
+        right(
+            "proc run s {uplevel #0 $s; puts $t}\nrun {append ::t 1}",
+            &["t"],
+        ),
+        right(
+            "proc run s {global t; uplevel #0 $s; puts $t}\nrun {append ::t 1}",
+            &[],
+        ),
+        right("proc p c {eval [list error $c]; puts $b}\ncatch {p x}", &[]),
+        right("proc p c {uplevel 1 [list return $c]; puts $b}\np x", &[]),
+        // Limits: a branch a command builds is not read, and `linsert` not evaluated.
+        missed("proc p c {if {$c} [list set b 1]; puts $b}\np 0", &["b"]),
+        missed(
+            "proc p c {catch [linsert [list append w] end $c]; puts $b}\np 1",
+            &["b"],
+        ),
+    ];
+    check(CASES);
+}
+
+#[test]
+fn w210_after_an_expanded_command_3743() {
+    const CASES: &[Case] = &[
+        right("proc p {} {incr b; {*}[list unset b]; puts $b}\np", &["b"]),
+        right(
+            "proc p {} {{*}[list incr b]; {*}[list unset b]; puts $b}\np",
+            &["b"],
+        ),
+        right("proc p {} {{*}[list incr b]; puts $b}\np", &[]),
+        right(
+            "proc p {} {{*}[list upvar 1 x b]; puts $b}\nset x 1; p",
+            &[],
+        ),
+        right("proc p {} {{*}[list global b]; puts $b}\nset b 1; p", &[]),
+        right("if 1 {incr b; {*}[list unset b]}; puts $b", &["b"]),
+        missed("set n b; incr b; {*}[list unset $n]; puts $b", &["b"]),
+    ];
+    check_reports(&["8.5", "8.6", "9.0", "9.1"], CASES);
+    check_runs("8.5", CASES);
+}
+
+#[test]
+fn w210_in_the_order_the_words_of_a_command_run_3743() {
+    const CASES: &[Case] = &[
+        right(
+            "proc p c {puts [list [if {$c eq {b}} {scan $c %c r}] $r]}\np a",
+            &["r"],
+        ),
+        right(
+            "proc p c {puts [list [if {$c eq {b}} {set r 1} else {set r 2}] $r]}\np a",
+            &[],
+        ),
+        right("proc p c {return [expr {[scan $c %c r] + $r}]}\np a", &[]),
+        right("proc p c {if {[scan $c %c r] + $r} {}}\np a", &[]),
+        right(
+            "proc p c {return [expr {$r + [scan $c %c r]}]}\np a",
+            &["r"],
+        ),
+        right(
+            "proc p c {return [expr {[string length $c] + $r}]}\np a",
+            &["r"],
+        ),
+        right("proc p c {expr {![scan $c %d r] && $r}}\np a", &["r"]),
+        // As in the words of a command, what `regexp` is given counts as set.
+        missed("proc p c {puts [expr {[regexp b $c r] + $r}]}\np a", &["r"]),
+    ];
+    check(CASES);
+}
+
+#[test]
+fn w210_in_a_test_body_whose_condition_is_known_3743() {
+    const CASES: &[Case] = &[
+        right(
+            "package require tcltest\ntcltest::test a {} -body {set l {1 2}; if {[llength $l] > 1} {lappend r 1}; set r} -result 1",
+            &[],
+        ),
+        right(
+            "package require tcltest\ntcltest::test a {} -body {set l 3; if {$l > 1} {lappend r 1}; set r} -result 1",
+            &[],
+        ),
+        right(
+            "package require tcltest\ntcltest::test a {} -body {set l {1 2}; if {[llength $l] > 2} {lappend r 1}; set r} -result 1",
+            &["r"],
+        ),
+        right(
+            "package require tcltest\ntcltest::test a {} -body {set l {1 2}; if {[llength $l] > 3} {} elseif {[llength $l] > 1} {lappend r 1}; set r} -result 1",
+            &[],
+        ),
+        right(
+            "package require tcltest\ntcltest::testConstraint c 1\ntcltest::test a {} -constraints c -body {set u 1} -result 1\ntcltest::test b {} -constraints c -body {set v $u} -result 1",
+            &[],
+        ),
+        right(
+            "package require tcltest\ntcltest::testConstraint c 1\ntcltest::testConstraint d 0\ntcltest::test a {} -constraints d -body {set u 1} -result 1\ntcltest::test b {} -constraints c -body {set v $u} -result 1",
+            &["u"],
+        ),
+    ];
+    check(CASES);
+}
+
+/// At the top level the global frame is the program's own, so what a built
+/// script sets there is set; in a procedure it is another frame.
+#[test]
+fn w210_after_a_built_script_in_the_global_frame_3743() {
+    const CASES: &[Case] = &[
+        right("catch {uplevel #0 [list set b 1]}\nputs $b", &[]),
+        right(
+            "catch {uplevel #0 [list array set b {x 1}]}\nputs $b(x)",
+            &[],
+        ),
+        right("catch {uplevel #0 [list foreach b {1 2} {}]}\nputs $b", &[]),
+        right("catch {uplevel #0 [list eval {set b 1}]}\nputs $b", &[]),
+        right("catch {uplevel #0 [list set b] 1}\nputs $b", &[]),
+        right(
+            "catch {foreach i 1 {uplevel #0 [list set b $i]}}\nputs $b",
+            &[],
+        ),
+        right(
+            "foreach k {1 2} {catch {uplevel #0 [list set b 1]}; puts $b}",
+            &[],
+        ),
+        right("set s {set b 1}\ncatch {uplevel #0 $s}\nputs $b", &[]),
+        right(
+            "proc h {} {set ::b 1}\ncatch {uplevel #0 [list h]}\nputs $b",
+            &[],
+        ),
+        right("catch {uplevel #0 [list set z 1]}\nputs $b", &["b"]),
+        right("catch {uplevel #0 [list unset z]}\nputs $b", &["b"]),
+        right(
+            "proc h {} {return 1}\ncatch {uplevel #0 [list h]}\nputs $b",
+            &["b"],
+        ),
+        right(
+            "proc p {} {catch {uplevel #0 [list set b 1]}; puts $b}\np",
+            &["b"],
+        ),
+        right(
+            "proc p {} {global b; catch {uplevel #0 [list set b 1]}; puts $b}\np",
+            &[],
+        ),
+    ];
+    check(CASES);
+}
+
+/// A variable that a procedure links to one of the global frame or a namespace
+/// may be set by a script there, whatever `unset` did before.
+#[test]
+fn w210_a_linked_variable_set_from_the_global_frame_3743() {
+    const CASES: &[Case] = &[
+        right(
+            "proc p {} {global b; unset -nocomplain b; catch {uplevel #0 [list set b 1]}; puts $b}\np",
+            &[],
+        ),
+        right(
+            "proc p {} {global b; catch {uplevel #0 [list set b 1]}; puts $b}\np",
+            &[],
+        ),
+        right(
+            "set b 0\nproc p {} {global b; unset b; uplevel #0 [list set b 1]; puts $b}\np",
+            &[],
+        ),
+        right(
+            "proc p {} {global b; unset -nocomplain b; uplevel #0 {set b 1}; puts $b}\np",
+            &[],
+        ),
+        right(
+            "proc p {} {upvar #0 cfg b; unset -nocomplain b; catch {uplevel #0 [list set cfg 1]}; puts $b}\np",
+            &[],
+        ),
+        right(
+            "proc p {} {upvar #0 cfg b; catch {uplevel #0 [list set cfg 1]}; puts $b}\np",
+            &[],
+        ),
+        right(
+            "proc p {} {variable b; unset -nocomplain b; catch {uplevel #0 [list set b 1]}; puts $b}\np",
+            &[],
+        ),
+        right(
+            "proc p {} {variable b; catch {uplevel #0 [list set b 1]}; puts $b}\np",
+            &[],
+        ),
+        right(
+            "proc p {} {global c; upvar 0 c b; unset -nocomplain b; catch {uplevel #0 [list set c 1]}; puts $b}\np",
+            &[],
+        ),
+        right(
+            "proc p {s} {global b; unset -nocomplain b; catch {uplevel #0 $s}; puts $b}\np {set b 1}",
+            &[],
+        ),
+        right(
+            "proc p {} {global b; unset -nocomplain b; if {[catch {uplevel #0 [list set b 1]}]} return; puts $b}\np",
+            &[],
+        ),
+        right(
+            "proc h {} {set ::b 1}\nproc p {} {global b; unset -nocomplain b; catch {uplevel #0 [list h]}; puts $b}\np",
+            &[],
+        ),
+        right(
+            "namespace eval n {proc p {} {variable b; unset -nocomplain b; catch {uplevel #0 [list set ::n::b 1]}; puts $b}}\nn::p",
+            &[],
+        ),
+        right(
+            "namespace eval n {proc p {} {variable b; unset -nocomplain b; catch {uplevel #0 [list set b 1]}; puts $b}}\nn::p",
+            &["b"],
+        ),
+        right(
+            "proc p {} {global b; unset -nocomplain b; catch {uplevel #0 [list set z 1]}; puts $b}\np",
+            &["b"],
+        ),
+        right(
+            "proc p {} {upvar #0 cfg b; unset -nocomplain b; catch {uplevel #0 [list set b 1]}; puts $b}\np",
+            &["b"],
+        ),
+        right(
+            "proc p {} {global z; unset -nocomplain b; catch {uplevel #0 [list set b 1]}; puts $b}\np",
+            &["b"],
+        ),
+        right(
+            "proc p {s} {global z; catch {uplevel #0 $s}; puts $b}\np {set b 1}",
+            &["b"],
+        ),
+    ];
+    check(CASES);
+}
+
+/// `info exists` guards a read after a helper that unsets, as after `unset`.
+#[test]
+fn w210_a_guard_after_what_unsets_3471() {
+    macro_rules! after {
+        ($unset:literal) => {&[
+            right(concat!("package require tcltest\nproc drop {} {unset -nocomplain ::b}\ntcltest::test a {} -body {", $unset, "; if {[info exists b]} {puts $b}}"), &[]),
+            right(concat!("package require tcltest\nproc drop {} {unset -nocomplain ::b}\ntcltest::test a {} -setup {", $unset, "} -body {if {[info exists b]} {puts $b}}"), &[]),
+            right(concat!("package require tcltest\nproc drop {} {unset -nocomplain ::b}\ntcltest::test a {} -body {", $unset, "; if {[info exists b] && $b ne {}} {puts x}}"), &[]),
+            right(concat!("package require tcltest\nproc drop {} {unset -nocomplain ::b}\ntcltest::test a {} -setup {", $unset, "} -body {if {[info exists b] && $b ne {}} {puts x}}"), &[]),
+            right(concat!("package require tcltest\nproc drop {} {unset -nocomplain ::b}\ntcltest::test a {} -body {", $unset, "; puts [expr {[info exists b] ? $b : 0}]}"), &[]),
+            right(concat!("package require tcltest\nproc drop {} {unset -nocomplain ::b}\ntcltest::test a {} -setup {", $unset, "} -body {puts [expr {[info exists b] ? $b : 0}]}"), &[]),
+            right(concat!("package require tcltest\nproc drop {} {unset -nocomplain ::b}\ntcltest::test a {} -body {", $unset, "; if {![info exists b]} {return none}; puts $b}"), &[]),
+            right(concat!("package require tcltest\nproc drop {} {unset -nocomplain ::b}\ntcltest::test a {} -setup {", $unset, "} -body {if {![info exists b]} {return none}; puts $b}"), &[]),
+            right(concat!("package require tcltest\nproc drop {} {unset -nocomplain ::b}\ntcltest::test a {} -body {", $unset, "; puts $b}"), &["b"]),
+            right(concat!("package require tcltest\nproc drop {} {unset -nocomplain ::b}\ntcltest::test a {} -body {", $unset, "; if {[info exists b]} {puts x}; puts $b}"), &["b"]),
+        ]};
+    }
+    const HELPER: &[Case] = after!("drop");
+    const LOOKS: &[Case] = &[
+        right(
+            "package require tcltest\nproc drop {} {unset -nocomplain ::b}\ntcltest::test a {} -body {drop; set e [info exists b]; if {$e} {puts $b}}",
+            &[],
+        ),
+        right(
+            "package require tcltest\nproc drop {} {unset -nocomplain ::b}\ntcltest::test a {} -body {drop; if {[llength [info vars b]]} {puts $b}}",
+            &[],
+        ),
+        right(
+            "package require tcltest\nproc drop {} {unset -nocomplain ::b}\ntcltest::test a {} -body {drop; if {[catch {set b} v]} {puts n}}",
+            &[],
+        ),
+        right(
+            "package require tcltest\nproc drop {} {unset -nocomplain ::b}\ntcltest::test a {} -body {drop; catch {set b}; puts $b}",
+            &["b"],
+        ),
+        right(
+            "package require tcltest\nproc drop {} {unset -nocomplain ::b}\ntcltest::test a {} -body {drop; if {[info exists z]} {puts z}; puts $b}",
+            &["b"],
+        ),
+    ];
+    const PLAIN: &[Case] = after!("unset -nocomplain b");
+    check(HELPER);
+    check(LOOKS);
+    check(PLAIN);
+}
+
+/// The script of a `try` may be computed: its handlers still bind names.
+#[test]
+fn w210_in_the_handlers_of_a_computed_try_3743() {
+    const CASES: &[Case] = &[
+        right(
+            "proc p c {try $c on error {t d} {puts $t}}\np {error a}",
+            &[],
+        ),
+        right(
+            "proc p c {try [list error $c] trap {} {t d} {puts $t$d}}\np a",
+            &[],
+        ),
+        right(
+            "proc p c {try $c on error t {puts $t} on ok r {puts $r}}\np {error a}",
+            &[],
+        ),
+        right(
+            "proc p c {try $c on error {t d} {puts $z}}\np {error a}",
+            &["z"],
+        ),
+        right(
+            "proc p c {try $c on ok {} {puts $t} on error t {puts $t}}\np {set x 1}",
+            &["t"],
+        ),
+        right(
+            "proc p c {try $c on error t {puts $t} finally {puts $t}}\np {set x 1}",
+            &["t"],
+        ),
+        right("proc p c {try $c finally {puts $t}}\np {set x 1}", &["t"]),
+    ];
+    check_reports(&["8.6", "9.0", "9.1"], CASES);
+    check_runs("8.6", CASES);
+}
+
+#[test]
+fn w210_after_a_test_calls_what_unsets_3471() {
+    const CASES: &[Case] = &[
+        right(
+            "package require tcltest\nproc drop {} {unset -nocomplain ::x}\ntcltest::test a {} -body {set x 1; drop; set x} -result 1",
+            &["x"],
+        ),
+        right(
+            "package require tcltest\nproc drop {} {global x; unset -nocomplain x}\ntcltest::test a {} -body {set x 1; drop; set x} -result 1",
+            &["x"],
+        ),
+        right(
+            "package require tcltest\nproc drop {} {variable x; unset -nocomplain x}\ntcltest::test a {} -body {set x 1; drop; set x} -result 1",
+            &["x"],
+        ),
+        right(
+            "package require tcltest\nproc drop {} {if {[info exists ::q]} {unset -nocomplain ::x}}\ntcltest::test a {} -body {set x 1; drop; set x} -result 1",
+            &[],
+        ),
+        right(
+            "package require tcltest\nset q 1\nproc drop {} {if {[info exists ::q]} return; unset -nocomplain ::x}\ntcltest::test a {} -body {set x 1; drop; set x} -result 1",
+            &[],
+        ),
+        right(
+            "package require tcltest\nproc drop {} {unset -nocomplain ::x; set ::x 2}\ntcltest::test a {} -body {set x 1; drop; set x} -result 1",
+            &[],
+        ),
+        right(
+            "package require tcltest\nproc drop {} {unset -nocomplain ::x; mk}\nproc mk {} {set ::x 4}\ntcltest::test a {} -body {set x 1; drop; set x} -result 1",
+            &[],
+        ),
+        right(
+            "package require tcltest\nproc drop {} {unset -nocomplain ::x}\nproc drop {} {}\ntcltest::test a {} -body {set x 1; drop; set x} -result 1",
+            &[],
+        ),
+        right(
+            "package require tcltest\nproc drop {} {unset -nocomplain ::x}\ntcltest::test a {} -body {set x 1; drop; set x 3; set x} -result 3",
+            &[],
+        ),
+        missed(
+            "package require tcltest\nproc drop {} {uplevel 1 {unset -nocomplain x}}\ntcltest::test a {} -body {set x 1; drop; set x} -result 1",
+            &["x"],
+        ),
+    ];
+    check(CASES);
+}
+
+#[test]
+fn w210_after_a_constraint_a_known_condition_chooses_3471() {
+    const CASES: &[Case] = &[
+        right(
+            "package require tcltest\nset on 0\nif {$on} {tcltest::testConstraint c [info exists x]} else {tcltest::testConstraint c 1}\ntcltest::test a {} -constraints c -body {set x} -result 1",
+            &["x"],
+        ),
+        right(
+            "package require tcltest\nset on 1\nif {$on} {tcltest::testConstraint c [info exists x]} else {tcltest::testConstraint c 1}\ntcltest::test a {} -constraints c -body {set x} -result 1",
+            &[],
+        ),
+        right(
+            "package require tcltest\nset on 0\nif {!$on} {tcltest::testConstraint c 1} else {tcltest::testConstraint c [info exists x]}\ntcltest::test a {} -constraints c -body {set x} -result 1",
+            &["x"],
+        ),
+        right(
+            "package require tcltest\nset m a\nif {$m eq {b}} {tcltest::testConstraint c [info exists x]} else {tcltest::testConstraint c 1}\ntcltest::test a {} -constraints c -body {set x} -result 1",
+            &["x"],
+        ),
+        right(
+            "package require tcltest\nset on 0\nset on 1\nif {$on} {tcltest::testConstraint c [info exists x]} else {tcltest::testConstraint c 1}\ntcltest::test a {} -constraints c -body {set x} -result 1",
+            &[],
+        ),
+        right(
+            "package require tcltest\nset on 0\nset v on\nset $v 1\nif {$on} {tcltest::testConstraint c [info exists x]} else {tcltest::testConstraint c 1}\ntcltest::test a {} -constraints c -body {set x} -result 1",
+            &[],
+        ),
+        right(
+            "package require tcltest\nset on 0\nset s {set on 1}\neval $s\nif {$on} {tcltest::testConstraint c [info exists x]} else {tcltest::testConstraint c 1}\ntcltest::test a {} -constraints c -body {set x} -result 1",
+            &[],
+        ),
+        right(
+            "package require tcltest\nset on 0\nproc mk {} {set ::on 1}\nmk\nif {$on} {tcltest::testConstraint c [info exists x]} else {tcltest::testConstraint c 1}\ntcltest::test a {} -constraints c -body {set x} -result 1",
+            &[],
+        ),
+        right(
+            "package require tcltest\nset on 0\nproc mk args {set ::on 1}\ntrace variable on r mk\nif {$on} {tcltest::testConstraint c [info exists x]} else {tcltest::testConstraint c 1}\ntcltest::test a {} -constraints c -body {set x} -result 1",
+            &[],
+        ),
+        right(
+            "package require tcltest\nset on 0\nupvar 0 on z\nset z 1\nif {$on} {tcltest::testConstraint c [info exists x]} else {tcltest::testConstraint c 1}\ntcltest::test a {} -constraints c -body {set x} -result 1",
+            &[],
+        ),
+        right(
+            "package require tcltest\nset on 0\nset x 1\nif {$on} {tcltest::testConstraint c [info exists x]} else {tcltest::testConstraint c 1}\ntcltest::test a {} -constraints c -body {set x} -result 1",
+            &[],
+        ),
+    ];
+    check(CASES);
+}
+
+#[test]
+fn w210_after_a_loop_over_an_empty_list_3471() {
+    const CASES: &[Case] = &[
+        right("proc p {} {foreach v [list] {set x 1}; puts $x}\np", &["x"]),
+        right(
+            "proc p {} {foreach {a b} [list] {set x 1}; puts $x}\np",
+            &["x"],
+        ),
+        right(
+            "proc p {} {foreach v [lrange {} 0 0] {set x 1}; puts $x}\np",
+            &["x"],
+        ),
+        right("foreach v [list] {set x 1}\nputs $x", &["x"]),
+        right("proc p {} {foreach v [list 1] {set x 1}; puts $x}\np", &[]),
+        right(
+            "proc p {} {foreach v [list] w [list 1] {set x 1}; puts $x}\np",
+            &[],
+        ),
+    ];
+    check(CASES);
+}
+
+#[test]
+fn w210_after_a_script_an_own_list_builds() {
+    const EXPANDED: &[Case] = &[right(
+        "namespace eval o {proc list args {return {set b 1}}}\nproc p {} {set b 1; {*}[list unset b]; puts $b}\np",
+        &["b"],
+    )];
+    const CASES: &[Case] = &[
+        right(
+            "namespace eval n {proc list args {return {set b 1}}; proc p {} {eval [list unset b]; puts $b}}\nn::p",
+            &[],
+        ),
+        right(
+            "namespace eval o {proc list args {return {set b 1}}}\nproc p {} {set b 1; eval [list unset b]; puts $b}\np",
+            &["b"],
+        ),
+    ];
+    check(CASES);
+    check_reports(&["8.5", "8.6", "9.0", "9.1"], EXPANDED);
+    check_runs("8.5", EXPANDED);
+}

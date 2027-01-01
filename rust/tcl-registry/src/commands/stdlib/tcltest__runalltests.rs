@@ -23,16 +23,17 @@ pub fn spec() -> CommandSpec {
     CommandSpec {
         name: "tcltest::runAllTests",
         surface: Some(SpecSurface::ALL_TCL),
-        arity: Arity::exact(0),
+        arity: Arity::new(0, 1),
         hover: Some(HoverSnippet {
             summary: "Source all test files matching the configured patterns.",
-            synopsis: &["tcltest::runAllTests"],
+            synopsis: &["tcltest::runAllTests ?shell?"],
             snippet: "",
             source: "Tcl stdlib tcltest package",
             examples: "",
             return_value: "",
         }),
         required_package: Some("tcltest"),
+        is_namespace_exported: true,
         ..CommandSpec::DEFAULT
     }
 }

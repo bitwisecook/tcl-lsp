@@ -168,8 +168,7 @@ fn info_cmdcount_prefix_is_unique_before_tcl9() {
 ///
 /// tclsh8.6.16:  chan isbinary stdin -> unknown or ambiguous subcommand
 ///                                      "isbinary": must be blocked, close, …
-/// UNIMPLEMENTED: under 9.0 this engine resolves the name and then declines it
-/// — the release gate is what this test pins, not the missing feature.
+/// tclsh9.0.5:   chan isbinary stdin -> 0
 #[test]
 fn chan_isbinary_is_unknown_before_tcl9() {
     let mut old = at(TclVersion::V8_6);
@@ -184,11 +183,7 @@ fn chan_isbinary_is_unknown_before_tcl9() {
 
     let mut new = at(TclVersion::V9_0);
     let (code, message) = run(&mut new, "chan isbinary stdin");
-    assert_eq!(code, Code::Error);
-    assert_eq!(
-        message,
-        "chan isbinary is not supported under the WASM runtime"
-    );
+    assert_eq!((code, message.as_str()), (Code::Ok, "0"));
 }
 
 /// `array default`/`for` are Tcl 9.
@@ -255,20 +250,14 @@ fn file_tempfile_prefix_is_unique_before_tcl9() {
 ///                                       convertto, names, or system
 /// tclsh8.5.19:  encoding d           -> the encoding directory list
 ///
-/// The *sentence* differs below 8.6 — C only made these ensembles in 8.6, so
-/// 8.4/8.5 word the miss `bad option` — which this engine does not model; it
-/// speaks the ensemble sentence at every release. What the rows pin is the
-/// resolution and the enumeration, not that older wording.
+/// C only made these ensembles in 8.6, so 8.4 and 8.5 word the miss `bad
+/// option`.
 #[test]
 fn binary_and_encoding_tables_follow_the_emulated_release() {
     let mut old = at(TclVersion::V8_5);
     let (code, message) = run(&mut old, "binary d base64 QQ==");
     assert_eq!(code, Code::Error);
-    assert_eq!(
-        message,
-        // Two entries still take the ensemble owner's comma before `or`.
-        "unknown or ambiguous subcommand \"d\": must be format, or scan"
-    );
+    assert_eq!(message, "bad option \"d\": must be format or scan");
     assert_eq!(
         run(&mut old, "encoding d").0,
         Code::Ok,
@@ -286,7 +275,7 @@ fn binary_and_encoding_tables_follow_the_emulated_release() {
     assert_eq!(code, Code::Error);
     assert_eq!(
         message,
-        "unknown or ambiguous subcommand \"d\": must be convertfrom, convertto, names, or system"
+        "bad option \"d\": must be convertfrom, convertto, names, or system"
     );
 }
 

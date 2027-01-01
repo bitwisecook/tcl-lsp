@@ -129,6 +129,8 @@ O130 chain folding, and O125 code sinking. Its name-level half,
 type inference, sharing and the native-integer proof read, takes its root-frame
 peers (`g` and `::g` in the root frame, #2305, and `g` with a link to it
 however the link spells it, #3349) from the same module.
+It also covers the root-frame globals the runtime writes as a script runs, such
+as `errorInfo` and `errorCode` (`SpecialVarSpec::runtime_written`, #3355).
 
 The name-level answer is flow-insensitive. A name any `global`, `variable`,
 `upvar` or literal `trace` of the body binds counts for every store to it, and
@@ -144,7 +146,8 @@ may fire on its first store. A store is sunk unless such code may run after it
 on a path that meets no sunk copy first, or such a trace fires on it
 (`StoreObservers::unseen_observes_move`). A command substitution in the
 decision's condition that runs unseen code blocks the sink; a call in the
-branch after the sunk store does not.
+branch after the sunk store does not. A callee that writes a name its summary
+cannot state (`set ::$nm 7`) blocks it in the same places (#3441).
 
 Before S17 code sinking asked none of these: it moved `set x 1` past `if
 {[show x] eq "9"}` where `show` reads `x` through `upvar`, past a later `puts
@@ -172,31 +175,55 @@ frame, so there `ScriptMentions` also counts the bodies of `namespace eval`,
 define, or one that computes a variable's name, may read any of them. A `proc`
 body runs only when called, so a definition reads nothing.
 
-The following position can leave a write unrecorded and produce an incorrect
-rewrite. The example reproduces under `tclsh` 9.0.4:
+A write in a script a substitution runs in this frame is recorded (#3271) where
+the script's text is known, brace-quoted or a quoted word that substitutes
+nothing: the protected script of a `catch`, the body of a `try`, an `if` arm, a
+loop body, a `switch` arm, `time`, `eval`, `uplevel 0`, and the `[…]` regions of
+a `subst` template. `set x 1; puts [foreach v 1 {incr x}]; puts $x` keeps its
+store and prints `2`. Any of the script's commands may be skipped, so each place
+it writes may keep what it held, and the statement reads that as well: `set c
+old` stays ahead of `set r [catch {lassign {x y z} a b c} m]` where `b` may be
+an array. A script that is run-time data (`[catch $script]`, `[if 1 "incr
+$name"]`) may write any name, so it puts a barrier ahead of the statement, as
+the statement form does. So does one whose word cannot be located (#3344): an
+expanded word (`[if {*}$words]`), a computed option that may move the clauses
+(`[switch $o a {…}]`), and a template that is computed or malformed. A name read in a script other than a protected one is
+live and never read before set, because the script's own command may bind it
+(`dict with`). A name that only a script here may set, and that some path
+through it leaves alone, is still reported where it is read later: `set r [if
+{$c} {set a 1}]; puts $a` is a W210, and with an `else` that sets `a` it is not
+(#3404, `certain_writes.rs`). A script that is run-time data silences a read
+only where it may have run before (`unseen_effects.rs`): `puts $a; puts [if 1
+$script]` is a W210, and `puts [if 1 $script]; puts $a` is not. The same goes for
+one that a command by itself or a condition runs (`if {[catch $script]} {…}`,
+#3724). An `unset a` that follows it on some path to the read brings the W210
+back. So it is for a command that writes a computed name (`eval $script`, `set
+$name 1`), also inside a `catch`, but there only an `unset a` on every path to
+the read does. A script for a named child interpreter writes nothing here.
 
-- **Some script bodies nested in a substitution** (#3271) —
-  `set x 1; puts [foreach v 1 {incr x}]; puts $x` prints `1` after
-  optimisation where tclsh prints `2`. This does not apply to every nested
-  body: `set x 1; puts [eval {info exists x}]; set x 2` keeps its first
-  store and prints `1` before and after optimisation.
-  A script a substitution runs once, in this frame, whatever it
-  completes with — the protected script of a `catch` and the body of a
-  `try`, which the clause grammar names — is recorded where its text is
-  known, brace-quoted or a quoted word that substitutes nothing
-  (`[catch "incr x"]`): `set x 1; puts [catch {unset x}]` keeps `set x 1`,
-  and `set x 1; set c [catch {incr x}]; if {$x == 2} …` is not decided on
-  the value `x` held before the body. The script stops at its first error,
-  so each place it writes may keep what it held, and the statement reads
-  that as well: `set c old` stays ahead of `set r [catch {lassign {x y z} a
-  b c} m]` where `b` may be an array. A script that is run-time data
-  (`[catch $script]`, `[catch "incr $name"]`) may write any name, so it
-  puts a barrier ahead of the statement, as the statement form does.
+In a file that redefines a builtin, a W210 or a T101 after such a script can be
+missed: after `puts [catch {set b $a; set a 1}]` where the file has its own
+`set`, or after a condition such as `if {[uplevel 0 {set a 1}] ne ""} {}` where
+it has its own `if`.
 
-Why it has not been done: the lowering would have to model a body it does not
-open a synthetic statement for at all, which is more than a scan-order fix; the
-bodies a substitution runs other than those of `catch` and `try` are tracked as
-#3271. A `foreach` or `lmap` list word's own substitution is placed like a
+Code a substituted command runs in another frame is read as well (#3347): a
+lambda, a `-command` prefix, the body of an `uplevel #N` or a `namespace eval`
+(`cfg_builder/nested_frame_effects.rs`). The names it spells may be written and
+read. Where it links a name (`upvar`, `global`), selects a frame, or is
+computed, the call is marked as unseen code, which may touch any name. So is a
+call of `apply` whose lambda is computed, links a computed name, or calls a
+procedure that reaches past its caller (#3297).
+
+Inside a substitution these writes are still missed, and a rewrite can be wrong:
+
+- a name the nested command binds itself: a loop variable, a handler variable,
+  a key `dict with` unpacks (#3343);
+- the text an unbraced `expr $c` or `while $c` evaluates (#3345);
+- a variable a nested `global` or `upvar` links (#3346);
+- a target spelled with a backslash escape, `[set \x6e 5]` (#3372);
+- the path a nested `break` or `continue` leaves a loop by (#3371).
+
+A `foreach` or `lmap` list word's own substitution is placed like a
 `switch` or `catch` header's (`<word-effects>` ahead of the loop, #2262).
 
 ## Open — a statement's nested writes are evaluated for an assignment or an `expr` only
@@ -455,6 +482,7 @@ tclsh from 8.4.20 to 9.1.0, whatever the locale, yet neither folds under
 `tcl8.6` or `tcl`. The answer is sound, and only precision is lost: a literal
 the source spells with the raw bytes of `é` really is two characters to 8.x
 under `iso8859-1`, and the operand carries no record of which spelling it had.
+Both fold once the user declares the encoding (`tclLsp.sourceEncoding`).
 
 Why it has not been done: the value lattice carries no provenance, so the
 evaluator cannot tell a decoded escape from a decoded byte run.

@@ -26,11 +26,13 @@
 //! pair (`tclvm`↔`tclsh`, `runtime/rust`↔`tclsh`, `tclvm`↔`runtime/rust`; see
 //! `engine.rs`).
 
-use std::io::Write as _;
+use std::io::{self, Read, Write as _};
 #[cfg(unix)]
 use std::os::unix::process::ExitStatusExt as _;
 use std::path::Path;
-use std::process::{Command, Stdio};
+use std::process::{Child, Command, Output, Stdio};
+use std::sync::mpsc::{Receiver, RecvTimeoutError, SyncSender, sync_channel};
+use std::thread;
 use std::time::{Duration, Instant};
 
 /// One backend's outcome on a script.
@@ -101,7 +103,7 @@ pub fn run_backend(
     script_file: &Path,
     timeout: Duration,
 ) -> Outcome {
-    let mut child = match Command::new(binary)
+    let child = match Command::new(binary)
         .args(args)
         .arg(script_file)
         .stdin(Stdio::null())
@@ -113,45 +115,144 @@ pub fn run_backend(
         Err(e) => return Outcome::Unavailable(format!("{}: {e}", binary.display())),
     };
 
-    // Poll for completion up to the timeout, then kill.
+    let out = match capture(child, timeout) {
+        Ok(Some(out)) => out,
+        Ok(None) => return Outcome::Timeout,
+        Err(error) => return Outcome::Unavailable(format!("capture: {error}")),
+    };
+    let stdout = String::from_utf8_lossy(&out.stdout).into_owned();
+    let stderr = String::from_utf8_lossy(&out.stderr).into_owned();
+    #[cfg(unix)]
+    if let Some(signal) = out.status.signal() {
+        return Outcome::Signalled {
+            signal,
+            stdout,
+            stderr,
+        };
+    }
+    Outcome::Ran {
+        stdout,
+        stderr,
+        errored: !out.status.success(),
+    }
+}
+
+#[derive(Clone, Copy)]
+enum Stream {
+    Stdout,
+    Stderr,
+}
+
+type Chunk = (Stream, io::Result<Vec<u8>>);
+
+/// Collect a child's exit status and both output streams before `timeout`.
+/// `None` means that the deadline passed, whether the child was still running
+/// or a descendant still held one of its pipes open.
+fn capture(mut child: Child, timeout: Duration) -> io::Result<Option<Output>> {
     let start = Instant::now();
+    let result = drain(&mut child, start, timeout);
+    if !matches!(result, Ok(Some(_))) {
+        terminate(&mut child)?;
+    }
+    result
+}
+
+fn drain(child: &mut Child, start: Instant, timeout: Duration) -> io::Result<Option<Output>> {
+    // The bound stops a fast writer from outrunning the collector.
+    let (sender, chunks) = sync_channel(16);
+    if let Some(pipe) = child.stdout.take() {
+        spawn_reader(pipe, Stream::Stdout, sender.clone())?;
+    }
+    if let Some(pipe) = child.stderr.take() {
+        spawn_reader(pipe, Stream::Stderr, sender.clone())?;
+    }
+    drop(sender);
+
+    let Some((stdout, stderr)) = collect(&chunks, start, timeout)? else {
+        return Ok(None);
+    };
+    // A child can close its pipes and keep running.
     loop {
-        match child.try_wait() {
-            Ok(Some(status)) => {
-                let out = child
-                    .wait_with_output()
-                    .unwrap_or_else(|_| std::process::Output {
-                        status,
-                        stdout: Vec::new(),
-                        stderr: Vec::new(),
-                    });
-                let stdout = String::from_utf8_lossy(&out.stdout).into_owned();
-                let stderr = String::from_utf8_lossy(&out.stderr).into_owned();
-                #[cfg(unix)]
-                if let Some(signal) = status.signal() {
-                    return Outcome::Signalled {
-                        signal,
-                        stdout,
-                        stderr,
-                    };
-                }
-                return Outcome::Ran {
-                    stdout,
-                    stderr,
-                    errored: !status.success(),
+        if let Some(status) = child.try_wait()? {
+            return Ok(Some(Output {
+                status,
+                stdout,
+                stderr,
+            }));
+        }
+        let remaining = timeout.saturating_sub(start.elapsed());
+        if remaining.is_zero() {
+            return Ok(None);
+        }
+        thread::sleep(remaining.min(Duration::from_millis(1)));
+    }
+}
+
+/// Forward `pipe` to `chunks` until it ends. The thread is never joined: a
+/// blocking read cannot be cancelled, so a descendant that keeps the pipe open
+/// past the deadline also keeps this thread until its next write or exit.
+fn spawn_reader(
+    mut pipe: impl Read + Send + 'static,
+    stream: Stream,
+    chunks: SyncSender<Chunk>,
+) -> io::Result<()> {
+    thread::Builder::new()
+        .name("backend-output".to_owned())
+        .spawn(move || {
+            let mut buffer = vec![0; 8192];
+            loop {
+                let chunk = match pipe.read(&mut buffer) {
+                    Ok(0) => return,
+                    Ok(count) => Ok(buffer[..count].to_vec()),
+                    Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
+                    Err(error) => Err(error),
                 };
-            }
-            Ok(None) => {
-                if start.elapsed() >= timeout {
-                    let _ = child.kill();
-                    let _ = child.wait();
-                    return Outcome::Timeout;
+                let failed = chunk.is_err();
+                if chunks.send((stream, chunk)).is_err() || failed {
+                    return;
                 }
-                std::thread::sleep(Duration::from_millis(5));
             }
-            Err(e) => return Outcome::Unavailable(format!("wait: {e}")),
+        })?;
+    Ok(())
+}
+
+/// Gather both streams until each reaches end of file, or `None` at the
+/// deadline.
+fn collect(
+    chunks: &Receiver<Chunk>,
+    start: Instant,
+    timeout: Duration,
+) -> io::Result<Option<(Vec<u8>, Vec<u8>)>> {
+    let mut stdout = Vec::new();
+    let mut stderr = Vec::new();
+    loop {
+        // Checked on every chunk, because a continuous writer never lets
+        // `recv_timeout` expire.
+        let remaining = timeout.saturating_sub(start.elapsed());
+        if remaining.is_zero() {
+            return Ok(None);
+        }
+        match chunks.recv_timeout(remaining) {
+            Ok((Stream::Stdout, chunk)) => stdout.extend(chunk?),
+            Ok((Stream::Stderr, chunk)) => stderr.extend(chunk?),
+            Err(RecvTimeoutError::Disconnected) => return Ok(Some((stdout, stderr))),
+            Err(RecvTimeoutError::Timeout) => return Ok(None),
         }
     }
+}
+
+/// Kill and reap the direct child. A failed kill is an error unless the child
+/// has already exited, so this never waits for a process that is still alive.
+fn terminate(child: &mut Child) -> io::Result<()> {
+    if child.try_wait()?.is_some() {
+        return Ok(());
+    }
+    if let Err(error) = child.kill()
+        && child.try_wait()?.is_none()
+    {
+        return Err(error);
+    }
+    child.wait().map(drop)
 }
 
 /// Compare two backends' outcomes. When `compare_error_text` is set, a run
@@ -262,6 +363,103 @@ mod tests {
         );
         // Both error → match (error messages aren't compared).
         assert_eq!(compare(&ran("x", true), &ran("y", true)), Verdict::Match);
+    }
+
+    #[cfg(unix)]
+    fn run_shell(command: &str, timeout: Duration) -> Outcome {
+        run_backend(
+            Path::new("/bin/sh"),
+            &["-c".to_owned(), command.to_owned()],
+            Path::new("unused.tcl"),
+            timeout,
+        )
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn large_stdout_and_stderr_are_captured_byte_for_byte() {
+        let outcome = run_shell(
+            "head -c 262144 /dev/zero; printf '\n '; head -c 262145 /dev/zero >&2; printf '\n\n' >&2",
+            Duration::from_secs(2),
+        );
+        let stdout = "\0".repeat(262_144) + "\n ";
+        let stderr = "\0".repeat(262_145) + "\n\n";
+        assert!(
+            matches!(
+                &outcome,
+                Outcome::Ran { stdout: out, stderr: err, errored: false }
+                    if out == &stdout && err == &stderr
+            ),
+            "expected complete stdout and stderr",
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn capture_respects_timeout_when_a_descendant_holds_the_pipes_open() {
+        assert_eq!(
+            run_shell("sleep 2 & exit 0", Duration::from_millis(100)),
+            Outcome::Timeout
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn capture_respects_timeout_while_the_process_is_alive() {
+        assert_eq!(
+            run_shell("printf starting; exec sleep 2", Duration::from_millis(100)),
+            Outcome::Timeout
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn capture_respects_timeout_after_the_process_closes_its_pipes() {
+        assert_eq!(
+            run_shell("exec sleep 2 >&- 2>&-", Duration::from_millis(100)),
+            Outcome::Timeout
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn capture_respects_timeout_under_continuous_output() {
+        assert_eq!(
+            run_shell("exec cat /dev/zero", Duration::from_millis(100)),
+            Outcome::Timeout
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn small_output_and_nonzero_status_are_captured() {
+        assert_eq!(
+            run_shell(
+                "printf 'out '; printf 'error\n' >&2; exit 7",
+                Duration::from_secs(2)
+            ),
+            Outcome::Ran {
+                stdout: "out ".to_owned(),
+                stderr: "error\n".to_owned(),
+                errored: true,
+            }
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn capture_includes_delayed_output_before_descendant_closes_pipes() {
+        assert_eq!(
+            run_shell(
+                "(sleep 0.1; printf child >&2) & printf parent",
+                Duration::from_secs(2)
+            ),
+            Outcome::Ran {
+                stdout: "parent".to_owned(),
+                stderr: "child".to_owned(),
+                errored: false,
+            }
+        );
     }
 
     #[cfg(unix)]

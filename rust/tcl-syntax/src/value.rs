@@ -52,6 +52,7 @@ use std::rc::Rc;
 use tcl_dialect::{StringCharacterModel, TclVersion};
 
 use crate::number::Radix;
+use crate::stored_text::StoredText;
 use crate::text::TclText;
 
 /// Count the release-defined Tcl characters in a UTF-8 string value.
@@ -95,6 +96,9 @@ pub enum ValueError {
     /// refuses as no integer without reparsing its spelling (`tclObj.c`:
     /// `expected integer but got "…"`, `TCL VALUE INTEGER`).
     DoubleNotInteger(String),
+    /// A value 8.6's `Tcl_GetIntFromObj` refuses, number or not, quoted whole
+    /// under `TCL VALUE INTEGER`.
+    NotLong(String),
     /// The value is not a float (`expected floating-point number but got "…"`).
     NotDouble(String),
     /// A double read stopped at an invalid digit in a leading-zero octal word.
@@ -134,28 +138,45 @@ impl ValueError {
             ValueError::NotInteger(s) => {
                 format!(
                     "expected integer but got {}",
-                    crate::list::describe_bad_value(s)
+                    crate::list::describe_bad_integer(s)
                 )
             }
-            ValueError::DoubleNotInteger(s) => format!("expected integer but got \"{s}\""),
+            ValueError::DoubleNotInteger(s) | ValueError::NotLong(s) => {
+                format!("expected integer but got \"{s}\"")
+            }
             ValueError::NotDouble(s) => format!(
                 "expected floating-point number but got {}",
-                crate::list::describe_bad_value(s)
+                crate::list::describe_bad_number(s, crate::number::runtime_release())
             ),
             ValueError::InvalidOctalDouble(s) => format!(
-                "expected floating-point number but got {} (looks like invalid octal number)",
-                crate::list::describe_bad_value(s)
+                "expected floating-point number but got {}{}",
+                crate::list::describe_bad_value(s),
+                crate::expr::errors::BAD_OCTAL_NOTE
             ),
             ValueError::DoubleNaN(_) => crate::expr::errors::NAN_MESSAGE.to_string(),
             ValueError::NotBoolean(s) => {
                 format!(
                     "expected boolean value but got {}",
-                    crate::list::describe_bad_value(s)
+                    crate::list::describe_bad_number(s, crate::number::runtime_release())
                 )
             }
             ValueError::BadList(msg) => msg.clone(),
             ValueError::IntegerOverflow => crate::expr::errors::IOVERFLOW_MESSAGE.to_string(),
             ValueError::FloatRange(message, _) => (*message).to_string(),
+        }
+    }
+
+    /// This refusal as `Tcl_GetIntFromObj` words it for the release this
+    /// thread's runtime emulates ([`ValueError::NotLong`] in 8.6).
+    #[must_use]
+    pub fn of_int_read(self) -> Self {
+        match self {
+            ValueError::NotInteger(text)
+                if crate::number::runtime_release() == Some(tcl_dialect::TclVersion::V8_6) =>
+            {
+                ValueError::NotLong(text)
+            }
+            error => error,
         }
     }
 
@@ -172,7 +193,7 @@ impl ValueError {
             | ValueError::InvalidOctalDouble(_)
             | ValueError::NotBoolean(_) => Some("TCL VALUE NUMBER"),
             ValueError::DoubleNaN(coded) => coded.then_some(crate::expr::errors::NAN_CODE),
-            ValueError::DoubleNotInteger(_) => Some("TCL VALUE INTEGER"),
+            ValueError::DoubleNotInteger(_) | ValueError::NotLong(_) => Some("TCL VALUE INTEGER"),
             ValueError::IntegerOverflow => Some(crate::expr::errors::IOVERFLOW_CODE),
             ValueError::FloatRange(_, code) => Some(*code),
             ValueError::BadList(_) => None,
@@ -308,9 +329,40 @@ pub trait ValueOps {
         StringCharacterModel::UnicodeScalars
     }
 
-    /// Lossless string view with the character access shimmering rules.
+    /// Lossless string view with the character access shimmering rules, which
+    /// leave a pure byte array as it is.
     fn as_character_text(&mut self, value: &Self::Value) -> TclText {
         TclText::utf8(self.as_chars(value))
+    }
+
+    /// The value where it is stored, after what [`Self::as_character_text`]
+    /// does to its type, from a runtime for which that text is a copy.
+    fn stored_text(&mut self, _value: &Self::Value) -> Option<StoredText<'_>> {
+        None
+    }
+
+    /// The bytes of a byte array that has no string representation (C's
+    /// `TclIsPureByteArray`), which the string commands work on as bytes.
+    fn pure_bytes(&mut self, _value: &Self::Value) -> Option<Rc<[u8]>> {
+        None
+    }
+
+    /// A byte array. A runtime without the type spells one character a byte.
+    fn new_byte_array(&mut self, bytes: &[u8]) -> Self::Value {
+        self.new_text(TclText::from_codepoints(
+            bytes.iter().copied().map(u32::from),
+        ))
+    }
+
+    /// A string C builds as its string type rather than with no type.
+    fn new_characters(&mut self, text: TclText) -> Self::Value {
+        self.new_text(text)
+    }
+
+    /// The text C counts the characters of (`Tcl_GetCharLength`), which leaves
+    /// a value with a string shorter than two bytes as it is.
+    fn as_counted_text(&mut self, value: &Self::Value) -> TclText {
+        self.as_character_text(value)
     }
 
     /// A value from an owned string (may avoid a copy).
@@ -377,7 +429,7 @@ pub trait ValueOps {
     /// narrows it ([`narrow_to_c_int`]). A runtime whose `long` read takes
     /// more than the wide range overrides this to read the way it does.
     fn as_c_int(&mut self, v: &Self::Value) -> Result<i32, ValueError> {
-        narrow_to_c_int(self.as_int(v)?)
+        narrow_to_c_int(self.as_int(v).map_err(ValueError::of_int_read)?)
     }
 
     /// The integer's sign and magnitude in `radix` for a bignum format path.
@@ -519,6 +571,25 @@ pub trait ValueOps {
                 )
             })
             .collect())
+    }
+
+    /// The value of `key` in the dict `v`. An implementation with a native dict
+    /// rep overrides this, so that it need not copy the pairs.
+    fn dict_lookup(
+        &mut self,
+        v: &Self::Value,
+        key: &Self::Value,
+    ) -> Result<Option<Self::Value>, ValueError> {
+        let key = self.as_text(key);
+        let pairs = self.dict_pairs(v)?;
+        Ok(pairs
+            .into_iter()
+            .find_map(|(held, value)| (self.as_text(&held) == key).then_some(value)))
+    }
+
+    /// The number of keys in the dict `v`.
+    fn dict_len(&mut self, v: &Self::Value) -> Result<usize, ValueError> {
+        Ok(self.dict_pairs(v)?.len())
     }
 
     /// Retained bucket-array size for a native dict representation.

@@ -937,6 +937,17 @@ pub(super) const ENTRIES: &[(&str, Example)] = &[
         },
     ),
     (
+        "reserved_trailing_surface",
+        Example {
+            code: "namespace which -command",
+            focuses: &[focus(
+                0,
+                "-command",
+                "is the name looked up in 8.5+, and a missing-argument error in 8.4",
+            )],
+        },
+    ),
+    (
         "taints_var_write",
         Example {
             code: "label .shown -textvariable status\nttk::entry .typed -textvariable status\neval $status",

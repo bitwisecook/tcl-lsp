@@ -32,16 +32,19 @@
 //! `docs/design/compiler/unseen-effects.md`.
 
 use std::borrow::Cow;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
+use rustc_hash::FxHashSet;
+use tcl_lexer::Span;
 use tcl_registry::{CommandRegistry, Traits};
 
-use crate::cfg::{BlockId, Function as CfgFunction, Terminator};
+use crate::cfg::{BlockId, Function as CfgFunction, ScriptWrites, Terminator};
 use crate::dynamic_names::DynamicNameBarrier;
 use crate::ir::Statement;
 use crate::ir_helpers::{
-    CommandWord, evaluated_command_substitutions, expression_command_substitutions_with_replay,
-    nested_bodies,
+    CommandWord, destroyed_variables, evaluated_command_substitutions,
+    expression_command_substitutions_with_replay, nested_bodies, own_script_commands,
+    variable_write_effects_from_commands,
 };
 use crate::realm::HeadSpelling;
 
@@ -108,6 +111,12 @@ pub struct UnseenSite {
     pub index: usize,
     /// Why the code is unseen.
     pub kind: UnseenKind,
+    /// The text states what the call runs, and it stays in its own frame
+    /// ([`crate::cfg::Function::own_frame_calls`]).
+    pub(crate) stays: bool,
+    /// The code runs in another frame, and its text is known
+    /// ([`crate::cfg::Function::elsewhere_unseen`]).
+    pub(crate) elsewhere: bool,
 }
 
 impl UnseenSite {
@@ -115,7 +124,7 @@ impl UnseenSite {
     /// `upvar`: a sourced file runs in it, and in the global frame any code
     /// names its variables.
     const fn reaches_directly(self, global_frame: bool) -> bool {
-        global_frame || matches!(self.kind, UnseenKind::SourcedFile)
+        !self.stays && (global_frame || matches!(self.kind, UnseenKind::SourcedFile))
     }
 }
 
@@ -135,24 +144,381 @@ pub struct UnseenEffects {
     /// The same, from the blocks of a site that reaches the frame directly.
     after_direct: HashSet<BlockId>,
     by_name: DynamicNameBarrier,
-    /// `by_name.writes` less the writes of a callee's caller-frame script
+    /// `by_name.writes` less a link to a computed name
+    /// ([`crate::computed_links`]) and the writes of a callee's caller-frame script
     /// that spells every name it writes: such a script may write another
     /// name only if code the module cannot see shadows one of its commands
     /// in the caller's namespace
-    /// ([`crate::cfg::Function::caller_frame_unspelled_writes`]).
+    /// ([`crate::cfg::CalleeNames::unspelled_writes`]).
     spelled_writes_only: bool,
+    /// [`crate::cfg::Function::callee_names`].
+    callee_names: crate::cfg::CalleeNames,
+    /// Where a script that is run-time data is all that may write another
+    /// name; none where something else may.
+    scripts: Option<UnspelledSites>,
+    /// Where a command of the function writes a computed name.
+    computed: UnspelledSites,
+    /// The names that the scripts in the words of a command leave unset, where
+    /// one of the writes above has a place.
+    unset_inside: UnsetNames,
+    /// Where a link to a computed name is written: a diagnostic counts the
+    /// write, not the link.
+    links: UnspelledSites,
+}
+
+/// Whether a function may write a name nothing spells.
+#[derive(Debug, Clone)]
+pub struct UnspelledWrites {
+    /// By any means.
+    pub anywhere: bool,
+    /// By other means than [`crate::cfg::Function::opaque_scripts`] and
+    /// [`Self::computed`].
+    pub elsewhere: bool,
+    /// Where its own commands write a computed name (`eval $s`, `set $n 1`).
+    pub computed: Vec<(BlockId, usize)>,
+    /// Where it does by writing a link to a computed name
+    /// ([`crate::computed_links::LinkedWrites::sites`]), counted in none.
+    pub through_links: Vec<(BlockId, usize)>,
+}
+
+/// A statement's place, as in [`UnspelledSites::sites`], and its span.
+type PlacedSpan = ((BlockId, usize), Span);
+
+/// Statements that may write a name nothing spells.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+struct UnspelledSites {
+    /// Each one's place in its block, a terminator's being `usize::MAX`.
+    sites: Vec<(BlockId, usize)>,
+    /// The blocks reached from one of them.
+    after: HashSet<BlockId>,
+    /// What the ones that spell their variables may write.
+    spelled: HashMap<(BlockId, usize), ScriptWrites>,
+}
+
+impl UnspelledSites {
+    fn new(cfg: &CfgFunction, mut sites: Vec<(BlockId, usize)>) -> Self {
+        sites.sort_unstable();
+        Self {
+            after: reached_after(cfg, sites.iter().map(|&(block, _)| block)),
+            sites,
+            spelled: HashMap::new(),
+        }
+    }
+
+    /// The last place in a block of each of `spans`, as a marker of the
+    /// statement stands before it; none where one of them stands nowhere.
+    fn of_spans(cfg: &CfgFunction, spans: &FxHashSet<Span>) -> Option<Vec<PlacedSpan>> {
+        let mut found = HashSet::new();
+        let mut sites = Vec::new();
+        for (&id, block) in &cfg.blocks {
+            let mut last = HashMap::new();
+            let statements = block.statements.iter().map(Statement::span).enumerate();
+            let end = block.terminator.as_ref().and_then(Terminator::span);
+            for (index, span) in statements.chain(end.map(|span| (usize::MAX, span))) {
+                if spans.contains(&span) {
+                    last.insert(span, index);
+                }
+            }
+            for (span, index) in last {
+                sites.push(((id, index), span));
+                found.insert(span);
+            }
+        }
+        (found.len() == spans.len()).then_some(sites)
+    }
+
+    /// Those of [`crate::cfg::Function::opaque_scripts`].
+    fn of_opaque_scripts(cfg: &CfgFunction) -> Option<Self> {
+        let placed = Self::of_spans(cfg, &cfg.opaque_scripts.keys().copied().collect())?;
+        let spelled = placed.iter().filter_map(|&(site, span)| {
+            let writes = &cfg.opaque_scripts[&span];
+            (*writes != ScriptWrites::Any).then(|| (site, writes.clone()))
+        });
+        Some(Self {
+            spelled: spelled.collect(),
+            ..Self::new(cfg, placed.iter().map(|&(site, _)| site).collect())
+        })
+    }
+
+    /// Whether one may have run before statement `index` of `block`, or
+    /// before its terminator (-1). A read in the words of its own
+    /// statement is taken to come first (`puts $b[if 1 $script]`).
+    fn may_precede(&self, block: BlockId, index: i32) -> bool {
+        let index = usize::try_from(index).unwrap_or(usize::MAX);
+        self.after.contains(&block)
+            || self
+                .sites
+                .iter()
+                .any(|&(site, last)| site == block && last < index)
+    }
+
+    /// Whether the statement at `site` is one that may write `name`.
+    fn writes_at(&self, name: &str, site: (BlockId, usize)) -> bool {
+        self.sites.contains(&site)
+            && (self.spelled.get(&site)).is_none_or(|writes| writes.may_write(name))
+    }
+
+    fn stands_at(&self, block: BlockId, index: i32) -> bool {
+        let index = usize::try_from(index).unwrap_or(usize::MAX);
+        self.sites.contains(&(block, index))
+    }
+
+    /// Whether one may be what sets `name` for a read: some path leads from it
+    /// to the read with no `unset` of the name and no store on the way, and, if
+    /// `undone`, no `unset` that it always comes before leads to the read. That
+    /// it may leave its loop by a `break` of its own does not count. One that
+    /// comes too late for the first time, and one of `others`, ends a path as a
+    /// store does.
+    fn may_supply(
+        &self,
+        name: &str,
+        (block, index): (BlockId, i32),
+        code: &FunctionCode<'_>,
+        others: Option<&Self>,
+        (unset_inside, undone): (&UnsetNames, bool),
+    ) -> bool {
+        let read = (block, usize::try_from(index).unwrap_or(usize::MAX));
+        // One of another kind may come before a read in its own statement.
+        if !undone && self.stands_at(block, index) {
+            return true;
+        }
+        if !self.may_precede(block, index) {
+            return false;
+        }
+        let predecessors = code.cfg.predecessors();
+        let mut seen = HashSet::new();
+        // A `catch` or `try` body does not dominate the code after it, as it
+        // may fail at once, but whenever the block before the body runs, so
+        // does the body, from its first command on.
+        let mut entered = vec![block];
+        while let Some(before) = code.block_before(entered[entered.len() - 1], &predecessors)
+            && !entered.contains(&before)
+        {
+            entered.push(before);
+        }
+        // One that only comes after the read is too late for its first time.
+        let comes_later = |site: BlockId, at: usize| {
+            if site == read.0 {
+                at >= read.1
+            } else {
+                !entered.contains(&site)
+                    && (entered.iter()).any(|&from| crate::loops::dominates(code.ssa, from, site))
+            }
+        };
+        // What a command the module cannot see does counts only where it always
+        // comes first ([`UnseenView::ran_before_must`]).
+        let counts = |sites: &Self, site: (BlockId, usize)| {
+            sites.writes_at(name, site)
+                && (sites.spelled.get(&site) != Some(&ScriptWrites::Unseen)
+                    || site_precedes(code.ssa, site, (block, index)))
+        };
+        let undoes = |block: BlockId, at: usize| {
+            self.sites.iter().any(|&(site, last)| {
+                let before = if site == block {
+                    last < at
+                } else {
+                    crate::loops::dominates(code.ssa, site, block)
+                };
+                before && counts(self, (site, last))
+            })
+        };
+        let writes = |block: BlockId, at: usize| {
+            if !counts(self, (block, at)) {
+                let other = others.is_some_and(|others| counts(others, (block, at)));
+                return other.then_some(Met::Store);
+            }
+            let later = comes_later(block, at);
+            Some(if later { Met::Store } else { Met::Script })
+        };
+        let mut supplied = false;
+        let mut work = vec![read];
+        while let Some((block, end)) = work.pop() {
+            let statements = code.ssa.blocks.get(&block).map(|block| &block.statements);
+            let before = statements.map_or(&[][..], |all| &all[..end.min(all.len())]);
+            let met = before.iter().enumerate().rev().find_map(|(at, found)| {
+                let written = writes(block, at);
+                let inside = unset_inside.get(&(block, at));
+                match inside.and_then(|names| names.get(name)) {
+                    Some(UnsetInside::AfterData) if written.is_some() || undone => Some(Met::Unset),
+                    _ if written.is_some() => written,
+                    Some(&place) => code
+                        .met(name, found)
+                        .or_else(|| (undone || place == UnsetInside::First).then_some(Met::Unset)),
+                    None => code.met(name, found),
+                }
+                .map(|met| (met, at))
+            });
+            match met {
+                Some((Met::Unset, at)) if undone && undoes(block, at) => return false,
+                Some((Met::Script, _)) => supplied = true,
+                _ => {}
+            }
+            if met.is_some() {
+                continue;
+            }
+            for &from in predecessors.get(&block).into_iter().flatten() {
+                let source = &code.cfg.blocks[&from];
+                let jumps = source.terminator.as_ref().is_some_and(|terminator| {
+                    let span = terminator.span();
+                    span.is_some_and(|span| code.cfg.opaque_scripts.contains_key(&span))
+                        && terminator.jumps_unseen(block, source.statements.is_empty())
+                });
+                if jumps || code.fails_unset(name, from, block) || !code.executable.contains(&from)
+                {
+                    continue;
+                }
+                match writes(from, usize::MAX) {
+                    Some(met) => supplied |= matches!(met, Met::Script),
+                    None if seen.insert(from) => work.push((from, usize::MAX)),
+                    None => {}
+                }
+            }
+        }
+        supplied
+    }
+}
+
+/// Where an `unset` stands in the scripts of a command that keeps them in its
+/// words.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum UnsetInside {
+    /// Before every other command, and it always runs.
+    First,
+    /// After the last script there that is run-time data.
+    AfterData,
+    /// Elsewhere.
+    Later,
+}
+
+/// [`names_left_unset`] of each statement that leaves any.
+type UnsetNames = HashMap<(BlockId, usize), HashMap<String, UnsetInside>>;
+
+fn unset_inside(cfg: &CfgFunction, registry: &CommandRegistry) -> UnsetNames {
+    let mut found = HashMap::new();
+    for (&id, block) in &cfg.blocks {
+        for (index, stmt) in block.statements.iter().enumerate() {
+            let unset = match cfg.opaque_scripts_inside.get(&stmt.span()) {
+                Some(names) => {
+                    let names = names.iter().cloned();
+                    names.map(|name| (name, UnsetInside::AfterData)).collect()
+                }
+                None => names_left_unset(stmt, registry),
+            };
+            if !unset.is_empty() {
+                found.insert((id, index), unset);
+            }
+        }
+    }
+    found
+}
+
+/// The names whose last mention in the scripts of a command that keeps them in
+/// its words (`catch {unset x}` at the top level) is an `unset`.
+fn names_left_unset(stmt: &Statement, registry: &CommandRegistry) -> HashMap<String, UnsetInside> {
+    let mut unset = HashMap::new();
+    if stmt.synthetic_marker().is_some() {
+        return unset;
+    }
+    let scripts = own_script_commands(stmt, registry, None);
+    if scripts.opaque {
+        return unset;
+    }
+    for (index, words) in scripts.all_commands().enumerate() {
+        let written = variable_write_effects_from_commands([words], registry).names;
+        unset.retain(|name, _| !written.contains(name));
+        for (at, name) in destroyed_variables(words, registry).into_iter().enumerate() {
+            let first = index + at == 0 && !scripts.is_in_body(0);
+            let place = if first {
+                UnsetInside::First
+            } else {
+                UnsetInside::Later
+            };
+            unset.insert(name, place);
+        }
+    }
+    unset
+}
+
+/// What a path back from a read of a name meets.
+#[derive(Clone, Copy)]
+enum Met {
+    /// An `unset` of it.
+    Unset,
+    /// A store.
+    Store,
+    /// A script that may store it.
+    Script,
+}
+
+/// The code of a function, for a question about one of its names.
+#[derive(Clone, Copy)]
+pub(crate) struct FunctionCode<'a> {
+    pub(crate) cfg: &'a CfgFunction,
+    pub(crate) ssa: &'a crate::ssa::SsaFunction,
+    pub(crate) registry: &'a CommandRegistry,
+    pub(crate) executable: &'a HashSet<BlockId>,
+}
+
+impl FunctionCode<'_> {
+    /// The one block that `block` always follows: the one before a `catch` or
+    /// `try` body, or the step before it in such a body.
+    fn block_before(
+        &self,
+        block: BlockId,
+        predecessors: &HashMap<BlockId, HashSet<BlockId>>,
+    ) -> Option<BlockId> {
+        let mut entries = self.cfg.region_entries.iter();
+        if let Some(entry) = entries.find(|entry| entry.first == block) {
+            return Some(entry.source);
+        }
+        let mut sources = predecessors.get(&block)?.iter().copied();
+        let (before, None) = (sources.next()?, sources.next()) else {
+            return None;
+        };
+        let end = self.cfg.blocks.get(&before)?.terminator.as_ref();
+        matches!(end, Some(Terminator::Goto { .. })).then_some(before)
+    }
+
+    /// Whether an edge is only the failure of an `unset` of `name` that starts
+    /// a `catch` or `try` body: it fails where the name is not set.
+    fn fails_unset(&self, name: &str, from: BlockId, to: BlockId) -> bool {
+        if self.cfg.blocks[&from].successors().contains(&to) {
+            return false;
+        }
+        let entries = self.cfg.region_entries.iter();
+        let mut first = entries
+            .filter(|entry| (entry.source, entry.handler) == (from, to))
+            .map(|entry| self.cfg.blocks[&entry.first].statements.first())
+            .peekable();
+        first.peek().is_some()
+            && first.all(|first| {
+                first
+                    .and_then(|first| crate::cfg_builder::destroyed_names(first, self.registry))
+                    .is_some_and(|names| names.first().is_some_and(|unset| unset == name))
+            })
+    }
+
+    fn met(&self, name: &str, found: &crate::ssa::SsaStatement) -> Option<Met> {
+        let unsets = crate::cfg_builder::destroyed_names(&found.statement, self.registry);
+        if unsets.is_some_and(|names| names.iter().any(|unset| unset == name)) {
+            return Some(Met::Unset);
+        }
+        let symbol = self.ssa.var_symbol(name)?;
+        (found.defs.contains_key(&symbol) && !found.may_defs.contains(&symbol))
+            .then_some(Met::Store)
+    }
 }
 
 impl UnseenEffects {
     /// The fact for `cfg`, whose computed-name accesses are `by_name`, of
-    /// which `unspelled_writes` says whether a write remains once a callee's
+    /// which `unspelled` says whether a write remains once a callee's
     /// caller-frame script is taken to write only the names it spells.
     #[must_use]
     pub fn build(
         cfg: &CfgFunction,
         registry: &CommandRegistry,
         by_name: DynamicNameBarrier,
-        unspelled_writes: bool,
+        unspelled: UnspelledWrites,
     ) -> Self {
         let mut ids: Vec<BlockId> = cfg.blocks.keys().copied().collect();
         ids.sort_unstable();
@@ -172,6 +538,8 @@ impl UnseenEffects {
                         block: id,
                         index,
                         kind,
+                        stays: cfg.own_frame_calls.contains(&stmt.span()),
+                        elsewhere: cfg.elsewhere_unseen.contains(&stmt.span()),
                     });
                 }
             }
@@ -186,6 +554,20 @@ impl UnseenEffects {
                     .map(|site| site.block),
             )
         };
+        let inside = cfg.opaque_scripts_inside.keys().copied().collect();
+        let inside = UnspelledSites::of_spans(cfg, &inside);
+        let scripts = (!unspelled.elsewhere && inside.is_some())
+            .then(|| UnspelledSites::of_opaque_scripts(cfg))
+            .flatten();
+        let mut computed = unspelled.computed;
+        computed.extend(inside.into_iter().flatten().map(|(site, _)| site));
+        let computed = UnspelledSites::new(cfg, computed);
+        let has_sites = |writes: &UnspelledSites| !writes.sites.is_empty();
+        let unset_inside = if has_sites(&computed) || scripts.as_ref().is_some_and(has_sites) {
+            unset_inside(cfg, registry)
+        } else {
+            UnsetNames::new()
+        };
         Self {
             unknown: false,
             global_frame,
@@ -194,7 +576,12 @@ impl UnseenEffects {
             sites,
             diagnostic_call_sites,
             by_name,
-            spelled_writes_only: by_name.writes && !unspelled_writes,
+            callee_names: cfg.callee_names,
+            spelled_writes_only: by_name.writes && !unspelled.anywhere,
+            unset_inside,
+            scripts,
+            computed,
+            links: UnspelledSites::new(cfg, unspelled.through_links),
         }
     }
 
@@ -358,6 +745,10 @@ impl<'a> UnseenView<'a> {
     /// dominates it; `index` -1 is the block's terminator. A read in the
     /// statement a marker stands ahead of is after it, as the marker for a
     /// substitution's command stands ahead of its host.
+    ///
+    /// Under [`Policy::Lenient`] this asks what may have bound a name, so a
+    /// script whose text shows what it does in another frame is no such site:
+    /// the reader asks the script.
     #[must_use]
     pub fn ran_before_must(
         self,
@@ -368,6 +759,7 @@ impl<'a> UnseenView<'a> {
         self.effects.unknown
             || self
                 .sites()
+                .filter(|site| self.policy == Policy::Sound || !site.elsewhere)
                 .any(|site| site_precedes(ssa, (site.block, site.index), (block, index)))
     }
 
@@ -391,10 +783,13 @@ impl<'a> UnseenView<'a> {
 
     /// Whether the function itself may read a variable whose name it
     /// computes (`[set $n]`, `subst $t`, a callee's opaque caller-frame
-    /// read): such a read may observe any store.
+    /// read): such a read may observe any store. A callee that reads a global
+    /// its argument spells counts under [`Policy::Sound`] only: the value holds
+    /// code or a qualified name in few programs.
     #[must_use]
     pub const fn may_read_by_name(self) -> bool {
         self.effects.by_name.reads
+            || (matches!(self.policy, Policy::Sound) && self.effects.callee_names.reads_by_value)
     }
 
     /// Whether the function itself may write a variable whose name it
@@ -403,15 +798,93 @@ impl<'a> UnseenView<'a> {
     /// script that spells every name it writes (`uplevel 1 [list set from
     /// 1]`) counts under [`Policy::Sound`] only: another name it could write
     /// only through a command code the module cannot see installs in the
-    /// caller's namespace.
+    /// caller's namespace. Under [`Policy::Lenient`] a link to a computed name
+    /// counts where something writes through it.
     #[must_use]
     pub const fn may_write_by_name(self) -> bool {
         self.effects.by_name.writes
-            && (matches!(self.policy, Policy::Sound) || !self.effects.spelled_writes_only)
+            && (matches!(self.policy, Policy::Sound)
+                || !self.effects.spelled_writes_only
+                || !self.effects.links.sites.is_empty())
+    }
+
+    /// [`Self::may_write_by_name`] before statement `index` of `block`, or
+    /// before its terminator (-1).
+    #[must_use]
+    pub fn may_write_by_name_before(self, block: BlockId, index: i32) -> bool {
+        if matches!(self.policy, Policy::Sound) {
+            return self.may_write_by_name();
+        }
+        self.may_write_an_unplaced_name_before(block, index)
+            || (self.placed_writes()).any(|(writes, script)| {
+                let own = !script && writes.stands_at(block, index);
+                own || writes.may_precede(block, index)
+            })
+    }
+
+    /// The scripts that are run-time data and the writes of a computed name that
+    /// stand at a known place, each with whether it is such a script: a read in
+    /// its own statement comes before it, and an `unset` after it undoes it even
+    /// where that may not run.
+    fn placed_writes(self) -> impl Iterator<Item = (&'a UnspelledSites, bool)> {
+        let scripts = self.effects.scripts.iter().map(|scripts| (scripts, true));
+        scripts.chain([(&self.effects.computed, false)])
+    }
+
+    /// [`Self::may_write_by_name_before`] by other means than
+    /// [`Self::placed_writes`].
+    pub(crate) fn may_write_an_unplaced_name_before(self, block: BlockId, index: i32) -> bool {
+        let effects = self.effects;
+        effects.links.may_precede(block, index)
+            || if matches!(self.policy, Policy::Sound) {
+                self.may_write_by_name()
+            } else {
+                effects.scripts.is_none() && effects.by_name.writes && !effects.spelled_writes_only
+            }
+    }
+
+    /// Whether one of [`Self::placed_writes`] that may write `name` stands among
+    /// the statements `places` of `block`.
+    pub(crate) fn writes_by_name_between(
+        self,
+        name: &str,
+        block: BlockId,
+        places: std::ops::Range<usize>,
+    ) -> bool {
+        self.placed_writes().any(|(writes, script)| {
+            writes.sites.iter().any(|&(site, at)| {
+                site == block
+                    && (places.contains(&at) || (!script && at == places.end))
+                    && writes.writes_at(name, (site, at))
+            })
+        })
+    }
+
+    /// Whether such a write may be what sets `name` for a read there. One of
+    /// [`Self::placed_writes`] counts as a store of any name, where it stands; a
+    /// write through a link to a computed name does wherever it may come first.
+    #[must_use]
+    pub(crate) fn may_supply_by_name(
+        self,
+        name: &str,
+        (block, index): (BlockId, i32),
+        code: &FunctionCode<'_>,
+    ) -> bool {
+        matches!(self.policy, Policy::Sound) && self.may_write_by_name()
+            || self.may_write_an_unplaced_name_before(block, index)
+            || self.placed_writes().any(|(writes, undone)| {
+                let mut others = self.placed_writes();
+                let others = others.find(|&(_, other)| other != undone);
+                let others = others.map(|(others, _)| others);
+                let unset = (&self.effects.unset_inside, undone);
+                writes.may_supply(name, (block, index), code, others, unset)
+            })
     }
 }
 
-fn site_precedes(
+/// Whether the statement at `site` runs before `index` of `block` on every
+/// path.
+pub(crate) fn site_precedes(
     ssa: &crate::ssa::SsaFunction,
     (site, at): (BlockId, usize),
     (block, index): (BlockId, i32),
@@ -479,11 +952,7 @@ fn reached_after(cfg: &CfgFunction, from: impl Iterator<Item = BlockId>) -> Hash
 
 /// Why the code the marker at `span` in `block` stands for is unseen: a file
 /// it sources, the host statement's own head, or another command.
-fn site_kind(
-    block: &crate::cfg::Block,
-    span: tcl_lexer::Span,
-    registry: &CommandRegistry,
-) -> UnseenKind {
+fn site_kind(block: &crate::cfg::Block, span: Span, registry: &CommandRegistry) -> UnseenKind {
     let mut hosts = block
         .statements
         .iter()
@@ -504,7 +973,7 @@ fn site_kind(
 /// them runs.
 fn sources_a_file_beside(
     block: &crate::cfg::Block,
-    span: tcl_lexer::Span,
+    span: Span,
     registry: &CommandRegistry,
 ) -> bool {
     block
@@ -520,7 +989,7 @@ fn sources_a_file_beside(
                 ..
             }) if *at == span
                 && expression_command_substitutions_with_replay(
-                    condition, registry, None, None,
+                    condition, registry, None, None, None,
                 )
                 .all_commands()
                 .any(|words| words_source_a_file(words, registry))

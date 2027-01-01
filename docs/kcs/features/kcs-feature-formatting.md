@@ -25,6 +25,16 @@ all-editors, MCP, transform
   - `expandAbbreviations` (default `true`), `booleanForm` (default `true/false`)
   - `expandSingleLineBodies`, `blankLinesBetweenProcs`, and more.
 
+### Comments behind a command
+
+A `;#` comment stays on the last line of its command, one space behind it:
+
+```tcl
+set slit 2 ;# must be even
+```
+
+It stays there when the line gets longer than `maxLineLength`.
+
 ### Keyword abbreviations and boolean form
 
 Tcl accepts any unique prefix of an ensemble subcommand or an `-option`, so
@@ -58,6 +68,13 @@ different strings even though both are truthy.
 Both rewrites are idempotent, and both apply to whole-document formatting,
 range formatting, and format-on-save alike. A range format only rewrites
 words wholly inside the range.
+
+### Short bodies
+
+A short body of a command such as `catch` goes on the command's own line. The
+scripts of a `tcltest::test` (`-setup`, `-body`, `-cleanup` and the positional
+body) stay on several lines when they were written that way, so that the tests
+of a file keep one shape.
 
 ### Line endings
 

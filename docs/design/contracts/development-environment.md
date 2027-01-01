@@ -7,8 +7,8 @@ names are the executable truth.
 ## Prerequisites
 
 - **Rust** — the floating `stable` channel pinned in `rust-toolchain.toml`;
-  `Cargo.toml`'s `rust-version` tracks it (currently 1.100.1, released
-  2026-11-27). CI resolves `stable` at run time, so a fresh release can fail
+  `Cargo.toml`'s `rust-version` tracks it (currently 1.101.0, released
+  2026-12-24). CI resolves `stable` at run time, so a fresh release can fail
   `pr-gate`'s `cargo clippy -D warnings` on untouched code the day it lands:
   `rustup update` before debugging a clippy failure you cannot reproduce.
 - **Node.js 26+** with npm for the VS Code extension. npm is pinned to v12 via
@@ -57,6 +57,9 @@ re-runs only the named steps.
 | Tcl + Tk source trees | 8.4.20, 8.5.19, 8.6.18, 9.0.5, 9.1.0 | `tmp/tcl<ver>/`, `tmp/tk<ver>/` |
 | tcllib | 2.0 | `tmp/tcllib-2.0/` |
 | host test tools | distro | via `ensure-test-deps.sh` |
+
+The remote hook verifies the pinned SHA-256 of the Tcllib archive before
+extracting it. Download failures report the URL and the final curl exit code.
 
 Tcl and tcllib are full release trees (`generic/`, `tests/`, `library/`, …)
 fetched as GitHub tarballs — CDN-cached, smaller than a clone, kinder to

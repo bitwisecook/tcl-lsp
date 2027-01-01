@@ -18,7 +18,7 @@
 
 //! `tcltest::test` command.
 use crate::prelude::*;
-use crate::{InvocationArguments, spec::OrderedCallerScripts};
+use crate::test_call::{TestCallSpec, TestPart};
 use tcl_dialect::model::SpecSurface;
 
 /// Dynamic arg-role resolver for the legacy positional form of
@@ -68,39 +68,77 @@ fn test_arg_roles(args: &[&str]) -> Vec<(u8, ArgRole)> {
     Vec::new()
 }
 
-fn ordered_scripts(args: InvocationArguments<'_>) -> Option<OrderedCallerScripts> {
-    let tail = args.exact_argv_len()?.checked_sub(2)?;
-    let mut scripts = OrderedCallerScripts::default();
-    if tail == 0 {
-        return Some(scripts);
-    }
-    let first = args.literal_at(2)?;
-    if !first.starts_with('-') {
-        if !(2..=3).contains(&tail) {
-            return None;
-        }
-        scripts.body = Some(tail);
-        scripts.guard = (tail == 3 && args.literal_at(2) != Some("")).then_some(2);
-        return Some(scripts);
-    }
-    if tail % 2 != 0 {
-        return None;
-    }
-    for option in (2..2 + tail).step_by(2) {
-        let flag = args.literal_at(option)?;
-        match flag {
-            "-setup" => scripts.setup = Some(option + 1),
-            "-body" => scripts.body = Some(option + 1),
-            "-cleanup" => scripts.cleanup = Some(option + 1),
-            "-constraints" => {
-                scripts.guard = (args.literal_at(option + 1) != Some("")).then_some(option + 1);
-            }
-            _ if OPTIONS.iter().any(|entry| entry.name == flag) => {}
-            _ => return None,
-        }
-    }
-    Some(scripts)
-}
+/// tcltest 2.2 to 2.6 read a call in the same way.
+const TEST_CALL: TestCallSpec = TestCallSpec {
+    name: 0,
+    description: 1,
+    first_part: 2,
+    options: &[
+        ("-setup", TestPart::Setup),
+        ("-body", TestPart::Body),
+        ("-cleanup", TestPart::Cleanup),
+        ("-constraints", TestPart::Constraints),
+        ("-match", TestPart::Match),
+        ("-returnCodes", TestPart::ReturnCodes),
+        ("-errorCode", TestPart::ErrorCode),
+        ("-result", TestPart::Result),
+        ("-output", TestPart::Output),
+        ("-errorOutput", TestPart::ErrorOutput),
+    ],
+    positional: &[
+        &[TestPart::Body, TestPart::Result],
+        &[TestPart::Constraints, TestPart::Body, TestPart::Result],
+    ],
+    packed: true,
+    constraints: CONSTRAINTS,
+    constraint_array: "testConstraints",
+    name_filters: &["match", "skip"],
+};
+
+/// The constraints `tcltest::DefineConstraintInitializers` sets up. `extensive`
+/// came with tcltest 2.5; the others are in every version.
+const CONSTRAINTS: &[&str] = &[
+    "singleTestInterp",
+    "unixOnly",
+    "macOnly",
+    "pcOnly",
+    "winOnly",
+    "unix",
+    "mac",
+    "pc",
+    "win",
+    "unixOrPc",
+    "macOrPc",
+    "unixOrWin",
+    "macOrWin",
+    "macOrUnix",
+    "nt",
+    "95",
+    "98",
+    "tempNotPc",
+    "tempNotWin",
+    "tempNotMac",
+    "tempNotUnix",
+    "pcCrash",
+    "winCrash",
+    "macCrash",
+    "unixCrash",
+    "emptyTest",
+    "knownBug",
+    "nonPortable",
+    "extensive",
+    "userInteraction",
+    "interactive",
+    "root",
+    "notRoot",
+    "nonBlockFiles",
+    "asyncPipeClose",
+    "eformat",
+    "unixExecs",
+    "stdio",
+    "socket",
+    "hasIsoLocale",
+];
 
 const SIDE_EFFECTS: &[SideEffect] = &[SideEffect {
     target: SideEffectTarget::InterpState,
@@ -266,8 +304,9 @@ pub fn spec() -> CommandSpec {
         expected_completion: Some(ExpectedCompletion {
             codes_option: "-returnCodes",
             script_option: "-body",
+            error_code_option: Some("-errorCode"),
         }),
-        ordered_caller_scripts: Some(ordered_scripts),
+        test_call: Some(TEST_CALL),
         ..CommandSpec::DEFAULT
     }
 }

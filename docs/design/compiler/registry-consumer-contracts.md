@@ -79,7 +79,9 @@ expression, and declared-implementation routes decide nothing here.
 > command's two codegen hooks, `lowering_hook`, `analyser_hook`,
 > `semantic_operation`, `state_transitions`, `native_lowering`, `bpf_op`
 > and `runtime_backing` through any override, from any tier (rule 4 of
-> § *The loader's stamp rejection rule*).
+> § *The loader's stamp rejection rule*). The same fields on the shipped
+> command's subcommands and call forms are kept on the override's matching
+> ones: a subcommand by its name, a form by the words that select it.
 >
 > The capability gate: `tcl_dialect::model::DependencyTier` says how
 > far the package that ships a pack sits from the workspace root — the

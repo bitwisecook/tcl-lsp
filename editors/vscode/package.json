@@ -62,6 +62,7 @@
         "tclLsp.rustServerPath",
         "tclLsp.runtimeValidation.enabled",
         "tclLsp.runtimeValidation.tclshPath",
+        "tclLsp.testing.shellPath",
         "tclLsp.libraryPaths",
         "tclLsp.specPacks",
         "tclLsp.packageManager.registryUrl",
@@ -3863,6 +3864,73 @@
             "markdownDescription": "iRulesLX plugin associations, so `ILX::call` / `ILX::notify` can navigate to the `ILXServer.addMethod` that implements a method. Also settable per project in `.tcl-lsp.ini` as `[iruleslx.plugins]` / `[iruleslx.rules]`. See docs/design/f5/iruleslx-remote-methods.md.",
             "order": 9
           },
+          "tclLsp.sourceEncoding": {
+            "scope": "window",
+            "type": "string",
+            "default": "auto",
+            "enum": [
+              "auto",
+              "utf-8",
+              "iso8859-1",
+              "ascii",
+              "cp1250",
+              "cp1251",
+              "cp1252",
+              "cp1253",
+              "cp1254",
+              "cp1255",
+              "cp1256",
+              "cp1257",
+              "cp1258",
+              "cp437",
+              "cp737",
+              "cp775",
+              "cp850",
+              "cp852",
+              "cp855",
+              "cp857",
+              "cp860",
+              "cp861",
+              "cp862",
+              "cp863",
+              "cp865",
+              "cp866",
+              "cp869",
+              "cp874",
+              "iso8859-10",
+              "iso8859-13",
+              "iso8859-14",
+              "iso8859-15",
+              "iso8859-16",
+              "iso8859-2",
+              "iso8859-3",
+              "iso8859-4",
+              "iso8859-5",
+              "iso8859-6",
+              "iso8859-7",
+              "iso8859-8",
+              "iso8859-9",
+              "koi8-r",
+              "koi8-u",
+              "macCentEuro",
+              "macCroatian",
+              "macCyrillic",
+              "macGreek",
+              "macIceland",
+              "macRoman",
+              "macRomania",
+              "macThai",
+              "macTurkish",
+              "macUkraine"
+            ],
+            "markdownEnumDescriptions": [
+              "The target release decides. Tcl 9 reads scripts as UTF-8. Tcl 8.4 to 8.6 read them in the system encoding, so values that depend on non-ASCII text are not computed for them.",
+              "UTF-8: a UTF-8 locale, or `source -encoding utf-8`.",
+              "ISO 8859-1: the `C` locale, or `source -encoding iso8859-1`."
+            ],
+            "markdownDescription": "Encoding your Tcl reads script files in. Closed files are read in it, and values computed from non-ASCII text (`string length`, `string range` and others) are exact for every Tcl release. Set `files.encoding` to the same encoding, so open files are read the same way.",
+            "order": 4
+          },
           "tclLsp.bigipVersion": {
             "scope": "resource",
             "type": "string",
@@ -6107,12 +6175,68 @@
             "markdownDescription": "Display severity for **W153:** A `# tcl-lsp:` stub declaration is written outside a `stubs-begin` / `stubs-end` block, so it declares nothing.",
             "order": 46
           },
+          "tclLsp.diagnostics.W159": {
+            "scope": "resource",
+            "type": "boolean",
+            "default": true,
+            "markdownDescription": "**W159:** `next` or `nextto` has nothing to call — no superclass or mixin of any class that runs the method defines it, so Tcl raises an error.",
+            "order": 47
+          },
+          "tclLsp.diagnosticSeverity.W159": {
+            "scope": "resource",
+            "type": "string",
+            "default": "default",
+            "enum": [
+              "default",
+              "error",
+              "warning",
+              "information",
+              "hint"
+            ],
+            "enumDescriptions": [
+              "Use the analyser's built-in severity",
+              "Report as an error",
+              "Report as a warning",
+              "Report as information",
+              "Report as a hint (faded)"
+            ],
+            "markdownDescription": "Display severity for **W159:** `next` or `nextto` has nothing to call — no superclass or mixin of any class that runs the method defines it, so Tcl raises an error.",
+            "order": 47
+          },
+          "tclLsp.diagnostics.W160": {
+            "scope": "resource",
+            "type": "boolean",
+            "default": true,
+            "markdownDescription": "**W160:** Object or class created under a name that is a command already — Tcl raises an error instead of replacing it.",
+            "order": 48
+          },
+          "tclLsp.diagnosticSeverity.W160": {
+            "scope": "resource",
+            "type": "string",
+            "default": "default",
+            "enum": [
+              "default",
+              "error",
+              "warning",
+              "information",
+              "hint"
+            ],
+            "enumDescriptions": [
+              "Use the analyser's built-in severity",
+              "Report as an error",
+              "Report as a warning",
+              "Report as information",
+              "Report as a hint (faded)"
+            ],
+            "markdownDescription": "Display severity for **W160:** Object or class created under a name that is a command already — Tcl raises an error instead of replacing it.",
+            "order": 48
+          },
           "tclLsp.diagnostics.W200": {
             "scope": "resource",
             "type": "boolean",
             "default": true,
             "markdownDescription": "**W200:** Unsigned (`u`) suffix on a `binary format`/`binary scan` field requires a newer Tcl release.",
-            "order": 47
+            "order": 49
           },
           "tclLsp.diagnosticSeverity.W200": {
             "scope": "resource",
@@ -6133,14 +6257,14 @@
               "Report as a hint (faded)"
             ],
             "markdownDescription": "Display severity for **W200:** Unsigned (`u`) suffix on a `binary format`/`binary scan` field requires a newer Tcl release.",
-            "order": 47
+            "order": 49
           },
           "tclLsp.diagnostics.W201": {
             "scope": "resource",
             "type": "boolean",
             "default": true,
             "markdownDescription": "**W201:** Manual path concatenation — use `file join` instead.",
-            "order": 48
+            "order": 50
           },
           "tclLsp.diagnosticSeverity.W201": {
             "scope": "resource",
@@ -6161,14 +6285,14 @@
               "Report as a hint (faded)"
             ],
             "markdownDescription": "Display severity for **W201:** Manual path concatenation — use `file join` instead.",
-            "order": 48
+            "order": 50
           },
           "tclLsp.diagnostics.W202": {
             "scope": "resource",
             "type": "boolean",
             "default": true,
             "markdownDescription": "**W202:** `binary format`/`binary scan` field letter requires a newer Tcl release — `t`, `n`, `m`, `r`, `R`, `q` and `Q` arrive in Tcl 8.5.",
-            "order": 49
+            "order": 51
           },
           "tclLsp.diagnosticSeverity.W202": {
             "scope": "resource",
@@ -6189,14 +6313,14 @@
               "Report as a hint (faded)"
             ],
             "markdownDescription": "Display severity for **W202:** `binary format`/`binary scan` field letter requires a newer Tcl release — `t`, `n`, `m`, `r`, `R`, `q` and `Q` arrive in Tcl 8.5.",
-            "order": 49
+            "order": 51
           },
           "tclLsp.diagnostics.W230": {
             "scope": "resource",
             "type": "boolean",
             "default": true,
             "markdownDescription": "**W230:** Constant list index out of range — lindex/lrange/lreplace silently return empty or clamp.",
-            "order": 50
+            "order": 52
           },
           "tclLsp.diagnosticSeverity.W230": {
             "scope": "resource",
@@ -6217,14 +6341,14 @@
               "Report as a hint (faded)"
             ],
             "markdownDescription": "Display severity for **W230:** Constant list index out of range — lindex/lrange/lreplace silently return empty or clamp.",
-            "order": 50
+            "order": 52
           },
           "tclLsp.diagnostics.W231": {
             "scope": "resource",
             "type": "boolean",
             "default": true,
             "markdownDescription": "**W231:** Constant list index out of range — lset raises a runtime error.",
-            "order": 51
+            "order": 53
           },
           "tclLsp.diagnosticSeverity.W231": {
             "scope": "resource",
@@ -6245,14 +6369,14 @@
               "Report as a hint (faded)"
             ],
             "markdownDescription": "Display severity for **W231:** Constant list index out of range — lset raises a runtime error.",
-            "order": 51
+            "order": 53
           },
           "tclLsp.diagnostics.W232": {
             "scope": "resource",
             "type": "boolean",
             "default": true,
             "markdownDescription": "**W232:** Constant string index out of range — string index/range/replace/insert silently return empty or no-op.",
-            "order": 52
+            "order": 54
           },
           "tclLsp.diagnosticSeverity.W232": {
             "scope": "resource",
@@ -6273,14 +6397,14 @@
               "Report as a hint (faded)"
             ],
             "markdownDescription": "Display severity for **W232:** Constant string index out of range — string index/range/replace/insert silently return empty or no-op.",
-            "order": 52
+            "order": 54
           },
           "tclLsp.diagnostics.W233": {
             "scope": "resource",
             "type": "boolean",
             "default": true,
             "markdownDescription": "**W233:** Division or modulo by a provably-zero divisor — raises 'divide by zero' at runtime.",
-            "order": 53
+            "order": 55
           },
           "tclLsp.diagnosticSeverity.W233": {
             "scope": "resource",
@@ -6301,14 +6425,14 @@
               "Report as a hint (faded)"
             ],
             "markdownDescription": "Display severity for **W233:** Division or modulo by a provably-zero divisor — raises 'divide by zero' at runtime.",
-            "order": 53
+            "order": 55
           },
           "tclLsp.diagnostics.W240": {
             "scope": "resource",
             "type": "boolean",
             "default": true,
             "markdownDescription": "**W240:** Loop condition is a constant false — body never executes.",
-            "order": 54
+            "order": 56
           },
           "tclLsp.diagnosticSeverity.W240": {
             "scope": "resource",
@@ -6329,14 +6453,14 @@
               "Report as a hint (faded)"
             ],
             "markdownDescription": "Display severity for **W240:** Loop condition is a constant false — body never executes.",
-            "order": 54
+            "order": 56
           },
           "tclLsp.diagnostics.W241": {
             "scope": "resource",
             "type": "boolean",
             "default": true,
             "markdownDescription": "**W241:** Loop is provably infinite — constant-true condition with no break/return, zero/wrong-direction counter step.",
-            "order": 55
+            "order": 57
           },
           "tclLsp.diagnosticSeverity.W241": {
             "scope": "resource",
@@ -6357,14 +6481,14 @@
               "Report as a hint (faded)"
             ],
             "markdownDescription": "Display severity for **W241:** Loop is provably infinite — constant-true condition with no break/return, zero/wrong-direction counter step.",
-            "order": 55
+            "order": 57
           },
           "tclLsp.diagnostics.W250": {
             "scope": "resource",
             "type": "boolean",
             "default": true,
             "markdownDescription": "**W250:** Instantiating an `oo::abstract` class — abstract classes cannot be created directly; use a concrete subclass.",
-            "order": 56
+            "order": 58
           },
           "tclLsp.diagnosticSeverity.W250": {
             "scope": "resource",
@@ -6385,14 +6509,14 @@
               "Report as a hint (faded)"
             ],
             "markdownDescription": "Display severity for **W250:** Instantiating an `oo::abstract` class — abstract classes cannot be created directly; use a concrete subclass.",
-            "order": 56
+            "order": 58
           },
           "tclLsp.diagnostics.W308": {
             "scope": "resource",
             "type": "boolean",
             "default": true,
             "markdownDescription": "**W308:** Unknown TclOO method — the method is not defined on the receiver's statically-known class or any of its superclasses.",
-            "order": 57
+            "order": 59
           },
           "tclLsp.diagnosticSeverity.W308": {
             "scope": "resource",
@@ -6413,14 +6537,14 @@
               "Report as a hint (faded)"
             ],
             "markdownDescription": "Display severity for **W308:** Unknown TclOO method — the method is not defined on the receiver's statically-known class or any of its superclasses.",
-            "order": 57
+            "order": 59
           },
           "tclLsp.diagnostics.W314": {
             "scope": "resource",
             "type": "boolean",
             "default": true,
             "markdownDescription": "**W314:** Definition has no absolute (fully-qualified) name — an all-colon name or namespace segment (e.g. a proc or namespace named `:`) is reachable only by relative lookup.",
-            "order": 58
+            "order": 60
           },
           "tclLsp.diagnosticSeverity.W314": {
             "scope": "resource",
@@ -6441,14 +6565,14 @@
               "Report as a hint (faded)"
             ],
             "markdownDescription": "Display severity for **W314:** Definition has no absolute (fully-qualified) name — an all-colon name or namespace segment (e.g. a proc or namespace named `:`) is reachable only by relative lookup.",
-            "order": 58
+            "order": 60
           },
           "tclLsp.diagnostics.W315": {
             "scope": "resource",
             "type": "boolean",
             "default": true,
             "markdownDescription": "**W315:** Class or object definition cannot run — a `deletemethod`/`renamemethod` names a member that does not exist on the side it is scoped to (for `oo::objdefine`, on the object's own table), or renames onto a name already taken, which aborts the whole definition.",
-            "order": 59
+            "order": 61
           },
           "tclLsp.diagnosticSeverity.W315": {
             "scope": "resource",
@@ -6469,14 +6593,14 @@
               "Report as a hint (faded)"
             ],
             "markdownDescription": "Display severity for **W315:** Class or object definition cannot run — a `deletemethod`/`renamemethod` names a member that does not exist on the side it is scoped to (for `oo::objdefine`, on the object's own table), or renames onto a name already taken, which aborts the whole definition.",
-            "order": 59
+            "order": 61
           },
           "tclLsp.diagnostics.W316": {
             "scope": "resource",
             "type": "boolean",
             "default": true,
             "markdownDescription": "**W316:** Wildcard separator or bracket expression in an address or hostname regex.",
-            "order": 60
+            "order": 62
           },
           "tclLsp.diagnosticSeverity.W316": {
             "scope": "resource",
@@ -6497,14 +6621,14 @@
               "Report as a hint (faded)"
             ],
             "markdownDescription": "Display severity for **W316:** Wildcard separator or bracket expression in an address or hostname regex.",
-            "order": 60
+            "order": 62
           },
           "tclLsp.diagnostics.W317": {
             "scope": "resource",
             "type": "boolean",
             "default": true,
             "markdownDescription": "**W317:** Regular-expression replacement refers to a capture group that does not exist or can never participate.",
-            "order": 61
+            "order": 63
           },
           "tclLsp.diagnosticSeverity.W317": {
             "scope": "resource",
@@ -6525,14 +6649,14 @@
               "Report as a hint (faded)"
             ],
             "markdownDescription": "Display severity for **W317:** Regular-expression replacement refers to a capture group that does not exist or can never participate.",
-            "order": 61
+            "order": 63
           },
           "tclLsp.diagnostics.W318": {
             "scope": "resource",
             "type": "boolean",
             "default": true,
             "markdownDescription": "**W318:** A regular-expression assertion cannot hold in its branch.",
-            "order": 62
+            "order": 64
           },
           "tclLsp.diagnosticSeverity.W318": {
             "scope": "resource",
@@ -6553,14 +6677,14 @@
               "Report as a hint (faded)"
             ],
             "markdownDescription": "Display severity for **W318:** A regular-expression assertion cannot hold in its branch.",
-            "order": 62
+            "order": 64
           },
           "tclLsp.diagnostics.W320": {
             "scope": "resource",
             "type": "boolean",
             "default": true,
             "markdownDescription": "**W320:** Every subject matched by this switch regex arm is matched by an earlier arm.",
-            "order": 63
+            "order": 65
           },
           "tclLsp.diagnosticSeverity.W320": {
             "scope": "resource",
@@ -6581,7 +6705,7 @@
               "Report as a hint (faded)"
             ],
             "markdownDescription": "Display severity for **W320:** Every subject matched by this switch regex arm is matched by an earlier arm.",
-            "order": 63
+            "order": 65
           }
         }
       },
@@ -10715,6 +10839,60 @@
         }
       },
       {
+        "title": "Testing",
+        "order": 16,
+        "properties": {
+          "tclLsp.testing.include": {
+            "scope": "resource",
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "default": [
+              "**/*.test"
+            ],
+            "description": "Files that the test panel lists, as glob patterns. An open Tcl file that has tcltest tests is listed too.",
+            "order": 0
+          },
+          "tclLsp.testing.shell": {
+            "scope": "resource",
+            "type": "string",
+            "default": "tclsh",
+            "enum": [
+              "tclsh",
+              "tcltest",
+              "wish",
+              "tktest"
+            ],
+            "enumDescriptions": [
+              "The ordinary Tcl shell.",
+              "The shell that Tcl's own build makes for its test suite, with extra C commands such as testobj.",
+              "The ordinary Tk shell.",
+              "The shell that Tk's own build makes for its test suite."
+            ],
+            "description": "Shell that runs the tests. It is found in the active Tcl environment, then on PATH.",
+            "order": 1
+          },
+          "tclLsp.testing.shellPath": {
+            "scope": "machine-overridable",
+            "type": "string",
+            "default": "",
+            "description": "Path to the executable that runs the tests. When it is set, it is used in place of the shell setting.",
+            "order": 2
+          },
+          "tclLsp.testing.options": {
+            "scope": "resource",
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "default": [],
+            "markdownDescription": "Options for tcltest itself, one word for each entry, for example `-constraints` and `knownBug`.",
+            "order": 3
+          }
+        }
+      },
+      {
         "title": "AI",
         "order": 17,
         "properties": {
@@ -11014,13 +11192,13 @@
     "@vscode/vsce": "^4.1.1",
     "c8": "^12.0.0",
     "d3-flame-graph": "5.0.0",
-    "d3-selection": "3.0.0",
+    "d3-selection": "3.0.1",
     "esbuild": "^0.28.2",
-    "glob": "^15.0.5",
+    "glob": "^15.0.17",
     "mocha": "^12.0.3",
     "ovsx": "^1.5.0",
     "prettier": "^3.10.3",
-    "typescript": "~7.0.2",
+    "typescript": "~7.1.2",
     "vscode-oniguruma": "^2.0.1",
     "vscode-textmate": "^9.4.0"
   },
@@ -11032,7 +11210,7 @@
   "overrides": {
     "cross-spawn": "^7.1.2",
     "glob": "$glob",
-    "minimatch": "^11.0.10",
+    "minimatch": "^11.0.31",
     "@vscode/wasm-wasi-lsp": {
       "vscode-languageclient": "$vscode-languageclient"
     },

@@ -38,11 +38,12 @@
 //! [`Terminator::Branch`] condition is the same type produced by the
 //! expression parser.
 
-use std::collections::{HashMap, HashSet, VecDeque};
+use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 
 use rustc_hash::{FxHashMap, FxHashSet};
 use tcl_lexer::Span;
 
+use crate::dynamic_names::DynamicNameBarrier;
 use crate::expr_ast::ExprNode;
 use crate::ir::{CommandBindingSite, Statement, WordExpr};
 
@@ -114,6 +115,25 @@ pub enum Terminator {
 }
 
 impl Terminator {
+    /// The condition of a branch that stands for a jump code cannot be seen to
+    /// make: the `break` or `continue` of a script inside a loop.
+    pub(crate) const UNSEEN_JUMP: &'static str = "<switch_jump>";
+
+    /// Whether this leads to `target` only where the script of the statement
+    /// jumps out of its loop. Such a branch tries the normal way on first;
+    /// `in_chain` says that it is a later one of the statement.
+    pub(crate) fn jumps_unseen(&self, target: BlockId, in_chain: bool) -> bool {
+        let Self::Branch {
+            condition: ExprNode::Raw { text },
+            true_target,
+            ..
+        } = self
+        else {
+            return false;
+        };
+        text == Self::UNSEEN_JUMP && (in_chain || *true_target != target)
+    }
+
     /// Return the ids of all successor blocks.
     #[must_use]
     pub fn successors(&self) -> Vec<BlockId> {
@@ -295,6 +315,19 @@ pub struct RegionEntry {
     pub first: BlockId,
 }
 
+/// A flattened `finally` clause, which every way out of its `try` enters and
+/// only a normal completion leaves for the code after it
+/// ([`Function::finally_exits`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FinallyExit {
+    /// The block where the ways into the clause meet.
+    pub entry: BlockId,
+    /// The block of the code after the `try`.
+    pub after: BlockId,
+    /// The predecessors of `entry` that complete normally.
+    pub completing: Vec<BlockId>,
+}
+
 /// The `catch` a flattened body stands for, kept beside the marker that
 /// defines its result and options variables where the region ends
 /// ([`Function::catch_ends`]).
@@ -348,7 +381,8 @@ pub struct AliasObservations {
     /// Dead-store passes preserve these names. A synthetic read at a call
     /// would raise a false W210 for a parameter the callee only writes.
     pub names: std::collections::BTreeSet<String>,
-    /// A computed alias operand can expose an unnameable cell of this frame.
+    /// A computed alias operand can expose an unnameable cell of this frame,
+    /// as can a callee given a computed name for its `upvar`.
     pub has_opaque_scope_alias: bool,
 }
 
@@ -357,6 +391,61 @@ pub struct AliasObservations {
 pub(crate) enum DiagnosticCallFrame {
     Global,
     Caller,
+}
+
+/// What a script that is run-time data may write ([`Function::opaque_scripts`]).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum ScriptWrites {
+    /// Any variable.
+    Any,
+    /// Any variable, as code the module cannot see in the global frame: a read
+    /// counts it only where it always runs first.
+    Unseen,
+    /// These alone: `[list set x $v]` spells its command.
+    Names(std::collections::BTreeSet<String>),
+}
+
+impl Default for ScriptWrites {
+    fn default() -> Self {
+        Self::Names(std::collections::BTreeSet::new())
+    }
+}
+
+impl ScriptWrites {
+    pub(crate) fn is_none(&self) -> bool {
+        matches!(self, Self::Names(names) if names.is_empty())
+    }
+
+    /// What this script and another one may write.
+    pub(crate) fn and(self, other: Self) -> Self {
+        match (self, other) {
+            (Self::Names(mut names), Self::Names(more)) => {
+                names.extend(more);
+                Self::Names(names)
+            }
+            (Self::Unseen, other) | (other, Self::Unseen)
+                if other.is_none() || other == Self::Unseen =>
+            {
+                Self::Unseen
+            }
+            _ => Self::Any,
+        }
+    }
+
+    /// Whether it may write `name`, or an element of it, in some namespace.
+    pub(crate) fn may_write(&self, name: &str) -> bool {
+        let variable = |name: &str| {
+            let base = crate::naming::split_array_name(name).0;
+            tcl_syntax::naming::key_tail(base).to_owned()
+        };
+        match self {
+            Self::Any | Self::Unseen => true,
+            Self::Names(names) => {
+                let name = variable(name);
+                names.iter().any(|written| variable(written) == name)
+            }
+        }
+    }
 }
 
 /// One step of a script kept opaque ([`Function::caught_steps`]).
@@ -393,6 +482,39 @@ impl CaughtStep {
     }
 }
 
+/// The frame a body runs in.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(crate) enum BodyFrame {
+    /// A procedure's own, or one the build does not know.
+    #[default]
+    Procedure,
+    /// The global frame with `::` current, where a bare `x` and `::x` name
+    /// one variable: a top-level script in the root namespace, not a
+    /// procedure body analysed as one (#2305).
+    Root,
+    /// That of a `namespace eval`.
+    Namespace,
+}
+
+/// What the code a function calls or runs in another frame may do to a name
+/// that nothing in the function spells.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct CalleeNames {
+    /// [`Self::caller_frame_barrier`]'s `writes` less those of a callee whose
+    /// caller-frame script spells every name it writes and runs only the
+    /// registry's commands as far as the module can tell
+    /// ([`crate::cfg_builder::upvar_info::UpvarInfo::caller_frame_spelled_writes`]):
+    /// such a call may set another name only through code the module cannot
+    /// see, which [`crate::unseen_effects::Policy::Lenient`] does not assume.
+    /// Leaves out the writes of [`Function::opaque_scripts`].
+    pub unspelled_writes: bool,
+    /// Code this function runs in another frame may read a global only a value
+    /// spells (`proc r a {expr $a}`, `uplevel #0 {if $c {…}}`), so no store of
+    /// a global frame is dead to a rewrite. A diagnostic does not assume it
+    /// ([`crate::unseen_effects::Policy::Lenient`]).
+    pub reads_by_value: bool,
+}
+
 /// A complete control-flow graph for a single procedure or top-level script.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Function {
@@ -404,10 +526,7 @@ pub struct Function {
     /// procedure body. Like C Tcl's `CompileEnv.procPtr == NULL`, the role is
     /// structural, so a procedure named `::top` keeps its procedure role.
     pub top_level: bool,
-    /// Whether this body runs in the global frame with `::` current, where a
-    /// bare `x` and `::x` name one variable: a top-level script in the root
-    /// namespace, not a procedure body analysed as one (#2305).
-    pub(crate) root_frame: bool,
+    pub(crate) frame: BodyFrame,
     /// The namespace a bare `variable x` in this body names, from the body's
     /// [`crate::ir::ExecutionNamespace`]; `None` where it is selected at run
     /// time (a method's object namespace).
@@ -429,6 +548,11 @@ pub struct Function {
     /// → O107).  `(from_block, handler_block)` pairs; empty in codegen
     /// builds so the default bytecode is unchanged.
     pub exception_edges: Vec<(BlockId, BlockId)>,
+    /// The edges control takes only if a statement makes a loop jump that is
+    /// not written as one (`set r [step]`, where `step` may do `return -code
+    /// break`). What they carry is live, but a read is not reported as unset
+    /// for a path that takes one.
+    pub possible_jumps: FxHashSet<(BlockId, BlockId)>,
     /// The exception edges that run from the block before a flattened `catch`
     /// or `try` body, each with the block that holds the body's first
     /// command. The body may fail at that command before it has stored
@@ -436,6 +560,11 @@ pub struct Function {
     /// command is known to raise only after a store, the solver leaves the
     /// edge out. These edges are also in [`Self::exception_edges`].
     pub region_entries: Vec<RegionEntry>,
+    /// The flattened `finally` clauses that code after the `try` may follow.
+    /// A failure or a jump runs the clause too, and then goes on to where it
+    /// was going, so what it leaves unset is not what that code reads.
+    /// Empty in codegen builds.
+    pub finally_exits: Vec<FinallyExit>,
     /// The flattened `catch` regions of the function. The statement that ends
     /// each defines the result and options variables and carries no words of
     /// its own, which the code generator skips, so the words wait here for the
@@ -453,20 +582,66 @@ pub struct Function {
     pub command_binding_sites: Vec<CommandBindingSite>,
     /// Typed source commands whose known bindings may differ from the lowered builtin.
     pub(crate) rebound_command_bindings: FxHashSet<Span>,
+    /// Whether [`Self::rebound_command_bindings`] comes from the module's own
+    /// bindings. A body built alone has none, so it lists every command.
+    pub(crate) knows_module_bindings: bool,
     /// Post-dispatch effects of literal calls for the read-before-set verdict.
     pub(crate) diagnostic_call_frames: FxHashMap<Span, DiagnosticCallFrame>,
+    /// The calls marked as reaching code the module cannot see only for a
+    /// script the callee hands on
+    /// ([`crate::cfg_builder::upvar_info::ComputedCommand::Handed`]).
+    pub(crate) handed_script_calls: FxHashSet<Span>,
+    /// The calls whose procedure computes a command that its text states, and
+    /// that stays in the procedure's own frame
+    /// ([`crate::cfg_builder::global_write_info::GlobalWriteInfo::stated`]).
+    pub(crate) own_frame_calls: FxHashSet<Span>,
     /// The names of this frame that a procedure each statement reaches writes
     /// through `upvar`.
     pub(crate) callee_writes: FxHashMap<Span, std::collections::BTreeSet<String>>,
     /// For each `catch` or `try` kept opaque whose scripts reach such a
     /// procedure, what they do to those names, in order.
     pub(crate) caught_steps: FxHashMap<Span, Vec<CaughtStep>>,
+    /// The names an opaque statement's scripts may unset, or that a procedure
+    /// they reach may, by the statement's span.
+    pub(crate) arm_unbinds: FxHashMap<Span, std::collections::BTreeSet<String>>,
+    /// The words of each condition or dispatch, by the span of its definition
+    /// point, whose substitutions write a name (`if {[gets $f line] >= 0}`).
+    pub(crate) script_words: FxHashMap<Span, Vec<crate::ir_helpers::WordStep>>,
+    /// Those of [`Self::script_words`] that write one in a body
+    /// (`if {[if $c {set l 4}] ne ""}`), or through a procedure.
+    pub(crate) body_script_words: FxHashSet<Span>,
+    /// The names each statement or condition reads only because its write of
+    /// them may not happen (`$c && [set k 2]`), by the span of its definition
+    /// point. Such a read keeps the store before it, and uses the value only
+    /// where something reads what the write leaves.
+    pub(crate) kept_reads: FxHashMap<Span, std::collections::BTreeSet<String>>,
+    /// The names each statement or condition defines only because code that
+    /// its substitutions run in another frame may touch them (`[namespace eval
+    /// q {set a 1}]`), by the span of its definition point. Such code may
+    /// change a value; it need not bind a name that was unset.
+    pub(crate) elsewhere_writes: FxHashMap<Span, std::collections::BTreeSet<String>>,
+    /// The statements and conditions marked as running code the module cannot
+    /// see only for what such code in another frame may do.
+    pub(crate) elsewhere_unseen: FxHashSet<Span>,
+    /// A build for rewrites reads some call otherwise than a build for reports
+    /// ([`crate::ir::ComputedDefinitions::HaveNewNames`]). A statement or
+    /// condition may run code the module cannot see only for text a callee
+    /// evaluates (`if $c`), or a computed word may be the name of a variable
+    /// (#3675). A report counts neither.
+    pub(crate) rewrites_read_otherwise: bool,
+    /// What the words of a loop or a `try` that name its variables, or select
+    /// a handler, may do through a computed name, by the statement's span.
+    pub(crate) computed_binders: FxHashMap<Span, DynamicNameBarrier>,
     /// Exact user-procedure definitions whose bodies were inlined into this
     /// function and therefore no longer have a surviving call instruction.
     pub procedure_binding_requirements: Vec<tcl_runtime_api::ProcedureBindingIdentity>,
     /// Retained procedure target shared by all observed invocations of a
     /// written head. An ambiguous, absent, or replaced target has no proof.
     pub(crate) procedure_calls: std::sync::Arc<std::collections::BTreeMap<String, Option<String>>>,
+    /// [`Self::procedure_calls`] where code the module only runs as data
+    /// (`eval $script`) is taken to rebind no command.
+    pub(crate) observed_procedure_calls:
+        std::sync::Arc<std::collections::BTreeMap<String, Option<String>>>,
     /// Exact owning Tcl command for synthetic runtime boundaries emitted at a
     /// block. Absence means compiler-generated control, not a replay point.
     pub command_boundary_sites: HashMap<BlockId, CommandBindingSite>,
@@ -506,13 +681,29 @@ pub struct Function {
     /// reads this one and decides computed-head calls by its own rule, the
     /// same for `$o m` as a statement as for `[$o m]` in a word.
     pub caller_frame_barrier_except_computed_heads: crate::dynamic_names::DynamicNameBarrier,
-    /// [`Self::caller_frame_barrier`]'s `writes` less those of a callee whose
-    /// caller-frame script spells every name it writes and runs only the
-    /// registry's commands as far as the module can tell
-    /// ([`crate::cfg_builder::upvar_info::UpvarInfo::caller_frame_spelled_writes`]):
-    /// such a call may set another name only through code the module cannot
-    /// see, which [`crate::unseen_effects::Policy::Lenient`] does not assume.
-    pub caller_frame_unspelled_writes: bool,
+    /// What code in other frames does to names nothing here spells.
+    pub callee_names: CalleeNames,
+    /// The blocks whose commands raise the writes and destroys of
+    /// [`Self::caller_frame_barrier`], or `None` when one of them has no block
+    /// of its own to name.
+    pub caller_frame_barrier_blocks: Option<BTreeSet<BlockId>>,
+    /// The spans of the statements and conditions that run a script that is
+    /// run-time data (`puts [if 1 $script]`, `catch $script`), with what it may
+    /// write, from there on. [`CalleeNames::unspelled_writes`] leaves these out.
+    /// Where such a command stands by itself or in a condition, a barrier states
+    /// its effects, and [`Self::caller_frame_barrier`] doesn't.
+    pub(crate) opaque_scripts: rustc_hash::FxHashMap<Span, ScriptWrites>,
+    /// The spans of the statements and conditions whose scripts for this frame
+    /// all spell their commands, one that `list` builds included
+    /// (`eval [list puts $x]`): [`Self::opaque_scripts`] has what they write.
+    pub(crate) spelled_scripts: rustc_hash::FxHashSet<Span>,
+    /// The spans of the global statements that run one in a frame they select
+    /// (`namespace eval :: [list puts $x]`).
+    pub(crate) built_elsewhere: rustc_hash::FxHashSet<Span>,
+    /// The spans of the statements that keep such a script inside a body of
+    /// their own (`catch {eval $script; puts $x}`), where it may come before
+    /// other commands, each with the names it unsets after them.
+    pub(crate) opaque_scripts_inside: FxHashMap<Span, std::collections::BTreeSet<String>>,
     /// The commands the document declares as plain calls, with the frame
     /// effect each declaration states ([`crate::ir::DeclaredFrameEffects`]),
     /// as the module's command table holds them: the per-function
@@ -520,6 +711,8 @@ pub struct Function {
     /// effect here where the catalogue holds no command of that name. Empty
     /// for a CFG built without a module's command table.
     pub declared_frame_effects: std::sync::Arc<crate::ir::DeclaredFrameEffects>,
+    /// The builtins that the module may replace.
+    pub(crate) rebound_builtins: std::sync::Arc<crate::command_binding::ReboundBuiltins>,
     /// Variable stores that aliasing or a flattened `catch` can observe.
     pub alias_observations: AliasObservations,
     /// Block-name interner: names indexed by [`BlockId`]`.0`, in creation order.
@@ -529,6 +722,11 @@ pub struct Function {
 }
 
 impl Function {
+    /// Whether the body runs in the root frame ([`BodyFrame::Root`]).
+    pub(crate) fn in_root_frame(&self) -> bool {
+        self.frame == BodyFrame::Root
+    }
+
     /// The same retained procedure is called everywhere this head dispatches.
     pub(crate) fn calls_procedure(&self, head: &str, procedure: &str) -> bool {
         self.procedure_calls.get(head).and_then(Option::as_deref) == Some(procedure)
@@ -540,23 +738,37 @@ impl Function {
         let mut f = Self {
             name: name.into(),
             top_level: false,
-            root_frame: false,
+            frame: BodyFrame::default(),
             variable_namespace: None,
             entry: BlockId(0),
             blocks: HashMap::new(),
             loop_nodes: HashMap::new(),
             opaque_catch_bodies: HashMap::new(),
             exception_edges: Vec::new(),
+            possible_jumps: FxHashSet::default(),
             region_entries: Vec::new(),
+            finally_exits: Vec::new(),
             catch_ends: Vec::new(),
             inline_body_error_sites: Vec::new(),
             command_binding_sites: Vec::new(),
             rebound_command_bindings: FxHashSet::default(),
+            knows_module_bindings: false,
             diagnostic_call_frames: FxHashMap::default(),
+            handed_script_calls: FxHashSet::default(),
+            own_frame_calls: FxHashSet::default(),
             callee_writes: FxHashMap::default(),
             caught_steps: FxHashMap::default(),
+            arm_unbinds: FxHashMap::default(),
+            script_words: FxHashMap::default(),
+            body_script_words: FxHashSet::default(),
+            kept_reads: FxHashMap::default(),
+            elsewhere_writes: FxHashMap::default(),
+            elsewhere_unseen: FxHashSet::default(),
+            rewrites_read_otherwise: false,
+            computed_binders: FxHashMap::default(),
             procedure_binding_requirements: Vec::new(),
             procedure_calls: std::sync::Arc::default(),
+            observed_procedure_calls: std::sync::Arc::default(),
             command_boundary_sites: HashMap::new(),
             condition_owners: HashMap::new(),
             command_boundary_continuations: HashMap::new(),
@@ -565,8 +777,14 @@ impl Function {
             caller_frame_barrier: crate::dynamic_names::DynamicNameBarrier::default(),
             caller_frame_barrier_except_computed_heads:
                 crate::dynamic_names::DynamicNameBarrier::default(),
-            caller_frame_unspelled_writes: false,
+            callee_names: CalleeNames::default(),
+            caller_frame_barrier_blocks: Some(BTreeSet::new()),
+            opaque_scripts: rustc_hash::FxHashMap::default(),
+            spelled_scripts: rustc_hash::FxHashSet::default(),
+            built_elsewhere: rustc_hash::FxHashSet::default(),
+            opaque_scripts_inside: FxHashMap::default(),
             declared_frame_effects: std::sync::Arc::default(),
+            rebound_builtins: std::sync::Arc::default(),
             alias_observations: AliasObservations::default(),
             block_names: Vec::new(),
             name_to_id: FxHashMap::default(),

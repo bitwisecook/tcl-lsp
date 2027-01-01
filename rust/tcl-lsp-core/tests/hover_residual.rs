@@ -659,7 +659,7 @@ fn residual_hover_ipv4_unspecified_broadcast_documentation() {
 #[test]
 fn residual_hover_class_member_constructor_arity() {
     // The `constructor` keyword inside a class body that defines one renders
-    // a **constructor** summary with the parameter count. tclsh-proof:
+    // a **constructor** summary with the parameters. tclsh-proof:
     // `oo::class create P { constructor {a b} {} }; P new 1 2` succeeds, so
     // the constructor really takes two parameters.
     let src = concat!(
@@ -674,8 +674,8 @@ fn residual_hover_class_member_constructor_arity() {
     assert!(h.value.contains("constructor"), "{}", h.value);
     assert!(h.value.contains("::P"), "expected class name: {}", h.value);
     assert!(
-        h.value.contains("2 param"),
-        "expected 2-param constructor arity: {}",
+        h.value.contains("constructor {a b}"),
+        "expected the constructor's parameters: {}",
         h.value,
     );
 }

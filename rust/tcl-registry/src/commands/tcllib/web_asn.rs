@@ -37,6 +37,12 @@ fn rows(pkg: &'static str, table: &'static [Row]) -> Vec<CommandSpec> {
         .map(|&(name, arity, synopsis, summary)| CommandSpec {
             name,
             arity,
+            arg_roles: decoder_variables(name),
+            semantics: if decoder_variables(name).is_empty() {
+                SemanticsDeclaration::Inherited
+            } else {
+                SemanticsDeclaration::Declared(&crate::value_transfer::tcllib::WRITES_UNAUTHORED)
+            },
             hover: Some(HoverSnippet::brief(summary, synopsis, "tcllib package")),
             tcllib_package: Some(pkg),
             required_package: Some(pkg),
@@ -45,11 +51,46 @@ fn rows(pkg: &'static str, table: &'static [Row]) -> Vec<CommandSpec> {
         .collect()
 }
 
+/// The variables an `asn` decoder reads and writes: the data it takes its
+/// value from, then its results. A peek leaves the data as it is.
+fn decoder_variables(name: &str) -> &'static [(u8, ArgRole)] {
+    const PEEKS: &[(u8, ArgRole)] = &[
+        (0, ArgRole::VarRead),
+        (1, ArgRole::VarWrite),
+        (2, ArgRole::VarWrite),
+        (3, ArgRole::VarWrite),
+    ];
+    const TAKES: &[(u8, ArgRole)] = &[
+        (0, ArgRole::VarRead),
+        (0, ArgRole::VarWrite),
+        (1, ArgRole::VarWrite),
+        (2, ArgRole::VarWrite),
+        (3, ArgRole::VarWrite),
+    ];
+    match name {
+        // The first word is a channel.
+        "asn::asnGetResponse" => &[(1, ArgRole::VarWrite)],
+        // The second word is a length.
+        "asn::asnGetBytes" => &[
+            (0, ArgRole::VarRead),
+            (0, ArgRole::VarWrite),
+            (2, ArgRole::VarWrite),
+        ],
+        "asn::asnPeekByte" => &PEEKS[..2],
+        "asn::asnPeekTag" => PEEKS,
+        "asn::asnGetNull" | "asn::asnRetag" => &TAKES[..2],
+        "asn::asnGetString" => &TAKES[..4],
+        "asn::asnGetApplication" | "asn::asnGetContext" => TAKES,
+        name if name.starts_with("asn::asnGet") => &TAKES[..3],
+        _ => &[],
+    }
+}
+
 /// The `asn` package (BER/DER encode + decode primitives).
 const ASN_CMDS: &[Row] = &[
     (
         "asn::asnSequence",
-        Arity::at_least(1),
+        Arity::any(),
         &["asn::asnSequence evalue..."],
         "Takes zero or more encoded values, packs them into an ASN sequence and returns its encoded binary form.",
     ),
@@ -61,7 +102,7 @@ const ASN_CMDS: &[Row] = &[
     ),
     (
         "asn::asnSet",
-        Arity::at_least(1),
+        Arity::any(),
         &["asn::asnSet evalue..."],
         "Takes zero or more encoded values, packs them into an ASN set and returns its encoded binary form.",
     ),
@@ -73,7 +114,7 @@ const ASN_CMDS: &[Row] = &[
     ),
     (
         "asn::asnApplicationConstr",
-        Arity::at_least(2),
+        Arity::at_least(1),
         &["asn::asnApplicationConstr appNumber evalue..."],
         "Takes zero or more encoded values, packs them into an ASN application construct and returns its encoded binary.",
     ),
@@ -85,13 +126,13 @@ const ASN_CMDS: &[Row] = &[
     ),
     (
         "asn::asnChoice",
-        Arity::at_least(2),
+        Arity::at_least(1),
         &["asn::asnChoice appNumber evalue..."],
         "Takes zero or more encoded values, packs them into an ASN choice construct and returns its encoded binary form.",
     ),
     (
         "asn::asnChoiceConstr",
-        Arity::at_least(2),
+        Arity::at_least(1),
         &["asn::asnChoiceConstr appNumber evalue..."],
         "Takes zero or more encoded values, packs them into an ASN choice construct and returns its encoded binary form.",
     ),
@@ -121,7 +162,7 @@ const ASN_CMDS: &[Row] = &[
     ),
     (
         "asn::asnContextConstr",
-        Arity::at_least(2),
+        Arity::at_least(1),
         &["asn::asnContextConstr context evalue..."],
         "Takes zero or more encoded values and packs them into a constructed value with application tag, the context number.",
     ),
@@ -199,7 +240,7 @@ const ASN_CMDS: &[Row] = &[
     ),
     (
         "asn::asnPeekByte",
-        Arity::exact(2),
+        Arity::new(2, 3),
         &["asn::asnPeekByte data_var byte_var"],
         "Retrieve the first byte of the data, without modifing data_var.",
     ),
@@ -331,8 +372,8 @@ const ASN_CMDS: &[Row] = &[
     ),
     (
         "asn::asnTag",
-        Arity::at_least(1),
-        &["asn::asnTag tagnumber"],
+        Arity::new(1, 3),
+        &["asn::asnTag tagnumber ?class? ?tagstyle?"],
         "The ::asn::asnTag can be used to create a tag value.",
     ),
     (
@@ -377,8 +418,8 @@ const NCGI_CMDS: &[Row] = &[
     ),
     (
         "ncgi::header",
-        Arity::at_least(1),
-        &["ncgi::header args"],
+        Arity::any(),
+        &["ncgi::header ?type? ?key value ...?"],
         "Output the CGI header to standard output.",
     ),
     (
@@ -389,8 +430,8 @@ const NCGI_CMDS: &[Row] = &[
     ),
     (
         "ncgi::importAll",
-        Arity::at_least(1),
-        &["ncgi::importAll args"],
+        Arity::any(),
+        &["ncgi::importAll ?name ...?"],
         "This imports several CGI variables as Tcl variables.",
     ),
     (
@@ -407,7 +448,7 @@ const NCGI_CMDS: &[Row] = &[
     ),
     (
         "ncgi::multipart",
-        Arity::exact(1),
+        Arity::exact(2),
         &["ncgi::multipart {type query}"],
         "This procedure parses a multipart/form-data query.",
     ),
@@ -449,8 +490,8 @@ const NCGI_CMDS: &[Row] = &[
     ),
     (
         "ncgi::reset",
-        Arity::exact(1),
-        &["ncgi::reset {query type}"],
+        Arity::new(0, 2),
+        &["ncgi::reset ?query? ?type?"],
         "Set the query data and Content-Type for the current CGI session.",
     ),
     (
@@ -461,25 +502,25 @@ const NCGI_CMDS: &[Row] = &[
     ),
     (
         "ncgi::setDefaultValue",
-        Arity::exact(1),
+        Arity::exact(2),
         &["ncgi::setDefaultValue {key defvalue}"],
         "Set a CGI value if it does not already exists.",
     ),
     (
         "ncgi::setDefaultValueList",
-        Arity::exact(1),
+        Arity::exact(2),
         &["ncgi::setDefaultValueList {key defvaluelist}"],
         "Like ::ncgi::setDefaultValue except that the value already has list structure to represent multiple checkboxes or.",
     ),
     (
         "ncgi::setValue",
-        Arity::exact(1),
+        Arity::exact(2),
         &["ncgi::setValue {key value}"],
         "Set a CGI value, overriding whatever was present in the CGI environment already.",
     ),
     (
         "ncgi::setValueList",
-        Arity::exact(1),
+        Arity::exact(2),
         &["ncgi::setValueList {key valuelist}"],
         "Like ::ncgi::setValue except that the value already has list structure to represent multiple checkboxes or a.",
     ),
@@ -519,7 +560,7 @@ const HTMLPARSE_CMDS: &[Row] = &[
     ),
     (
         "htmlparse::debugCallback",
-        Arity::at_least(1),
+        Arity::any(),
         &["htmlparse::debugCallback tag slash param textBehindTheTag"],
         "This command is the standard callback used by the parser in ::htmlparse::parse if none was specified by the user.",
     ),
@@ -531,7 +572,7 @@ const HTMLPARSE_CMDS: &[Row] = &[
     ),
     (
         "htmlparse::2tree",
-        Arity::exact(1),
+        Arity::exact(2),
         &["htmlparse::2tree {html tree}"],
         "This command is a wrapper around ::htmlparse::parse which takes an HTML string (in html) and converts it into a.",
     ),

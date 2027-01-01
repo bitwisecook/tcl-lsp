@@ -126,7 +126,8 @@ platform and program axes build `tcl-lsp-server`, `tcl-mcp`, `tcl`, and
 `f5-query` independently and concurrently, preserving each program's Cargo
 feature graph. A branch workflow dispatch can enable the read-only
 `native_release_build_proof` input to exercise those builds without creating
-or publishing a release. The matrix
+or publishing a release; only that run also tests `tclvm`'s and the standalone
+runtime's file commands on Windows x64. The matrix
 uploads only short-lived workflow artefacts; the
 `linux-release-portability` fan-in waits for the release gate and enforces
 those Linux ABI floors before

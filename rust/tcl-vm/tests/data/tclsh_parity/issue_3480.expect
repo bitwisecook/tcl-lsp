@@ -1,0 +1,240 @@
+==== 8.4 file ====
+2
+2
+0
+0
+0
+xabx
+2
+111
+1:couldn't compile regular expression pattern: invalid escape \ sequence
+1
+n
+0:-1
+^\u41$ 1 couldn't compile regular expression pattern: invalid escape \ sequence
+^\u0041$ 0 1
+^\U41$ 1 couldn't compile regular expression pattern: invalid escape \ sequence
+^\U00000041$ 0 1
+^\u00411$ 0 0
+^\x00000041$ 0 1
+^\x10041$ 0 1
+^\x100000041$ 0 1
+[\x0041-\x0043] 0 1
+^\xg$ 1 couldn't compile regular expression pattern: invalid escape \ sequence
+1-B-
+==== 8.4 stdin ====
+2
+2
+0
+0
+0
+xabx
+2
+111
+1:couldn't compile regular expression pattern: invalid escape \ sequence
+1
+n
+0:-1
+^\u41$ 1 couldn't compile regular expression pattern: invalid escape \ sequence
+^\u0041$ 0 1
+^\U41$ 1 couldn't compile regular expression pattern: invalid escape \ sequence
+^\U00000041$ 0 1
+^\u00411$ 0 0
+^\x00000041$ 0 1
+^\x10041$ 0 1
+^\x100000041$ 0 1
+[\x0041-\x0043] 0 1
+^\xg$ 1 couldn't compile regular expression pattern: invalid escape \ sequence
+1-B-
+==== 8.5 file ====
+2
+2
+0
+0
+0
+xabx
+2
+111
+1:couldn't compile regular expression pattern: invalid escape \ sequence
+1
+n
+0:-1
+^\u41$ 1 couldn't compile regular expression pattern: invalid escape \ sequence
+^\u0041$ 0 1
+^\U41$ 1 couldn't compile regular expression pattern: invalid escape \ sequence
+^\U00000041$ 0 1
+^\u00411$ 0 0
+^\x00000041$ 0 1
+^\x10041$ 0 1
+^\x100000041$ 0 1
+[\x0041-\x0043] 0 1
+^\xg$ 1 couldn't compile regular expression pattern: invalid escape \ sequence
+1-B-
+==== 8.5 stdin ====
+2
+2
+0
+0
+0
+xabx
+2
+111
+1:couldn't compile regular expression pattern: invalid escape \ sequence
+1
+n
+0:-1
+^\u41$ 1 couldn't compile regular expression pattern: invalid escape \ sequence
+^\u0041$ 0 1
+^\U41$ 1 couldn't compile regular expression pattern: invalid escape \ sequence
+^\U00000041$ 0 1
+^\u00411$ 0 0
+^\x00000041$ 0 1
+^\x10041$ 0 1
+^\x100000041$ 0 1
+[\x0041-\x0043] 0 1
+^\xg$ 1 couldn't compile regular expression pattern: invalid escape \ sequence
+1-B-
+==== 8.6 file ====
+3
+3
+1
+0
+1
+xQx
+3
+101
+1:couldn't compile regular expression pattern: invalid escape \ sequence
+1
+y
+0:0
+^\u41$ 0 1
+^\u0041$ 0 1
+^\U41$ 0 1
+^\U00000041$ 0 1
+^\u00411$ 0 0
+^\x00000041$ 0 0
+^\x10041$ 0 0
+^\x100000041$ 0 0
+[\x0041-\x0043] 1 couldn't compile regular expression pattern: invalid character range
+^\xg$ 1 couldn't compile regular expression pattern: invalid escape \ sequence
+0ABA
+==== 8.6 stdin ====
+3
+3
+1
+0
+1
+xQx
+3
+101
+1:couldn't compile regular expression pattern: invalid escape \ sequence
+1
+y
+0:0
+^\u41$ 0 1
+^\u0041$ 0 1
+^\U41$ 0 1
+^\U00000041$ 0 1
+^\u00411$ 0 0
+^\x00000041$ 0 0
+^\x10041$ 0 0
+^\x100000041$ 0 0
+[\x0041-\x0043] 1 couldn't compile regular expression pattern: invalid character range
+^\xg$ 1 couldn't compile regular expression pattern: invalid escape \ sequence
+0ABA
+==== 9.0 file ====
+3
+3
+1
+0
+1
+xQx
+3
+101
+1:cannot compile regular expression pattern: invalid escape \ sequence
+1
+y
+0:0
+^\u41$ 0 1
+^\u0041$ 0 1
+^\U41$ 0 1
+^\U00000041$ 0 1
+^\u00411$ 0 0
+^\x00000041$ 0 0
+^\x10041$ 0 0
+^\x100000041$ 0 0
+[\x0041-\x0043] 1 cannot compile regular expression pattern: invalid character range
+^\xg$ 1 cannot compile regular expression pattern: invalid escape \ sequence
+0ABA
+==== 9.0 stdin ====
+3
+3
+1
+0
+1
+xQx
+3
+101
+1:cannot compile regular expression pattern: invalid escape \ sequence
+1
+y
+0:0
+^\u41$ 0 1
+^\u0041$ 0 1
+^\U41$ 0 1
+^\U00000041$ 0 1
+^\u00411$ 0 0
+^\x00000041$ 0 0
+^\x10041$ 0 0
+^\x100000041$ 0 0
+[\x0041-\x0043] 1 cannot compile regular expression pattern: invalid character range
+^\xg$ 1 cannot compile regular expression pattern: invalid escape \ sequence
+0ABA
+==== 9.1 file ====
+3
+3
+1
+0
+1
+xQx
+3
+101
+1:cannot compile regular expression pattern: invalid escape \ sequence
+1
+y
+0:0
+^\u41$ 0 1
+^\u0041$ 0 1
+^\U41$ 0 1
+^\U00000041$ 0 1
+^\u00411$ 0 0
+^\x00000041$ 0 0
+^\x10041$ 0 0
+^\x100000041$ 0 0
+[\x0041-\x0043] 1 cannot compile regular expression pattern: invalid character range
+^\xg$ 1 cannot compile regular expression pattern: invalid escape \ sequence
+0ABA
+==== 9.1 stdin ====
+3
+3
+1
+0
+1
+xQx
+3
+101
+1:cannot compile regular expression pattern: invalid escape \ sequence
+1
+y
+0:0
+^\u41$ 0 1
+^\u0041$ 0 1
+^\U41$ 0 1
+^\U00000041$ 0 1
+^\u00411$ 0 0
+^\x00000041$ 0 0
+^\x10041$ 0 0
+^\x100000041$ 0 0
+[\x0041-\x0043] 1 cannot compile regular expression pattern: invalid character range
+^\xg$ 1 cannot compile regular expression pattern: invalid escape \ sequence
+0ABA

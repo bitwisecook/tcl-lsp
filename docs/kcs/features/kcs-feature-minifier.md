@@ -33,7 +33,7 @@ all-editors, tcl-lsp CLI, transform
 
 1. Strips all comments (`#` to end of line — in **script** position only).
 2. Collapses inter-command whitespace (blank lines, indentation) to semicolons.
-3. Collapses intra-command whitespace to single spaces.
+3. Collapses intra-command whitespace to single spaces.  In an iRule it also drops the space between two braced words (`if {$x}{…}`), except at the top level: BIG-IP refuses `proc p {n}{…}` over iControl REST.
 4. Recursively minifies braced body arguments (proc bodies, if/while/for/foreach blocks).
 5. Minifies the braced clause list of a `switch` (or Expect `expect`) with the Tcl **list** grammar: a braced case list is a list, not a script, so a `#` there is an ordinary pattern, never a comment.  Patterns, clause flags, and fall-through `-` markers are re-emitted exactly as written; only braced bodies are recursively minified.  A malformed (for example odd-length) case list is preserved verbatim so the runtime error is unchanged.
 6. Preserves quoted strings and non-script braced literals verbatim.  Expressions and command substitutions keep their words; only the whitespace between them collapses.
@@ -57,6 +57,8 @@ In addition to basic minification:
 - **A procedure is renamed only when no other word spells its name.**  A callback (`after 0 name 1`, `lsort -command "name"`), a list word or a qualified definition (`proc ns::name`) keeps it.
 - **`upvar` / `uplevel` block every scope**: they reach a caller frame chosen at runtime, so any proc's locals may be observed by name while one exists.
 - **Code the analyser cannot see blocks every scope too**: a command defined in another file, a computed `$cmd`, a sourced file, or a stubbed command that does not state `-frame own` or `-frame none` ([stubs](../kcs-howto-annotate-commands-with-stubs.md)) may run `uplevel 1 {set v …}` itself, or add an execution trace that does. With `foo` defined elsewhere as `uplevel 1 {set longname 2}`, `proc p {} {set longname 1; foo; return $longname}` returns 2 on Tcl 8.4 to 9.1, and returned 1 once `longname` was renamed, so no variable is renamed while such a command appears anywhere in the script.
+- **Names handed to a package's command** (`cmdline::getopt argv {v} option value`): where the registry marks the word as a variable, the variable is renamed with the word or keeps its name. A word the registry does not describe may be a name the command uses with `upvar`, so every variable it spells keeps its name. If such a word is computed (`$which`), every variable whose name the file also spells as data does.
+- **Names an alias holds** (`interp alias {} bump {} incr counter`) are never renamed, in any scope.
 - A variable whose name is the bare target of a read-modify-write (`incr`/`append`/`lappend`/`lset`) or destroy (`unset`) command keeps its name everywhere.
 - Re-definition sites (`set x 2` after `set x 1`) and other bare-name reference sites are renamed in lock-step with the declaration and `$x` reads.
 - Namespace-qualified variables (`::var`, `ns::var`) and locals aliasing a global/namespace cell (`global v`, `variable v`) are never renamed.
@@ -99,7 +101,14 @@ error` becomes `return -code 1`. Neither are values, words in braced data, the
 options of library packages, or the words of a command whose name the script
 passes to another command, as `proc`, `rename` and `interp alias` do.
 
-**Aggressive mode is not frame-transparent.**  The aliasing passes inject `set alias value` preambles (`set ::alias value` when a procedure reads the alias): these create real Tcl variables that are visible to `info vars`, fire variable traces, and would collide with a same-named variable that exists only in the hosting interpreter (one set before the minified script is sourced).  The alias generators avoid every name visible in the script itself — compacted shorts, every analysed or SSA-known variable name, and every `$name` reference — so a collision with a name that appears anywhere in the script cannot happen.  Use basic or compact mode when the script must not add variables.
+In an iRule, the words of the F5 commands stay whole too, because BIG-IP
+compares them in full: `class m` does not load, and `HTTP::header e X` reads a
+header named `e`. The same holds for `lsearch` and `trace`. The exceptions
+are `table`, `SSL::cert` and `SSL::cipher`, which BIG-IP 21.1.0.4 was measured
+to take shortened, as it does the words of `string`, `info`, `array`, `clock`
+and `binary`.
+
+**Aggressive mode is not frame-transparent.**  The aliasing passes inject `set alias value` preambles (`set ::alias value` when a procedure reads the alias, with four characters after the name that differ from file to file unless `--isolated` is given): these create real Tcl variables that are visible to `info vars`, fire variable traces, and would collide with a same-named variable that exists only in the hosting interpreter (one set before the minified script is sourced).  The alias generators avoid every name visible in the script itself — compacted shorts, every analysed or SSA-known variable name, and every `$name` reference — so a collision with a name that appears anywhere in the script cannot happen.  Use basic or compact mode when the script must not add variables.
 
 ## Examples
 
@@ -202,7 +211,8 @@ proc unsafe {} {global myvar;set myvar 42}
 - Aggressive mode's alias variables cannot be proven absent from the *hosting* interpreter's frames — only from the script itself.  That is why the tier is documented as behaviour-changing.
 - Tcl's own usage message for a renamed procedure shows the short parameter names (`should be "f a"`).
 - An iRule gets no alias variables: its top level cannot run `set`.
-- Two files minified on their own can use the same alias names, so load both into one interpreter only from the default or compact tier.
+- Two files minified on their own with `--isolated` can use the same alias names, so load both into one interpreter only without it.
+- `tcl minify` does not repair a script that ends inside a brace, bracket or quote.
 - `isolated` is a user assertion, not something the tool verifies: only pass it for scripts with no external callers (e.g. a self-contained iRule event body or a standalone script).
 
 ## Operational context

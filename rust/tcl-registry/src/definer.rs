@@ -1563,6 +1563,25 @@ impl DefinerFamily {
         matches!(self, Self::TclOo)
     }
 
+    /// Whether the members are ordinary commands that a script reaches through
+    /// `uplevel` from a definition, as `TclOO`'s in `::oo::define` are.
+    #[must_use]
+    pub const fn members_are_commands(self) -> bool {
+        matches!(self, Self::TclOo)
+    }
+
+    /// The member keyword that `word` names. `TclOO`'s members are ordinary
+    /// commands of `::oo::define` and `::oo::objdefine`, so a qualified
+    /// spelling names the same member (tclsh 8.6.18 and 9.0.4, #3582).
+    #[must_use]
+    pub fn member_keyword(self, word: &str) -> &str {
+        if matches!(self, Self::TclOo) {
+            tcloo_member_keyword(word)
+        } else {
+            word
+        }
+    }
+
     /// Registry-owned current-namespace policy for executable member bodies.
     ///
     /// `JimClass` reports [`MemberCurrentNamespace::DefinedEntity`] although
@@ -1602,6 +1621,19 @@ impl DefinerFamily {
     pub const fn receiver_namespace_script_methods(self) -> &'static [&'static str] {
         match self {
             Self::TclOo => &["eval"],
+            Self::Snit | Self::Itcl | Self::JimClass | Self::SpecTcl | Self::SslicTcl => &[],
+        }
+    }
+
+    /// The built-in object methods (each one of the family grammar's
+    /// [`DefinitionBodyGrammar::builtin_object_methods`]) whose result is the
+    /// fully qualified name of an object variable, which no local of the
+    /// caller answers to (tclsh 8.6.18, 9.0.4: `my varname v` ->
+    /// `::oo::Obj22::v`).
+    #[must_use]
+    pub const fn object_variable_name_methods(self) -> &'static [&'static str] {
+        match self {
+            Self::TclOo => &["varname"],
             Self::Snit | Self::Itcl | Self::JimClass | Self::SpecTcl | Self::SslicTcl => &[],
         }
     }
@@ -1883,6 +1915,15 @@ impl Wrapping {
     };
 }
 
+/// [`DefinerFamily::member_keyword`] for `TclOO`.
+pub(crate) fn tcloo_member_keyword(word: &str) -> &str {
+    let relative = word.strip_prefix("::").unwrap_or(word);
+    relative
+        .strip_prefix("oo::define::")
+        .or_else(|| relative.strip_prefix("oo::objdefine::"))
+        .unwrap_or(word)
+}
+
 /// The literal value of argv position `index`, when it is one.
 fn literal_argument(words: InvocationArguments<'_>, index: usize) -> Option<&str> {
     match words.argv_at(index) {
@@ -1917,6 +1958,7 @@ impl DefinitionBodyGrammar {
     #[must_use]
     pub fn member(&self, keyword: &str) -> Option<&'static MemberSpec> {
         // `members` is `&'static`, so the borrow can be handed back as static.
+        let keyword = self.family.member_keyword(keyword);
         let idx = self.members.iter().position(|m| m.keyword == keyword)?;
         Some(&self.members[idx])
     }
@@ -1960,7 +2002,7 @@ impl DefinitionBodyGrammar {
         dialect: Option<SurfaceQuery<'_>>,
         outer: Wrapping,
     ) -> Option<MemberRow> {
-        let member = self.member(literal_argument(words, keyword_index)?)?;
+        let member = self.member_named(literal_argument(words, keyword_index)?, dialect)?;
         let first = keyword_index + 1;
         let args = words.slice_from(first);
         if member.kind == MemberKind::Wrapper {
@@ -1969,7 +2011,9 @@ impl DefinitionBodyGrammar {
                 .unwrap_or(WrapperShift::NONE)
                 .within(outer.shift);
             let surface = member.surface.or(outer.surface);
-            if literal_argument(args, 0).is_some_and(|inner| self.is_member(inner)) {
+            if literal_argument(args, 0)
+                .is_some_and(|inner| self.member_named(inner, dialect).is_some())
+            {
                 return self.member_row_within(first, words, dialect, Wrapping { shift, surface });
             }
             if !member.wrapper_block_body || args.exact_argv_len() != Some(1) {
@@ -2090,7 +2134,7 @@ impl DefinitionBodyGrammar {
         dialect: Option<SurfaceQuery<'_>>,
         admit: fn(ArgRole) -> bool,
     ) -> Vec<usize> {
-        let Some(member) = self.member(keyword) else {
+        let Some(member) = self.member_named(keyword, dialect) else {
             return Vec::new();
         };
         if member.unavailable_option_for(args, dialect).is_some() {
@@ -2116,7 +2160,7 @@ impl DefinitionBodyGrammar {
                 let Some((inner, rest)) = args.split_first() else {
                     return Vec::new();
                 };
-                if self.member(inner).is_some() {
+                if self.member_named(inner, dialect).is_some() {
                     self.member_indices_where(inner, rest, dialect, admit)
                         .into_iter()
                         .map(|index| index + 1)
@@ -2204,7 +2248,7 @@ impl DefinitionBodyGrammar {
     /// Whether `keyword` is a recognised member sub-keyword.
     #[must_use]
     pub fn is_member(&self, keyword: &str) -> bool {
-        self.members.iter().any(|m| m.keyword == keyword)
+        self.member(keyword).is_some()
     }
 
     /// Whether a member named `name` is **exported by default** under this
@@ -2440,6 +2484,14 @@ impl TclOoDefinitionSide {
         }
     }
 
+    /// The member that `word` names through this side's namespace.
+    fn unqualified(self, word: &str) -> Option<&str> {
+        let namespace = self.namespace();
+        word.strip_prefix(namespace)
+            .or_else(|| word.strip_prefix(namespace.trim_start_matches("::")))?
+            .strip_prefix("::")
+    }
+
     fn admits(self, member: &MemberSpec) -> bool {
         match member.keyword {
             "class" => self == Self::Object,
@@ -2471,6 +2523,11 @@ impl DefinitionBodyGrammar {
         let members = || self.members.iter().filter(|member| side.admits(member));
         let member = if let Some(exact) = members().find(|member| member.keyword == word) {
             exact
+        } else if let Some(name) = side.unqualified(word) {
+            // Only the definer itself completes a prefix, and `property` lives
+            // in the configurable classes' own namespace.
+            members()
+                .find(|member| member.keyword == name && member.kind != MemberKind::FlagKeyed)?
         } else {
             // The configurable namespace inherits exact commands through its
             // path. Its property aliases do not participate in the ordinary
@@ -2501,6 +2558,64 @@ impl DefinitionBodyGrammar {
         } else {
             Some(member)
         }
+    }
+
+    /// The member that `word` names in some definition of this family: its
+    /// own name, or for `TclOO` a prefix or qualified name on either side.
+    #[must_use]
+    pub fn member_named(
+        &self,
+        word: &str,
+        dialect: Option<SurfaceQuery<'_>>,
+    ) -> Option<&'static MemberSpec> {
+        self.member(word).or_else(|| {
+            [TclOoDefinitionSide::Class, TclOoDefinitionSide::Object]
+                .into_iter()
+                .filter(|_| self.family == DefinerFamily::TclOo)
+                .find_map(|side| self.tcloo_definition_member(word, side, dialect))
+        })
+    }
+
+    /// The member words of one definition statement that are shortened or
+    /// qualified, by position, with the member's own name.
+    #[must_use]
+    pub fn respelled_members<S: AsRef<str>>(
+        &self,
+        words: &[S],
+        mut side: TclOoDefinitionSide,
+        dialect: Option<SurfaceQuery<'_>>,
+    ) -> Vec<(usize, &'static str)> {
+        let mut respelled = Vec::new();
+        if self.family != DefinerFamily::TclOo {
+            return respelled;
+        }
+        for (index, word) in words.iter().enumerate() {
+            let word = word.as_ref();
+            let Some(member) = self.tcloo_definition_member(word, side, dialect) else {
+                break;
+            };
+            if member.keyword != word {
+                respelled.push((index, member.keyword));
+            }
+            if member.kind != MemberKind::Wrapper {
+                break;
+            }
+            side = side.wrapped_by(member);
+        }
+        respelled
+    }
+
+    /// Whether `word` names a member through either definition namespace. Tcl
+    /// runs `::oo::objdefine::method` in a class's definition too: it makes a
+    /// method of the class object (tclsh 8.6.18 and 9.0.4).
+    #[must_use]
+    pub fn is_tcloo_qualified_member(&self, word: &str) -> bool {
+        [TclOoDefinitionSide::Class, TclOoDefinitionSide::Object]
+            .into_iter()
+            .any(|side| {
+                side.unqualified(word).is_some()
+                    && self.tcloo_definition_member(word, side, None).is_some()
+            })
     }
 
     fn tcloo_object_self_available(
@@ -3450,6 +3565,7 @@ const SPECTCL_COMMAND_MEMBERS: &[MemberSpec] = &[
     setting_word("is_unescape"),
     setting_word("cfg_rewrite_name"),
     setting_word("max_leading_option_words"),
+    setting_word("reserved_trailing_surface"),
 ];
 
 /// The six documentation keys of a `hover { … }` block.  `synopsis` and
@@ -3890,10 +4006,42 @@ mod tests {
         CallableRole, DeclaredMemberVisibility, DefinerFamily, ITCL_GRAMMAR, InitTiming,
         MemberArity, MemberEffect, MemberReceiver, MemberRetraction, MemberRow, MemberVisibility,
         RelationSlot, SNIT_GRAMMAR, SlotOp, SlotSpec, StateScope, TCL90_MEMBERS, TCLOO_GRAMMAR,
+        TclOoDefinitionSide,
     };
     use crate::arg_role::ArgRole;
     use crate::invocation_words::{InvocationArguments, InvocationWord};
     use crate::value_transfer::inputs::OperandId;
+
+    /// tclsh 8.6.18 and 9.0.4: a qualified definition command is an ordinary
+    /// command, so it takes no abbreviation and exists only in its namespace.
+    #[test]
+    fn a_qualified_definition_command_names_its_member_3582() {
+        let member = |word, side| {
+            TCLOO_GRAMMAR
+                .tcloo_definition_member(word, side, None)
+                .map(|member| member.keyword)
+        };
+        let (class, object) = (TclOoDefinitionSide::Class, TclOoDefinitionSide::Object);
+        for word in ["::oo::define::method", "oo::define::method"] {
+            assert_eq!(member(word, class), Some("method"));
+            assert_eq!(member(word, object), None);
+            assert!(TCLOO_GRAMMAR.is_member(word));
+        }
+        assert_eq!(member("::oo::objdefine::method", object), Some("method"));
+        for word in [
+            "::oo::define::meth",
+            "::oo::define::nosuch",
+            "::oo::define::property",
+            "::other::method",
+            "define::method",
+        ] {
+            assert_eq!(member(word, class), None, "{word}");
+        }
+        assert_eq!(member("::oo::objdefine::constructor", object), None);
+        assert!(TCLOO_GRAMMAR.is_tcloo_qualified_member("::oo::objdefine::method"));
+        assert!(!TCLOO_GRAMMAR.is_tcloo_qualified_member("method"));
+        assert!(!SNIT_GRAMMAR.is_member("::oo::define::method"));
+    }
 
     fn strs(words: &[&str]) -> Vec<String> {
         words.iter().map(ToString::to_string).collect()
@@ -3928,6 +4076,20 @@ mod tests {
             if family.member_current_namespace() == super::MemberCurrentNamespace::DefinedEntity {
                 assert!(family.receiver_namespace_script_methods().is_empty());
             }
+        }
+    }
+
+    #[test]
+    fn object_variable_name_methods_are_builtin_object_methods() {
+        let names = DefinerFamily::TclOo.object_variable_name_methods();
+        assert!(!names.is_empty());
+        for name in names {
+            assert!(
+                TCLOO_GRAMMAR
+                    .builtin_object_method(name, super::MethodReach::SelfDispatch)
+                    .is_some(),
+                "{name}"
+            );
         }
     }
 

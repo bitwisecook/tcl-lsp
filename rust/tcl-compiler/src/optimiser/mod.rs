@@ -66,8 +66,8 @@ pub mod unused_procs;
 
 pub use elimination::DeadStore;
 pub use manager::{
-    apply_optimisations, finalise_optimisations, find_dead_stores, optimise, optimise_by_pass,
-    optimise_raw, optimise_raw_for_profile, optimise_source_multipass,
+    DocumentFacts, apply_optimisations, finalise_optimisations, find_dead_stores, is_cut_short,
+    optimise, optimise_by_pass, optimise_raw, optimise_raw_for_profile, optimise_source_multipass,
     optimise_source_multipass_admitting, optimise_source_multipass_filtered, optimise_unit,
     optimise_unit_raw, optimise_with_dialect,
 };
@@ -78,7 +78,7 @@ use tcl_core_types::DiagCode;
 
 use tcl_lexer::Span;
 
-use crate::compilation_unit::CompilationUnit;
+use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 
 /// Depth cap shared by every pass's `Script`/`Statement` body-recursion walk
 /// (`propagation`, `expr_simplify`, `pattern_recognition`,
@@ -235,6 +235,8 @@ pub struct PassContext<'a> {
     /// for `"f5-irules"` without threading it through every
     /// entry point.
     pub dialect: Option<&'static tcl_dialect::DialectProfile>,
+    /// The encoding the user declared for the document.
+    pub source_encoding: Option<tcl_dialect::DeclaredEncoding>,
     /// Accumulator for produced optimisations.
     pub optimisations: Vec<Optimisation>,
     /// Accumulator for the **O109 dead stores** the elimination pass
@@ -258,6 +260,8 @@ pub struct PassContext<'a> {
     /// Names whose values must be preserved across `when <event>`
     /// boundaries (iRules-specific).
     pub cross_event_vars: HashSet<String>,
+    /// The iRules that share the connection and may call the procs.
+    pub other_irules: crate::other_irules::OtherIrules,
     /// Group-id allocator.
     pub next_group: u32,
     /// Optional structured IR — some passes walk the pre-CFG
@@ -278,6 +282,10 @@ pub struct PassContext<'a> {
     /// command rebound anywhere in the module is never folded with its
     /// original semantics.
     pub command_mutations: crate::command_binding::ModuleCommandMutations,
+    /// Spans of the statements lowered from a builtin's name that may run
+    /// another command: [`crate::cfg::Function::rebound_command_bindings`] of
+    /// every function, at document positions.
+    rebound: HashSet<tcl_lexer::Span>,
 }
 
 impl<'a> PassContext<'a> {
@@ -337,9 +345,26 @@ impl<'a> PassContext<'a> {
         tcl_dialect::VarSyntax::of_profile(self.dialect)
     }
 
+    /// Whether `stmt` may run a command other than the builtin it was lowered
+    /// as (`set` after `rename append set`), so its shape says nothing about
+    /// what it does (#3273).
+    #[must_use]
+    pub fn may_run_another_command(&self, stmt: &crate::ir::Statement) -> bool {
+        self.rebound.contains(&stmt.span())
+    }
+
     /// Record an optimisation diagnostic.
     pub fn report(&mut self, opt: Optimisation) {
         self.optimisations.push(opt);
+    }
+
+    /// Whether the command at `span` holds an expression that is left as it is
+    /// written ([`tcl_syntax::expr::parser::chooses_a_grouped_spelling`]).
+    #[must_use]
+    pub(crate) fn keeps_the_expression_at(&self, span: tcl_lexer::Span) -> bool {
+        self.source
+            .get(helpers::spans::full_rewrite_span(self.source, span).as_range())
+            .is_some_and(tcl_syntax::expr::parser::chooses_a_grouped_spelling)
     }
 
     /// The fold inputs a rewrite evaluates under: this context's registry
@@ -499,6 +524,15 @@ impl PassId {
 ///   sink-set rewrites (paired delete + insert; falls back to
 ///   hint-only when the original `set` span is local-offset).
 pub fn run_passes(ctx: &mut PassContext<'_>, cu: &CompilationUnit, passes: &[PassId]) {
+    ctx.rebound = std::iter::once(&cu.top_level)
+        .chain(cu.procedures.values())
+        .chain(cu.methods.values())
+        .chain(cu.body_units.values())
+        .flat_map(|fu| {
+            let spans = fu.cfg.rebound_command_bindings.iter();
+            spans.map(|span| fu.abs_span(*span))
+        })
+        .collect();
     for pass in passes {
         match pass {
             PassId::BranchFolding => branch_folding::run(ctx, cu),
@@ -513,6 +547,111 @@ pub fn run_passes(ctx: &mut PassContext<'_>, cu: &CompilationUnit, passes: &[Pas
         }
     }
     drop_non_ascii_folds(ctx);
+    drop_shared_script_edits(ctx, &cu.ir_module);
+    drop_rewrites_beside_quoted_names(ctx, cu);
+    drop_rewrites_outside_the_source(&mut ctx.optimisations, cu.source.len());
+}
+
+/// Drop each rewrite inside a script the inliner copied from a procedure
+/// (`proc w {} {uplevel 1 {puts $n}}`) into one that calls it: the script is
+/// written once and runs for every caller, and what one caller proves of it
+/// need not hold for the next. A group goes as one.
+fn drop_shared_script_edits(ctx: &mut PassContext<'_>, module: &IrModule) {
+    let mut shared: Vec<tcl_lexer::Span> = Vec::new();
+    let bodies = module.procedures.values().map(|procedure| &procedure.body);
+    for body in bodies.chain([&module.top_level]) {
+        crate::ir::for_each_statement(body, &mut |stmt| {
+            if let crate::ir::Statement::Block { span, body, .. } = stmt {
+                shared.extend(
+                    body.statements
+                        .iter()
+                        .map(crate::ir::Statement::span)
+                        .filter(|inner| inner.start() < span.start() || inner.end() > span.end()),
+                );
+            }
+        });
+    }
+    if shared.is_empty() {
+        return;
+    }
+    drop_rewrites(&mut ctx.optimisations, |opt| {
+        !opt.hint_only
+            && shared
+                .iter()
+                .any(|inner| opt.span.start() < inner.end() && inner.start() < opt.span.end())
+    });
+}
+
+/// Drop each rewrite `wrong` picks. A group goes as one.
+fn drop_rewrites(optimisations: &mut Vec<Optimisation>, wrong: impl Fn(&Optimisation) -> bool) {
+    let groups: HashSet<u32> = optimisations
+        .iter()
+        .filter(|opt| wrong(opt))
+        .filter_map(|opt| opt.group)
+        .collect();
+    optimisations
+        .retain(|opt| !wrong(opt) && opt.group.is_none_or(|group| !groups.contains(&group)));
+}
+
+/// Drop each rewrite of text that is not in the source: a pass found it in a
+/// carried script ([`crate::carried`]), whose text the document does not hold
+/// where it runs (#3289).
+pub(super) fn drop_rewrites_outside_the_source(optimisations: &mut Vec<Optimisation>, len: usize) {
+    drop_rewrites(optimisations, |opt| opt.span.end() as usize > len);
+}
+
+/// Whether a word has to quote `name` to spell it. A computed one (`[f $x]`)
+/// is not counted.
+fn needs_quoting(name: &str) -> bool {
+    let quoted = |c: char| c.is_ascii_whitespace() || "\"{}];".contains(c);
+    name.contains('\\') || (!name.contains(['$', '[']) && name.contains(quoted))
+}
+
+/// Whether `text` holds `name` other than right after an opening brace.
+fn prints_bare(text: &str, name: &str) -> bool {
+    text.match_indices(name)
+        .any(|(at, _)| !text[..at].ends_with('{'))
+}
+
+/// Drop each rewrite that a name [`needs_quoting`] picks may make wrong. The
+/// passes read and print a name as its word is written (#3400), so `a\ b` and
+/// `{a b}` are two variables to them: a body with a backslash in a name keeps
+/// all its text. Elsewhere a rewrite must not print the name as a bare word.
+/// Names used outside every procedure count for the code that is in none.
+fn drop_rewrites_beside_quoted_names(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
+    fn quoted(unit: &FunctionUnit) -> impl Iterator<Item = &str> {
+        let names = unit.ssa.var_names().iter().map(AsRef::as_ref);
+        names.filter(|name: &&str| needs_quoting(name))
+    }
+    let outside: Vec<&str> = std::iter::once(&cu.top_level)
+        .chain(cu.methods.values())
+        .chain(cu.body_units.values())
+        .flat_map(quoted)
+        .collect();
+    let inside: Vec<_> = cu
+        .procedures
+        .iter()
+        .map(|(name, unit)| (name, quoted(unit).collect::<Vec<_>>()))
+        .filter(|(_, names)| !names.is_empty())
+        .collect();
+    if outside.is_empty() && inside.is_empty() {
+        return;
+    }
+    let procedures = &cu.ir_module.procedures;
+    drop_rewrites(&mut ctx.optimisations, |opt| {
+        let misprints = |names: &[&str]| {
+            (names.iter()).any(|name| name.contains('\\') || prints_bare(&opt.replacement, name))
+        };
+        let mut around = procedures
+            .iter()
+            .filter(|(_, procedure)| {
+                procedure.span.start() <= opt.span.start() && opt.span.end() <= procedure.span.end()
+            })
+            .peekable();
+        (around.peek().is_none() && misprints(&outside))
+            || around
+                .any(|(name, _)| (inside.iter()).any(|(of, names)| *of == name && misprints(names)))
+    });
 }
 
 /// Drop each constant-folding rewrite that writes text the target does not
@@ -520,22 +659,12 @@ pub fn run_passes(ctx: &mut PassContext<'_>, cu: &CompilationUnit, passes: &[Pas
 /// non-ASCII character where some release reads the script in `encoding
 /// system` (8.4–8.6, or a profile that names no release). There a value
 /// computed from code points (`format %c 233`) reads back as its UTF-8
-/// bytes, and nothing tells it from text the program spelled (#2248). A
-/// group goes as one.
+/// bytes, and nothing tells it from text the program spelled (#2248).
 fn drop_non_ascii_folds(ctx: &mut PassContext<'_>) {
-    let source = tcl_registry::value_transfer::TargetSemantics::of(ctx.dialect).source;
-    let writes_non_ascii = |opt: &Optimisation| {
+    let source = tcl_dialect::SourceReading::of(ctx.dialect).declaring(ctx.source_encoding);
+    drop_rewrites(&mut ctx.optimisations, |opt| {
         opt.code.opt_category() == Some(tcl_core_types::OptCategory::ConstantFolding)
             && !source.round_trips(&opt.replacement)
-    };
-    let groups: HashSet<u32> = ctx
-        .optimisations
-        .iter()
-        .filter(|opt| writes_non_ascii(opt))
-        .filter_map(|opt| opt.group)
-        .collect();
-    ctx.optimisations.retain(|opt| {
-        !writes_non_ascii(opt) && opt.group.is_none_or(|group| !groups.contains(&group))
     });
 }
 

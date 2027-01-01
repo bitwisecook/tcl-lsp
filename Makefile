@@ -10,8 +10,8 @@
 #
 # Prerequisites:
 #   - Rust stable with cargo (via rustup).  The workspace tracks the floating
-#     `stable` channel pinned in rust-toolchain.toml; current stable is 1.100.1,
-#     released 2026-11-27.  `Cargo.toml` `rust-version` is authoritative.
+#     `stable` channel pinned in rust-toolchain.toml; current stable is 1.101.0,
+#     released 2026-12-24.  `Cargo.toml` `rust-version` is authoritative.
 #   - Node.js 26+ with npm
 #   - macOS WASM builds: `make ensure-rust-deps` installs the pinned wasi-sdk;
 #     stock Apple clang has no wasm32 backend.
@@ -651,7 +651,8 @@ typecheck-py: py-venv ## Type-check every tracked Python file (ty + pyright)
 	@echo "==> Type-checking Python (ty)"
 	@cd $(ROOT) && uvx ty@$(TY_VERSION) check \
 	    --python $(PY_VENV) --extra-search-path typings \
-	    --extra-search-path .claude/skills/lsp-client $(PY_FILES)
+	    --extra-search-path .claude/skills/lsp-client \
+	    --extra-search-path .claude/skills/tcl-probe $(PY_FILES)
 	@echo "==> Type-checking Python (pyright)"
 	@cd $(ROOT) && uvx pyright@$(PYRIGHT_VERSION)
 
@@ -1024,11 +1025,13 @@ check-c-api-ownership: ## Verify the C-API ownership/error contract: capi.rs exp
 	@echo "==> Checking C-API ownership contract coverage (offline)"
 	python3 $(ROOT)scripts/check_c_api_ownership.py $(if $(TCL_SOURCE),--tcl-source $(TCL_SOURCE))
 
-xtask-tcl-encoding-tables: ## Verify the vendored C Tcl encoding tables against their generated index (offline; also against tmp/tcl* sources when present)
+xtask-tcl-encoding-tables: ## Verify the vendored C Tcl encoding and character tables against their generated index (offline; also against tmp/tcl* sources when present)
 	@echo "==> Running the encoding-table generator's own regression tests"
 	python3 $(ROOT)scripts/codegen/vendor_tcl_encodings.py --self-test
 	@echo "==> Checking the vendored encoding tables and table_index.rs"
 	python3 $(ROOT)scripts/codegen/vendor_tcl_encodings.py --check
+	python3 $(ROOT)scripts/codegen/vendor_tcl_unicode.py --self-test
+	python3 $(ROOT)scripts/codegen/vendor_tcl_unicode.py --check
 
 check-c-extension-wasm: ## Hold runtime/rust/include/tcl.h to both its hosts: declarations <-> exports (offline) and wasm32 compiles (wasi-sdk; skipped without it unless TCL_REQUIRE_WASM_LINK is set)
 	@echo "==> Running the C header checker's own regression tests"

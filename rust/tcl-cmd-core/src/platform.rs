@@ -26,13 +26,20 @@
 //! Tcl "unsupported" error rather than a panic, exactly as the capability model
 //! intends.
 
+mod pipeline;
+
 use tcl_dialect::TclVersion;
-use tcl_platform::{ChildExit, ExecOutput, Host, HostError, StderrMode, SystemEncoding};
+use tcl_platform::{
+    ChildExit, ErrorStream, ExecOutput, Filesystem, Host, HostError, PipelineChannel,
+    PipelineError, Process, Stream,
+};
 use tcl_syntax::value::ValueOps;
 
-use crate::channel::EncodingProfile;
+use crate::channel::{ChannelDirection, EncodingProfile};
 use crate::encoding::{Encoding, convert_from, resolve_encoding};
 use crate::error::CmdError;
+use crate::files::{force_option, posix_error};
+use crate::path::translate;
 use crate::prefix::OptionTable;
 
 // `Tcl_ExecObjCmd`'s `options[]`, matched with `TCL_EXACT`: `-ignorestderr`
@@ -67,40 +74,84 @@ fn exec_options(release: TclVersion) -> &'static OptionTable<'static> {
     }
 }
 
-/// `exec ?switches? arg ?arg ...?` — run a command and capture its standard
+/// What `exec` needs of the interpreter that runs it.
+#[derive(Clone, Copy)]
+pub struct ExecContext<'a> {
+    pub host: &'a dyn Host,
+    pub release: TclVersion,
+    /// The interpreter's current `encoding system`, which a script can change.
+    pub encoding: Encoding,
+}
+
+impl<'a> ExecContext<'a> {
+    fn process(self, what: &str) -> Result<&'a dyn Process, CmdError> {
+        self.host.process().ok_or_else(|| {
+            CmdError::new(format!(
+                "{what} is not available: this platform provides no subprocess support"
+            ))
+        })
+    }
+}
+
+/// The interpreter's open channels, as `exec` hands them to a child.
+pub trait ChildChannels {
+    /// The stream behind the channel called `name` (`<@`, `>@`, `2>@`), which
+    /// the child uses in `direction`. What a written channel still holds goes
+    /// out first.
+    ///
+    /// # Errors
+    /// No such channel, or one not open in that direction.
+    fn child_stream(&mut self, name: &str, direction: ChannelDirection)
+    -> Result<Stream, CmdError>;
+}
+
+/// A child asks for a channel that is not open its way.
+#[must_use]
+pub fn channel_not_opened(name: &str, direction: ChannelDirection) -> CmdError {
+    let way = if direction == ChannelDirection::Input {
+        "reading"
+    } else {
+        "writing"
+    };
+    CmdError::with_error_code(
+        format!("channel \"{name}\" wasn't opened for {way}"),
+        "TCL OPERATION EXEC BADCHAN",
+    )
+}
+
+/// `exec ?switches? arg ?arg ...?` — run a pipeline and capture its standard
 /// output, one trailing newline trimmed unless `-keepnewline` is given.
 ///
-/// The switches are `release`'s. Every remaining word is passed through as a
-/// word of the command line: redirections, pipelines and a trailing `&` are
-/// not interpreted.
+/// The switches are `release`'s. The other words are the commands, `|` or
+/// `|&` between them, and redirections anywhere among them, as
+/// [`pipeline::parse`] reads them. A last word `&` runs the pipeline in the
+/// background and returns its process ids.
 ///
-/// A non-zero exit, a child killed by a signal, or output on the child's
-/// stderr without `-ignorestderr` is an error, built as
-/// [`child_failure`] builds it.
+/// A non-zero exit, a child killed by a signal, or output on the children's
+/// captured stderr is an error, built as [`child_failure`] builds it.
 ///
 /// Subprocess execution is a *platform-conditional* capability: when the host
 /// provides no [`Process`](tcl_platform::Process) (every WASM target, a sandbox),
 /// this yields the faithful unsupported error instead of running — the same
 /// shared body, a different host.
 ///
-/// Output is decoded with `-encoding`, or else `system_encoding`: the
-/// interpreter's current `encoding system`, which a script can change.
+/// Output is decoded with `-encoding`, or else the system encoding.
 ///
 /// # Errors
-/// A bad switch, an unsupported host, a child that could not be started, or a
-/// child that failed as above.
-pub fn exec<O: ValueOps>(
+/// A bad switch, a malformed pipeline, an unsupported host, a file or channel
+/// that cannot be used, a child that could not be started, or a child that
+/// failed as above.
+pub fn exec<O: ValueOps + ChildChannels>(
     ops: &mut O,
-    host: &dyn Host,
+    context: ExecContext<'_>,
     args: &[O::Value],
-    release: TclVersion,
-    system_encoding: SystemEncoding,
 ) -> Result<O::Value, CmdError> {
+    let release = context.release;
     let words: Vec<String> = args.iter().map(|a| ops.as_str(a).to_string()).collect();
     let options = exec_options(release);
     let mut keep_newline = false;
     let mut ignore_stderr = false;
-    let mut encoding = Encoding::from(system_encoding);
+    let mut encoding = context.encoding;
     let mut skip = 0;
     while let Some(word) = words.get(skip) {
         if !word.starts_with('-') {
@@ -112,41 +163,45 @@ pub fn exec<O: ValueOps>(
             "-keepnewline" => keep_newline = true,
             "-ignorestderr" => ignore_stderr = true,
             _ => {
-                let name = words
-                    .get(skip)
-                    .ok_or_else(|| CmdError::new("No value given for option -encoding"))?;
+                let name = words.get(skip).ok_or_else(|| {
+                    let stop = if release < TclVersion::V9_1 { "." } else { "" };
+                    CmdError::new(format!("No value given for option -encoding{stop}"))
+                })?;
                 encoding = resolve_encoding(release, name)?;
                 skip += 1;
             }
         }
     }
-    if skip >= words.len() {
+    let mut words = &words[skip..];
+    if words.is_empty() {
         return Err(CmdError::wrong_args(if release >= TclVersion::V8_6 {
             "exec ?-option ...? arg ?arg ...?"
         } else {
             "exec ?switches? arg ?arg ...?"
         }));
     }
-    let Some(process) = host.process() else {
-        return Err(CmdError::new(
-            "exec is not available: this platform provides no subprocess support",
-        ));
-    };
-    let command: Vec<&str> = words[skip..].iter().map(String::as_str).collect();
+    let process = context.process("exec")?;
+    let background = words.last().is_some_and(|word| word == "&");
+    if background {
+        words = &words[..words.len() - 1];
+    }
+    let (mut pipeline, programs) = pipeline::parse(process, context, ops, words)?;
+    if matches!(pipeline.error, ErrorStream::Captured) && (ignore_stderr || background) {
+        pipeline.error = ErrorStream::To(Stream::Stderr);
+    }
+    if background {
+        let pids = process
+            .detach(pipeline)
+            .map_err(|error| not_started(&programs, &error))?;
+        let pids: Vec<String> = pids.iter().map(u32::to_string).collect();
+        return Ok(ops.new_string(tcl_syntax::list::join_list(&pids)));
+    }
     let output = process
-        .run(
-            &command,
-            if ignore_stderr {
-                StderrMode::Inherit
-            } else {
-                StderrMode::Capture
-            },
-        )
-        .map_err(|e| couldnt_execute(command[0], &e))?;
-    let decode = |bytes: &[u8]| convert_from(bytes, encoding, release, EncodingProfile::Tcl8).value;
-    let mut result = decode(&output.stdout);
-    let stderr = decode(&output.stderr);
-    let failure = child_failure(&output, &stderr);
+        .run(pipeline)
+        .map_err(|error| not_started(&programs, &error))?;
+    let mut result = child_text(&output.stdout, encoding, release);
+    let stderr = child_text(&output.stderr, context.encoding, release);
+    let failure = child_failure(&output, &stderr, release);
     if let Some((message, _)) = &failure {
         result.push_str(message);
     }
@@ -160,46 +215,128 @@ pub fn exec<O: ValueOps>(
     }
 }
 
-/// How `TclCleanupChildren` reports a finished child: `None` when it exited
-/// with status 0 and wrote nothing to `stderr`, and otherwise the text it
-/// appends to the command's output and the `-errorcode` it sets.
+/// `open "|command"`: start the pipeline of the list's `words` for a
+/// channel that reads its output, writes its input, or both.
+///
+/// # Errors
+/// A malformed pipeline, a pipeline that redirects the stream the
+/// channel is for, or a child that could not be started.
+pub fn open_pipeline(
+    channels: &mut dyn ChildChannels,
+    context: ExecContext<'_>,
+    words: &[String],
+    direction: ChannelDirection,
+) -> Result<PipelineChannel, CmdError> {
+    let process = context.process("a command pipeline")?;
+    let (pipeline, programs) = pipeline::parse(process, context, channels, words)?;
+    let reads = direction != ChannelDirection::Output;
+    let writes = direction != ChannelDirection::Input;
+    let channel = process
+        .connect(pipeline, reads, writes)
+        .map_err(|error| not_started(&programs, &error))?;
+    let redirected = if reads && channel.output.is_none() {
+        "read output from command: standard output"
+    } else if writes && channel.input.is_none() {
+        "write input to command: standard input"
+    } else {
+        return Ok(channel);
+    };
+    Err(CmdError::with_error_code(
+        format!("can't {redirected} was redirected"),
+        "TCL OPERATION EXEC BADREDIRECT",
+    ))
+}
+
+/// What closing the channel of a pipeline reports once its commands ended.
+///
+/// # Errors
+/// Any failure [`child_failure`] finds.
+pub fn close_pipeline(output: &ExecOutput, context: ExecContext<'_>) -> Result<(), CmdError> {
+    let stderr = child_text(&output.stderr, context.encoding, context.release);
+    let Some((mut message, code)) = child_failure(output, &stderr, context.release) else {
+        return Ok(());
+    };
+    if message.ends_with('\n') {
+        message.pop();
+    }
+    Err(match code {
+        Some(code) => CmdError::with_error_code(message, code),
+        None => CmdError::new(message),
+    })
+}
+
+/// A child's output, read as a channel with `-translation auto` reads it.
+fn child_text(bytes: &[u8], encoding: Encoding, release: TclVersion) -> String {
+    let profile = if release >= TclVersion::V9_0 {
+        EncodingProfile::Replace
+    } else {
+        EncodingProfile::Tcl8
+    };
+    let text = convert_from(bytes, encoding, release, profile).value;
+    if text.contains('\r') {
+        text.replace("\r\n", "\n").replace('\r', "\n")
+    } else {
+        text
+    }
+}
+
+/// How `TclCleanupChildren` reports finished children: `None` when all exited
+/// with status 0 and none wrote to the captured `stderr`, and otherwise the
+/// text it appends to the output and the `-errorcode` it sets.
 ///
 /// A non-zero exit sets `CHILDSTATUS pid status`, and a signal `CHILDKILLED
-/// pid SIGNAME message`. The text is `stderr` when there is any; otherwise
-/// `child killed: message\n` for a signal and `child process exited
-/// abnormally` for a non-zero exit. Output on `stderr` alone is an error with
-/// no error code.
+/// pid SIGNAME message`; the last one to fail wins. The text is `stderr` when
+/// there is any; otherwise `child killed: message\n` for a signal and `child
+/// process exited abnormally` for a non-zero exit. Before 8.6 these add up,
+/// and since then the last replaces the others. Output on `stderr` alone is an
+/// error with no error code.
 #[must_use]
-pub fn child_failure(output: &ExecOutput, stderr: &str) -> Option<(String, Option<String>)> {
-    let pid = output.pid.to_string();
-    let (text, code) = match output.exit {
-        ChildExit::Exited(0) => (None, None),
-        ChildExit::Exited(status) => (
-            Some("child process exited abnormally".to_owned()),
-            Some(tcl_syntax::list::join_list([
-                "CHILDSTATUS",
-                &pid,
-                &status.to_string(),
-            ])),
-        ),
-        ChildExit::Killed { name, .. } => {
-            let (id, message) = signal_text(name);
-            (
-                Some(format!("child killed: {message}\n")),
-                Some(tcl_syntax::list::join_list([
+pub fn child_failure(
+    output: &ExecOutput,
+    stderr: &str,
+    release: TclVersion,
+) -> Option<(String, Option<String>)> {
+    let adds_up = release < TclVersion::V8_6;
+    let mut text = String::new();
+    let mut code = None;
+    let mut abnormal = false;
+    for (pid, exit) in &output.children {
+        let pid = pid.to_string();
+        match exit {
+            ChildExit::Exited(0) => {}
+            ChildExit::Exited(status) => {
+                abnormal = true;
+                code = Some(tcl_syntax::list::join_list([
+                    "CHILDSTATUS",
+                    &pid,
+                    &status.to_string(),
+                ]));
+            }
+            ChildExit::Killed { name, .. } => {
+                let (id, message) = signal_text(*name);
+                if !adds_up {
+                    text.clear();
+                }
+                text.extend(["child killed: ", message, "\n"]);
+                code = Some(tcl_syntax::list::join_list([
                     "CHILDKILLED",
                     &pid,
                     id,
                     message,
-                ])),
-            )
+                ]));
+            }
         }
-    };
-    match (text, stderr.is_empty()) {
-        (None, true) => None,
-        (_, false) => Some((stderr.to_owned(), code)),
-        (Some(text), true) => Some((text, code)),
     }
+    if !stderr.is_empty() {
+        return Some((stderr.to_owned(), code));
+    }
+    if abnormal {
+        if !adds_up {
+            text.clear();
+        }
+        text.push_str("child process exited abnormally");
+    }
+    code.is_some().then_some((text, code))
 }
 
 /// `Tcl_SignalId` and `Tcl_SignalMsg` for the signal the host names `name`:
@@ -245,15 +382,30 @@ fn signal_text(name: Option<&str>) -> (&str, &'static str) {
     (name.unwrap_or_default(), message)
 }
 
-/// `couldn't execute "name": reason`, with the POSIX error code where the
-/// host's failure names an errno.
-fn couldnt_execute(name: &str, error: &HostError) -> CmdError {
+/// Why a pipeline of `programs` did not start.
+fn not_started(programs: &[String], error: &PipelineError) -> CmdError {
+    match error {
+        // C keeps 150 bytes of the name.
+        PipelineError::Command(index, error) => with_reason(
+            &format!(
+                "couldn't execute \"{:.150}\"",
+                programs.get(*index).map_or("", String::as_str)
+            ),
+            error,
+        ),
+        PipelineError::Plumbing(error) => with_reason("couldn't create pipe", error),
+    }
+}
+
+/// `text: reason`, with the POSIX error code where the host's failure names an
+/// errno.
+#[must_use]
+pub fn with_reason(text: &str, error: &HostError) -> CmdError {
     let reason = error.reason();
-    let message = format!("couldn't execute \"{name}\": {reason}");
-    if let Some(code) = host_posix_error_code(error, &reason) {
-        CmdError::with_error_code(message, code)
-    } else {
-        CmdError::new(message)
+    let message = format!("{text}: {reason}");
+    match host_posix_error_code(error, &reason) {
+        Some(code) => CmdError::with_error_code(message, code),
+        None => CmdError::new(message),
     }
 }
 
@@ -261,12 +413,83 @@ fn couldnt_execute(name: &str, error: &HostError) -> CmdError {
 /// The caller supplies the reason already used in its error message.
 #[must_use]
 pub fn host_posix_error_code(error: &HostError, reason: &str) -> Option<String> {
-    let errno = match error {
-        HostError::NotFound => "ENOENT",
-        HostError::Permission => "EACCES",
-        _ => return None,
-    };
+    let errno = error.errno()?;
     Some(tcl_syntax::list::join_list(["POSIX", errno, reason]))
+}
+
+/// `file delete ?-force? ?--? ?pathname ...?`, given the words after `delete`.
+/// A missing path is no error, and a directory that holds entries is removed
+/// only by `-force`.
+///
+/// # Errors
+/// The release's option, arity or removal error.
+pub fn delete_paths<W: AsRef<str>>(
+    host: &dyn Host,
+    words: &[W],
+    release: TclVersion,
+) -> Result<(), CmdError> {
+    let (force, paths) = force_option(words, release)?;
+    if paths.is_empty() && release < TclVersion::V8_6 {
+        return Err(CmdError::new(
+            "wrong # args: should be \"file delete ?options? file ?file ...?\"",
+        ));
+    }
+    let Some(fs) = host.filesystem() else {
+        return Ok(());
+    };
+    for path in paths {
+        let path = path.as_ref();
+        let native = translate(path.as_bytes(), release, host.env())?;
+        match remove(fs, &String::from_utf8_lossy(&native), force) {
+            Ok(()) | Err(HostError::NotFound) => {}
+            Err(error) => {
+                let (_, reason) = posix_error(&error, release);
+                let message = format!("error deleting \"{path}\": {reason}");
+                let code = if error == HostError::DirectoryNotEmpty {
+                    let reason = if release < TclVersion::V9_0 {
+                        "file already exists"
+                    } else {
+                        "file exists"
+                    };
+                    Some(tcl_syntax::list::join_list(["POSIX", "EEXIST", reason]))
+                } else {
+                    host_posix_error_code(&error, &reason)
+                };
+                return Err(match code {
+                    Some(code) => CmdError::with_error_code(message, code),
+                    None => CmdError::new(message),
+                });
+            }
+        }
+    }
+    Ok(())
+}
+
+/// `DoRemoveDirectory`: `-force` first gives the owner access to a directory
+/// that denies it, and takes that back if the directory stays.
+fn remove(fs: &dyn Filesystem, path: &str, force: bool) -> Result<(), HostError> {
+    const OWNER: u32 = 0o700;
+    let denied = match fs.symlink_metadata(path) {
+        Ok(meta) if force && meta.is_dir && meta.mode & OWNER != OWNER => meta.mode & 0o7777,
+        _ => return fs.remove(path, force),
+    };
+    // A host without modes, or a directory of someone else's: the removal
+    // itself says what is wrong.
+    let _ = fs.set_permissions(path, denied | OWNER);
+    fs.remove(path, force).inspect_err(|_| {
+        let _ = fs.set_permissions(path, denied);
+    })
+}
+
+pub(crate) fn bad_force_option(option: &str, release: TclVersion) -> CmdError {
+    if release < TclVersion::V8_6 {
+        return CmdError::new(format!("bad option \"{option}\": should be -force or --"));
+    }
+    CmdError::lookup_index(
+        format!("bad option \"{option}\": must be -force or --"),
+        "option",
+        option,
+    )
 }
 
 /// `pwd` — the current working directory. The working directory is a *mandatory*
@@ -283,8 +506,7 @@ mod tests {
 
     fn output(exit: ChildExit) -> ExecOutput {
         ExecOutput {
-            pid: 42,
-            exit,
+            children: vec![(42, exit)],
             stdout: Vec::new(),
             stderr: Vec::new(),
         }
@@ -292,13 +514,16 @@ mod tests {
 
     #[test]
     fn a_clean_exit_is_no_failure() {
-        assert_eq!(child_failure(&output(ChildExit::Exited(0)), ""), None);
+        assert_eq!(
+            child_failure(&output(ChildExit::Exited(0)), "", TclVersion::V9_0),
+            None
+        );
     }
 
     #[test]
     fn a_non_zero_exit_reports_childstatus() {
         assert_eq!(
-            child_failure(&output(ChildExit::Exited(3)), ""),
+            child_failure(&output(ChildExit::Exited(3)), "", TclVersion::V9_0),
             Some((
                 "child process exited abnormally".into(),
                 Some("CHILDSTATUS 42 3".into())
@@ -313,7 +538,7 @@ mod tests {
             name: Some("SIGKILL"),
         };
         assert_eq!(
-            child_failure(&output(killed), ""),
+            child_failure(&output(killed), "", TclVersion::V9_0),
             Some((
                 "child killed: kill signal\n".into(),
                 Some("CHILDKILLED 42 SIGKILL {kill signal}".into())
@@ -328,7 +553,7 @@ mod tests {
             name: Some("SIGSTKFLT"),
         };
         assert_eq!(
-            child_failure(&output(killed), "").and_then(|(_, code)| code),
+            child_failure(&output(killed), "", TclVersion::V9_0).and_then(|(_, code)| code),
             Some("CHILDKILLED 42 {unknown signal} {unknown signal}".into())
         );
     }
@@ -336,12 +561,37 @@ mod tests {
     #[test]
     fn stderr_output_replaces_the_text_and_keeps_the_code() {
         assert_eq!(
-            child_failure(&output(ChildExit::Exited(0)), "err\n"),
+            child_failure(&output(ChildExit::Exited(0)), "err\n", TclVersion::V9_0),
             Some(("err\n".into(), None))
         );
         assert_eq!(
-            child_failure(&output(ChildExit::Exited(2)), "err\n"),
+            child_failure(&output(ChildExit::Exited(2)), "err\n", TclVersion::V9_0),
             Some(("err\n".into(), Some("CHILDSTATUS 42 2".into())))
+        );
+    }
+
+    #[test]
+    fn failures_add_up_before_8_6() {
+        let killed = ChildExit::Killed {
+            signal: 9,
+            name: Some("SIGKILL"),
+        };
+        let output = ExecOutput {
+            children: vec![(1, ChildExit::Exited(4)), (2, killed)],
+            stdout: Vec::new(),
+            stderr: Vec::new(),
+        };
+        let code = Some("CHILDKILLED 2 SIGKILL {kill signal}".to_owned());
+        assert_eq!(
+            child_failure(&output, "", TclVersion::V8_5),
+            Some((
+                "child killed: kill signal\nchild process exited abnormally".into(),
+                code.clone()
+            ))
+        );
+        assert_eq!(
+            child_failure(&output, "", TclVersion::V8_6),
+            Some(("child process exited abnormally".into(), code))
         );
     }
 }

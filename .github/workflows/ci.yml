@@ -304,7 +304,7 @@ jobs:
                   web_frontends_changed=true ;;
               esac
               case "$f" in
-                .github/workflows/ci.yml | .github/dependabot.yml | scripts/dev/changed-paths.sh | scripts/dev/rust-tests-path.sh | scripts/dev/rust-tests-input-paths.txt | scripts/dev/rust-tests-package-paths.txt | scripts/dev/rust-test-binary-shard.sh | scripts/dev/rust-test-binary-shards.tsv | scripts/dev/verify-nextest-binary-shards.py | scripts/dev/test-nextest-binary-shards.sh | scripts/dev/select-rust-tests-runner.sh | scripts/dev/persistent-cargo-target.sh | scripts/dev/test-rust-tests-paths.sh | scripts/dev/test-rust-tests-runner.sh | scripts/dev/test-persistent-cargo-target.sh)
+                .github/workflows/ci.yml | .github/dependabot.yml | scripts/dev/changed-paths.sh | scripts/dev/rust-tests-path.sh | scripts/dev/rust-tests-input-paths.txt | scripts/dev/rust-tests-package-paths.txt | scripts/dev/rust-test-binary-shard.sh | scripts/dev/verify-nextest-binary-shards.py | scripts/dev/test-nextest-binary-shards.sh | scripts/dev/select-rust-tests-runner.sh | scripts/dev/persistent-cargo-target.sh | scripts/dev/enable-tank-mbx.sh | scripts/dev/test-rust-tests-paths.sh | scripts/dev/test-rust-tests-runner.sh | scripts/dev/test-persistent-cargo-target.sh)
                   runner_policy_changed=true ;;
               esac
               if "$rust_tests_path" "$f"; then
@@ -641,7 +641,7 @@ jobs:
         if: env.RUN_EXT == 'true'
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "26"
+          node-version: ">=26.15.1 <27"
 
       # Pin the npm CLI via the `packageManager` field in
       # editors/vscode/package.json. Corepack downloads and activates the
@@ -836,7 +836,7 @@ jobs:
         if: env.RUN_EXT == 'true'
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "26"
+          node-version: ">=26.15.1 <27"
 
       # Pin the npm CLI via the `packageManager` field in
       # editors/vscode/package.json. Corepack downloads and activates the
@@ -1065,7 +1065,7 @@ jobs:
         if: env.RUN_EXT_WEB == 'true'
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "26"
+          node-version: ">=26.15.1 <27"
 
       - name: Enable Corepack (pin npm via packageManager)
         if: env.RUN_EXT_WEB == 'true'
@@ -1365,7 +1365,7 @@ jobs:
       # that registrations with different absolute workspace paths share them.
       - name: Set up sccache
         id: sccache
-        if: needs.channel.outputs.rust_tests_changed == 'true' && !(startsWith(github.ref, 'refs/tags/') && needs.channel.outputs.already_green == 'true') && (needs.channel.outputs.already_green != 'true' || matrix.shard == '1/5') && (matrix.shard == '1/5' || env.TANK_ROUTE != 'tank')
+        if: needs.channel.outputs.rust_tests_changed == 'true' && !(startsWith(github.ref, 'refs/tags/') && needs.channel.outputs.already_green == 'true') && (needs.channel.outputs.already_green != 'true' || matrix.shard == '1/5') && (matrix.shard == '1/5' || env.TANK_ROUTE != 'tank') && env.RUNNER_MODE != 'tank'
         continue-on-error: true
         uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
         with:
@@ -1377,7 +1377,7 @@ jobs:
       # A version check only exercises the client. Probe Cargo's compiler
       # metadata invocation before opting into the wrapper.
       - name: Enable sccache when available
-        if: needs.channel.outputs.rust_tests_changed == 'true' && !(startsWith(github.ref, 'refs/tags/') && needs.channel.outputs.already_green == 'true') && (needs.channel.outputs.already_green != 'true' || matrix.shard == '1/5') && (matrix.shard == '1/5' || env.TANK_ROUTE != 'tank')
+        if: needs.channel.outputs.rust_tests_changed == 'true' && !(startsWith(github.ref, 'refs/tags/') && needs.channel.outputs.already_green == 'true') && (needs.channel.outputs.already_green != 'true' || matrix.shard == '1/5') && (matrix.shard == '1/5' || env.TANK_ROUTE != 'tank') && env.RUNNER_MODE != 'tank'
         shell: bash
         env:
           SCCACHE_SETUP_OUTCOME: ${{ steps.sccache.outcome }}
@@ -1389,6 +1389,18 @@ jobs:
           else
             echo '::warning::sccache is unavailable; continuing with uncached compilation'
           fi
+
+      # Tank uses mr boxington (mbx) instead of sccache: it keeps rustc's
+      # incremental state and one compiler pool on the host's own cache disk.
+      # The script pins the release by checksum and uses no remote cache. To build
+      # without it, set the repository variable MBX_DISABLE to 1 and rerun the
+      # job; tags always build without it.
+      - name: Enable mbx on Tank when available
+        if: needs.channel.outputs.rust_tests_changed == 'true' && !(startsWith(github.ref, 'refs/tags/') && needs.channel.outputs.already_green == 'true') && (needs.channel.outputs.already_green != 'true' || matrix.shard == '1/5') && (matrix.shard == '1/5' || env.TANK_ROUTE != 'tank') && env.RUNNER_MODE == 'tank'
+        shell: bash
+        env:
+          MBX_OFF: ${{ vars.MBX_DISABLE }}
+        run: bash scripts/dev/enable-tank-mbx.sh
 
       # Tank is serialised by the job-level concurrency group, so this target
       # is safe to retain per runner registration.  Hosted overflow never
@@ -1403,7 +1415,7 @@ jobs:
         if: needs.channel.outputs.rust_tests_changed == 'true' && !(startsWith(github.ref, 'refs/tags/') && needs.channel.outputs.already_green == 'true') && (needs.channel.outputs.already_green != 'true' || matrix.shard == '1/5') && (matrix.shard == '1/5' || env.TANK_ROUTE != 'tank') && env.RUNNER_MODE == 'tank'
         shell: bash
         run: |
-          registration="${TCL_LSP_TANK_REGISTRATION_ID:-${RUNNER_NAME:-}}"
+          registration="${TCL_LSP_TANK_REGISTRATION_ID:-${RUNNER_NAME:-}}${TCL_LSP_TANK_TARGET_SUFFIX:-}"
           target=$(bash scripts/dev/persistent-cargo-target.sh prepare tank "$GITHUB_REPOSITORY" "$GITHUB_WORKSPACE" "$registration")
           printf 'CARGO_TARGET_DIR=%s\n' "$target" >> "$GITHUB_ENV"
           echo "Tank parallelism: nproc=$(nproc) cpu.max=$(cat /sys/fs/cgroup/cpu.max 2>/dev/null || echo n/a) affinity=$(taskset -cp $$ 2>/dev/null | sed 's/.*: //') NEXTEST_TEST_THREADS=${NEXTEST_TEST_THREADS:-unset}"
@@ -1507,7 +1519,7 @@ jobs:
       # Setup is intentionally skipped when the root Rust-test closure is
       # unaffected, so sccache is unavailable on those required no-op runs.
       - name: Report sccache statistics
-        if: always() && needs.channel.outputs.rust_tests_changed == 'true' && !(startsWith(github.ref, 'refs/tags/') && needs.channel.outputs.already_green == 'true') && (needs.channel.outputs.already_green != 'true' || matrix.shard == '1/5') && (matrix.shard == '1/5' || env.TANK_ROUTE != 'tank')
+        if: always() && needs.channel.outputs.rust_tests_changed == 'true' && !(startsWith(github.ref, 'refs/tags/') && needs.channel.outputs.already_green == 'true') && (needs.channel.outputs.already_green != 'true' || matrix.shard == '1/5') && (matrix.shard == '1/5' || env.TANK_ROUTE != 'tank') && env.RUNNER_MODE != 'tank'
         shell: bash
         run: |
           if ! command -v sccache >/dev/null 2>&1; then
@@ -2039,7 +2051,7 @@ jobs:
         if: env.RUN_LSP_WASM == 'true'
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "26"
+          node-version: ">=26.15.1 <27"
 
       - name: Build and exercise the browser LSP server
         if: env.RUN_LSP_WASM == 'true'
@@ -2132,7 +2144,7 @@ jobs:
         if: env.RUN_LSP_WASI == 'true'
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "26"
+          node-version: ">=26.15.1 <27"
 
       - name: Build and exercise the WASI LSP server
         if: env.RUN_LSP_WASI == 'true'
@@ -2676,7 +2688,7 @@ jobs:
         if: env.RUN_WEB_FRONTENDS == 'true'
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "26"
+          node-version: ">=26.15.1 <27"
 
       # The package.json pins the npm CLI through
       # `packageManager`, and this job's entire value is how npm resolves a
@@ -3064,6 +3076,25 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+      # Nothing else in CI runs `file` on Windows, whose rules for directories
+      # and read-only files Wine only partly has. After the upload, and never
+      # for a tag, so that release legs stay as they are.
+      - name: Test the runtimes' file commands on Windows
+        if: >-
+          github.event_name == 'workflow_dispatch' && inputs.native_release_build_proof &&
+          !startsWith(github.ref, 'refs/tags/v') &&
+          matrix.platform.id == 'win32-x64' && matrix.program.id == 'tcl'
+        env:
+          TARGET: ${{ matrix.platform.target }}
+        shell: bash
+        run: |
+          set -uo pipefail
+          status=0
+          cargo test --locked -p tcl-vm-cli --test file_commands --target "$TARGET" || status=$?
+          cargo test --locked --manifest-path runtime/rust/Cargo.toml \
+            --test file_commands --target "$TARGET" || status=$?
+          exit "$status"
+
   # The per-architecture ELF gates above catch ABI drift at the producer. This
   # fan-in repeats them over the uploaded release bytes, then starts the exact
   # x86_64 server across a compact matrix of maintained glibc distributions.
@@ -3247,7 +3278,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "26"
+          node-version: ">=26.15.1 <27"
 
       # Pin the npm CLI via the `packageManager` field in
       # editors/vscode/package.json. Corepack downloads and activates the
@@ -3450,7 +3481,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "26"
+          node-version: ">=26.15.1 <27"
 
       - name: Enable Corepack (pin npm via packageManager)
         env:
@@ -3750,7 +3781,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "26"
+          node-version: ">=26.15.1 <27"
 
       - name: Enable Corepack (pin npm via packageManager)
         env:
@@ -3835,7 +3866,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "26"
+          node-version: ">=26.15.1 <27"
 
       - name: Enable Corepack (pin npm via packageManager)
         env:

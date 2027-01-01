@@ -1,0 +1,1286 @@
+==== 8.4 file ====
+no TclOO
+==== 8.4 stdin ====
+no TclOO
+==== 8.5 file ====
+no TclOO
+==== 8.5 stdin ====
+no TclOO
+==== 8.6 file ====
+oo::define E superclass  A B C => 0: 
+::A ::B ::C///
+oo::define E superclass  B => 0: 
+::B///
+oo::define E superclass -append A B C => 1:class should only be a direct superclass once TCL OO REPETITIOUS
+::B///
+oo::define E superclass -append B => 1:class should only be a direct superclass once TCL OO REPETITIOUS
+::B///
+oo::define E superclass -set A B C => 0: 
+::A ::B ::C///
+oo::define E superclass -set B => 0: 
+::B///
+oo::define E superclass -clear A B C => 1:wrong # args: should be "oo::define E superclass -clear" TCL WRONGARGS
+::B///
+oo::define E superclass -clear B => 1:wrong # args: should be "oo::define E superclass -clear" TCL WRONGARGS
+::B///
+oo::define E superclass -prepend A B C => 1:unknown method "-prepend": must be -append, -clear or -set TCL LOOKUP METHOD -prepend
+::B///
+oo::define E superclass -prepend B => 1:unknown method "-prepend": must be -append, -clear or -set TCL LOOKUP METHOD -prepend
+::B///
+oo::define E superclass -remove A B C => 1:unknown method "-remove": must be -append, -clear or -set TCL LOOKUP METHOD -remove
+::B///
+oo::define E superclass -remove B => 1:unknown method "-remove": must be -append, -clear or -set TCL LOOKUP METHOD -remove
+::B///
+oo::define E superclass -appendifnew A B C => 1:unknown method "-appendifnew": must be -append, -clear or -set TCL LOOKUP METHOD -appendifnew
+::B///
+oo::define E superclass -appendifnew B => 1:unknown method "-appendifnew": must be -append, -clear or -set TCL LOOKUP METHOD -appendifnew
+::B///
+oo::define E superclass -foo A B C => 1:unknown method "-foo": must be -append, -clear or -set TCL LOOKUP METHOD -foo
+::B///
+oo::define E superclass -foo B => 1:unknown method "-foo": must be -append, -clear or -set TCL LOOKUP METHOD -foo
+::B///
+oo::define E superclass - A B C => 1:unknown method "-": must be -append, -clear or -set TCL LOOKUP METHOD -
+::B///
+oo::define E superclass - B => 1:unknown method "-": must be -append, -clear or -set TCL LOOKUP METHOD -
+::B///
+oo::define E superclass -set => 0: 
+::oo::object///
+oo::define E superclass => 0: 
+::oo::object///
+oo::define E superclass -clear x => 1:wrong # args: should be "oo::define E superclass -clear" TCL WRONGARGS
+::oo::object///
+oo::define E superclass nope => 1:nope does not refer to an object TCL LOOKUP OBJECT nope
+::oo::object///
+oo::define E superclass E => 1:attempt to form circular dependency graph TCL OO CIRCULARITY
+::oo::object///
+oo::define E superclass -remove nope => 1:unknown method "-remove": must be -append, -clear or -set TCL LOOKUP METHOD -remove
+::oo::object///
+oo::define E mixin  B C D => 0: 
+::oo::object/::B ::C ::D//
+oo::define E mixin  C => 0: 
+::oo::object/::C//
+oo::define E mixin -append B C D => 0: 
+::oo::object/::C ::B ::C ::D//
+oo::define E mixin -append C => 0: 
+::oo::object/::C ::B ::C ::D ::C//
+oo::define E mixin -set B C D => 0: 
+::oo::object/::B ::C ::D//
+oo::define E mixin -set C => 0: 
+::oo::object/::C//
+oo::define E mixin -clear B C D => 1:wrong # args: should be "oo::define E mixin -clear" TCL WRONGARGS
+::oo::object/::C//
+oo::define E mixin -clear C => 1:wrong # args: should be "oo::define E mixin -clear" TCL WRONGARGS
+::oo::object/::C//
+oo::define E mixin -prepend B C D => 1:unknown method "-prepend": must be -append, -clear or -set TCL LOOKUP METHOD -prepend
+::oo::object/::C//
+oo::define E mixin -prepend C => 1:unknown method "-prepend": must be -append, -clear or -set TCL LOOKUP METHOD -prepend
+::oo::object/::C//
+oo::define E mixin -remove B C D => 1:unknown method "-remove": must be -append, -clear or -set TCL LOOKUP METHOD -remove
+::oo::object/::C//
+oo::define E mixin -remove C => 1:unknown method "-remove": must be -append, -clear or -set TCL LOOKUP METHOD -remove
+::oo::object/::C//
+oo::define E mixin -appendifnew B C D => 1:unknown method "-appendifnew": must be -append, -clear or -set TCL LOOKUP METHOD -appendifnew
+::oo::object/::C//
+oo::define E mixin -appendifnew C => 1:unknown method "-appendifnew": must be -append, -clear or -set TCL LOOKUP METHOD -appendifnew
+::oo::object/::C//
+oo::define E mixin -foo B C D => 1:unknown method "-foo": must be -append, -clear or -set TCL LOOKUP METHOD -foo
+::oo::object/::C//
+oo::define E mixin -foo C => 1:unknown method "-foo": must be -append, -clear or -set TCL LOOKUP METHOD -foo
+::oo::object/::C//
+oo::define E mixin - B C D => 1:unknown method "-": must be -append, -clear or -set TCL LOOKUP METHOD -
+::oo::object/::C//
+oo::define E mixin - C => 1:unknown method "-": must be -append, -clear or -set TCL LOOKUP METHOD -
+::oo::object/::C//
+oo::define E mixin -set => 0: 
+::oo::object///
+oo::define E mixin => 0: 
+::oo::object///
+oo::define E mixin -clear x => 1:wrong # args: should be "oo::define E mixin -clear" TCL WRONGARGS
+::oo::object///
+oo::define E mixin nope => 1:nope does not refer to an object TCL LOOKUP OBJECT nope
+::oo::object///
+oo::define E mixin E => 1:may not mix a class into itself TCL OO SELF_MIXIN
+::oo::object///
+oo::define E mixin -remove nope => 1:unknown method "-remove": must be -append, -clear or -set TCL LOOKUP METHOD -remove
+::oo::object///
+oo::define E filter  f g f => 0: 
+::oo::object//f g f/
+oo::define E filter  g => 0: 
+::oo::object//f g f g/
+oo::define E filter -append f g f => 0: 
+::oo::object//f g f g f g f/
+oo::define E filter -append g => 0: 
+::oo::object//f g f g f g f g/
+oo::define E filter -set f g f => 0: 
+::oo::object//f g f/
+oo::define E filter -set g => 0: 
+::oo::object//g/
+oo::define E filter -clear f g f => 1:wrong # args: should be "oo::define E filter -clear" TCL WRONGARGS
+::oo::object//g/
+oo::define E filter -clear g => 1:wrong # args: should be "oo::define E filter -clear" TCL WRONGARGS
+::oo::object//g/
+oo::define E filter -prepend f g f => 1:unknown method "-prepend": must be -append, -clear or -set TCL LOOKUP METHOD -prepend
+::oo::object//g/
+oo::define E filter -prepend g => 1:unknown method "-prepend": must be -append, -clear or -set TCL LOOKUP METHOD -prepend
+::oo::object//g/
+oo::define E filter -remove f g f => 1:unknown method "-remove": must be -append, -clear or -set TCL LOOKUP METHOD -remove
+::oo::object//g/
+oo::define E filter -remove g => 1:unknown method "-remove": must be -append, -clear or -set TCL LOOKUP METHOD -remove
+::oo::object//g/
+oo::define E filter -appendifnew f g f => 1:unknown method "-appendifnew": must be -append, -clear or -set TCL LOOKUP METHOD -appendifnew
+::oo::object//g/
+oo::define E filter -appendifnew g => 1:unknown method "-appendifnew": must be -append, -clear or -set TCL LOOKUP METHOD -appendifnew
+::oo::object//g/
+oo::define E filter -foo f g f => 1:unknown method "-foo": must be -append, -clear or -set TCL LOOKUP METHOD -foo
+::oo::object//g/
+oo::define E filter -foo g => 1:unknown method "-foo": must be -append, -clear or -set TCL LOOKUP METHOD -foo
+::oo::object//g/
+oo::define E filter - f g f => 1:unknown method "-": must be -append, -clear or -set TCL LOOKUP METHOD -
+::oo::object//g/
+oo::define E filter - g => 1:unknown method "-": must be -append, -clear or -set TCL LOOKUP METHOD -
+::oo::object//g/
+oo::define E filter -set => 0: 
+::oo::object///
+oo::define E filter => 0: 
+::oo::object///
+oo::define E filter -clear x => 1:wrong # args: should be "oo::define E filter -clear" TCL WRONGARGS
+::oo::object///
+oo::define E filter nope => 0: 
+::oo::object//nope/
+oo::define E filter E => 0: 
+::oo::object//nope E/
+oo::define E filter -remove nope => 1:unknown method "-remove": must be -append, -clear or -set TCL LOOKUP METHOD -remove
+::oo::object//nope E/
+oo::define E variable  x y x => 0: 
+::oo::object//nope E/x y
+oo::define E variable  y => 0: 
+::oo::object//nope E/x y
+oo::define E variable -append x y x => 0: 
+::oo::object//nope E/x y
+oo::define E variable -append y => 0: 
+::oo::object//nope E/x y
+oo::define E variable -set x y x => 0: 
+::oo::object//nope E/x y
+oo::define E variable -set y => 0: 
+::oo::object//nope E/y
+oo::define E variable -clear x y x => 1:wrong # args: should be "oo::define E variable -clear" TCL WRONGARGS
+::oo::object//nope E/y
+oo::define E variable -clear y => 1:wrong # args: should be "oo::define E variable -clear" TCL WRONGARGS
+::oo::object//nope E/y
+oo::define E variable -prepend x y x => 1:unknown method "-prepend": must be -append, -clear or -set TCL LOOKUP METHOD -prepend
+::oo::object//nope E/y
+oo::define E variable -prepend y => 1:unknown method "-prepend": must be -append, -clear or -set TCL LOOKUP METHOD -prepend
+::oo::object//nope E/y
+oo::define E variable -remove x y x => 1:unknown method "-remove": must be -append, -clear or -set TCL LOOKUP METHOD -remove
+::oo::object//nope E/y
+oo::define E variable -remove y => 1:unknown method "-remove": must be -append, -clear or -set TCL LOOKUP METHOD -remove
+::oo::object//nope E/y
+oo::define E variable -appendifnew x y x => 1:unknown method "-appendifnew": must be -append, -clear or -set TCL LOOKUP METHOD -appendifnew
+::oo::object//nope E/y
+oo::define E variable -appendifnew y => 1:unknown method "-appendifnew": must be -append, -clear or -set TCL LOOKUP METHOD -appendifnew
+::oo::object//nope E/y
+oo::define E variable -foo x y x => 1:unknown method "-foo": must be -append, -clear or -set TCL LOOKUP METHOD -foo
+::oo::object//nope E/y
+oo::define E variable -foo y => 1:unknown method "-foo": must be -append, -clear or -set TCL LOOKUP METHOD -foo
+::oo::object//nope E/y
+oo::define E variable - x y x => 1:unknown method "-": must be -append, -clear or -set TCL LOOKUP METHOD -
+::oo::object//nope E/y
+oo::define E variable - y => 1:unknown method "-": must be -append, -clear or -set TCL LOOKUP METHOD -
+::oo::object//nope E/y
+oo::define E variable -set => 0: 
+::oo::object//nope E/
+oo::define E variable => 0: 
+::oo::object//nope E/
+oo::define E variable -clear x => 1:wrong # args: should be "oo::define E variable -clear" TCL WRONGARGS
+::oo::object//nope E/
+oo::define E variable nope => 0: 
+::oo::object//nope E/nope
+oo::define E variable E => 0: 
+::oo::object//nope E/nope E
+oo::define E variable -remove nope => 1:unknown method "-remove": must be -append, -clear or -set TCL LOOKUP METHOD -remove
+::oo::object//nope E/nope E
+oo::define E superclass oo::object => 0: 
+::oo::object//nope E/nope E
+oo::define A superclass E => 0: 
+oo::define E mixin E => 1:may not mix a class into itself TCL OO SELF_MIXIN
+oo::define A superclass => 0: 
+info class superclasses A => 0:::oo::object 
+info class superclasses oo::object => 0: 
+oo::objdefine o mixin A => 0: 
+oo::objdefine o mixin -append B => 0: 
+info object mixins o => 0:::A ::B 
+oo::objdefine o mixin => 0: 
+info object mixins o => 0: 
+oo::objdefine o variable a -b => 0: 
+oo::objdefine o variable a::b a(1) => 1:invalid declared variable name "a::b": must not contain namespace separators TCL OO BAD_DECLVAR
+info object variables o => 0:a -b 
+oo::objdefine o superclass A => 1:invalid command name "superclass" TCL LOOKUP COMMAND superclass
+oo::objdefine o mixin A A => 0: 
+oo::define oo::object superclass A => 1:may not modify the superclass of the root object TCL OO MONKEY_BUSINESS
+oo::define oo::class superclass A => 0: 
+oo::define E superclass A A => 1:class should only be a direct superclass once TCL OO REPETITIOUS
+==== 8.6 stdin ====
+oo::define E superclass  A B C => 0: 
+::A ::B ::C///
+oo::define E superclass  B => 0: 
+::B///
+oo::define E superclass -append A B C => 1:class should only be a direct superclass once TCL OO REPETITIOUS
+::B///
+oo::define E superclass -append B => 1:class should only be a direct superclass once TCL OO REPETITIOUS
+::B///
+oo::define E superclass -set A B C => 0: 
+::A ::B ::C///
+oo::define E superclass -set B => 0: 
+::B///
+oo::define E superclass -clear A B C => 1:wrong # args: should be "oo::define E superclass -clear" TCL WRONGARGS
+::B///
+oo::define E superclass -clear B => 1:wrong # args: should be "oo::define E superclass -clear" TCL WRONGARGS
+::B///
+oo::define E superclass -prepend A B C => 1:unknown method "-prepend": must be -append, -clear or -set TCL LOOKUP METHOD -prepend
+::B///
+oo::define E superclass -prepend B => 1:unknown method "-prepend": must be -append, -clear or -set TCL LOOKUP METHOD -prepend
+::B///
+oo::define E superclass -remove A B C => 1:unknown method "-remove": must be -append, -clear or -set TCL LOOKUP METHOD -remove
+::B///
+oo::define E superclass -remove B => 1:unknown method "-remove": must be -append, -clear or -set TCL LOOKUP METHOD -remove
+::B///
+oo::define E superclass -appendifnew A B C => 1:unknown method "-appendifnew": must be -append, -clear or -set TCL LOOKUP METHOD -appendifnew
+::B///
+oo::define E superclass -appendifnew B => 1:unknown method "-appendifnew": must be -append, -clear or -set TCL LOOKUP METHOD -appendifnew
+::B///
+oo::define E superclass -foo A B C => 1:unknown method "-foo": must be -append, -clear or -set TCL LOOKUP METHOD -foo
+::B///
+oo::define E superclass -foo B => 1:unknown method "-foo": must be -append, -clear or -set TCL LOOKUP METHOD -foo
+::B///
+oo::define E superclass - A B C => 1:unknown method "-": must be -append, -clear or -set TCL LOOKUP METHOD -
+::B///
+oo::define E superclass - B => 1:unknown method "-": must be -append, -clear or -set TCL LOOKUP METHOD -
+::B///
+oo::define E superclass -set => 0: 
+::oo::object///
+oo::define E superclass => 0: 
+::oo::object///
+oo::define E superclass -clear x => 1:wrong # args: should be "oo::define E superclass -clear" TCL WRONGARGS
+::oo::object///
+oo::define E superclass nope => 1:nope does not refer to an object TCL LOOKUP OBJECT nope
+::oo::object///
+oo::define E superclass E => 1:attempt to form circular dependency graph TCL OO CIRCULARITY
+::oo::object///
+oo::define E superclass -remove nope => 1:unknown method "-remove": must be -append, -clear or -set TCL LOOKUP METHOD -remove
+::oo::object///
+oo::define E mixin  B C D => 0: 
+::oo::object/::B ::C ::D//
+oo::define E mixin  C => 0: 
+::oo::object/::C//
+oo::define E mixin -append B C D => 0: 
+::oo::object/::C ::B ::C ::D//
+oo::define E mixin -append C => 0: 
+::oo::object/::C ::B ::C ::D ::C//
+oo::define E mixin -set B C D => 0: 
+::oo::object/::B ::C ::D//
+oo::define E mixin -set C => 0: 
+::oo::object/::C//
+oo::define E mixin -clear B C D => 1:wrong # args: should be "oo::define E mixin -clear" TCL WRONGARGS
+::oo::object/::C//
+oo::define E mixin -clear C => 1:wrong # args: should be "oo::define E mixin -clear" TCL WRONGARGS
+::oo::object/::C//
+oo::define E mixin -prepend B C D => 1:unknown method "-prepend": must be -append, -clear or -set TCL LOOKUP METHOD -prepend
+::oo::object/::C//
+oo::define E mixin -prepend C => 1:unknown method "-prepend": must be -append, -clear or -set TCL LOOKUP METHOD -prepend
+::oo::object/::C//
+oo::define E mixin -remove B C D => 1:unknown method "-remove": must be -append, -clear or -set TCL LOOKUP METHOD -remove
+::oo::object/::C//
+oo::define E mixin -remove C => 1:unknown method "-remove": must be -append, -clear or -set TCL LOOKUP METHOD -remove
+::oo::object/::C//
+oo::define E mixin -appendifnew B C D => 1:unknown method "-appendifnew": must be -append, -clear or -set TCL LOOKUP METHOD -appendifnew
+::oo::object/::C//
+oo::define E mixin -appendifnew C => 1:unknown method "-appendifnew": must be -append, -clear or -set TCL LOOKUP METHOD -appendifnew
+::oo::object/::C//
+oo::define E mixin -foo B C D => 1:unknown method "-foo": must be -append, -clear or -set TCL LOOKUP METHOD -foo
+::oo::object/::C//
+oo::define E mixin -foo C => 1:unknown method "-foo": must be -append, -clear or -set TCL LOOKUP METHOD -foo
+::oo::object/::C//
+oo::define E mixin - B C D => 1:unknown method "-": must be -append, -clear or -set TCL LOOKUP METHOD -
+::oo::object/::C//
+oo::define E mixin - C => 1:unknown method "-": must be -append, -clear or -set TCL LOOKUP METHOD -
+::oo::object/::C//
+oo::define E mixin -set => 0: 
+::oo::object///
+oo::define E mixin => 0: 
+::oo::object///
+oo::define E mixin -clear x => 1:wrong # args: should be "oo::define E mixin -clear" TCL WRONGARGS
+::oo::object///
+oo::define E mixin nope => 1:nope does not refer to an object TCL LOOKUP OBJECT nope
+::oo::object///
+oo::define E mixin E => 1:may not mix a class into itself TCL OO SELF_MIXIN
+::oo::object///
+oo::define E mixin -remove nope => 1:unknown method "-remove": must be -append, -clear or -set TCL LOOKUP METHOD -remove
+::oo::object///
+oo::define E filter  f g f => 0: 
+::oo::object//f g f/
+oo::define E filter  g => 0: 
+::oo::object//f g f g/
+oo::define E filter -append f g f => 0: 
+::oo::object//f g f g f g f/
+oo::define E filter -append g => 0: 
+::oo::object//f g f g f g f g/
+oo::define E filter -set f g f => 0: 
+::oo::object//f g f/
+oo::define E filter -set g => 0: 
+::oo::object//g/
+oo::define E filter -clear f g f => 1:wrong # args: should be "oo::define E filter -clear" TCL WRONGARGS
+::oo::object//g/
+oo::define E filter -clear g => 1:wrong # args: should be "oo::define E filter -clear" TCL WRONGARGS
+::oo::object//g/
+oo::define E filter -prepend f g f => 1:unknown method "-prepend": must be -append, -clear or -set TCL LOOKUP METHOD -prepend
+::oo::object//g/
+oo::define E filter -prepend g => 1:unknown method "-prepend": must be -append, -clear or -set TCL LOOKUP METHOD -prepend
+::oo::object//g/
+oo::define E filter -remove f g f => 1:unknown method "-remove": must be -append, -clear or -set TCL LOOKUP METHOD -remove
+::oo::object//g/
+oo::define E filter -remove g => 1:unknown method "-remove": must be -append, -clear or -set TCL LOOKUP METHOD -remove
+::oo::object//g/
+oo::define E filter -appendifnew f g f => 1:unknown method "-appendifnew": must be -append, -clear or -set TCL LOOKUP METHOD -appendifnew
+::oo::object//g/
+oo::define E filter -appendifnew g => 1:unknown method "-appendifnew": must be -append, -clear or -set TCL LOOKUP METHOD -appendifnew
+::oo::object//g/
+oo::define E filter -foo f g f => 1:unknown method "-foo": must be -append, -clear or -set TCL LOOKUP METHOD -foo
+::oo::object//g/
+oo::define E filter -foo g => 1:unknown method "-foo": must be -append, -clear or -set TCL LOOKUP METHOD -foo
+::oo::object//g/
+oo::define E filter - f g f => 1:unknown method "-": must be -append, -clear or -set TCL LOOKUP METHOD -
+::oo::object//g/
+oo::define E filter - g => 1:unknown method "-": must be -append, -clear or -set TCL LOOKUP METHOD -
+::oo::object//g/
+oo::define E filter -set => 0: 
+::oo::object///
+oo::define E filter => 0: 
+::oo::object///
+oo::define E filter -clear x => 1:wrong # args: should be "oo::define E filter -clear" TCL WRONGARGS
+::oo::object///
+oo::define E filter nope => 0: 
+::oo::object//nope/
+oo::define E filter E => 0: 
+::oo::object//nope E/
+oo::define E filter -remove nope => 1:unknown method "-remove": must be -append, -clear or -set TCL LOOKUP METHOD -remove
+::oo::object//nope E/
+oo::define E variable  x y x => 0: 
+::oo::object//nope E/x y
+oo::define E variable  y => 0: 
+::oo::object//nope E/x y
+oo::define E variable -append x y x => 0: 
+::oo::object//nope E/x y
+oo::define E variable -append y => 0: 
+::oo::object//nope E/x y
+oo::define E variable -set x y x => 0: 
+::oo::object//nope E/x y
+oo::define E variable -set y => 0: 
+::oo::object//nope E/y
+oo::define E variable -clear x y x => 1:wrong # args: should be "oo::define E variable -clear" TCL WRONGARGS
+::oo::object//nope E/y
+oo::define E variable -clear y => 1:wrong # args: should be "oo::define E variable -clear" TCL WRONGARGS
+::oo::object//nope E/y
+oo::define E variable -prepend x y x => 1:unknown method "-prepend": must be -append, -clear or -set TCL LOOKUP METHOD -prepend
+::oo::object//nope E/y
+oo::define E variable -prepend y => 1:unknown method "-prepend": must be -append, -clear or -set TCL LOOKUP METHOD -prepend
+::oo::object//nope E/y
+oo::define E variable -remove x y x => 1:unknown method "-remove": must be -append, -clear or -set TCL LOOKUP METHOD -remove
+::oo::object//nope E/y
+oo::define E variable -remove y => 1:unknown method "-remove": must be -append, -clear or -set TCL LOOKUP METHOD -remove
+::oo::object//nope E/y
+oo::define E variable -appendifnew x y x => 1:unknown method "-appendifnew": must be -append, -clear or -set TCL LOOKUP METHOD -appendifnew
+::oo::object//nope E/y
+oo::define E variable -appendifnew y => 1:unknown method "-appendifnew": must be -append, -clear or -set TCL LOOKUP METHOD -appendifnew
+::oo::object//nope E/y
+oo::define E variable -foo x y x => 1:unknown method "-foo": must be -append, -clear or -set TCL LOOKUP METHOD -foo
+::oo::object//nope E/y
+oo::define E variable -foo y => 1:unknown method "-foo": must be -append, -clear or -set TCL LOOKUP METHOD -foo
+::oo::object//nope E/y
+oo::define E variable - x y x => 1:unknown method "-": must be -append, -clear or -set TCL LOOKUP METHOD -
+::oo::object//nope E/y
+oo::define E variable - y => 1:unknown method "-": must be -append, -clear or -set TCL LOOKUP METHOD -
+::oo::object//nope E/y
+oo::define E variable -set => 0: 
+::oo::object//nope E/
+oo::define E variable => 0: 
+::oo::object//nope E/
+oo::define E variable -clear x => 1:wrong # args: should be "oo::define E variable -clear" TCL WRONGARGS
+::oo::object//nope E/
+oo::define E variable nope => 0: 
+::oo::object//nope E/nope
+oo::define E variable E => 0: 
+::oo::object//nope E/nope E
+oo::define E variable -remove nope => 1:unknown method "-remove": must be -append, -clear or -set TCL LOOKUP METHOD -remove
+::oo::object//nope E/nope E
+oo::define E superclass oo::object => 0: 
+::oo::object//nope E/nope E
+oo::define A superclass E => 0: 
+oo::define E mixin E => 1:may not mix a class into itself TCL OO SELF_MIXIN
+oo::define A superclass => 0: 
+info class superclasses A => 0:::oo::object 
+info class superclasses oo::object => 0: 
+oo::objdefine o mixin A => 0: 
+oo::objdefine o mixin -append B => 0: 
+info object mixins o => 0:::A ::B 
+oo::objdefine o mixin => 0: 
+info object mixins o => 0: 
+oo::objdefine o variable a -b => 0: 
+oo::objdefine o variable a::b a(1) => 1:invalid declared variable name "a::b": must not contain namespace separators TCL OO BAD_DECLVAR
+info object variables o => 0:a -b 
+oo::objdefine o superclass A => 1:invalid command name "superclass" TCL LOOKUP COMMAND superclass
+oo::objdefine o mixin A A => 0: 
+oo::define oo::object superclass A => 1:may not modify the superclass of the root object TCL OO MONKEY_BUSINESS
+oo::define oo::class superclass A => 0: 
+oo::define E superclass A A => 1:class should only be a direct superclass once TCL OO REPETITIOUS
+==== 9.0 file ====
+oo::define E superclass  A B C => 0: 
+::A ::B ::C///
+oo::define E superclass  B => 0: 
+::B///
+oo::define E superclass -append A B C => 1:class should only be a direct superclass once TCL OO REPETITIOUS
+::B///
+oo::define E superclass -append B => 1:class should only be a direct superclass once TCL OO REPETITIOUS
+::B///
+oo::define E superclass -set A B C => 0: 
+::A ::B ::C///
+oo::define E superclass -set B => 0: 
+::B///
+oo::define E superclass -clear A B C => 1:wrong # args: should be "oo::define E superclass -clear" TCL WRONGARGS
+::B///
+oo::define E superclass -clear B => 1:wrong # args: should be "oo::define E superclass -clear" TCL WRONGARGS
+::B///
+oo::define E superclass -prepend A B C => 1:class should only be a direct superclass once TCL OO REPETITIOUS
+::B///
+oo::define E superclass -prepend B => 1:class should only be a direct superclass once TCL OO REPETITIOUS
+::B///
+oo::define E superclass -remove A B C => 0: 
+::oo::object///
+oo::define E superclass -remove B => 0: 
+::oo::object///
+oo::define E superclass -appendifnew A B C => 0: 
+::oo::object ::A ::B ::C///
+oo::define E superclass -appendifnew B => 0: 
+::oo::object ::A ::B ::C///
+oo::define E superclass -foo A B C => 1:unknown method "-foo": must be -append, -appendifnew, -clear, -prepend, -remove or -set TCL LOOKUP METHOD -foo
+::oo::object ::A ::B ::C///
+oo::define E superclass -foo B => 1:unknown method "-foo": must be -append, -appendifnew, -clear, -prepend, -remove or -set TCL LOOKUP METHOD -foo
+::oo::object ::A ::B ::C///
+oo::define E superclass - A B C => 1:unknown method "-": must be -append, -appendifnew, -clear, -prepend, -remove or -set TCL LOOKUP METHOD -
+::oo::object ::A ::B ::C///
+oo::define E superclass - B => 1:unknown method "-": must be -append, -appendifnew, -clear, -prepend, -remove or -set TCL LOOKUP METHOD -
+::oo::object ::A ::B ::C///
+oo::define E superclass -set => 0: 
+::oo::object///
+oo::define E superclass => 0: 
+::oo::object///
+oo::define E superclass -clear x => 1:wrong # args: should be "oo::define E superclass -clear" TCL WRONGARGS
+::oo::object///
+oo::define E superclass nope => 1:nope does not refer to an object TCL LOOKUP OBJECT nope
+::oo::object///
+oo::define E superclass E => 1:attempt to form circular dependency graph TCL OO CIRCULARITY
+::oo::object///
+oo::define E superclass -remove nope => 0: 
+::oo::object///
+oo::define E mixin  B C D => 0: 
+::oo::object/::B ::C ::D//
+oo::define E mixin  C => 0: 
+::oo::object/::C//
+oo::define E mixin -append B C D => 1:class should only be a direct mixin once TCL OO REPETITIOUS
+::oo::object/::C//
+oo::define E mixin -append C => 1:class should only be a direct mixin once TCL OO REPETITIOUS
+::oo::object/::C//
+oo::define E mixin -set B C D => 0: 
+::oo::object/::B ::C ::D//
+oo::define E mixin -set C => 0: 
+::oo::object/::C//
+oo::define E mixin -clear B C D => 1:wrong # args: should be "oo::define E mixin -clear" TCL WRONGARGS
+::oo::object/::C//
+oo::define E mixin -clear C => 1:wrong # args: should be "oo::define E mixin -clear" TCL WRONGARGS
+::oo::object/::C//
+oo::define E mixin -prepend B C D => 1:class should only be a direct mixin once TCL OO REPETITIOUS
+::oo::object/::C//
+oo::define E mixin -prepend C => 1:class should only be a direct mixin once TCL OO REPETITIOUS
+::oo::object/::C//
+oo::define E mixin -remove B C D => 0: 
+::oo::object///
+oo::define E mixin -remove C => 0: 
+::oo::object///
+oo::define E mixin -appendifnew B C D => 0: 
+::oo::object/::B ::C ::D//
+oo::define E mixin -appendifnew C => 0: 
+::oo::object/::B ::C ::D//
+oo::define E mixin -foo B C D => 1:unknown method "-foo": must be -append, -appendifnew, -clear, -prepend, -remove or -set TCL LOOKUP METHOD -foo
+::oo::object/::B ::C ::D//
+oo::define E mixin -foo C => 1:unknown method "-foo": must be -append, -appendifnew, -clear, -prepend, -remove or -set TCL LOOKUP METHOD -foo
+::oo::object/::B ::C ::D//
+oo::define E mixin - B C D => 1:unknown method "-": must be -append, -appendifnew, -clear, -prepend, -remove or -set TCL LOOKUP METHOD -
+::oo::object/::B ::C ::D//
+oo::define E mixin - C => 1:unknown method "-": must be -append, -appendifnew, -clear, -prepend, -remove or -set TCL LOOKUP METHOD -
+::oo::object/::B ::C ::D//
+oo::define E mixin -set => 0: 
+::oo::object///
+oo::define E mixin => 0: 
+::oo::object///
+oo::define E mixin -clear x => 1:wrong # args: should be "oo::define E mixin -clear" TCL WRONGARGS
+::oo::object///
+oo::define E mixin nope => 1:nope does not refer to an object TCL LOOKUP OBJECT nope
+::oo::object///
+oo::define E mixin E => 1:may not mix a class into itself TCL OO SELF_MIXIN
+::oo::object///
+oo::define E mixin -remove nope => 0: 
+::oo::object///
+oo::define E filter  f g f => 0: 
+::oo::object//f g f/
+oo::define E filter  g => 0: 
+::oo::object//f g f g/
+oo::define E filter -append f g f => 0: 
+::oo::object//f g f g f g f/
+oo::define E filter -append g => 0: 
+::oo::object//f g f g f g f g/
+oo::define E filter -set f g f => 0: 
+::oo::object//f g f/
+oo::define E filter -set g => 0: 
+::oo::object//g/
+oo::define E filter -clear f g f => 1:wrong # args: should be "oo::define E filter -clear" TCL WRONGARGS
+::oo::object//g/
+oo::define E filter -clear g => 1:wrong # args: should be "oo::define E filter -clear" TCL WRONGARGS
+::oo::object//g/
+oo::define E filter -prepend f g f => 0: 
+::oo::object//f g f g/
+oo::define E filter -prepend g => 0: 
+::oo::object//g f g f g/
+oo::define E filter -remove f g f => 0: 
+::oo::object///
+oo::define E filter -remove g => 0: 
+::oo::object///
+oo::define E filter -appendifnew f g f => 0: 
+::oo::object//f g/
+oo::define E filter -appendifnew g => 0: 
+::oo::object//f g/
+oo::define E filter -foo f g f => 1:unknown method "-foo": must be -append, -appendifnew, -clear, -prepend, -remove or -set TCL LOOKUP METHOD -foo
+::oo::object//f g/
+oo::define E filter -foo g => 1:unknown method "-foo": must be -append, -appendifnew, -clear, -prepend, -remove or -set TCL LOOKUP METHOD -foo
+::oo::object//f g/
+oo::define E filter - f g f => 1:unknown method "-": must be -append, -appendifnew, -clear, -prepend, -remove or -set TCL LOOKUP METHOD -
+::oo::object//f g/
+oo::define E filter - g => 1:unknown method "-": must be -append, -appendifnew, -clear, -prepend, -remove or -set TCL LOOKUP METHOD -
+::oo::object//f g/
+oo::define E filter -set => 0: 
+::oo::object///
+oo::define E filter => 0: 
+::oo::object///
+oo::define E filter -clear x => 1:wrong # args: should be "oo::define E filter -clear" TCL WRONGARGS
+::oo::object///
+oo::define E filter nope => 0: 
+::oo::object//nope/
+oo::define E filter E => 0: 
+::oo::object//nope E/
+oo::define E filter -remove nope => 0: 
+::oo::object//E/
+oo::define E variable  x y x => 0: 
+::oo::object//E/x y
+oo::define E variable  y => 0: 
+::oo::object//E/x y
+oo::define E variable -append x y x => 0: 
+::oo::object//E/x y
+oo::define E variable -append y => 0: 
+::oo::object//E/x y
+oo::define E variable -set x y x => 0: 
+::oo::object//E/x y
+oo::define E variable -set y => 0: 
+::oo::object//E/y
+oo::define E variable -clear x y x => 1:wrong # args: should be "oo::define E variable -clear" TCL WRONGARGS
+::oo::object//E/y
+oo::define E variable -clear y => 1:wrong # args: should be "oo::define E variable -clear" TCL WRONGARGS
+::oo::object//E/y
+oo::define E variable -prepend x y x => 0: 
+::oo::object//E/x y
+oo::define E variable -prepend y => 0: 
+::oo::object//E/y x
+oo::define E variable -remove x y x => 0: 
+::oo::object//E/
+oo::define E variable -remove y => 0: 
+::oo::object//E/
+oo::define E variable -appendifnew x y x => 0: 
+::oo::object//E/x y
+oo::define E variable -appendifnew y => 0: 
+::oo::object//E/x y
+oo::define E variable -foo x y x => 1:unknown method "-foo": must be -append, -appendifnew, -clear, -prepend, -remove or -set TCL LOOKUP METHOD -foo
+::oo::object//E/x y
+oo::define E variable -foo y => 1:unknown method "-foo": must be -append, -appendifnew, -clear, -prepend, -remove or -set TCL LOOKUP METHOD -foo
+::oo::object//E/x y
+oo::define E variable - x y x => 1:unknown method "-": must be -append, -appendifnew, -clear, -prepend, -remove or -set TCL LOOKUP METHOD -
+::oo::object//E/x y
+oo::define E variable - y => 1:unknown method "-": must be -append, -appendifnew, -clear, -prepend, -remove or -set TCL LOOKUP METHOD -
+::oo::object//E/x y
+oo::define E variable -set => 0: 
+::oo::object//E/
+oo::define E variable => 0: 
+::oo::object//E/
+oo::define E variable -clear x => 1:wrong # args: should be "oo::define E variable -clear" TCL WRONGARGS
+::oo::object//E/
+oo::define E variable nope => 0: 
+::oo::object//E/nope
+oo::define E variable E => 0: 
+::oo::object//E/nope E
+oo::define E variable -remove nope => 0: 
+::oo::object//E/E
+oo::define E superclass oo::object => 0: 
+::oo::object//E/E
+oo::define A superclass E => 0: 
+oo::define E mixin E => 1:may not mix a class into itself TCL OO SELF_MIXIN
+oo::define A superclass => 0: 
+info class superclasses A => 0:::oo::object 
+info class superclasses oo::object => 0: 
+oo::objdefine o mixin A => 0: 
+oo::objdefine o mixin -append B => 0: 
+info object mixins o => 0:::A ::B 
+oo::objdefine o mixin => 0: 
+info object mixins o => 0: 
+oo::objdefine o variable a -b => 0: 
+oo::objdefine o variable a::b a(1) => 1:invalid declared variable name "a::b": must not contain namespace separators TCL OO BAD_DECLVAR
+info object variables o => 0:a -b 
+oo::objdefine o superclass A => 1:invalid command name "superclass" TCL LOOKUP COMMAND superclass
+oo::objdefine o mixin A A => 1:class should only be a direct mixin once TCL OO REPETITIOUS
+oo::define oo::object superclass A => 1:may not modify the superclass of the root object TCL OO MONKEY_BUSINESS
+oo::define oo::class superclass A => 0: 
+oo::define E superclass A A => 1:class should only be a direct superclass once TCL OO REPETITIOUS
+==== 9.0 stdin ====
+oo::define E superclass  A B C => 0: 
+::A ::B ::C///
+oo::define E superclass  B => 0: 
+::B///
+oo::define E superclass -append A B C => 1:class should only be a direct superclass once TCL OO REPETITIOUS
+::B///
+oo::define E superclass -append B => 1:class should only be a direct superclass once TCL OO REPETITIOUS
+::B///
+oo::define E superclass -set A B C => 0: 
+::A ::B ::C///
+oo::define E superclass -set B => 0: 
+::B///
+oo::define E superclass -clear A B C => 1:wrong # args: should be "oo::define E superclass -clear" TCL WRONGARGS
+::B///
+oo::define E superclass -clear B => 1:wrong # args: should be "oo::define E superclass -clear" TCL WRONGARGS
+::B///
+oo::define E superclass -prepend A B C => 1:class should only be a direct superclass once TCL OO REPETITIOUS
+::B///
+oo::define E superclass -prepend B => 1:class should only be a direct superclass once TCL OO REPETITIOUS
+::B///
+oo::define E superclass -remove A B C => 0: 
+::oo::object///
+oo::define E superclass -remove B => 0: 
+::oo::object///
+oo::define E superclass -appendifnew A B C => 0: 
+::oo::object ::A ::B ::C///
+oo::define E superclass -appendifnew B => 0: 
+::oo::object ::A ::B ::C///
+oo::define E superclass -foo A B C => 1:unknown method "-foo": must be -append, -appendifnew, -clear, -prepend, -remove or -set TCL LOOKUP METHOD -foo
+::oo::object ::A ::B ::C///
+oo::define E superclass -foo B => 1:unknown method "-foo": must be -append, -appendifnew, -clear, -prepend, -remove or -set TCL LOOKUP METHOD -foo
+::oo::object ::A ::B ::C///
+oo::define E superclass - A B C => 1:unknown method "-": must be -append, -appendifnew, -clear, -prepend, -remove or -set TCL LOOKUP METHOD -
+::oo::object ::A ::B ::C///
+oo::define E superclass - B => 1:unknown method "-": must be -append, -appendifnew, -clear, -prepend, -remove or -set TCL LOOKUP METHOD -
+::oo::object ::A ::B ::C///
+oo::define E superclass -set => 0: 
+::oo::object///
+oo::define E superclass => 0: 
+::oo::object///
+oo::define E superclass -clear x => 1:wrong # args: should be "oo::define E superclass -clear" TCL WRONGARGS
+::oo::object///
+oo::define E superclass nope => 1:nope does not refer to an object TCL LOOKUP OBJECT nope
+::oo::object///
+oo::define E superclass E => 1:attempt to form circular dependency graph TCL OO CIRCULARITY
+::oo::object///
+oo::define E superclass -remove nope => 0: 
+::oo::object///
+oo::define E mixin  B C D => 0: 
+::oo::object/::B ::C ::D//
+oo::define E mixin  C => 0: 
+::oo::object/::C//
+oo::define E mixin -append B C D => 1:class should only be a direct mixin once TCL OO REPETITIOUS
+::oo::object/::C//
+oo::define E mixin -append C => 1:class should only be a direct mixin once TCL OO REPETITIOUS
+::oo::object/::C//
+oo::define E mixin -set B C D => 0: 
+::oo::object/::B ::C ::D//
+oo::define E mixin -set C => 0: 
+::oo::object/::C//
+oo::define E mixin -clear B C D => 1:wrong # args: should be "oo::define E mixin -clear" TCL WRONGARGS
+::oo::object/::C//
+oo::define E mixin -clear C => 1:wrong # args: should be "oo::define E mixin -clear" TCL WRONGARGS
+::oo::object/::C//
+oo::define E mixin -prepend B C D => 1:class should only be a direct mixin once TCL OO REPETITIOUS
+::oo::object/::C//
+oo::define E mixin -prepend C => 1:class should only be a direct mixin once TCL OO REPETITIOUS
+::oo::object/::C//
+oo::define E mixin -remove B C D => 0: 
+::oo::object///
+oo::define E mixin -remove C => 0: 
+::oo::object///
+oo::define E mixin -appendifnew B C D => 0: 
+::oo::object/::B ::C ::D//
+oo::define E mixin -appendifnew C => 0: 
+::oo::object/::B ::C ::D//
+oo::define E mixin -foo B C D => 1:unknown method "-foo": must be -append, -appendifnew, -clear, -prepend, -remove or -set TCL LOOKUP METHOD -foo
+::oo::object/::B ::C ::D//
+oo::define E mixin -foo C => 1:unknown method "-foo": must be -append, -appendifnew, -clear, -prepend, -remove or -set TCL LOOKUP METHOD -foo
+::oo::object/::B ::C ::D//
+oo::define E mixin - B C D => 1:unknown method "-": must be -append, -appendifnew, -clear, -prepend, -remove or -set TCL LOOKUP METHOD -
+::oo::object/::B ::C ::D//
+oo::define E mixin - C => 1:unknown method "-": must be -append, -appendifnew, -clear, -prepend, -remove or -set TCL LOOKUP METHOD -
+::oo::object/::B ::C ::D//
+oo::define E mixin -set => 0: 
+::oo::object///
+oo::define E mixin => 0: 
+::oo::object///
+oo::define E mixin -clear x => 1:wrong # args: should be "oo::define E mixin -clear" TCL WRONGARGS
+::oo::object///
+oo::define E mixin nope => 1:nope does not refer to an object TCL LOOKUP OBJECT nope
+::oo::object///
+oo::define E mixin E => 1:may not mix a class into itself TCL OO SELF_MIXIN
+::oo::object///
+oo::define E mixin -remove nope => 0: 
+::oo::object///
+oo::define E filter  f g f => 0: 
+::oo::object//f g f/
+oo::define E filter  g => 0: 
+::oo::object//f g f g/
+oo::define E filter -append f g f => 0: 
+::oo::object//f g f g f g f/
+oo::define E filter -append g => 0: 
+::oo::object//f g f g f g f g/
+oo::define E filter -set f g f => 0: 
+::oo::object//f g f/
+oo::define E filter -set g => 0: 
+::oo::object//g/
+oo::define E filter -clear f g f => 1:wrong # args: should be "oo::define E filter -clear" TCL WRONGARGS
+::oo::object//g/
+oo::define E filter -clear g => 1:wrong # args: should be "oo::define E filter -clear" TCL WRONGARGS
+::oo::object//g/
+oo::define E filter -prepend f g f => 0: 
+::oo::object//f g f g/
+oo::define E filter -prepend g => 0: 
+::oo::object//g f g f g/
+oo::define E filter -remove f g f => 0: 
+::oo::object///
+oo::define E filter -remove g => 0: 
+::oo::object///
+oo::define E filter -appendifnew f g f => 0: 
+::oo::object//f g/
+oo::define E filter -appendifnew g => 0: 
+::oo::object//f g/
+oo::define E filter -foo f g f => 1:unknown method "-foo": must be -append, -appendifnew, -clear, -prepend, -remove or -set TCL LOOKUP METHOD -foo
+::oo::object//f g/
+oo::define E filter -foo g => 1:unknown method "-foo": must be -append, -appendifnew, -clear, -prepend, -remove or -set TCL LOOKUP METHOD -foo
+::oo::object//f g/
+oo::define E filter - f g f => 1:unknown method "-": must be -append, -appendifnew, -clear, -prepend, -remove or -set TCL LOOKUP METHOD -
+::oo::object//f g/
+oo::define E filter - g => 1:unknown method "-": must be -append, -appendifnew, -clear, -prepend, -remove or -set TCL LOOKUP METHOD -
+::oo::object//f g/
+oo::define E filter -set => 0: 
+::oo::object///
+oo::define E filter => 0: 
+::oo::object///
+oo::define E filter -clear x => 1:wrong # args: should be "oo::define E filter -clear" TCL WRONGARGS
+::oo::object///
+oo::define E filter nope => 0: 
+::oo::object//nope/
+oo::define E filter E => 0: 
+::oo::object//nope E/
+oo::define E filter -remove nope => 0: 
+::oo::object//E/
+oo::define E variable  x y x => 0: 
+::oo::object//E/x y
+oo::define E variable  y => 0: 
+::oo::object//E/x y
+oo::define E variable -append x y x => 0: 
+::oo::object//E/x y
+oo::define E variable -append y => 0: 
+::oo::object//E/x y
+oo::define E variable -set x y x => 0: 
+::oo::object//E/x y
+oo::define E variable -set y => 0: 
+::oo::object//E/y
+oo::define E variable -clear x y x => 1:wrong # args: should be "oo::define E variable -clear" TCL WRONGARGS
+::oo::object//E/y
+oo::define E variable -clear y => 1:wrong # args: should be "oo::define E variable -clear" TCL WRONGARGS
+::oo::object//E/y
+oo::define E variable -prepend x y x => 0: 
+::oo::object//E/x y
+oo::define E variable -prepend y => 0: 
+::oo::object//E/y x
+oo::define E variable -remove x y x => 0: 
+::oo::object//E/
+oo::define E variable -remove y => 0: 
+::oo::object//E/
+oo::define E variable -appendifnew x y x => 0: 
+::oo::object//E/x y
+oo::define E variable -appendifnew y => 0: 
+::oo::object//E/x y
+oo::define E variable -foo x y x => 1:unknown method "-foo": must be -append, -appendifnew, -clear, -prepend, -remove or -set TCL LOOKUP METHOD -foo
+::oo::object//E/x y
+oo::define E variable -foo y => 1:unknown method "-foo": must be -append, -appendifnew, -clear, -prepend, -remove or -set TCL LOOKUP METHOD -foo
+::oo::object//E/x y
+oo::define E variable - x y x => 1:unknown method "-": must be -append, -appendifnew, -clear, -prepend, -remove or -set TCL LOOKUP METHOD -
+::oo::object//E/x y
+oo::define E variable - y => 1:unknown method "-": must be -append, -appendifnew, -clear, -prepend, -remove or -set TCL LOOKUP METHOD -
+::oo::object//E/x y
+oo::define E variable -set => 0: 
+::oo::object//E/
+oo::define E variable => 0: 
+::oo::object//E/
+oo::define E variable -clear x => 1:wrong # args: should be "oo::define E variable -clear" TCL WRONGARGS
+::oo::object//E/
+oo::define E variable nope => 0: 
+::oo::object//E/nope
+oo::define E variable E => 0: 
+::oo::object//E/nope E
+oo::define E variable -remove nope => 0: 
+::oo::object//E/E
+oo::define E superclass oo::object => 0: 
+::oo::object//E/E
+oo::define A superclass E => 0: 
+oo::define E mixin E => 1:may not mix a class into itself TCL OO SELF_MIXIN
+oo::define A superclass => 0: 
+info class superclasses A => 0:::oo::object 
+info class superclasses oo::object => 0: 
+oo::objdefine o mixin A => 0: 
+oo::objdefine o mixin -append B => 0: 
+info object mixins o => 0:::A ::B 
+oo::objdefine o mixin => 0: 
+info object mixins o => 0: 
+oo::objdefine o variable a -b => 0: 
+oo::objdefine o variable a::b a(1) => 1:invalid declared variable name "a::b": must not contain namespace separators TCL OO BAD_DECLVAR
+info object variables o => 0:a -b 
+oo::objdefine o superclass A => 1:invalid command name "superclass" TCL LOOKUP COMMAND superclass
+oo::objdefine o mixin A A => 1:class should only be a direct mixin once TCL OO REPETITIOUS
+oo::define oo::object superclass A => 1:may not modify the superclass of the root object TCL OO MONKEY_BUSINESS
+oo::define oo::class superclass A => 0: 
+oo::define E superclass A A => 1:class should only be a direct superclass once TCL OO REPETITIOUS
+==== 9.1 file ====
+oo::define E superclass  A B C => 0: 
+::A ::B ::C///
+oo::define E superclass  B => 0: 
+::B///
+oo::define E superclass -append A B C => 1:class should only be a direct superclass once TCL OO REPETITIOUS
+::B///
+oo::define E superclass -append B => 1:class should only be a direct superclass once TCL OO REPETITIOUS
+::B///
+oo::define E superclass -set A B C => 0: 
+::A ::B ::C///
+oo::define E superclass -set B => 0: 
+::B///
+oo::define E superclass -clear A B C => 1:wrong # args: should be "oo::define E superclass -clear" TCL WRONGARGS
+::B///
+oo::define E superclass -clear B => 1:wrong # args: should be "oo::define E superclass -clear" TCL WRONGARGS
+::B///
+oo::define E superclass -prepend A B C => 1:class should only be a direct superclass once TCL OO REPETITIOUS
+::B///
+oo::define E superclass -prepend B => 1:class should only be a direct superclass once TCL OO REPETITIOUS
+::B///
+oo::define E superclass -remove A B C => 0: 
+::oo::object///
+oo::define E superclass -remove B => 0: 
+::oo::object///
+oo::define E superclass -appendifnew A B C => 0: 
+::oo::object ::A ::B ::C///
+oo::define E superclass -appendifnew B => 0: 
+::oo::object ::A ::B ::C///
+oo::define E superclass -foo A B C => 1:unknown method "-foo": must be -append, -appendifnew, -clear, -prepend, -remove or -set TCL LOOKUP METHOD -foo
+::oo::object ::A ::B ::C///
+oo::define E superclass -foo B => 1:unknown method "-foo": must be -append, -appendifnew, -clear, -prepend, -remove or -set TCL LOOKUP METHOD -foo
+::oo::object ::A ::B ::C///
+oo::define E superclass - A B C => 1:unknown method "-": must be -append, -appendifnew, -clear, -prepend, -remove or -set TCL LOOKUP METHOD -
+::oo::object ::A ::B ::C///
+oo::define E superclass - B => 1:unknown method "-": must be -append, -appendifnew, -clear, -prepend, -remove or -set TCL LOOKUP METHOD -
+::oo::object ::A ::B ::C///
+oo::define E superclass -set => 0: 
+::oo::object///
+oo::define E superclass => 0: 
+::oo::object///
+oo::define E superclass -clear x => 1:wrong # args: should be "oo::define E superclass -clear" TCL WRONGARGS
+::oo::object///
+oo::define E superclass nope => 1:nope does not refer to an object TCL LOOKUP OBJECT nope
+::oo::object///
+oo::define E superclass E => 1:attempt to form circular dependency graph TCL OO CIRCULARITY
+::oo::object///
+oo::define E superclass -remove nope => 0: 
+::oo::object///
+oo::define E mixin  B C D => 0: 
+::oo::object/::B ::C ::D//
+oo::define E mixin  C => 0: 
+::oo::object/::C//
+oo::define E mixin -append B C D => 1:class should only be a direct mixin once TCL OO REPETITIOUS
+::oo::object/::C//
+oo::define E mixin -append C => 1:class should only be a direct mixin once TCL OO REPETITIOUS
+::oo::object/::C//
+oo::define E mixin -set B C D => 0: 
+::oo::object/::B ::C ::D//
+oo::define E mixin -set C => 0: 
+::oo::object/::C//
+oo::define E mixin -clear B C D => 1:wrong # args: should be "oo::define E mixin -clear" TCL WRONGARGS
+::oo::object/::C//
+oo::define E mixin -clear C => 1:wrong # args: should be "oo::define E mixin -clear" TCL WRONGARGS
+::oo::object/::C//
+oo::define E mixin -prepend B C D => 1:class should only be a direct mixin once TCL OO REPETITIOUS
+::oo::object/::C//
+oo::define E mixin -prepend C => 1:class should only be a direct mixin once TCL OO REPETITIOUS
+::oo::object/::C//
+oo::define E mixin -remove B C D => 0: 
+::oo::object///
+oo::define E mixin -remove C => 0: 
+::oo::object///
+oo::define E mixin -appendifnew B C D => 0: 
+::oo::object/::B ::C ::D//
+oo::define E mixin -appendifnew C => 0: 
+::oo::object/::B ::C ::D//
+oo::define E mixin -foo B C D => 1:unknown method "-foo": must be -append, -appendifnew, -clear, -prepend, -remove or -set TCL LOOKUP METHOD -foo
+::oo::object/::B ::C ::D//
+oo::define E mixin -foo C => 1:unknown method "-foo": must be -append, -appendifnew, -clear, -prepend, -remove or -set TCL LOOKUP METHOD -foo
+::oo::object/::B ::C ::D//
+oo::define E mixin - B C D => 1:unknown method "-": must be -append, -appendifnew, -clear, -prepend, -remove or -set TCL LOOKUP METHOD -
+::oo::object/::B ::C ::D//
+oo::define E mixin - C => 1:unknown method "-": must be -append, -appendifnew, -clear, -prepend, -remove or -set TCL LOOKUP METHOD -
+::oo::object/::B ::C ::D//
+oo::define E mixin -set => 0: 
+::oo::object///
+oo::define E mixin => 0: 
+::oo::object///
+oo::define E mixin -clear x => 1:wrong # args: should be "oo::define E mixin -clear" TCL WRONGARGS
+::oo::object///
+oo::define E mixin nope => 1:nope does not refer to an object TCL LOOKUP OBJECT nope
+::oo::object///
+oo::define E mixin E => 1:may not mix a class into itself TCL OO SELF_MIXIN
+::oo::object///
+oo::define E mixin -remove nope => 0: 
+::oo::object///
+oo::define E filter  f g f => 0: 
+::oo::object//f g f/
+oo::define E filter  g => 0: 
+::oo::object//f g f g/
+oo::define E filter -append f g f => 0: 
+::oo::object//f g f g f g f/
+oo::define E filter -append g => 0: 
+::oo::object//f g f g f g f g/
+oo::define E filter -set f g f => 0: 
+::oo::object//f g f/
+oo::define E filter -set g => 0: 
+::oo::object//g/
+oo::define E filter -clear f g f => 1:wrong # args: should be "oo::define E filter -clear" TCL WRONGARGS
+::oo::object//g/
+oo::define E filter -clear g => 1:wrong # args: should be "oo::define E filter -clear" TCL WRONGARGS
+::oo::object//g/
+oo::define E filter -prepend f g f => 0: 
+::oo::object//f g f g/
+oo::define E filter -prepend g => 0: 
+::oo::object//g f g f g/
+oo::define E filter -remove f g f => 0: 
+::oo::object///
+oo::define E filter -remove g => 0: 
+::oo::object///
+oo::define E filter -appendifnew f g f => 0: 
+::oo::object//f g/
+oo::define E filter -appendifnew g => 0: 
+::oo::object//f g/
+oo::define E filter -foo f g f => 1:unknown method "-foo": must be -append, -appendifnew, -clear, -prepend, -remove or -set TCL LOOKUP METHOD -foo
+::oo::object//f g/
+oo::define E filter -foo g => 1:unknown method "-foo": must be -append, -appendifnew, -clear, -prepend, -remove or -set TCL LOOKUP METHOD -foo
+::oo::object//f g/
+oo::define E filter - f g f => 1:unknown method "-": must be -append, -appendifnew, -clear, -prepend, -remove or -set TCL LOOKUP METHOD -
+::oo::object//f g/
+oo::define E filter - g => 1:unknown method "-": must be -append, -appendifnew, -clear, -prepend, -remove or -set TCL LOOKUP METHOD -
+::oo::object//f g/
+oo::define E filter -set => 0: 
+::oo::object///
+oo::define E filter => 0: 
+::oo::object///
+oo::define E filter -clear x => 1:wrong # args: should be "oo::define E filter -clear" TCL WRONGARGS
+::oo::object///
+oo::define E filter nope => 0: 
+::oo::object//nope/
+oo::define E filter E => 0: 
+::oo::object//nope E/
+oo::define E filter -remove nope => 0: 
+::oo::object//E/
+oo::define E variable  x y x => 0: 
+::oo::object//E/x y
+oo::define E variable  y => 0: 
+::oo::object//E/x y
+oo::define E variable -append x y x => 0: 
+::oo::object//E/x y
+oo::define E variable -append y => 0: 
+::oo::object//E/x y
+oo::define E variable -set x y x => 0: 
+::oo::object//E/x y
+oo::define E variable -set y => 0: 
+::oo::object//E/y
+oo::define E variable -clear x y x => 1:wrong # args: should be "oo::define E variable -clear" TCL WRONGARGS
+::oo::object//E/y
+oo::define E variable -clear y => 1:wrong # args: should be "oo::define E variable -clear" TCL WRONGARGS
+::oo::object//E/y
+oo::define E variable -prepend x y x => 0: 
+::oo::object//E/x y
+oo::define E variable -prepend y => 0: 
+::oo::object//E/y x
+oo::define E variable -remove x y x => 0: 
+::oo::object//E/
+oo::define E variable -remove y => 0: 
+::oo::object//E/
+oo::define E variable -appendifnew x y x => 0: 
+::oo::object//E/x y
+oo::define E variable -appendifnew y => 0: 
+::oo::object//E/x y
+oo::define E variable -foo x y x => 1:unknown method "-foo": must be -append, -appendifnew, -clear, -prepend, -remove or -set TCL LOOKUP METHOD -foo
+::oo::object//E/x y
+oo::define E variable -foo y => 1:unknown method "-foo": must be -append, -appendifnew, -clear, -prepend, -remove or -set TCL LOOKUP METHOD -foo
+::oo::object//E/x y
+oo::define E variable - x y x => 1:unknown method "-": must be -append, -appendifnew, -clear, -prepend, -remove or -set TCL LOOKUP METHOD -
+::oo::object//E/x y
+oo::define E variable - y => 1:unknown method "-": must be -append, -appendifnew, -clear, -prepend, -remove or -set TCL LOOKUP METHOD -
+::oo::object//E/x y
+oo::define E variable -set => 0: 
+::oo::object//E/
+oo::define E variable => 0: 
+::oo::object//E/
+oo::define E variable -clear x => 1:wrong # args: should be "oo::define E variable -clear" TCL WRONGARGS
+::oo::object//E/
+oo::define E variable nope => 0: 
+::oo::object//E/nope
+oo::define E variable E => 0: 
+::oo::object//E/nope E
+oo::define E variable -remove nope => 0: 
+::oo::object//E/E
+oo::define E superclass oo::object => 0: 
+::oo::object//E/E
+oo::define A superclass E => 0: 
+oo::define E mixin E => 1:may not mix a class into itself TCL OO SELF_MIXIN
+oo::define A superclass => 0: 
+info class superclasses A => 0:::oo::object 
+info class superclasses oo::object => 0: 
+oo::objdefine o mixin A => 0: 
+oo::objdefine o mixin -append B => 0: 
+info object mixins o => 0:::A ::B 
+oo::objdefine o mixin => 0: 
+info object mixins o => 0: 
+oo::objdefine o variable a -b => 0: 
+oo::objdefine o variable a::b a(1) => 1:invalid declared variable name "a::b": must not contain namespace separators TCL OO BAD_DECLVAR
+info object variables o => 0:a -b 
+oo::objdefine o superclass A => 1:invalid command name "superclass" TCL LOOKUP COMMAND superclass
+oo::objdefine o mixin A A => 1:class should only be a direct mixin once TCL OO REPETITIOUS
+oo::define oo::object superclass A => 1:may not modify the superclass of the root object TCL OO MONKEY_BUSINESS
+oo::define oo::class superclass A => 0: 
+oo::define E superclass A A => 1:class should only be a direct superclass once TCL OO REPETITIOUS
+==== 9.1 stdin ====
+oo::define E superclass  A B C => 0: 
+::A ::B ::C///
+oo::define E superclass  B => 0: 
+::B///
+oo::define E superclass -append A B C => 1:class should only be a direct superclass once TCL OO REPETITIOUS
+::B///
+oo::define E superclass -append B => 1:class should only be a direct superclass once TCL OO REPETITIOUS
+::B///
+oo::define E superclass -set A B C => 0: 
+::A ::B ::C///
+oo::define E superclass -set B => 0: 
+::B///
+oo::define E superclass -clear A B C => 1:wrong # args: should be "oo::define E superclass -clear" TCL WRONGARGS
+::B///
+oo::define E superclass -clear B => 1:wrong # args: should be "oo::define E superclass -clear" TCL WRONGARGS
+::B///
+oo::define E superclass -prepend A B C => 1:class should only be a direct superclass once TCL OO REPETITIOUS
+::B///
+oo::define E superclass -prepend B => 1:class should only be a direct superclass once TCL OO REPETITIOUS
+::B///
+oo::define E superclass -remove A B C => 0: 
+::oo::object///
+oo::define E superclass -remove B => 0: 
+::oo::object///
+oo::define E superclass -appendifnew A B C => 0: 
+::oo::object ::A ::B ::C///
+oo::define E superclass -appendifnew B => 0: 
+::oo::object ::A ::B ::C///
+oo::define E superclass -foo A B C => 1:unknown method "-foo": must be -append, -appendifnew, -clear, -prepend, -remove or -set TCL LOOKUP METHOD -foo
+::oo::object ::A ::B ::C///
+oo::define E superclass -foo B => 1:unknown method "-foo": must be -append, -appendifnew, -clear, -prepend, -remove or -set TCL LOOKUP METHOD -foo
+::oo::object ::A ::B ::C///
+oo::define E superclass - A B C => 1:unknown method "-": must be -append, -appendifnew, -clear, -prepend, -remove or -set TCL LOOKUP METHOD -
+::oo::object ::A ::B ::C///
+oo::define E superclass - B => 1:unknown method "-": must be -append, -appendifnew, -clear, -prepend, -remove or -set TCL LOOKUP METHOD -
+::oo::object ::A ::B ::C///
+oo::define E superclass -set => 0: 
+::oo::object///
+oo::define E superclass => 0: 
+::oo::object///
+oo::define E superclass -clear x => 1:wrong # args: should be "oo::define E superclass -clear" TCL WRONGARGS
+::oo::object///
+oo::define E superclass nope => 1:nope does not refer to an object TCL LOOKUP OBJECT nope
+::oo::object///
+oo::define E superclass E => 1:attempt to form circular dependency graph TCL OO CIRCULARITY
+::oo::object///
+oo::define E superclass -remove nope => 0: 
+::oo::object///
+oo::define E mixin  B C D => 0: 
+::oo::object/::B ::C ::D//
+oo::define E mixin  C => 0: 
+::oo::object/::C//
+oo::define E mixin -append B C D => 1:class should only be a direct mixin once TCL OO REPETITIOUS
+::oo::object/::C//
+oo::define E mixin -append C => 1:class should only be a direct mixin once TCL OO REPETITIOUS
+::oo::object/::C//
+oo::define E mixin -set B C D => 0: 
+::oo::object/::B ::C ::D//
+oo::define E mixin -set C => 0: 
+::oo::object/::C//
+oo::define E mixin -clear B C D => 1:wrong # args: should be "oo::define E mixin -clear" TCL WRONGARGS
+::oo::object/::C//
+oo::define E mixin -clear C => 1:wrong # args: should be "oo::define E mixin -clear" TCL WRONGARGS
+::oo::object/::C//
+oo::define E mixin -prepend B C D => 1:class should only be a direct mixin once TCL OO REPETITIOUS
+::oo::object/::C//
+oo::define E mixin -prepend C => 1:class should only be a direct mixin once TCL OO REPETITIOUS
+::oo::object/::C//
+oo::define E mixin -remove B C D => 0: 
+::oo::object///
+oo::define E mixin -remove C => 0: 
+::oo::object///
+oo::define E mixin -appendifnew B C D => 0: 
+::oo::object/::B ::C ::D//
+oo::define E mixin -appendifnew C => 0: 
+::oo::object/::B ::C ::D//
+oo::define E mixin -foo B C D => 1:unknown method "-foo": must be -append, -appendifnew, -clear, -prepend, -remove or -set TCL LOOKUP METHOD -foo
+::oo::object/::B ::C ::D//
+oo::define E mixin -foo C => 1:unknown method "-foo": must be -append, -appendifnew, -clear, -prepend, -remove or -set TCL LOOKUP METHOD -foo
+::oo::object/::B ::C ::D//
+oo::define E mixin - B C D => 1:unknown method "-": must be -append, -appendifnew, -clear, -prepend, -remove or -set TCL LOOKUP METHOD -
+::oo::object/::B ::C ::D//
+oo::define E mixin - C => 1:unknown method "-": must be -append, -appendifnew, -clear, -prepend, -remove or -set TCL LOOKUP METHOD -
+::oo::object/::B ::C ::D//
+oo::define E mixin -set => 0: 
+::oo::object///
+oo::define E mixin => 0: 
+::oo::object///
+oo::define E mixin -clear x => 1:wrong # args: should be "oo::define E mixin -clear" TCL WRONGARGS
+::oo::object///
+oo::define E mixin nope => 1:nope does not refer to an object TCL LOOKUP OBJECT nope
+::oo::object///
+oo::define E mixin E => 1:may not mix a class into itself TCL OO SELF_MIXIN
+::oo::object///
+oo::define E mixin -remove nope => 0: 
+::oo::object///
+oo::define E filter  f g f => 0: 
+::oo::object//f g f/
+oo::define E filter  g => 0: 
+::oo::object//f g f g/
+oo::define E filter -append f g f => 0: 
+::oo::object//f g f g f g f/
+oo::define E filter -append g => 0: 
+::oo::object//f g f g f g f g/
+oo::define E filter -set f g f => 0: 
+::oo::object//f g f/
+oo::define E filter -set g => 0: 
+::oo::object//g/
+oo::define E filter -clear f g f => 1:wrong # args: should be "oo::define E filter -clear" TCL WRONGARGS
+::oo::object//g/
+oo::define E filter -clear g => 1:wrong # args: should be "oo::define E filter -clear" TCL WRONGARGS
+::oo::object//g/
+oo::define E filter -prepend f g f => 0: 
+::oo::object//f g f g/
+oo::define E filter -prepend g => 0: 
+::oo::object//g f g f g/
+oo::define E filter -remove f g f => 0: 
+::oo::object///
+oo::define E filter -remove g => 0: 
+::oo::object///
+oo::define E filter -appendifnew f g f => 0: 
+::oo::object//f g/
+oo::define E filter -appendifnew g => 0: 
+::oo::object//f g/
+oo::define E filter -foo f g f => 1:unknown method "-foo": must be -append, -appendifnew, -clear, -prepend, -remove or -set TCL LOOKUP METHOD -foo
+::oo::object//f g/
+oo::define E filter -foo g => 1:unknown method "-foo": must be -append, -appendifnew, -clear, -prepend, -remove or -set TCL LOOKUP METHOD -foo
+::oo::object//f g/
+oo::define E filter - f g f => 1:unknown method "-": must be -append, -appendifnew, -clear, -prepend, -remove or -set TCL LOOKUP METHOD -
+::oo::object//f g/
+oo::define E filter - g => 1:unknown method "-": must be -append, -appendifnew, -clear, -prepend, -remove or -set TCL LOOKUP METHOD -
+::oo::object//f g/
+oo::define E filter -set => 0: 
+::oo::object///
+oo::define E filter => 0: 
+::oo::object///
+oo::define E filter -clear x => 1:wrong # args: should be "oo::define E filter -clear" TCL WRONGARGS
+::oo::object///
+oo::define E filter nope => 0: 
+::oo::object//nope/
+oo::define E filter E => 0: 
+::oo::object//nope E/
+oo::define E filter -remove nope => 0: 
+::oo::object//E/
+oo::define E variable  x y x => 0: 
+::oo::object//E/x y
+oo::define E variable  y => 0: 
+::oo::object//E/x y
+oo::define E variable -append x y x => 0: 
+::oo::object//E/x y
+oo::define E variable -append y => 0: 
+::oo::object//E/x y
+oo::define E variable -set x y x => 0: 
+::oo::object//E/x y
+oo::define E variable -set y => 0: 
+::oo::object//E/y
+oo::define E variable -clear x y x => 1:wrong # args: should be "oo::define E variable -clear" TCL WRONGARGS
+::oo::object//E/y
+oo::define E variable -clear y => 1:wrong # args: should be "oo::define E variable -clear" TCL WRONGARGS
+::oo::object//E/y
+oo::define E variable -prepend x y x => 0: 
+::oo::object//E/x y
+oo::define E variable -prepend y => 0: 
+::oo::object//E/y x
+oo::define E variable -remove x y x => 0: 
+::oo::object//E/
+oo::define E variable -remove y => 0: 
+::oo::object//E/
+oo::define E variable -appendifnew x y x => 0: 
+::oo::object//E/x y
+oo::define E variable -appendifnew y => 0: 
+::oo::object//E/x y
+oo::define E variable -foo x y x => 1:unknown method "-foo": must be -append, -appendifnew, -clear, -prepend, -remove or -set TCL LOOKUP METHOD -foo
+::oo::object//E/x y
+oo::define E variable -foo y => 1:unknown method "-foo": must be -append, -appendifnew, -clear, -prepend, -remove or -set TCL LOOKUP METHOD -foo
+::oo::object//E/x y
+oo::define E variable - x y x => 1:unknown method "-": must be -append, -appendifnew, -clear, -prepend, -remove or -set TCL LOOKUP METHOD -
+::oo::object//E/x y
+oo::define E variable - y => 1:unknown method "-": must be -append, -appendifnew, -clear, -prepend, -remove or -set TCL LOOKUP METHOD -
+::oo::object//E/x y
+oo::define E variable -set => 0: 
+::oo::object//E/
+oo::define E variable => 0: 
+::oo::object//E/
+oo::define E variable -clear x => 1:wrong # args: should be "oo::define E variable -clear" TCL WRONGARGS
+::oo::object//E/
+oo::define E variable nope => 0: 
+::oo::object//E/nope
+oo::define E variable E => 0: 
+::oo::object//E/nope E
+oo::define E variable -remove nope => 0: 
+::oo::object//E/E
+oo::define E superclass oo::object => 0: 
+::oo::object//E/E
+oo::define A superclass E => 0: 
+oo::define E mixin E => 1:may not mix a class into itself TCL OO SELF_MIXIN
+oo::define A superclass => 0: 
+info class superclasses A => 0:::oo::object 
+info class superclasses oo::object => 0: 
+oo::objdefine o mixin A => 0: 
+oo::objdefine o mixin -append B => 0: 
+info object mixins o => 0:::A ::B 
+oo::objdefine o mixin => 0: 
+info object mixins o => 0: 
+oo::objdefine o variable a -b => 0: 
+oo::objdefine o variable a::b a(1) => 1:invalid declared variable name "a::b": must not contain namespace separators TCL OO BAD_DECLVAR
+info object variables o => 0:a -b 
+oo::objdefine o superclass A => 1:invalid command name "superclass" TCL LOOKUP COMMAND superclass
+oo::objdefine o mixin A A => 1:class should only be a direct mixin once TCL OO REPETITIOUS
+oo::define oo::object superclass A => 1:may not modify the superclass of the root object TCL OO MONKEY_BUSINESS
+oo::define oo::class superclass A => 0: 
+oo::define E superclass A A => 1:class should only be a direct superclass once TCL OO REPETITIOUS

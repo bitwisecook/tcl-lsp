@@ -29,7 +29,7 @@
 //! hasn't been run on this unit yet.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::semantic::SemanticContext;
@@ -212,6 +212,9 @@ pub struct UnitBuildOptions<'a> {
     /// one door onto a document's command surface. `None` is a document that
     /// declares nothing.
     pub declared_commands: Option<&'a tcl_registry::model::DeclaredSurface>,
+    /// The iRules that can run beside this one; `None` where the host does
+    /// not know them ([`crate::other_irules::OtherIrules::Unknown`]).
+    pub other_irules: Option<&'a crate::other_irules::OtherIrules>,
 }
 
 impl UnitBuildOptions<'_> {
@@ -227,7 +230,7 @@ impl UnitBuildOptions<'_> {
 }
 
 /// The qualified-name prefix of an iRules `when` handler's procedure.
-const WHEN_HANDLER_PREFIX: &str = "::when::";
+pub(crate) const WHEN_HANDLER_PREFIX: &str = "::when::";
 
 /// Where a consumer reads a place's existence fact
 /// ([`FunctionUnit::existence`]).
@@ -284,6 +287,7 @@ fn connection_scoped_names(
     crate::value_transfer::ConnectionScoped {
         names: names.into_iter().collect(),
         any,
+        others: options.other_irules.cloned().unwrap_or_default(),
     }
 }
 
@@ -459,6 +463,21 @@ pub struct FunctionUnit {
     pub semantic_facts: SemanticAnalysisBundle,
 }
 
+/// `escaping` with the instance variables of `state`. A parameter of the same
+/// name is a local.
+fn with_object_state(
+    escaping: &HashSet<String>,
+    state: Option<&HashSet<String>>,
+    params: &[String],
+) -> HashSet<String> {
+    let state = state.into_iter().flatten();
+    escaping
+        .iter()
+        .chain(state.filter(|name| !params.contains(name)))
+        .cloned()
+        .collect()
+}
+
 /// A function's computed-name barrier and its unseen-effects fact. The
 /// barrier splits the `[…]` texts it re-reads under the very config the
 /// lowering used, so it and the IR agree on word boundaries — the unit's own,
@@ -466,6 +485,7 @@ pub struct FunctionUnit {
 /// grammar for a pack-layered registry or `tk`.
 fn frame_facts(
     cfg: &CfgFunction,
+    ssa: &SsaFunction,
     registry: &CommandRegistry,
     config: tcl_lexer::LexerConfig,
 ) -> (
@@ -479,11 +499,24 @@ fn frame_facts(
         config,
     );
     let barrier = own.union(cfg.caller_frame_barrier);
+    let written = if own.writes {
+        crate::computed_links::LinkedWrites::of(cfg, ssa, registry, config)
+    } else {
+        crate::computed_links::LinkedWrites::default()
+    };
     let unseen = crate::unseen_effects::UnseenEffects::build(
         cfg,
         registry,
         barrier,
-        own.writes || cfg.caller_frame_unspelled_writes,
+        crate::unseen_effects::UnspelledWrites {
+            anywhere: !written.directly.is_empty()
+                || cfg.callee_names.unspelled_writes
+                || !cfg.opaque_scripts.is_empty()
+                || !cfg.opaque_scripts_inside.is_empty(),
+            elsewhere: cfg.callee_names.unspelled_writes,
+            computed: written.directly,
+            through_links: written.sites,
+        },
     );
     (barrier, unseen)
 }
@@ -557,6 +590,8 @@ type ParamSeeds<'a> = Option<
 /// positional arguments.
 #[derive(Clone, Copy)]
 struct FunctionBuildInputs<'a> {
+    /// The passes the unit is for.
+    consumers: Consumers,
     /// The document's body-lexing config: what every re-read of a `[…]`
     /// text inside the build (the dynamic-name barrier) lexes under.
     pub config: tcl_lexer::LexerConfig,
@@ -589,7 +624,7 @@ struct FunctionBuildInputs<'a> {
     /// Names auto-bound to out-of-frame *object* storage on entry — a
     /// `TclOO` method body's [`crate::ir::MethodDef::instance_vars`].  `None`
     /// for procs, lambdas, and the top level, none of which have any.  The
-    /// `[info exists]` fold must abstain on these.
+    /// `[info exists]` fold must abstain on these, and SCCP on their values.
     object_state: Option<&'a HashSet<String>>,
     /// Whether this is the compilation unit's **top-level** body — the
     /// interpreter's initial global frame.  The `[info exists]` fold must
@@ -618,6 +653,7 @@ impl<'a> FunctionBuildInputs<'a> {
                 || self.trace_facts.deferred_writes.any,
             config: self.config,
             caller_places: None,
+            host_places: None,
         }
     }
 }
@@ -733,6 +769,7 @@ impl FunctionUnit {
             name.into(),
             cfg,
             FunctionBuildInputs {
+                consumers: Consumers::All,
                 config,
                 params,
                 registry,
@@ -784,6 +821,7 @@ impl FunctionUnit {
             name.into(),
             cfg,
             FunctionBuildInputs {
+                consumers: Consumers::All,
                 config,
                 params,
                 registry,
@@ -819,6 +857,7 @@ impl FunctionUnit {
             name.to_owned(),
             cfg,
             FunctionBuildInputs {
+                consumers: Consumers::All,
                 config,
                 params,
                 registry,
@@ -841,12 +880,12 @@ impl FunctionUnit {
     /// frame, so another procedure's `global NAME` can reassign them; see
     /// [`crate::sccp::sccp_with_extra_escaping`]).
     #[must_use]
-    pub(crate) fn build_top_level(
+    fn build_top_level(
         cfg: CfgFunction,
         registry: &CommandRegistry,
         (known_classes, extra_global_escaping): (&HashSet<String>, &HashSet<String>),
         trace_facts: ModuleTraceFacts<'_>,
-        config: tcl_lexer::LexerConfig,
+        (config, consumers): (tcl_lexer::LexerConfig, Consumers),
         command_trust: &crate::command_binding::ModuleCommandMutations,
         procedures: Option<&crate::interprocedural::ModuleProcedures<'_>>,
     ) -> Self {
@@ -856,6 +895,7 @@ impl FunctionUnit {
             crate::cfg::TOP_LEVEL_NAME.to_owned(),
             cfg,
             FunctionBuildInputs {
+                consumers,
                 config,
                 params: &[],
                 registry,
@@ -880,9 +920,11 @@ impl FunctionUnit {
     /// The instance-variable half feeds the existence fold (a class-level
     /// `variable x` binds `x` in every method frame with no binding command
     /// in the body, so without it `[info exists x]` folds to "always
-    /// absent"), and — via [`Self::method_facts`], the single carrier built
-    /// here — the analyser's W210/W211/W220 `known_bound` set and the
-    /// optimiser's method-constants escaping set.
+    /// absent"), SCCP's escaping set (a `my …` / `next` / filter may change
+    /// the variable between any two statements), and — via
+    /// [`Self::method_facts`], the single carrier built here — the analyser's
+    /// W210/W211/W220 `known_bound` set and the optimiser's method-constants
+    /// escaping set.
     #[must_use]
     pub fn build_for_method(
         name: impl Into<String>,
@@ -900,6 +942,7 @@ impl FunctionUnit {
             name.into(),
             cfg,
             FunctionBuildInputs {
+                consumers: Consumers::All,
                 config,
                 params: &facts.params,
                 registry,
@@ -916,6 +959,25 @@ impl FunctionUnit {
         );
         unit.method_facts = Some(facts);
         unit
+    }
+
+    /// Whether a statement or terminator of this unit holds one of the sorted
+    /// absolute offsets `wanted`. A guarded unit holds none.
+    fn holds_any(&self, wanted: &[u32]) -> bool {
+        let holds = |span: tcl_lexer::Span| {
+            let span = self.abs_span(span);
+            let at = wanted.partition_point(|&start| start < span.start());
+            wanted.get(at).is_some_and(|&start| start < span.end())
+        };
+        !self.complexity_guarded
+            && self.cfg.blocks.values().any(|block| {
+                block.statements.iter().any(|stmt| holds(stmt.span()))
+                    || block
+                        .terminator
+                        .as_ref()
+                        .and_then(crate::cfg::Terminator::span)
+                        .is_some_and(holds)
+            })
     }
 
     /// Shared body behind every `FunctionUnit` build. Takes its analysis inputs
@@ -935,10 +997,10 @@ impl FunctionUnit {
         // The request's tier: a context key names it, a detached build is
         // deep. Below the deep tier the existence rung is not run, so its
         // every read answers `Unavailable` rather than a fact.
-        let tier = inputs
-            .analysis_context
-            .map_or(AnalysisTier::Deep, |key| key.tier);
+        let context = inputs.analysis_context;
+        let tier = context.map_or(AnalysisTier::Deep, |key| key.tier);
         let FunctionBuildInputs {
+            consumers,
             config,
             params,
             registry,
@@ -948,6 +1010,7 @@ impl FunctionUnit {
             trace_facts,
             analysis_context,
             command_trust,
+            object_state,
             procedures,
             ..
         } = inputs;
@@ -984,14 +1047,17 @@ impl FunctionUnit {
         // chokepoint — so O100 / O101 / branch folds never propagate a value
         // across the barrier. A dynamic *read* only observes, so it leaves
         // the value lattice alone.
-        let (dynamic_names, unseen_effects) = frame_facts(&cfg, registry, config);
-        let sccp = crate::sccp::sccp_in_module(&crate::sccp::SolveInputs {
+        let (dynamic_names, unseen_effects) = frame_facts(&cfg, &ssa, registry, config);
+        // A dispatch may give an instance variable any value, but hints about
+        // its representation (S101, S102) read what this body stores.
+        let value_escaping = with_object_state(extra_global_escaping, object_state, params);
+        let solve = crate::sccp::SolveInputs {
             cfg: &cfg,
             ssa: &ssa,
             config,
             param_constants,
             policy: crate::tcl_expr_eval::FoldPolicy::from_registry(registry),
-            extra_escaping: extra_global_escaping,
+            extra_escaping: &value_escaping,
             trace: crate::sccp::TraceInputs {
                 registry,
                 traced_variables: trace_facts.traced_variables,
@@ -1017,8 +1083,13 @@ impl FunctionUnit {
                 proven_pure_parameters: false,
             }),
             module: crate::sccp::ModuleRun::reading(procedures),
-        });
-        crate::cell_reads::restrict_to_edges(&cfg, &mut ssa, registry, &sccp.executable_edges);
+        };
+        let mut sccp = crate::sccp::sccp_in_module(&solve);
+        if !trace_facts.has_dynamic_variable_trace {
+            sccp.never_taken = crate::sccp::edges_never_taken(&solve, &sccp);
+        }
+        let taken = sccp.taken_edges(cfg.entry).1.into_owned();
+        crate::cell_reads::restrict_to_edges(&cfg, &mut ssa, registry, &taken, command_trust);
         let (types, types_read_module) = crate::type_infer::propagate_types_in_module(
             (&cfg, &ssa, &sccp),
             registry,
@@ -1029,7 +1100,6 @@ impl FunctionUnit {
         );
         // A type run that asked for the module's procedures rests on more
         // than this procedure's body, exactly as an SCCP run that did.
-        let mut sccp = sccp;
         sccp.reads_module |= types_read_module;
         let return_type = crate::type_infer::infer_function_return_type(
             &cfg,
@@ -1040,7 +1110,10 @@ impl FunctionUnit {
             &ssa,
         );
         let rendered_props = propagate_rendered_props(&cfg, &ssa, &sccp, registry);
-        let taints = Self::local_taints(&cfg, &ssa, &sccp, &rendered_props, registry);
+        let taints = match consumers {
+            Consumers::All => Self::local_taints(&cfg, &ssa, &sccp, &rendered_props, registry),
+            Consumers::Taint => HashMap::new(),
+        };
         Self {
             name,
             cfg,
@@ -1080,6 +1153,7 @@ impl FunctionUnit {
             None,
             None,
             &instance_classes,
+            None,
         )
     }
 
@@ -1155,7 +1229,7 @@ impl FunctionUnit {
     /// SCCP's existence fold already apply.
     #[must_use]
     pub const fn dynamic_barrier_blocks_value_motion(&self) -> bool {
-        !self.dynamic_names.is_clear()
+        !self.dynamic_names.is_clear() || self.cfg.callee_names.reads_by_value
     }
 
     /// Recover the absolute span of `span` (a span carried by this unit's
@@ -1164,7 +1238,7 @@ impl FunctionUnit {
     /// offset-aware seam for the memoised (offset-0) path.
     #[must_use]
     pub fn abs_span(&self, span: tcl_lexer::Span) -> tcl_lexer::Span {
-        if self.base_offset == 0 {
+        if self.base_offset == 0 || crate::carried::is_carried(span) {
             return span;
         }
         let s = (i64::from(span.start()) + self.base_offset).max(0);
@@ -1180,7 +1254,7 @@ impl FunctionUnit {
     /// [`Self::base_offset`] (see [`Self::abs_span`]).
     #[must_use]
     pub fn abs_pos(&self, pos: u32) -> u32 {
-        if self.base_offset == 0 {
+        if self.base_offset == 0 || crate::carried::is_carried_position(pos) {
             return pos;
         }
         // Clamped to `>= 0`; saturate a degenerate out-of-range offset.
@@ -1318,6 +1392,7 @@ impl FunctionUnit {
             None,
             None,
             &instance_classes,
+            None,
         )
     }
 }
@@ -1331,8 +1406,8 @@ pub enum FunctionUnitIdentity<'a> {
     TopLevel,
     /// A named procedure in the interprocedural solve.
     Procedure(&'a str),
-    /// A method or synthetic body outside the procedure solve.
-    Other,
+    /// A method or synthetic body, by the name of its unit.
+    Other(&'a str),
 }
 
 /// Complete compilation artefacts for a source document.
@@ -1395,6 +1470,98 @@ pub struct CompilationUnit {
     /// Each procedure's transfer summary: what a call to it does to its
     /// caller's places.
     pub transfers: crate::interprocedural::TransferSummaries,
+    /// The iRules beside this one ([`UnitBuildOptions::other_irules`]).
+    pub other_irules: crate::other_irules::OtherIrules,
+    /// The encoding the user declared for the document
+    /// ([`tcl_lexer::LexerConfig::declaring`]).
+    pub source_encoding: Option<tcl_dialect::DeclaredEncoding>,
+    /// This document as a rewrite has to read it ([`Self::for_rewrites`]),
+    /// when it has a definition whose name is computed, or a call that
+    /// evaluates text or may name a variable in a computed word.
+    pub rewrite_unit: Option<RewriteUnit>,
+}
+
+/// A document with a definition whose name is computed, built again for the
+/// rewrites. The definition may take over any command, so a rewrite has to
+/// allow for every later call running code no analysis sees, which leaves
+/// nothing for a report to say about the locals (#3568). So does each call of
+/// a procedure that evaluates the text of an argument (#3667). A computed word
+/// that a package's command may take for a variable's name (#3675) is that name
+/// here only.
+///
+/// The build waits until a rewrite asks for it.
+#[derive(Debug, Clone)]
+pub struct RewriteUnit {
+    defer_top_level: bool,
+    config: tcl_lexer::LexerConfig,
+    dialect: Option<&'static tcl_dialect::DialectProfile>,
+    external_call_sites: Option<crate::unit_scope::CallSiteEvidence>,
+    /// What the document's own unit was put through the interprocedural pass
+    /// with.
+    interprocedural_dialect: Option<&'static tcl_dialect::DialectProfile>,
+    unit: OnceLock<Box<CompilationUnit>>,
+}
+
+/// Whether the unit has been built yet is no part of the value.
+impl PartialEq for RewriteUnit {
+    fn eq(&self, other: &Self) -> bool {
+        self.defer_top_level == other.defer_top_level
+            && self.config == other.config
+            && self.dialect == other.dialect
+            && self.external_call_sites == other.external_call_sites
+            && self.interprocedural_dialect == other.interprocedural_dialect
+    }
+}
+
+impl RewriteUnit {
+    fn new(options: UnitBuildOptions<'_>) -> Self {
+        Self {
+            defer_top_level: options.defer_top_level,
+            config: options.config,
+            dialect: options.dialect,
+            external_call_sites: options.external_call_sites.cloned(),
+            interprocedural_dialect: None,
+            unit: OnceLock::new(),
+        }
+    }
+
+    /// This, for a unit that has now been through the interprocedural pass.
+    fn with_interprocedural(self, dialect: Option<&'static tcl_dialect::DialectProfile>) -> Self {
+        Self {
+            interprocedural_dialect: dialect,
+            unit: OnceLock::new(),
+            ..self
+        }
+    }
+
+    fn build(&self, of: &CompilationUnit, registry: &CommandRegistry) -> CompilationUnit {
+        let options = UnitBuildOptions {
+            registry,
+            defer_top_level: self.defer_top_level,
+            config: self.config,
+            dialect: self.dialect,
+            external_call_sites: self.external_call_sites.as_ref(),
+            // Lowering has already read them.
+            source_binding_files: None,
+            declared_commands: Some(&of.declared_commands),
+            other_irules: Some(&of.other_irules),
+        };
+        let mut ir_module = of.ir_module.clone();
+        ir_module.computed_definitions = crate::ir::ComputedDefinitions::MayReplaceAny;
+        let module_cfg = build_module_cfg(&ir_module, options);
+        let unit = CompilationUnit::build_lowered(
+            (&of.source, Consumers::All),
+            ir_module,
+            module_cfg,
+            options,
+            None,
+        );
+        if of.interproc.is_some() {
+            unit.with_interprocedural(registry, self.interprocedural_dialect)
+        } else {
+            unit
+        }
+    }
 }
 
 /// The unit-scope facts a build resolved, kept on the finished
@@ -1463,19 +1630,13 @@ impl ModuleWideFacts {
     }
 }
 
-/// Lower `source` to IR, run the module-level pre-CFG passes, and build the
-/// module CFG — the front half of a [`CompilationUnit`] build, shared by every
-/// entry point.
-fn lower_and_build_cfg(
+/// Lower `source` to IR and run the module-level pre-CFG passes, the first
+/// step of a [`CompilationUnit`] build, shared by every entry point.
+fn lower_module(
     source: &str,
     options: UnitBuildOptions<'_>,
     body_cache: Option<&BodyLoweringCache<'_>>,
-) -> (
-    IrModule,
-    CfgModule,
-    HashMap<String, HashSet<String>>,
-    PreparedCfgContext,
-) {
+) -> IrModule {
     let registry = options.registry;
     // One lowerer shape for both paths, so the document's own declarations
     // (`UnitBuildOptions::declared_commands`) reach the memoised body-cache
@@ -1499,17 +1660,32 @@ fn lower_and_build_cfg(
     // every passthrough callsite is replaced with a Statement::Block
     // that splices the body inline.
     crate::inline_uplevel::inline_uplevel_passthrough(&mut ir_module, registry);
-    let cfg_context = prepare_cfg_context_bundle(&ir_module, registry);
+    ir_module
+}
+
+/// A module's CFG, the global writes [`enrich_instance_taint_cfg`] found, and
+/// the context the CFG was built under.
+///
+/// [`enrich_instance_taint_cfg`]: crate::interprocedural::enrich_instance_taint_cfg
+type ModuleCfg = (
+    CfgModule,
+    HashMap<String, HashSet<String>>,
+    PreparedCfgContext,
+);
+
+fn build_module_cfg(ir_module: &IrModule, options: UnitBuildOptions<'_>) -> ModuleCfg {
+    let registry = options.registry;
+    let cfg_context = prepare_cfg_context_bundle(ir_module, registry);
     let mut cfg_module = build_cfg_with_registry_and_context(
-        &ir_module,
+        ir_module,
         options.defer_top_level,
         registry,
         &cfg_context,
         options.config,
     );
     let tainted_global_writes =
-        crate::interprocedural::enrich_instance_taint_cfg(&ir_module, &mut cfg_module, registry);
-    (ir_module, cfg_module, tainted_global_writes, cfg_context)
+        crate::interprocedural::enrich_instance_taint_cfg(ir_module, &mut cfg_module, registry);
+    (cfg_module, tainted_global_writes, cfg_context)
 }
 
 /// Resolve everything the interprocedural constant seed needs to know about
@@ -1634,6 +1810,7 @@ pub fn semantic_context(
 /// takes three parameters rather than eight.
 #[derive(Clone, Copy)]
 struct BodyUnitContext<'a> {
+    consumers: Consumers,
     registry: &'a CommandRegistry,
     known_class_set: &'a HashSet<String>,
     trace_facts: ModuleTraceFacts<'a>,
@@ -1648,6 +1825,7 @@ struct BodyUnitContext<'a> {
 /// every procedure in the loop.  Grouped into one struct so the extracted
 /// helper takes two parameters instead of a dozen.
 struct ProcedureBuildContext<'a> {
+    consumers: Consumers,
     ir_module: &'a IrModule,
     cfg_module: &'a CfgModule,
     cfg_context: Option<&'a CfgContext>,
@@ -1680,6 +1858,25 @@ struct ProcedureBuildContext<'a> {
     /// keys on one procedure's body, so a lattice that read them is built
     /// here instead ([`crate::sccp::SccpResult::reads_module`]).
     procedures: Option<&'a crate::interprocedural::ModuleProcedures<'a>>,
+}
+
+impl<'a> ProcedureBuildContext<'a> {
+    /// The inputs of the bodies that are no procedures.
+    const fn of_body_units(
+        &self,
+        semantic_context: Option<SemanticContext>,
+        config: tcl_lexer::LexerConfig,
+    ) -> BodyUnitContext<'a> {
+        BodyUnitContext {
+            consumers: self.consumers,
+            registry: self.registry,
+            known_class_set: self.known_class_set,
+            trace_facts: self.trace_facts,
+            command_trust: self.command_trust,
+            semantic_context,
+            config,
+        }
+    }
 }
 
 impl<'a> ProcedureBuildContext<'a> {
@@ -1719,6 +1916,16 @@ fn module_procedures<'a>(
     })
 }
 
+/// Complexity guard (block-count or body-byte half): whether to skip both the
+/// memo and the deep analysis. A flat generated proc is block-light yet
+/// byte-huge, so the byte test is what catches it.
+fn is_oversized(proc: Option<&crate::ir::Procedure>, cfg: &CfgFunction) -> bool {
+    let body_bytes = proc.map_or(0usize, |p| {
+        p.span.end().saturating_sub(p.span.start()) as usize
+    });
+    body_bytes > crate::ssa::DEEP_ANALYSIS_BODY_BYTES || crate::ssa::is_complexity_guarded(cfg)
+}
+
 /// Build one [`FunctionUnit`] per procedure: seed its SCCP with the
 /// caller-uniform literals [`crate::unit_scope`] proved, route the build
 /// through the per-procedure lattice memo when one is available, and skip
@@ -1743,16 +1950,7 @@ fn build_procedure_units(
         let param_constants =
             params_constants_from_call_sites(params, ctx.call_sites, qname, ctx.caller_view);
         let proc = ctx.ir_module.procedures.get(qname);
-        // Complexity guard (block-count or body-byte half): skip both the
-        // memo and the deep analysis for an oversized body. A flat
-        // generated proc is block-light yet byte-huge, so the byte test is
-        // what catches it.
-        let body_bytes = proc.map_or(0usize, |p| {
-            p.span.end().saturating_sub(p.span.start()) as usize
-        });
-        if body_bytes > crate::ssa::DEEP_ANALYSIS_BODY_BYTES
-            || crate::ssa::is_complexity_guarded(cfg)
-        {
+        if is_oversized(proc, cfg) {
             procedures.insert(
                 qname.clone(),
                 FunctionUnit::trivial_guarded(qname, cfg.clone()),
@@ -1835,6 +2033,8 @@ fn build_procedure_units(
                 // The memo has no module procedure solver. Attach the proof
                 // from the current source replay for downstream consumers.
                 fu.cfg.procedure_calls = std::sync::Arc::clone(&cfg.procedure_calls);
+                fu.cfg.observed_procedure_calls =
+                    std::sync::Arc::clone(&cfg.observed_procedure_calls);
                 // Source-order entry states can change this procedure's CFG
                 // without changing the closed module state in the memo key.
                 // Reuse only a unit built under the exact current CFG; the
@@ -1871,7 +2071,7 @@ fn build_procedure_units(
         fu = fu.with_semantic_analysis(
             ctx.registry,
             semantic_context(ctx.dialect),
-            proc.map(|procedure| &procedure.body),
+            proc.and_then(|procedure| ctx.consumers.facts_of(&procedure.body)),
             crate::dispatch_proof::DispatchEntryAssumption::UnknownWorld,
         );
         procedures.insert(qname.clone(), fu);
@@ -1890,7 +2090,44 @@ struct BuiltProcedureUnits {
     param_constants_by_proc: BTreeMap<String, Vec<(String, u32, String)>>,
 }
 
+/// The passes a unit is built for.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Consumers {
+    All,
+    /// The interprocedural taint solve and its checks, which read neither the
+    /// semantic facts nor the taints of a function on its own.
+    Taint,
+}
+
+impl Consumers {
+    /// `script`, where one reads the semantic facts drawn from it.
+    fn facts_of(self, script: &crate::ir::Script) -> Option<&crate::ir::Script> {
+        (self == Self::All).then_some(script)
+    }
+}
+
 impl CompilationUnit {
+    /// Whether this unit, built without a host's cross-file view, would seed
+    /// a procedure from its callers once a host says no other file calls in.
+    ///
+    /// A host that published diagnostics from such a unit asks this before it
+    /// analyses the document again: `false` means an empty view changes
+    /// nothing.
+    #[must_use]
+    pub fn host_view_would_seed(&self) -> bool {
+        let scope = &self.caller_scope;
+        let view = crate::unit_scope::UnitCallerView {
+            linkage: scope.linkage,
+            has_cross_file_evidence: true,
+            proc_binding_trust: &scope.proc_binding_trust,
+        };
+        !scope.has_cross_file_evidence
+            && self.ir_module.procedures.iter().any(|(qname, proc)| {
+                params_constants_from_call_sites(&proc.params, &scope.call_sites, qname, &view)
+                    .is_some()
+            })
+    }
+
     /// Build a [`CompilationUnit`] by running the pipeline
     /// end-to-end: `lower_to_ir` → `build_cfg` → per-function
     /// SSA / def-use / SCCP.
@@ -1948,6 +2185,7 @@ impl CompilationUnit {
                 external_call_sites: None,
                 source_binding_files: None,
                 declared_commands: None,
+                other_irules: None,
             },
             None,
             None,
@@ -1991,6 +2229,7 @@ impl CompilationUnit {
                 external_call_sites: None,
                 source_binding_files: None,
                 declared_commands: None,
+                other_irules: None,
             },
             None,
             None,
@@ -2026,6 +2265,7 @@ impl CompilationUnit {
                 external_call_sites: None,
                 source_binding_files: None,
                 declared_commands: None,
+                other_irules: None,
             },
             None,
             None,
@@ -2060,6 +2300,7 @@ impl CompilationUnit {
                 external_call_sites: Some(&crate::unit_scope::CallSiteEvidence::default()),
                 source_binding_files: None,
                 declared_commands: None,
+                other_irules: None,
             },
         )
     }
@@ -2103,6 +2344,113 @@ impl CompilationUnit {
         Self::build_with(source, options, Some(cache), Some(body_cache))
     }
 
+    /// Each function that holds one of the sorted offsets `wanted`, solved with
+    /// a callback of unknown writes taken to run only where a command may run
+    /// one ([`crate::deferred_writes::CallbackPoints`]). The module-wide
+    /// lattices drop every variable for such a callback. Empty when the module
+    /// stores none, or traces a variable or a command, whose callback any use
+    /// of it runs.
+    pub(crate) fn units_between_callbacks(
+        &self,
+        registry: &CommandRegistry,
+        config: tcl_lexer::LexerConfig,
+        wanted: &[u32],
+    ) -> Vec<FunctionUnit> {
+        let writes = &self.ir_module.deferred_writes;
+        if !writes.any
+            || self.ir_module.has_dynamic_variable_trace
+            || !self.ir_module.traced_variables.is_empty()
+            || self.ir_module.has_dynamic_trace
+            || !self.ir_module.traced_commands.is_empty()
+        {
+            return Vec::new();
+        }
+        let known_writes = crate::ir::DeferredWrites {
+            any: false,
+            ..writes.clone()
+        };
+        let trace_facts = ModuleTraceFacts {
+            deferred_writes: &known_writes,
+            ..ModuleTraceFacts::of(&self.ir_module)
+        };
+        let marked = |unit: &FunctionUnit, from: u32| {
+            unit.holds_any(wanted).then(|| {
+                let mut cfg = unit.cfg.clone();
+                crate::deferred_writes::CallbackPoints {
+                    registry,
+                    mutations: &self.command_mutations,
+                    from,
+                }
+                .mark(&mut cfg);
+                cfg
+            })
+        };
+        let facts = ModuleWideFacts::collect(&self.source, &self.ir_module, registry);
+        let dialect = UnitDialect { registry, config };
+        let from = crate::deferred_writes::first_unread_callback(&self.ir_module, registry);
+        let mut units: Vec<FunctionUnit> = Vec::new();
+        units.extend(marked(&self.top_level, from.unwrap_or(0)).map(|cfg| {
+            FunctionUnit::build_top_level(
+                cfg,
+                registry,
+                (&facts.known_class_set, &facts.top_level_extra_escaping),
+                trace_facts,
+                (config, Consumers::All),
+                &self.command_mutations,
+                None,
+            )
+        }));
+        let functions = (self.procedures.iter())
+            .map(|unit| (unit, self.ir_module.procedures.get(unit.0)))
+            .chain(
+                (self.body_units.iter()).map(|unit| (unit, self.ir_module.body_units.get(unit.0))),
+            );
+        for ((name, unit), definition) in functions {
+            let (Some(definition), Some(cfg)) = (definition, marked(unit, 0)) else {
+                continue;
+            };
+            let mut built = FunctionUnit::build_full(
+                name.clone(),
+                cfg,
+                FunctionBuildInputs {
+                    consumers: Consumers::All,
+                    config,
+                    params: &definition.params,
+                    registry,
+                    param_constants: None,
+                    known_classes: &facts.known_class_set,
+                    extra_global_escaping: &HashSet::new(),
+                    trace_facts,
+                    analysis_context: None,
+                    command_trust: &self.command_mutations,
+                    object_state: None,
+                    initial_global: false,
+                    procedures: None,
+                },
+            );
+            built.base_offset = unit.base_offset;
+            units.push(built);
+        }
+        for (name, unit) in &self.methods {
+            let (Some(method), Some(cfg)) = (self.ir_module.methods.get(name), marked(unit, 0))
+            else {
+                continue;
+            };
+            let mut built = FunctionUnit::build_for_method(
+                name,
+                cfg,
+                method,
+                dialect,
+                &facts.known_class_set,
+                trace_facts,
+                &self.command_mutations,
+            );
+            built.base_offset = unit.base_offset;
+            units.push(built);
+        }
+        units
+    }
+
     fn build_with(
         source: &str,
         options: UnitBuildOptions<'_>,
@@ -2110,9 +2458,93 @@ impl CompilationUnit {
         body_cache: Option<&BodyLoweringCache<'_>>,
     ) -> Self {
         let options = options.reading_as_dialect();
+        let mut ir_module = lower_module(source, options, body_cache);
+        ir_module.computed_definitions = crate::ir::ComputedDefinitions::HaveNewNames;
+        let module_cfg = build_module_cfg(&ir_module, options);
+        let has_computed_definition = module_cfg.2.command_bindings().has_unnameable_definition();
+        let unit = Self::build_lowered(
+            (source, Consumers::All),
+            ir_module,
+            module_cfg,
+            options,
+            cache,
+        );
+        let reads_otherwise =
+            has_computed_definition || unit.has_calls_that_rewrites_read_otherwise();
+        Self {
+            rewrite_unit: reads_otherwise.then(|| RewriteUnit::new(options)),
+            ..unit
+        }
+    }
+
+    /// Whether some function has a call that only a build for rewrites reads in
+    /// full ([`crate::cfg::Function::rewrites_read_otherwise`]).
+    fn has_calls_that_rewrites_read_otherwise(&self) -> bool {
+        std::iter::once(&self.top_level)
+            .chain(self.procedures.values())
+            .chain(self.methods.values())
+            .chain(self.body_units.values())
+            .any(|unit| unit.cfg.rewrites_read_otherwise)
+    }
+
+    /// The unit whose facts a rewrite may rely on. It is this one, unless the
+    /// document has a definition whose name is computed, a call that evaluates
+    /// text or a call with a computed word that may name a variable
+    /// ([`RewriteUnit`]). `registry` is the one this unit was built with.
+    #[must_use]
+    pub fn for_rewrites(&self, registry: &CommandRegistry) -> &Self {
+        self.rewrite_unit.as_ref().map_or(self, |rewrite| {
+            rewrite
+                .unit
+                .get_or_init(|| Box::new(rewrite.build(self, registry)))
+        })
+    }
+
+    /// The unit of `source` for [`Consumers::Taint`], its interprocedural
+    /// summary attached.
+    pub(crate) fn build_for_taint(
+        source: &str,
+        registry: &CommandRegistry,
+        dialect: Option<&'static tcl_dialect::DialectProfile>,
+    ) -> Self {
+        let options = UnitBuildOptions {
+            registry,
+            defer_top_level: false,
+            config: tcl_lexer::LexerConfig::for_profile(dialect),
+            dialect,
+            external_call_sites: None,
+            source_binding_files: None,
+            declared_commands: None,
+            other_irules: None,
+        }
+        .reading_as_dialect();
+        let mut ir_module = lower_module(source, options, None);
+        ir_module.computed_definitions = crate::ir::ComputedDefinitions::HaveNewNames;
+        let module_cfg = build_module_cfg(&ir_module, options);
+        let mut unit = Self::build_lowered(
+            (source, Consumers::Taint),
+            ir_module,
+            module_cfg,
+            options,
+            None,
+        );
+        let identities = crate::realm::document_realm_bindings_with_config(
+            source,
+            tcl_lexer::LexerConfig::for_profile(dialect),
+            registry,
+        );
+        unit.interproc = Some(unit.interprocedural_summary(registry, dialect, &identities));
+        unit
+    }
+
+    fn build_lowered(
+        (source, consumers): (&str, Consumers),
+        ir_module: IrModule,
+        (cfg_module, tainted_global_writes, prepared_cfg_context): ModuleCfg,
+        options: UnitBuildOptions<'_>,
+        cache: Option<&mut ProcLatticeCache<'_>>,
+    ) -> Self {
         let (registry, dialect) = (options.registry, options.dialect);
-        let (ir_module, cfg_module, tainted_global_writes, prepared_cfg_context) =
-            lower_and_build_cfg(source, options, body_cache);
         let (command_mutations, proc_binding_trust) =
             prepared_command_trust(&ir_module, options, &prepared_cfg_context);
         // The module's analysis context: one value every per-procedure
@@ -2144,7 +2576,6 @@ impl CompilationUnit {
         let trust = (&command_mutations, &known_class_set);
         let (call_site_constants, linkage, extra_callers) =
             resolve_unit_scope(&ir_module, &cfg_module, cfg_context, options, trust);
-        let has_cross_file_evidence = options.external_call_sites.is_some();
         // Whole-module variable-trace fact — computed once by lowering
         // and stored on `ir_module`, so every per-function build below is a
         // cheap reference pass-through, not a recomputation.
@@ -2163,69 +2594,67 @@ impl CompilationUnit {
             registry,
             (&known_class_set, &top_level_extra_escaping),
             trace_facts,
-            options.config,
+            (options.config, consumers),
             &command_mutations,
             Some(&module_procedures),
         )
-        .with_top_level_semantic_analysis(registry, semantic_context, &ir_module.top_level);
+        .with_semantic_analysis(
+            registry,
+            semantic_context,
+            consumers.facts_of(&ir_module.top_level),
+            crate::dispatch_proof::DispatchEntryAssumption::PristineRegistryWorld,
+        );
         let caller_view = crate::unit_scope::UnitCallerView {
             linkage,
-            has_cross_file_evidence,
+            has_cross_file_evidence: options.external_call_sites.is_some(),
             proc_binding_trust: &proc_binding_trust,
         };
-        let built = build_procedure_units(
-            &ProcedureBuildContext {
-                ir_module: &ir_module,
-                cfg_module: &cfg_module,
-                cfg_context: cfg_context.map(|prepared| &prepared.context),
-                registry,
-                dialect,
-                call_sites: &call_site_constants,
-                caller_view: &caller_view,
-                known_class_set: &known_class_set,
-                known_classes: &known_classes,
-                traced_variable_names: &traced_variable_names,
-                trace_facts,
-                analysis_context: &analysis_context,
-                command_trust: &command_mutations,
-                tainted_global_writes: &tainted_global_writes,
-                procedures: Some(&module_procedures),
-            },
-            cache,
-            options.config,
-        );
-        let procedures = built.procedures;
-        let body_unit_context = BodyUnitContext {
+        let context = ProcedureBuildContext {
+            consumers,
+            ir_module: &ir_module,
+            cfg_module: &cfg_module,
+            cfg_context: cfg_context.map(|prepared| &prepared.context),
             registry,
+            dialect,
+            call_sites: &call_site_constants,
+            caller_view: &caller_view,
             known_class_set: &known_class_set,
+            known_classes: &known_classes,
+            traced_variable_names: &traced_variable_names,
             trace_facts,
+            analysis_context: &analysis_context,
             command_trust: &command_mutations,
-            semantic_context,
-            config: options.config,
+            tainted_global_writes: &tainted_global_writes,
+            procedures: Some(&module_procedures),
         };
+        let built = build_procedure_units(&context, cache, options.config);
+        let body_unit_context = context.of_body_units(semantic_context, options.config);
         let methods = Self::build_method_units(&ir_module, &extra_callers, body_unit_context);
         let body_units = Self::build_body_units(&ir_module, &extra_callers, body_unit_context);
-        let connection_scope = Self::build_connection_scope(&procedures, &ir_module, registry);
+        let scope = Self::build_connection_scope(&built.procedures, &ir_module, registry);
         Self {
             transfers: module_procedures.into_summaries(),
+            source_encoding: options.config.source.declared(),
+            rewrite_unit: None,
             source: source.to_owned(),
             ir_module,
             cfg_module,
             command_mutations,
             top_level,
-            procedures,
+            procedures: built.procedures,
             methods,
             body_units,
             interproc: None,
-            connection_scope,
+            connection_scope: scope,
             caller_scope: UnitCallerScope {
                 linkage,
-                has_cross_file_evidence,
+                has_cross_file_evidence: caller_view.has_cross_file_evidence,
                 call_sites: call_site_constants,
                 param_constants_by_proc: built.param_constants_by_proc,
                 proc_binding_trust,
             },
             declared_commands: options.declared_commands.cloned().unwrap_or_default(),
+            other_irules: options.other_irules.cloned().unwrap_or_default(),
         }
     }
 
@@ -2241,6 +2670,7 @@ impl CompilationUnit {
         ctx: BodyUnitContext<'_>,
     ) -> HashMap<String, FunctionUnit> {
         let BodyUnitContext {
+            consumers,
             registry,
             known_class_set,
             trace_facts,
@@ -2314,7 +2744,7 @@ impl CompilationUnit {
                 .with_semantic_analysis(
                     registry,
                     semantic_context,
-                    Some(&method.body),
+                    consumers.facts_of(&method.body),
                     crate::dispatch_proof::DispatchEntryAssumption::UnknownWorld,
                 );
                 (mqname.clone(), fu)
@@ -2362,6 +2792,7 @@ impl CompilationUnit {
         ctx: BodyUnitContext<'_>,
     ) -> HashMap<String, FunctionUnit> {
         let BodyUnitContext {
+            consumers,
             registry,
             known_class_set,
             trace_facts,
@@ -2377,11 +2808,14 @@ impl CompilationUnit {
             .body_units
             .iter()
             .map(|(qname, proc)| {
-                let cfg = extra_callers
+                let mut cfg = extra_callers
                     .iter()
                     .find_map(|caller| caller.body_unit_cfg(qname))
                     .expect("call-site scan prepares every body-unit CFG")
                     .clone();
+                if !ir_module.lambda_body_units.contains(qname) {
+                    cfg.frame = crate::cfg::BodyFrame::Namespace;
+                }
                 // Same body-byte complexity guard as procs/methods: a huge
                 // generated lambda body contributes trivial lattices instead of
                 // a deep (and slow) analysis.
@@ -2393,6 +2827,7 @@ impl CompilationUnit {
                         qname.clone(),
                         cfg,
                         FunctionBuildInputs {
+                            consumers: Consumers::All,
                             config,
                             params: &proc.params,
                             registry,
@@ -2411,7 +2846,7 @@ impl CompilationUnit {
                 .with_semantic_analysis(
                     registry,
                     semantic_context,
-                    Some(&proc.body),
+                    consumers.facts_of(&proc.body),
                     crate::dispatch_proof::DispatchEntryAssumption::UnknownWorld,
                 );
                 (qname.clone(), fu)
@@ -2444,22 +2879,31 @@ impl CompilationUnit {
         self.with_interprocedural_bindings(registry, dialect, &identities)
     }
 
+    fn interprocedural_summary(
+        &self,
+        registry: &CommandRegistry,
+        dialect: Option<&'static tcl_dialect::DialectProfile>,
+        identities: &crate::realm::CommandBindingRealm,
+    ) -> InterproceduralAnalysis {
+        // Object-handle → class map (SSA/VTA-derived) so a `$g walk … -command
+        // cb` instance-method callback becomes a call-graph / reachability edge.
+        let object_types = crate::object_types::object_handle_classes(self, registry);
+        crate::interprocedural::build_interprocedural_analysis_for_unit(
+            self,
+            registry,
+            dialect,
+            crate::interprocedural::ObjectTypeMap(&object_types),
+            identities,
+        )
+    }
+
     pub(crate) fn with_interprocedural_bindings(
         mut self,
         registry: &CommandRegistry,
         dialect: Option<&'static tcl_dialect::DialectProfile>,
         identities: &crate::realm::CommandBindingRealm,
     ) -> Self {
-        // Object-handle → class map (SSA/VTA-derived) so a `$g walk … -command
-        // cb` instance-method callback becomes a call-graph / reachability edge.
-        let object_types = crate::object_types::object_handle_classes(&self, registry);
-        let interproc = crate::interprocedural::build_interprocedural_analysis_for_unit(
-            &self,
-            registry,
-            dialect,
-            crate::interprocedural::ObjectTypeMap(&object_types),
-            identities,
-        );
+        let interproc = self.interprocedural_summary(registry, dialect, identities);
 
         // Re-run taint with the new summary + dialect. We borrow
         // `interproc` immutably while each function unit re-runs
@@ -2479,6 +2923,7 @@ impl CompilationUnit {
             None,
             None,
             &top_instance_classes,
+            None,
         ));
         for fu in self.procedures.values_mut() {
             let instance_classes =
@@ -2492,10 +2937,14 @@ impl CompilationUnit {
                 None,
                 None,
                 &instance_classes,
+                None,
             ));
         }
 
         self.interproc = Some(interproc);
+        self.rewrite_unit = self
+            .rewrite_unit
+            .map(|unit| unit.with_interprocedural(dialect));
         self
     }
 
@@ -2560,6 +3009,9 @@ impl CompilationUnit {
         }
 
         self.interproc = Some(interproc);
+        self.rewrite_unit = self
+            .rewrite_unit
+            .map(|unit| unit.with_interprocedural(dialect));
         self
     }
 
@@ -2791,7 +3243,7 @@ impl CompilationUnit {
             .map(|unit| (FunctionUnitIdentity::Procedure(unit.name.as_str()), unit));
         let extra = self
             .sorted_methods_and_body_units()
-            .map(|unit| (FunctionUnitIdentity::Other, unit));
+            .map(|unit| (FunctionUnitIdentity::Other(unit.name.as_str()), unit));
         std::iter::once((FunctionUnitIdentity::TopLevel, &self.top_level))
             .chain(procedures)
             .chain(extra)
@@ -3227,6 +3679,32 @@ mod tests {
             cu.analysable_functions().all(|fu| fu.name != "::big"),
             "guarded ::big must be skipped by analysable_functions"
         );
+    }
+
+    /// An editor that only reports on the document does not pay for the
+    /// second build (#3568).
+    #[test]
+    fn the_unit_for_rewrites_is_built_when_asked_for_3568() {
+        let registry = registry();
+        let build = |source: &str| {
+            CompilationUnit::build_for(source, &registry, false)
+                .with_interprocedural(&registry, None)
+        };
+        let unit = build("proc $n {} {}\nproc p {} {set x 1; puts a}\n");
+        let rewrite = unit.rewrite_unit.as_ref().expect("a computed definition");
+        assert!(rewrite.unit.get().is_none());
+        let same = unit.clone();
+        let careful = unit.for_rewrites(&registry);
+        assert!(careful.interproc.is_some());
+        assert_ne!(careful.procedures["::p"], unit.procedures["::p"]);
+        assert!(rewrite.unit.get().is_some());
+        assert_eq!(unit, same);
+
+        let plain = build("proc p {} {set x 1; puts a}\n");
+        assert!(std::ptr::eq(
+            plain.for_rewrites(&registry),
+            &raw const plain
+        ));
     }
 
     #[test]
@@ -4506,8 +4984,34 @@ apply {{} {set lambdaLocal lambda; return $lambdaLocal} ::oo}
                         external_call_sites: Some(evidence),
                         source_binding_files: None,
                         declared_commands: None,
+                        other_irules: None,
                     },
                 )
+            }
+
+            /// A unit built without a view says whether an empty one would
+            /// seed it, and agrees with the unit that has the view (#3556).
+            #[test]
+            fn a_unit_knows_whether_an_empty_view_would_seed_it() {
+                let reg = registry();
+                let empty = CallSiteEvidence::default();
+                for (tail, seeded) in [
+                    ("helper prod", true),
+                    ("helper prod\nhelper dev", false),
+                    ("package provide lib 1.0\nhelper prod", false),
+                    ("", false),
+                ] {
+                    let src = format!("proc helper {{mode}} {{ return $mode }}\n{tail}\n");
+                    let alone = CompilationUnit::build_for(&src, &reg, false);
+                    let viewed = build_with_evidence(&src, &reg, &empty);
+                    assert_eq!(alone.host_view_would_seed(), seeded, "{tail}");
+                    assert_eq!(
+                        !viewed.caller_scope.param_constants_by_proc.is_empty(),
+                        seeded,
+                        "{tail}"
+                    );
+                    assert!(!viewed.host_view_would_seed(), "{tail}");
+                }
             }
 
             /// FP guard — the reported bug. With `main.tcl`'s `helper dev`

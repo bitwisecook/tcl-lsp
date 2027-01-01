@@ -54,6 +54,7 @@ mod brace_expr;
 mod datagroup;
 mod extract_proc;
 mod extract_variable;
+mod frame_use;
 mod if_to_switch;
 mod inline_proc;
 mod inline_variable;
@@ -111,7 +112,8 @@ pub(crate) fn variable_reference_spans(
     let mut index = 0usize;
     while index < bytes.len() {
         if bytes[index] != b'$' {
-            index += 1;
+            // An escaped dollar is a dollar.
+            index += if bytes[index] == b'\\' { 2 } else { 1 };
             continue;
         }
         if bytes.get(index + 1) == Some(&b'{') {
@@ -478,32 +480,54 @@ impl FrameWalk {
         crate::references::frame_shifted_dispatch_regions(source, self.dialect, command)
     }
 
-    /// Every region inside `command`, at any same-frame depth, that runs in a
-    /// variable frame of its own, appended to `out`.
-    ///
-    /// A `proc` nested in an `if` branch is found as readily as one at
-    /// `command`'s own top level.
-    pub(crate) fn frame_shifted_regions_within(
+    /// The first command that observes or reaches another frame from a script
+    /// `command` runs in a frame of its own: `info level` in
+    /// `apply {{} {info level}}`. A `proc` boundary around `command` changes how
+    /// deep that frame is, and which one is above it. The body of a procedure
+    /// `command` defines is not one: it runs wherever it is called.
+    pub(crate) fn frame_reach_in_shifted_script(
         &self,
         source: &str,
         command: &SegmentedCommand,
-        out: &mut Vec<(u32, u32)>,
-    ) {
-        let mut push = |regions: Vec<(usize, usize)>| {
-            for (start, end) in regions {
-                let (Ok(start), Ok(end)) = (u32::try_from(start), u32::try_from(end)) else {
-                    continue;
-                };
-                out.push((start, end));
-            }
-        };
-        push(self.frame_shifted_regions(source, command));
-        let mut nested = Vec::new();
-        self.nested_same_frame_commands(source, command, &mut nested);
-        for inner in &nested {
-            push(self.frame_shifted_regions(source, inner));
-        }
+    ) -> Option<String> {
+        self.shifted_frame_reach(source, command, 0)
     }
+
+    fn shifted_frame_reach(
+        &self,
+        source: &str,
+        command: &SegmentedCommand,
+        depth: u32,
+    ) -> Option<String> {
+        if crate::references::MAX_DISPATCH_SCAN_DEPTH.exceeded(depth) {
+            return Some(command.name().to_owned());
+        }
+        let mut running = Vec::new();
+        self.nested_same_frame_commands(source, command, &mut running);
+        std::iter::once(command)
+            .chain(&running)
+            .filter(|outer| !frame_traits(outer, self.nesting).contains(Traits::DEFINES_PROCEDURE))
+            .flat_map(|outer| self.frame_shifted_regions(source, outer))
+            .filter_map(|(start, end)| {
+                let text = source.get(start..end)?;
+                Some(self.segment(text, u32::try_from(start).ok()?))
+            })
+            .flatten()
+            .find_map(|inner| {
+                let mut same_frame = Vec::new();
+                self.nested_same_frame_commands(source, &inner, &mut same_frame);
+                std::iter::once(&inner)
+                    .chain(&same_frame)
+                    .find(|it| frame_traits(it, self.nesting).intersects(FRAME_REACH_TRAITS))
+                    .map(|it| it.name().to_owned())
+                    .or_else(|| self.shifted_frame_reach(source, &inner, depth + 1))
+            })
+    }
+}
+
+fn frame_traits(command: &SegmentedCommand, registry: &CommandRegistry) -> Traits {
+    let args: Vec<&str> = command.args().iter().map(String::as_str).collect();
+    registry.invocation_traits(command.name(), &args, None)
 }
 
 /// Whether `command` reaches the frame it runs in, so moving it across a
@@ -513,12 +537,8 @@ impl FrameWalk {
 /// [`FRAME_REACH_TRAITS`] resolved through the subcommand: `info level`
 /// carries its frame introspection on the subcommand, not on `info`.
 pub(crate) fn reaches_frame(command: &SegmentedCommand, registry: &CommandRegistry) -> bool {
-    let head = command.name();
-    let args: Vec<&str> = command.args().iter().map(String::as_str).collect();
-    registry.is_frame_sensitive(head)
-        || registry
-            .invocation_traits(head, &args, None)
-            .intersects(FRAME_REACH_TRAITS)
+    registry.is_frame_sensitive(command.name())
+        || frame_traits(command, registry).intersects(FRAME_REACH_TRAITS)
 }
 
 /// Whether `command` joins several words into one expression that may
@@ -643,7 +663,7 @@ fn walk_commands_inner(
         out.push((cmd.texts.clone(), pos.line, pos.character.get()));
         // Spans here are absolute into `full` (the segmenter was given
         // `offset`), so the lambda splitter reads from `full` too.
-        for body in body_words(ctx.full, &cmd, ctx.registry) {
+        for body in body_words(ctx.full, &cmd, ctx.registry, ctx.config) {
             let Some(body_slice) = ctx
                 .full
                 .get(body.inner_start as usize..body.inner_end as usize)
@@ -679,10 +699,14 @@ fn find_command_at_inner(
             continue;
         }
         // Recurse into body arguments first — the innermost match wins.
-        for body in body_words(source, &cmd, registry) {
+        for body in body_words(source, &cmd, registry, config) {
+            // A cursor before the body is on the command itself.
+            let Some(inner_cursor) = cursor.checked_sub(body.inner_start) else {
+                continue;
+            };
             if let Some(inner) = find_command_at_inner(
                 &source[body.inner_start as usize..body.inner_end as usize],
-                cursor.saturating_sub(body.inner_start),
+                inner_cursor,
                 predicate,
                 registry,
                 config,
@@ -726,14 +750,40 @@ struct BodyWord {
 ///   a bare / double-quoted one is backslash-decoded before `apply`
 ///   evaluates it, so its source slice is not the script that runs and the
 ///   spans a code action derived from it would edit the wrong bytes.
-fn body_words(source: &str, cmd: &SegmentedCommand, registry: &CommandRegistry) -> Vec<BodyWord> {
+fn body_words(
+    source: &str,
+    cmd: &SegmentedCommand,
+    registry: &CommandRegistry,
+    config: LexerConfig,
+) -> Vec<BodyWord> {
     let name = cmd.name();
     if name.is_empty() {
         return Vec::new();
     }
     let args: Vec<&str> = cmd.args().iter().map(String::as_str).collect();
     let mut out = Vec::new();
+    // The clause list of a `switch` is a list, and only its bodies are scripts.
+    let clause_list = registry
+        .case_invocation(name, &args, None)
+        .and_then(|(case, invocation)| Some((case, invocation.clause_list_index?)));
+    if let Some((case, index)) = clause_list
+        && let (Some(text), Some(&token)) = (args.get(index), cmd.argv.get(index + 1))
+    {
+        let clauses =
+            tcl_compiler::segmenter::flatten_case_list_clauses(source, text, token, &case, config);
+        for (_, (_, body)) in clauses {
+            let start = body.span.start() + u32::from(body.content_offset);
+            if body.kind == TokenType::Str
+                && source.as_bytes().get(body.span.start() as usize) == Some(&b'{')
+            {
+                push_body_word(&mut out, start, body.span.end());
+            }
+        }
+    }
     for idx in registry.arg_indices_for_role(name, &args, ArgRole::Body) {
+        if clause_list.is_some_and(|(_, index)| index == idx) {
+            continue;
+        }
         // `arg_indices_for_role` is 0-based over the post-name args; the
         // representative argv token sits at `idx + 1`.
         let Some(&tok) = cmd.argv.get(idx + 1) else {

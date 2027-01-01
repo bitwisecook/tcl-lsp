@@ -27,6 +27,8 @@ pub fn spec() -> CommandSpec {
     CommandSpec {
         name: "cmdline::getoptions",
         surface: None,
+        // Reads argvVar, then rewrites it without the options it consumed.
+        traits: Traits::READS_BEFORE_WRITE,
         arity: Arity::new(2, 3),
         hover: Some(HoverSnippet {
             summary: "Parse all command-line options according to a specification.",
@@ -37,6 +39,10 @@ pub fn spec() -> CommandSpec {
             return_value: "A dictionary of parsed option values.",
         }),
         forms: FORMS,
+        arg_roles: &[(0, ArgRole::VarWrite)],
+        semantics: SemanticsDeclaration::Declared(
+            &crate::value_transfer::tcllib::WRITES_UNAUTHORED,
+        ),
         tcllib_package: Some("cmdline"),
         required_package: Some("cmdline"),
         ..CommandSpec::DEFAULT

@@ -88,8 +88,8 @@ const DOCTOOLS_CMDS: &[Row] = &[
 const VIRTCHAN_CMDS: &[Row] = &[
     (
         "tcl::chan::cat",
-        Arity::at_least(1),
-        &["tcl::chan::cat chan..."],
+        Arity::at_least(0),
+        &["tcl::chan::cat ?chan ...?"],
         "This command creates the concatenation channel using all the provided channels, and returns its handle.",
     ),
     (
@@ -178,8 +178,8 @@ const VIRTCHAN_CMDS: &[Row] = &[
     ),
     (
         "tcl::transform::adler32",
-        Arity::at_least(2),
-        &["tcl::transform::adler32 chan -option value..."],
+        Arity::at_least(1),
+        &["tcl::transform::adler32 chan ?-option value ...?"],
         "This command creates an adler32 checksumming transformation on top of the channel chan and returns its handle.",
     ),
     (
@@ -190,14 +190,14 @@ const VIRTCHAN_CMDS: &[Row] = &[
     ),
     (
         "tcl::transform::counter",
-        Arity::at_least(2),
-        &["tcl::transform::counter chan -option value..."],
+        Arity::at_least(1),
+        &["tcl::transform::counter chan ?-option value ...?"],
         "This command creates a counter transformation on top of the channel chan and returns its handle.",
     ),
     (
         "tcl::transform::crc32",
-        Arity::at_least(2),
-        &["tcl::transform::crc32 chan -option value..."],
+        Arity::at_least(1),
+        &["tcl::transform::crc32 chan ?-option value ...?"],
         "This command creates a crc32 checksumming transformation on top of the channel chan and returns its handle.",
     ),
     (
@@ -244,8 +244,8 @@ const VIRTCHAN_CMDS: &[Row] = &[
     ),
     (
         "tcl::transform::zlib",
-        Arity::at_least(1),
-        &["tcl::transform::zlib chan"],
+        Arity::new(1, 2),
+        &["tcl::transform::zlib chan ?level?"],
         "This command creates a zlib compressor transformation on top of the channel chan and returns its handle.",
     ),
 ];

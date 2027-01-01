@@ -22,9 +22,11 @@
 //! substitutions and emitting specialised bytecode sequences for
 //! common Tcl commands (expr, incr, string, list, dict, etc.).
 
+use std::borrow::Cow;
+
 use tcl_bytecode::EnteredCommandSite;
 use tcl_cmd_core::index::IndexCompiler;
-use tcl_lexer::Span;
+use tcl_lexer::{LexerConfig, Span};
 use tcl_registry::hooks::InlineCodegenHookId;
 
 use crate::ir::{CommandTokens, WordExpr};
@@ -33,7 +35,6 @@ use crate::word_subst::whole_word_command_site;
 
 use super::emitter::bytecoded::applicable_codegen_binding;
 use super::helpers::{SubstPart, parse_subst_template};
-use super::statements::has_unescaped_subst;
 use super::values::{is_qualified, parse_simple_var_ref, split_array_ref};
 use super::{CodegenCtx, INDEX_END, Op, Operand, bytecode_imm, end_relative_imm, str_class_id};
 
@@ -56,6 +57,38 @@ impl CodegenCtx<'_> {
         }
     }
 
+    /// Whether the release's compiler leaves this invocation of a builtin to
+    /// the command.
+    pub(crate) fn release_invokes_builtin(
+        &self,
+        command: &str,
+        subcommand: Option<&str>,
+        words: usize,
+    ) -> bool {
+        tcl_registry::release_compilation::invokes_builtin(
+            self.vm_release(),
+            command,
+            subcommand,
+            words,
+            self.compiles_locals(),
+        )
+    }
+
+    /// The instruction for `general` on a literal scalar name that the stack
+    /// holds.
+    pub(crate) fn named_scalar_op(&self, general: Op) -> Op {
+        if !self.vm_release().compiles_scalar_stack_ops() {
+            return general;
+        }
+        match general {
+            Op::LOAD_STK => Op::LOAD_SCALAR_STK,
+            Op::STORE_STK => Op::STORE_SCALAR_STK,
+            Op::INCR_STK => Op::INCR_SCALAR_STK,
+            Op::INCR_STK_IMM => Op::INCR_SCALAR_STK_IMM,
+            other => other,
+        }
+    }
+
     /// The release the VM runs this compile under.
     pub(super) fn vm_release(&self) -> tcl_dialect::TclVersion {
         self.dialect
@@ -67,23 +100,6 @@ impl CodegenCtx<'_> {
     /// The operand widths the release compiles to.
     pub(super) fn operand_encoding(&self) -> tcl_bytecode::OperandEncoding {
         tcl_bytecode::OperandEncoding::for_release(self.vm_release())
-    }
-
-    /// How many `nop`s C's optimiser leaves where it blanks a discarded
-    /// `push ""; pop`: one per byte, so 3 for a 2-byte `push1` and 6 for
-    /// Tcl 9.1's 5-byte `push`.
-    pub(super) fn blanked_push_pop_len(&self) -> usize {
-        let encoding = self.operand_encoding();
-        usize::from(Op::PUSH1.encoded_size(encoding) + Op::POP.encoded_size(encoding))
-    }
-
-    /// Emit the `nop`s of a blanked `push ""; pop`, interning the `""` its
-    /// push held as C's literal table keeps it.
-    pub(super) fn emit_blanked_push_pop(&mut self) {
-        self.literals.intern("");
-        for _ in 0..self.blanked_push_pop_len() {
-            self.emit(Op::NOP, vec![]);
-        }
     }
 
     /// The index words of a command `compiler` compiles, each respelt where
@@ -163,7 +179,9 @@ impl CodegenCtx<'_> {
             }
             (Some(InlineCodegenHookId::Linsert), [_, index, _, ..])
                 if self
-                    .respells_index_words(IndexCompiler::Linsert, std::slice::from_ref(index)) =>
+                    .respells_index_words(IndexCompiler::Linsert, std::slice::from_ref(index))
+                    && (!self.vm_release().splices_linsert()
+                        || self.linsert_splice_index(&index.0).is_some()) =>
             {
                 self.emit_inline_linsert(args);
                 true
@@ -340,46 +358,22 @@ fn word_sites(tokens: Option<&CommandTokens>, parts: &[(String, bool)]) -> Vec<O
         })
 }
 
-/// Return `true` if `text` contains `;` or newline outside quotes/braces.
+/// Return `true` if `text` contains a `;` or newline that ends a command.
 ///
 /// Used to detect multi-command scripts in `[...]` substitutions so
 /// they can be deferred to runtime `EVAL_STK` instead of being
 /// inlined as a single command call.
 #[must_use]
-pub fn has_command_separator(text: &str) -> bool {
-    let inner = if text.starts_with('[') && text.ends_with(']') {
+pub fn has_command_separator(text: &str, config: LexerConfig) -> bool {
+    let inner = if is_pure_cmd_subst(text) {
         &text[1..text.len() - 1]
     } else {
         text
     };
-    let bytes = inner.as_bytes();
-    let mut in_quotes = false;
-    let mut brace_depth: i32 = 0;
-    let mut i = 0;
-    while i < bytes.len() {
-        let ch = bytes[i];
-        if ch == b'\\' && i + 1 < bytes.len() {
-            i += 2; // skip escaped character
-            continue;
-        }
-        if ch == b'[' && brace_depth == 0 {
-            i = skip_cmd_subst(inner, i);
-            continue;
-        }
-        if ch == b'"' && brace_depth == 0 {
-            in_quotes = !in_quotes;
-        } else if !in_quotes {
-            if ch == b'{' {
-                brace_depth += 1;
-            } else if ch == b'}' && brace_depth > 0 {
-                brace_depth -= 1;
-            } else if (ch == b';' || ch == b'\n') && brace_depth == 0 {
-                return true;
-            }
-        }
-        i += 1;
-    }
-    false
+    // The lexer closes the stream with an empty end-of-command token.
+    tcl_lexer::Lexer::with_config(inner, config)
+        .map_while(Result::ok)
+        .any(|token| token.kind == tcl_lexer::TokenType::Eol && !token.span.is_empty())
 }
 
 /// Split `[cmd arg1 ...]` into `(text, was_braced)` tuples.
@@ -412,15 +406,27 @@ fn skip_cmd_subst(text: &str, i: usize) -> usize {
     tcl_lexer::command_substitution_end(text, i).unwrap_or(text.len())
 }
 
+/// Skip past the variable reference whose `$` is at *i*, or past that `$`
+/// where it starts none. A blank or quote inside `$a(…)` or `${…}` is part of
+/// the reference.
+fn skip_var_ref(bytes: &[u8], i: usize, config: LexerConfig) -> usize {
+    tcl_lexer::var_ref_extent(bytes, i, config)
+        .filter(tcl_lexer::VarRefExtent::is_complete)
+        .map_or(i + 1, |extent| extent.end)
+}
+
 /// Parse one quoted-string `"..."` part starting at *i* (which
 /// points at the opening `"`).  Returns `(part_text, new_i)`.
-fn parse_quoted_part(text: &str, bytes: &[u8], n: usize, mut i: usize) -> (String, usize) {
+fn parse_quoted_part(text: &str, mut i: usize, config: LexerConfig) -> (String, usize) {
+    let bytes = text.as_bytes();
+    let n = bytes.len();
     i += 1;
     let start = i;
     while i < n && bytes[i] != b'"' {
         i = match bytes[i] {
             b'\\' => (i + 2).min(n),
             b'[' => skip_cmd_subst(text, i),
+            b'$' => skip_var_ref(bytes, i, config),
             _ => i + 1,
         };
     }
@@ -457,14 +463,18 @@ fn parse_braced_part(text: &str, bytes: &[u8], n: usize, mut i: usize) -> (Strin
     (part, i)
 }
 
-/// Parse one bare word or `[cmd]`-substitution-rooted word starting
+/// Parse one word that starts with neither a quote nor a brace, starting
 /// at *i*.  Bare-word handling reads non-whitespace bytes;
 /// `[cmd]` mid-word is consumed as an opaque substitution.
-fn parse_bareword_part(text: &str, bytes: &[u8], n: usize, mut i: usize) -> (String, usize) {
+fn parse_bareword_part(text: &str, mut i: usize, config: LexerConfig) -> (String, usize) {
+    let bytes = text.as_bytes();
+    let n = bytes.len();
     let start = i;
     while i < n && !is_word_sep(bytes[i]) {
         if bytes[i] == b'[' {
             i = skip_cmd_subst(text, i);
+        } else if bytes[i] == b'$' {
+            i = skip_var_ref(bytes, i, config);
         } else if bytes[i] == b'\\' {
             // A backslash escapes the next character, and an escaped blank is
             // *word content*, not a separator: `a\ b` is one word whose value
@@ -550,7 +560,7 @@ pub fn is_single_command_body(body: &str, config: tcl_lexer::LexerConfig) -> boo
     if body.trim().is_empty() {
         return true;
     }
-    if has_command_separator(body) || body.contains("{*}") {
+    if has_command_separator(body, config) || body.contains("{*}") {
         return false;
     }
     let segments = crate::segmenter::segment_commands_with_offset_and_config(body, 0, config);
@@ -566,17 +576,24 @@ pub(super) fn lone_spelled_expression(args: &[(String, bool)]) -> bool {
         if *braced || !(tcl_syntax::naming::word_is_dynamic(word, false) || word.contains('\\')))
 }
 
+/// The script of `text`, a whole `[…]` or the script itself, without the blanks
+/// around it.
+fn substitution_script(text: &str) -> &str {
+    let word = text.trim();
+    let script = if is_pure_cmd_subst(word) {
+        &word[1..word.len() - 1]
+    } else {
+        text
+    };
+    tcl_syntax::backslash::trim_blanks(script)
+}
+
 /// Parse a command-substitution body into `(text, braced)` parts.
 /// `braced=true` means the text was a `{...}` literal — the caller
 /// should not interpolate it.  Strips the outer `[...]` if present.
 #[must_use]
-pub fn parse_cmd_parts(text: &str) -> Vec<(String, bool)> {
-    let text = text.trim();
-    let text = if text.starts_with('[') && text.ends_with(']') {
-        text[1..text.len() - 1].trim()
-    } else {
-        text
-    };
+pub fn parse_cmd_parts(text: &str, config: LexerConfig) -> Vec<(String, bool)> {
+    let text = substitution_script(text);
     let bytes = text.as_bytes();
     let n = bytes.len();
     let mut parts = Vec::new();
@@ -589,7 +606,7 @@ pub fn parse_cmd_parts(text: &str) -> Vec<(String, bool)> {
         }
         match bytes[i] {
             b'"' => {
-                let (part, new_i) = parse_quoted_part(text, bytes, n, i);
+                let (part, new_i) = parse_quoted_part(text, i, config);
                 parts.push((part, false));
                 i = new_i;
             }
@@ -598,21 +615,8 @@ pub fn parse_cmd_parts(text: &str) -> Vec<(String, bool)> {
                 parts.push((part, true));
                 i = new_i;
             }
-            b'[' => {
-                let start = i;
-                i = skip_cmd_subst(text, i);
-                // Continue past trailing non-ws (e.g. ``[ns current]::foo``).
-                while i < n && !is_word_sep(bytes[i]) {
-                    if bytes[i] == b'[' {
-                        i = skip_cmd_subst(text, i);
-                    } else {
-                        i += 1;
-                    }
-                }
-                parts.push((text[start..i].to_owned(), false));
-            }
             _ => {
-                let (part, new_i) = parse_bareword_part(text, bytes, n, i);
+                let (part, new_i) = parse_bareword_part(text, i, config);
                 parts.push((part, false));
                 i = new_i;
             }
@@ -672,13 +676,8 @@ pub(super) fn names_builtin(cmd: &str, name: &str) -> bool {
 /// word content (`{*}` then a space / end) is a literal braced `*`, not an
 /// expansion — matching Tcl's `{*}` rule.
 #[must_use]
-pub fn parse_cmd_parts_expand(text: &str) -> Vec<(String, bool, bool)> {
-    let text = text.trim();
-    let text = if text.starts_with('[') && text.ends_with(']') {
-        text[1..text.len() - 1].trim()
-    } else {
-        text
-    };
+pub fn parse_cmd_parts_expand(text: &str, config: LexerConfig) -> Vec<(String, bool, bool)> {
+    let text = substitution_script(text);
     let bytes = text.as_bytes();
     let n = bytes.len();
     let mut parts = Vec::new();
@@ -697,27 +696,15 @@ pub fn parse_cmd_parts_expand(text: &str) -> Vec<(String, bool, bool)> {
         }
         let (part, braced, new_i) = match bytes[i] {
             b'"' => {
-                let (p, ni) = parse_quoted_part(text, bytes, n, i);
+                let (p, ni) = parse_quoted_part(text, i, config);
                 (p, false, ni)
             }
             b'{' => {
                 let (p, ni) = parse_braced_part(text, bytes, n, i);
                 (p, true, ni)
             }
-            b'[' => {
-                let start = i;
-                let mut j = skip_cmd_subst(text, i);
-                while j < n && !is_word_sep(bytes[j]) {
-                    if bytes[j] == b'[' {
-                        j = skip_cmd_subst(text, j);
-                    } else {
-                        j += 1;
-                    }
-                }
-                (text[start..j].to_owned(), false, j)
-            }
             _ => {
-                let (p, ni) = parse_bareword_part(text, bytes, n, i);
+                let (p, ni) = parse_bareword_part(text, i, config);
                 (p, false, ni)
             }
         };
@@ -818,6 +805,10 @@ impl CodegenCtx<'_> {
             self.push_lit_verbatim(arg);
             return;
         }
+        if arg.contains('\\') && !self.has_unescaped_subst(arg) {
+            self.push_escaped_word(arg);
+            return;
+        }
         // A composite unbraced arg with an embedded substitution (`$opt*`,
         // `x$y`, `${a}b`, `pre[cmd]post`) decomposes into more than one part:
         // build the string by concatenating the substituted parts rather than
@@ -837,6 +828,7 @@ impl CodegenCtx<'_> {
                     SubstPart::EscapedLit(text) => self.push_escaped_word(text),
                     SubstPart::Cmd(cmd) => self.emit_cmd_subst_arg(cmd, false),
                     SubstPart::Var(name) => self.load_var(name),
+                    SubstPart::BracedElement(name) => self.load_braced_var(name),
                 }
             }
             self.emit(
@@ -848,7 +840,7 @@ impl CodegenCtx<'_> {
         if !braced && arg.starts_with('$') {
             // ${var} form
             if let Some(var_name) = parse_simple_var_ref(arg, self.braced_var) {
-                self.load_var(var_name);
+                self.load_braced_var(var_name);
                 return;
             }
             // Bare `$name` / `$name(index)` form (not normalised to `${var}`),
@@ -866,11 +858,11 @@ impl CodegenCtx<'_> {
             }
             // Fallback: push as literal
             self.push_lit(arg);
-        } else if !braced && arg.starts_with('[') && arg.ends_with(']') {
+        } else if !braced && is_pure_cmd_subst(arg) {
             // An earlier word can rebind this nested command before it
             // starts. Releases that revalidate running bytecode need a
             // continuation for the nested word, including an inline expr.
-            let inner_parts = parse_cmd_parts(arg);
+            let inner_parts = parse_cmd_parts(arg, self.word_config());
             let needs_sc = !inner_parts.is_empty()
                 && (self.vm_release().revalidates_running_bytecode()
                     || (self.is_proc
@@ -887,8 +879,6 @@ impl CodegenCtx<'_> {
         } else if arg.contains('$') || arg.contains('[') {
             // Interpolated string — delegate to emit_value with interpolation
             self.emit_value(arg, true);
-        } else if !braced && arg.contains('\\') {
-            self.push_escaped_word(arg);
         } else {
             // A de-quoted or plain arg is the finished value, so it must not be
             // re-substituted: `[string index "{}" 0]` answered empty because
@@ -963,17 +953,25 @@ impl CodegenCtx<'_> {
 
     /// Emit a generic command substitution as `push cmd; <args>; invokeStk`.
     pub fn emit_generic_cmd_subst(&mut self, cmd: &str, args: &[(String, bool)]) {
-        self.emit_generic_cmd_subst_at(cmd, args, None);
+        self.emit_generic_cmd_subst_at((cmd, false), args, &[]);
+    }
+
+    /// [`Self::emit_generic_cmd_subst`] of the words as written: a braced
+    /// command word is a name, whatever `$` or `[` it holds.
+    pub(super) fn emit_generic_cmd_subst_words(&mut self, words: &[(String, bool)]) {
+        if let Some(((cmd, braced), args)) = words.split_first() {
+            self.emit_generic_cmd_subst_at((cmd, *braced), args, &[]);
+        }
     }
 
     fn emit_generic_cmd_subst_at(
         &mut self,
-        cmd: &str,
+        (cmd, braced): (&str, bool),
         args: &[(String, bool)],
-        last_word_site: Option<Span>,
+        sites: &[Option<Span>],
     ) {
         let entered_binding = self.entered_command_surrogate(cmd, args);
-        self.emit_generic_cmd_subst_with_binding(cmd, args, entered_binding, last_word_site);
+        self.emit_generic_cmd_subst_with_binding((cmd, braced), args, entered_binding, sites);
     }
 
     /// Emit the generic-invoke body with an entered binding already selected
@@ -986,10 +984,10 @@ impl CodegenCtx<'_> {
     /// emitter.
     fn emit_generic_cmd_subst_with_binding(
         &mut self,
-        cmd: &str,
+        (cmd, cmd_braced): (&str, bool),
         args: &[(String, bool)],
         entered_binding: Option<tcl_runtime_api::CommandBindingIdentity>,
-        last_word_site: Option<Span>,
+        sites: &[Option<Span>],
     ) {
         let body_start = self.instructions.len();
         let words: Vec<(&str, bool)> = args
@@ -1001,7 +999,7 @@ impl CodegenCtx<'_> {
         // The command name itself may be a substitution (`$Verify($opt) ...`,
         // `[lookup] ...`), so it is emitted through the same per-word path as
         // the arguments rather than as a bare literal.
-        self.emit_cmd_word(cmd, false);
+        self.emit_cmd_word(cmd, cmd_braced);
         for (arg, braced) in args {
             self.emit_cmd_word(arg, *braced);
         }
@@ -1013,7 +1011,7 @@ impl CodegenCtx<'_> {
         };
         let invoke = self.emit(op, vec![Operand::Imm(arg_count)]);
         if release_compiled.is_some()
-            && let Some(site) = last_word_site
+            && let Some(&Some(site)) = sites.get(1 + self.release_script_index(cmd, &words))
         {
             self.instructions[invoke].nested_script_line = self.source_line(site);
         }
@@ -1043,11 +1041,15 @@ impl CodegenCtx<'_> {
     /// words that still hold substitutions wrapped for runtime handling, and
     /// otherwise push the literal (backslash-decoded).
     pub(crate) fn emit_cmd_word(&mut self, word: &str, braced: bool) {
-        if !braced && word.starts_with('[') && word.ends_with(']') {
+        if !braced && word.contains('\\') && !self.has_unescaped_subst(word) {
+            // Decoded here, so the result is this word's value: substituted
+            // again, a decoded `\{\}` would lose its braces.
+            self.push_escaped_word(word);
+        } else if !braced && is_pure_cmd_subst(word) {
             self.emit_nested_command_word(word, None, None);
         } else if !braced && word.starts_with('$') {
             if let Some(var_name) = parse_simple_var_ref(word, self.braced_var) {
-                self.load_var(var_name);
+                self.load_braced_var(var_name);
             } else {
                 // Bare `$name` / `$name(idx)` — load the variable rather than
                 // pushing the unsubstituted literal, when the whole word is one
@@ -1083,13 +1085,6 @@ impl CodegenCtx<'_> {
             // pushed raw and a nested `[set be(a:$a)]` read the literal element
             // `be(a:$a)` (set-1.26).
             self.emit_value(word, true);
-        } else if !braced && word.contains('\\') {
-            // Decoded here, so the result is this word's value — the same arm,
-            // and the same rule, as `emit_cmd_subst_arg`'s. Left substituting,
-            // the decoded `\{\}` is read back as a braced literal and stripped
-            // to nothing: `set w [dict get [dict create k \{\}] k]` then
-            // measures 0 where both oracles say 2.
-            self.push_escaped_word(word);
         } else if braced {
             // A braced word is already de-braced here, so its content is the
             // finished value: push it verbatim or the VM's `subst_word` strips
@@ -1105,6 +1100,26 @@ impl CodegenCtx<'_> {
         }
     }
 
+    /// How many words of the statement being emitted wait on the stack, where
+    /// only pushes and loads have built them; none otherwise.
+    fn pending_words(&self) -> usize {
+        self.instructions
+            .get(self.statement_start..)
+            .unwrap_or_default()
+            .iter()
+            .try_fold(0_usize, |depth, instruction| match instruction.op {
+                Op::PUSH1 | Op::PUSH4 | Op::LOAD_SCALAR1 | Op::LOAD_SCALAR4 => Some(depth + 1),
+                Op::LOAD_STK
+                | Op::LOAD_SCALAR_STK
+                | Op::LOAD_ARRAY1
+                | Op::LOAD_ARRAY4
+                | Op::START_CMD => Some(depth),
+                Op::LOAD_ARRAY_STK => depth.checked_sub(1),
+                _ => None,
+            })
+            .unwrap_or(0)
+    }
+
     /// Emit the ordered words of one `{*}` invocation.
     ///
     /// The command head and argument tail deliberately share this loop: Tcl's
@@ -1118,6 +1133,7 @@ impl CodegenCtx<'_> {
         words: impl IntoIterator<Item = (&'w str, bool, bool)>,
         comment: &str,
     ) {
+        let below = self.pending_words();
         self.emit_comment(Op::EXPAND_START, vec![], comment);
         for (index, (word, braced, expanded)) in words.into_iter().enumerate() {
             self.emit_cmd_word(word, braced);
@@ -1125,7 +1141,7 @@ impl CodegenCtx<'_> {
                 self.emit(
                     Op::EXPAND_STKTOP,
                     vec![Operand::Imm(
-                        i32::try_from(index + 1).expect("word count fits in i32"),
+                        i32::try_from(below + index + 1).expect("word count fits in i32"),
                     )],
                 );
             }
@@ -1204,7 +1220,7 @@ impl CodegenCtx<'_> {
         if self.plain_command_dispatch || !(value.starts_with("[list ") && value.ends_with(']')) {
             return false;
         }
-        let parts = parse_cmd_parts(value);
+        let parts = parse_cmd_parts(value, self.word_config());
         if parts.first().map(|(n, _)| n.as_str()) != Some("list") {
             return false;
         }
@@ -1300,7 +1316,7 @@ impl CodegenCtx<'_> {
     pub fn emit_value(&mut self, value: &str, interpolate: bool) {
         // Variable reference: ${var} → load
         if let Some(var_name) = parse_simple_var_ref(value, self.braced_var) {
-            self.load_var(var_name);
+            self.load_braced_var(var_name);
             return;
         }
         // The `[list …]` / `[format …]` / `[dict create …]` folds and the two
@@ -1336,9 +1352,8 @@ impl CodegenCtx<'_> {
                     SubstPart::Lit(text) => self.push_lit_exact(text),
                     SubstPart::EscapedLit(text) => self.push_escaped_word(text),
                     SubstPart::Cmd(cmd_text) => self.emit_cmd_subst_arg(cmd_text, false),
-                    SubstPart::Var(name) => {
-                        self.load_var(name);
-                    }
+                    SubstPart::Var(name) => self.load_var(name),
+                    SubstPart::BracedElement(name) => self.load_braced_var(name),
                 }
             }
             self.emit(
@@ -1369,6 +1384,7 @@ impl CodegenCtx<'_> {
                     SubstPart::EscapedLit(text) => self.push_escaped_word(text),
                     SubstPart::Cmd(cmd_text) => self.emit_cmd_subst_arg(cmd_text, false),
                     SubstPart::Var(name) => self.load_var(name),
+                    SubstPart::BracedElement(name) => self.load_braced_var(name),
                 }
             }
             if parts.len() > 1 {
@@ -1511,6 +1527,13 @@ impl CodegenCtx<'_> {
             return None;
         }
         let hook = resolved.inline_codegen_hook?;
+        if self.release_invokes_builtin(
+            resolved.spec.name,
+            resolved.sub.map(|sub| sub.name),
+            args.len(),
+        ) {
+            return None;
+        }
         if hook == InlineCodegenHookId::InfoExists && !self.vm_release().compiles_info_exists() {
             return None;
         }
@@ -1519,6 +1542,7 @@ impl CodegenCtx<'_> {
         // command's own name otherwise.
         let site = self.stamped_binding(
             cmd,
+            args,
             &resolved,
             tcl_registry::codegen_stamp::CodegenStamp::InlineCodegen(hook),
         );
@@ -1555,7 +1579,7 @@ impl CodegenCtx<'_> {
             // compatibility path retains no CommandTokens).
             NestedLocalName::Stack | NestedLocalName::Unavailable => {
                 self.used_inline_cmd_subst = false;
-                self.emit_generic_cmd_subst(&parts[0].0, &parts[1..]);
+                self.emit_generic_cmd_subst_words(parts);
                 true
             }
         }
@@ -1599,7 +1623,6 @@ impl CodegenCtx<'_> {
         cmd: &str,
         args: &[String],
         tokens: Option<&CommandTokens>,
-        used_generic_invoke: &mut bool,
     ) -> bool {
         let arg_refs: Vec<&str> = args.iter().map(String::as_str).collect();
         let Some((hook, site)) = self.inline_codegen_resolution(cmd, &arg_refs) else {
@@ -1663,13 +1686,19 @@ impl CodegenCtx<'_> {
                 }
             }
             InlineCodegenHookId::Regexp if self.try_emit_compiled_regexp(&inline_args) => {}
+            InlineCodegenHookId::Try => {
+                let text = self.command_span_text();
+                if !self.emit_try_inline(cmd, &text, &inline_args) {
+                    return false;
+                }
+            }
             hook if self.try_emit_string_subcommand(hook, &inline_args) => {}
             InlineCodegenHookId::Lreplace
                 if self.try_emit_compiled_index_command(cmd, &inline_args) => {}
             _ => return false,
         }
         self.emit(Op::POP, vec![]);
-        *used_generic_invoke = true;
+        self.seen_generic_invoke = true;
         let shape = self.invocation_shape(args, |index| {
             self.cmd_arg_braced.get(index).copied().unwrap_or(false)
         });
@@ -1719,7 +1748,7 @@ impl CodegenCtx<'_> {
     ) {
         let start = self.instructions.len();
         self.emit_inline_cmd_subst_with_tokens_unstamped(text, tokens, site);
-        if has_command_separator(text) {
+        if has_command_separator(text, self.word_config()) {
             self.stamp_substitution_script(start);
         } else {
             self.stamp_substitution_error_info(start, text, tokens, site);
@@ -1729,9 +1758,9 @@ impl CodegenCtx<'_> {
     /// [`Self::emit_inline_cmd_subst`] of a whole-word condition operand. The
     /// operand is a slice of the condition as written, so its own words are
     /// the source words the local-name rules read; they carry no document
-    /// offsets, so the error-info line is estimated from the statement, as for
-    /// a substitution emitted without its source site.
-    pub(crate) fn emit_condition_cmd_subst(&mut self, text: &str) {
+    /// offsets, so without a `site` the error-info line is estimated from the
+    /// statement.
+    pub(crate) fn emit_condition_cmd_subst(&mut self, text: &str, site: Option<Span>) {
         let tokens = crate::word_subst::nested_command_words(
             text,
             &crate::ir::SourceSite::opaque(Span::new(0, 0)),
@@ -1739,8 +1768,8 @@ impl CodegenCtx<'_> {
         )
         .ok();
         let start = self.instructions.len();
-        self.emit_inline_cmd_subst_with_tokens_unstamped(text, tokens.as_ref(), None);
-        self.stamp_substitution_error_info(start, text, None, None);
+        self.emit_inline_cmd_subst_with_tokens_unstamped(text, tokens.as_ref(), site);
+        self.stamp_substitution_error_info(start, text, None, site);
     }
 
     /// The words of the substituted script `text`, and whether a `{*}` of a
@@ -1748,7 +1777,7 @@ impl CodegenCtx<'_> {
     /// run-time expansion has been emitted as the expanded generic form.
     fn cmd_subst_parts(&mut self, text: &str) -> Option<(Vec<(String, bool)>, bool)> {
         if self.recognises_expand_syntax() && text.contains("{*}") {
-            let expand_parts = parse_cmd_parts_expand(text);
+            let expand_parts = parse_cmd_parts_expand(text, self.word_config());
             if expand_parts.iter().any(|(_, _, expand)| *expand) {
                 let words = expand_parts
                     .iter()
@@ -1760,7 +1789,7 @@ impl CodegenCtx<'_> {
                 return None;
             }
         }
-        Some((parse_cmd_parts(text), false))
+        Some((parse_cmd_parts(text, self.word_config()), false))
     }
 
     /// An inline `[expr word]`. A simple word is the expression and compiles
@@ -1777,7 +1806,7 @@ impl CodegenCtx<'_> {
         // pass parses a statement-position `expr` — parsing it dialect-blind
         // here would leave a dialect-only operator (`$x contains "a"`)
         // unrecognised and push it as a raw string.
-        let node = self.parse_compile_expr(&word.0);
+        let node = self.parse_result_expr(&word.0);
         if !self.emit_compiled_expr(&node) {
             self.emit(Op::TRY_CVT_TO_NUMERIC, vec![]);
         }
@@ -1807,12 +1836,14 @@ impl CodegenCtx<'_> {
     /// A substitution of several commands, evaluated as a script of its own
     /// whose lines count from where its `[` is.
     fn emit_cmd_subst_script(&mut self, text: &str, site: Option<Span>) {
-        let inner = if text.starts_with('[') && text.ends_with(']') {
+        let inner = if is_pure_cmd_subst(text) {
             &text[1..text.len() - 1]
         } else {
             text
         };
-        self.push_lit(&format!("{{{inner}}}"));
+        // Not a braced word: a quoted `{` in the script need not balance.
+        self.intern_substituted_locals(inner);
+        self.push_lit_exact(inner);
         let eval = self.emit(Op::EVAL_STK, vec![]);
         self.instructions[eval].nested_script_line = site.map_or_else(
             || self.statement_line_of(text).unwrap_or(0),
@@ -1832,7 +1863,7 @@ impl CodegenCtx<'_> {
         {
             return false;
         }
-        if has_unescaped_subst(name) {
+        if self.has_unescaped_subst(name) {
             let Some(target) = self.local_store_target(name, *braced) else {
                 return false;
             };
@@ -1854,7 +1885,7 @@ impl CodegenCtx<'_> {
         // fall back to runtime eval — checked *before* the `{*}` form below so a
         // body that has both (`[set y 1; list {*}$a]`) runs as two commands
         // rather than being mis-parsed as one expanded command.
-        if has_command_separator(text) {
+        if has_command_separator(text, self.word_config()) {
             self.emit_cmd_subst_script(text, site);
             return;
         }
@@ -1942,11 +1973,58 @@ impl CodegenCtx<'_> {
                 let options_var = args.get(2).map(|(s, _)| s.as_str());
                 self.emit_catch_inline(body_text, result_var, options_var);
             }
+            Some((InlineCodegenHookId::Try, _)) if self.emit_try_inline(cmd, text, args) => {
+                self.used_inline_cmd_subst = true;
+            }
+            _ if self.emit_inline_element_unset(cmd, args) => {}
             _ => {
                 self.used_inline_cmd_subst = false;
-                self.emit_generic_cmd_subst_at(cmd, args, sites.last().copied().flatten());
+                self.emit_generic_cmd_subst_at((cmd, parts[0].1), args, &sites);
             }
         }
+    }
+
+    /// An inline `[unset a(k)]`, compiled from 9.0, whose bytecode names the
+    /// array and the key apart to a trace callback.
+    fn emit_inline_element_unset(&mut self, cmd: &str, args: &[(String, bool)]) -> bool {
+        if self.vm_release() < tcl_dialect::TclVersion::V9_0
+            || !args.iter().any(|(word, _)| word.ends_with(')'))
+        {
+            return false;
+        }
+        let words: Vec<String> = args.iter().map(|(word, _)| word.clone()).collect();
+        let refs: Vec<&str> = words.iter().map(String::as_str).collect();
+        let hook = self
+            .registry
+            .resolve_call(cmd, &refs, self.registry.own_surface_query())
+            .and_then(|resolved| resolved.codegen_hook);
+        if hook != Some(tcl_registry::hooks::CodegenHookId::Unset) {
+            return false;
+        }
+        let braced = args.iter().map(|&(_, braced)| braced).collect();
+        let outer = std::mem::replace(&mut self.cmd_arg_braced, braced);
+        let mut used_generic_invoke = false;
+        // A name to build whole at run time takes the generic invoke.
+        let divided = args.iter().enumerate().all(|(index, (word, braced))| {
+            *braced
+                || !self.has_unescaped_subst(word)
+                || super::emitter::bytecoded::literal_element(self, index, word).is_some()
+        });
+        let emitted = divided
+            && super::emitter::bytecoded::try_bytecoded(
+                self,
+                cmd,
+                &words,
+                &mut used_generic_invoke,
+            );
+        self.cmd_arg_braced = outer;
+        if emitted {
+            // The statement form discards the result this one yields.
+            let discard = self.instructions.pop();
+            debug_assert!(discard.is_some_and(|instr| instr.op == Op::POP));
+            self.used_inline_cmd_subst = true;
+        }
+        emitted
     }
 
     /// Emit a `{*}`-expanded command substitution in value position:
@@ -2006,7 +2084,7 @@ impl CodegenCtx<'_> {
                 // phantom-variable read. Parse as `i64` and fall back to the
                 // full `INCR_STK` for anything outside the 1-byte range.
                 if let Some(amt) = self.parse_int_operand(amt_str) {
-                    if (-128..=127).contains(&amt) {
+                    if super::values::INCR_IMMEDIATES.contains(&amt) {
                         self.emit(
                             Op::INCR_STK_IMM,
                             vec![Operand::Imm(
@@ -2137,6 +2215,9 @@ impl CodegenCtx<'_> {
         args: &[(String, bool)],
         wrap_start_command: bool,
     ) -> bool {
+        if !self.vm_release().has_invoke_replace() {
+            return false;
+        }
         let Some(((subcmd, _), sargs)) = args.split_first() else {
             return false;
         };
@@ -2413,21 +2494,32 @@ impl CodegenCtx<'_> {
             }
         } else if class_name == "boolean" {
             self.emit_cmd_subst_arg(&val_arg.0, val_arg.1);
-            self.emit(Op::TRY_CVT_TO_BOOLEAN, vec![]);
-            let true_lbl = self.fresh_label("si_true");
-            self.emit(Op::JUMP_TRUE1, vec![Operand::Label(true_lbl.clone())]);
-            self.push_lit("");
-            self.emit(Op::STR_EQ, vec![]);
-            let end_lbl = self.fresh_label("si_end");
-            self.emit(Op::JUMP1, vec![Operand::Label(end_lbl.clone())]);
-            self.place_label(&true_lbl);
-            self.emit(Op::POP, vec![]);
-            self.push_lit("1");
-            self.place_label(&end_lbl);
+            self.emit_is_boolean(strict);
         } else {
             return false;
         }
         true
+    }
+
+    /// `string is boolean` of the value on the stack. An empty string is one
+    /// unless `strict`.
+    fn emit_is_boolean(&mut self, strict: bool) {
+        self.emit(Op::TRY_CVT_TO_BOOLEAN, vec![]);
+        if strict {
+            self.emit(Op::REVERSE, vec![Operand::Imm(2)]);
+            self.emit(Op::POP, vec![]);
+            return;
+        }
+        let true_lbl = self.fresh_label("si_true");
+        self.emit(Op::JUMP_TRUE1, vec![Operand::Label(true_lbl.clone())]);
+        self.push_lit("");
+        self.emit(Op::STR_EQ, vec![]);
+        let end_lbl = self.fresh_label("si_end");
+        self.emit(Op::JUMP1, vec![Operand::Label(end_lbl.clone())]);
+        self.place_label(&true_lbl);
+        self.emit(Op::POP, vec![]);
+        self.push_lit("1");
+        self.place_label(&end_lbl);
     }
 
     /// `string is CLASS ?args…?` via the generic command path, **keeping** the
@@ -2445,10 +2537,10 @@ impl CodegenCtx<'_> {
         let mut all_args = vec![("is".to_owned(), false)];
         all_args.extend_from_slice(sargs);
         self.emit_generic_cmd_subst_with_binding(
-            entered_command,
+            (entered_command, false),
             &all_args,
             Some(entered_binding.clone()),
-            None,
+            &[],
         );
     }
 
@@ -2531,7 +2623,60 @@ impl CodegenCtx<'_> {
         );
     }
 
+    /// Where `TclCompileLinsertCmd` splits the list for the index word
+    /// `word`: `0`, [`tcl_bytecode::INDEX_END`] or the first element after the
+    /// new ones. `None` where it leaves the command to run.
+    pub(crate) fn linsert_splice_index(&self, word: &str) -> Option<i32> {
+        use tcl_bytecode::INDEX_END;
+        match self.literal_index_imm(word)? {
+            i32::MAX => Some(INDEX_END),
+            -1 => Some(0),
+            end_relative if end_relative < INDEX_END => Some(end_relative + 1),
+            index => Some(index),
+        }
+    }
+
+    /// Splice the `count` values above it on the stack into a list at `at`
+    /// ([`Self::linsert_splice_index`]).
+    pub(crate) fn emit_linsert_splice(&mut self, at: i32, count: usize) {
+        use tcl_bytecode::INDEX_END;
+        let range = |ctx: &mut Self, first: i32, last: i32| {
+            ctx.emit(
+                Op::LIST_RANGE_IMM,
+                vec![Operand::Imm(first), Operand::Imm(last)],
+            );
+        };
+        if count == 0 {
+            range(self, 0, INDEX_END);
+            return;
+        }
+        self.emit(Op::LIST, vec![Operand::Imm(bytecode_imm(count))]);
+        if at == 0 {
+            self.emit(Op::REVERSE, vec![Operand::Imm(2)]);
+        } else if at != INDEX_END {
+            self.emit(Op::OVER, vec![Operand::Imm(1)]);
+            range(self, 0, at - 1);
+            self.emit(Op::REVERSE, vec![Operand::Imm(3)]);
+            range(self, at, INDEX_END);
+            self.emit(Op::LIST_CONCAT, vec![]);
+        }
+        self.emit(Op::LIST_CONCAT, vec![]);
+    }
+
     fn emit_inline_linsert(&mut self, args: &[(String, bool)]) {
+        if self.vm_release().splices_linsert() {
+            let Some(at) = self.linsert_splice_index(&args[1].0) else {
+                self.emit_generic_cmd_subst("linsert", args);
+                return;
+            };
+            self.used_inline_cmd_subst = true;
+            self.emit_cmd_subst_arg(&args[0].0, args[0].1);
+            for a in &args[2..] {
+                self.emit_cmd_subst_arg(&a.0, a.1);
+            }
+            self.emit_linsert_splice(at, args.len() - 2);
+            return;
+        }
         self.used_inline_cmd_subst = true;
         self.emit_cmd_subst_arg(&args[0].0, args[0].1);
         let indices = args.len().min(2);
@@ -2591,14 +2736,34 @@ impl CodegenCtx<'_> {
         let [pattern, subject] = &args[i..] else {
             return false;
         };
-        let glob = if is_literal_word(pattern) {
-            if pattern.0.starts_with('-') && !saw_last {
-                return false;
-            }
-            tcl_syntax::glob::re_to_glob(pattern.0.as_bytes())
+        let release = self.vm_release();
+        let known = if is_literal_word(pattern) {
+            Some(Cow::Borrowed(pattern.0.as_bytes()))
+        } else if release == tcl_dialect::TclVersion::V9_0 && !self.has_unescaped_subst(&pattern.0)
+        {
+            // Only 9.0 reads a backslash word for its dash.
+            Some(
+                tcl_syntax::backslash::decode_value_bytes(pattern.0.as_bytes(), self.escapes)
+                    .into(),
+            )
         } else {
             None
         };
+        // 8.4 leaves a dash to the command even after `--`.
+        if known.is_some_and(|value| value.starts_with(b"-"))
+            && (!saw_last || release == tcl_dialect::TclVersion::V8_4)
+        {
+            return false;
+        }
+        let glob = if is_literal_word(pattern) {
+            tcl_syntax::glob::compiled_re_glob(pattern.0.as_bytes(), release)
+        } else {
+            None
+        };
+        // 8.4 has no `INST_REGEXP`.
+        if release == tcl_dialect::TclVersion::V8_4 && glob.is_none() {
+            return false;
+        }
         self.used_inline_cmd_subst = true;
         if let Some((glob, exact)) = glob {
             self.push_lit_exact(&String::from_utf8_lossy(&glob));
@@ -2612,9 +2777,41 @@ impl CodegenCtx<'_> {
             self.emit_cmd_subst_arg(&pattern.0, pattern.1);
             self.emit_cmd_subst_arg(&subject.0, subject.1);
             let cflags = TCL_REG_ADVANCED | if nocase { TCL_REG_NOCASE } else { 0 };
+            // 9.0 checks the value it now has for a switch, and hands one to
+            // the command.
+            let checked = (release == tcl_dialect::TclVersion::V9_0 && !saw_last)
+                .then(|| self.emit_regexp_switch_check(nocase));
             self.emit(Op::REGEXP, vec![Operand::Imm(cflags)]);
+            if let Some(done) = checked {
+                self.place_label(&done);
+            }
         }
         true
+    }
+
+    /// The branch 9.0 puts before `INST_REGEXP`: with a pattern of `-*` on the
+    /// stack, invoke `regexp` and jump to the label returned.
+    fn emit_regexp_switch_check(&mut self, nocase: bool) -> String {
+        let depth = 2 + i32::from(nocase);
+        self.push_lit_exact("-*");
+        self.emit(Op::OVER, vec![Operand::Imm(2)]);
+        self.emit(Op::STR_MATCH, vec![Operand::Imm(0)]);
+        let fast = self.fresh_label("regexp_fast");
+        self.emit(Op::JUMP_FALSE4, vec![Operand::Label(fast.clone())]);
+        self.push_lit_exact("regexp");
+        if nocase {
+            self.push_lit_exact("-nocase");
+        }
+        self.emit(Op::OVER, vec![Operand::Imm(depth)]);
+        self.emit(Op::OVER, vec![Operand::Imm(depth)]);
+        self.emit(Op::INVOKE_STK4, vec![Operand::Imm(depth + 1)]);
+        self.emit(Op::REVERSE, vec![Operand::Imm(3)]);
+        self.emit(Op::POP, vec![]);
+        self.emit(Op::POP, vec![]);
+        let done = self.fresh_label("regexp_done");
+        self.emit(Op::JUMP4, vec![Operand::Label(done.clone())]);
+        self.place_label(&fast);
+        done
     }
 
     /// Emit a `string` subcommand whose own hook says how the release
@@ -2693,7 +2890,7 @@ impl CodegenCtx<'_> {
         self.emit_cmd_subst_arg(&string.0, string.1);
         match chars {
             Some((chars, braced)) => self.emit_cmd_subst_arg(chars, *braced),
-            None => self.push_lit_exact(&tcl_cmd_core::string::default_trim_set()),
+            None => self.push_lit_exact(tcl_cmd_core::string::default_trim_set(self.vm_release())),
         }
         self.emit(op, vec![]);
         true
@@ -2902,34 +3099,55 @@ mod tests {
 
     #[test]
     fn separator_semicolon() {
-        assert!(has_command_separator("set x 1; set y 2"));
+        assert!(has_command_separator(
+            "set x 1; set y 2",
+            LexerConfig::default()
+        ));
     }
 
     #[test]
     fn separator_newline() {
-        assert!(has_command_separator("set x 1\nset y 2"));
+        assert!(has_command_separator(
+            "set x 1\nset y 2",
+            LexerConfig::default()
+        ));
     }
 
     #[test]
     fn separator_in_braces_ignored() {
-        assert!(!has_command_separator("{set x 1; set y 2}"));
+        assert!(!has_command_separator(
+            "{set x 1; set y 2}",
+            LexerConfig::default()
+        ));
     }
 
     #[test]
     fn separator_in_quotes_ignored() {
-        assert!(!has_command_separator("\"set x 1; set y 2\""));
+        assert!(!has_command_separator(
+            "\"set x 1; set y 2\"",
+            LexerConfig::default()
+        ));
+    }
+
+    #[test]
+    fn a_quote_or_brace_inside_a_word_groups_nothing() {
+        let separates = |text| has_command_separator(text, LexerConfig::default());
+        assert!(separates("id x\"a; id z"));
+        assert!(separates("id $\"a; id z"));
+        assert!(separates("id x{a; id z}"));
+        assert!(!separates("id {*}{a;b} ${o;p} $a(x;y) x\\;y"));
     }
 
     #[test]
     fn no_separator() {
-        assert!(!has_command_separator("set x 1"));
+        assert!(!has_command_separator("set x 1", LexerConfig::default()));
     }
 
     // parse_cmd_parts.
 
     #[test]
     fn parse_simple_cmd() {
-        let parts = parse_cmd_parts("[set x 42]");
+        let parts = parse_cmd_parts("[set x 42]", LexerConfig::default());
         assert_eq!(parts.len(), 3);
         assert_eq!(parts[0], ("set".into(), false));
         assert_eq!(parts[1], ("x".into(), false));
@@ -2938,7 +3156,7 @@ mod tests {
 
     #[test]
     fn parse_braced_arg() {
-        let parts = parse_cmd_parts("[expr {1+2}]");
+        let parts = parse_cmd_parts("[expr {1+2}]", LexerConfig::default());
         assert_eq!(parts.len(), 2);
         assert_eq!(parts[0], ("expr".into(), false));
         assert_eq!(parts[1], ("1+2".into(), true));
@@ -2946,7 +3164,7 @@ mod tests {
 
     #[test]
     fn parse_quoted_arg() {
-        let parts = parse_cmd_parts("[puts \"hello world\"]");
+        let parts = parse_cmd_parts("[puts \"hello world\"]", LexerConfig::default());
         assert_eq!(parts.len(), 2);
         assert_eq!(parts[0], ("puts".into(), false));
         assert_eq!(parts[1], ("hello world".into(), false));
@@ -2954,7 +3172,7 @@ mod tests {
 
     #[test]
     fn parse_nested_cmd() {
-        let parts = parse_cmd_parts("[set x [expr {1+2}]]");
+        let parts = parse_cmd_parts("[set x [expr {1+2}]]", LexerConfig::default());
         assert_eq!(parts.len(), 3);
         assert_eq!(parts[0], ("set".into(), false));
         assert_eq!(parts[1], ("x".into(), false));
@@ -3164,11 +3382,10 @@ mod tests {
             .map(str::to_owned)
             .collect::<Vec<_>>();
         let mut ctx = CodegenCtx::new(true, &[], &registry);
-        let mut used_generic_invoke = false;
 
-        assert!(ctx.try_inline_statement_codegen("text", &args, None, &mut used_generic_invoke));
+        assert!(ctx.try_inline_statement_codegen("text", &args, None));
 
-        assert!(used_generic_invoke);
+        assert!(ctx.seen_generic_invoke);
         assert!(
             ctx.instructions
                 .iter()
@@ -3441,33 +3658,32 @@ mod tests {
     }
 
     #[test]
-    fn a_literal_insert_index_past_int_is_respelt_where_the_release_compiles_it() {
+    fn a_literal_insert_index_past_int_is_read_where_the_release_compiles_it() {
         // tclsh 8.6.18: `linsert $l end+2147483647 X` in a proc appends, as
         // `TclCompileLinsertCmd` encodes the index after the end; read at run
-        // time it wraps and prepends. The VM's `LREPLACE4` reads its index at
-        // run time, so a compiled command pushes it respelt `2147483647`.
+        // time it wraps and prepends.
         let registry = CommandRegistry::build_default();
         for (dialect, direct, pushed) in [
-            ("tcl8.6", false, "2147483647"),
-            ("tcl8.6", true, "end+2147483647"),
-            ("tcl8.5", false, "end+2147483647"),
-            ("tcl9.0", false, "end+2147483647"),
+            ("tcl8.6", false, None),
+            ("tcl8.6", true, Some("end+2147483647")),
+            ("tcl8.5", false, Some("end+2147483647")),
+            ("tcl9.0", false, Some("end+2147483647")),
         ] {
             let mut ctx = CodegenCtx::new(true, &["lst"], &registry);
             ctx.dialect = tcl_dialect::DialectProfile::find(dialect);
             if direct {
                 let span = tcl_lexer::Span::new(0, 1);
-                ctx.direct_commands.push(span);
+                ctx.direct_commands = std::rc::Rc::new([span].into());
                 ctx.set_command_source_span(span);
             }
             ctx.emit_inline_cmd_subst("[linsert ${lst} end+2147483647 X]");
-            assert!(
-                ctx.literals
-                    .entries()
-                    .iter()
-                    .any(|literal| literal == pushed),
-                "{dialect}, direct: {direct}: {:?}",
-                ctx.literals.entries()
+            let mut indices = ctx.literals.entries().iter();
+            assert_eq!(
+                indices
+                    .find(|literal| literal.contains("2147483647"))
+                    .map(String::as_str),
+                pushed,
+                "{dialect}, direct: {direct}"
             );
         }
     }
@@ -3489,7 +3705,7 @@ mod tests {
             ctx.dialect = tcl_dialect::DialectProfile::find(dialect);
             if direct {
                 let span = tcl_lexer::Span::new(0, 1);
-                ctx.direct_commands.push(span);
+                ctx.direct_commands = std::rc::Rc::new([span].into());
                 ctx.set_command_source_span(span);
             }
             ctx.emit_inline_cmd_subst("[lrange ${lst} 0 end+2147483647]");

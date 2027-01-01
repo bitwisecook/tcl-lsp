@@ -296,12 +296,41 @@ fn w105_fixed(source: &str) -> String {
 fn w105_fix_wraps_the_whole_written_word_2288() {
     for (source, want) in [
         ("eval +[build]\n", "eval {+[build]}\n"),
-        ("eval +$x[list puts hi]\n", "eval {+$x[list puts hi]}\n"),
-        ("eval a[list puts hi]\n", "eval {a[list puts hi]}\n"),
+        ("eval +$x[build puts hi]\n", "eval {+$x[build puts hi]}\n"),
+        ("eval a[build puts hi]\n", "eval {a[build puts hi]}\n"),
         ("eval $x[build]\n", "eval {$x[build]}\n"),
-        ("eval \"puts [list $x]\"\n", "eval {puts [list $x]}\n"),
+        ("eval \"puts [build $x]\"\n", "eval {puts [build $x]}\n"),
+        (
+            "eval \"if {$x > 1} {puts $x}\"\n",
+            "eval {if {$x > 1} {puts $x}}\n",
+        ),
     ] {
         assert_eq!(w105_fixed(source), want, "{source:?}");
+    }
+}
+
+/// Oracle, all tclsh 8.4 to 9.1: `eval {$c}` is `invalid command name "puts hi"`,
+/// and `eval {puts {$x}}` prints `$x`. With `a b` in `x`, `eval "puts [list $x]"`
+/// prints `a b`, and `eval {puts [list $x]}` prints `{a b}`.
+#[test]
+fn w105_offers_no_braces_where_the_script_needs_the_first_round() {
+    for source in [
+        "set c {puts hi}\neval \"$c\"\n",
+        "eval \"puts a; [build] b\"\n",
+        "eval \"puts {$x}\"\n",
+        "eval \"if 1 {puts {$x b}}\"\n",
+        "eval \"puts [list $x]\"\n",
+        "proc f {args} {eval \"puts $args\"}\n",
+        "eval \"if 1 {cmd [lrange $x 1 end]}\"\n",
+        "eval \"proc f {} {return $x}\"\n",
+    ] {
+        let result = Analyser::new().analyse(source, "tcl8.6");
+        let fixes = result
+            .diagnostics
+            .iter()
+            .filter(|d| d.code == DiagCode::W105);
+        assert!(fixes.clone().count() == 1, "{source:?}");
+        assert!(fixes.flat_map(|d| &d.fixes).next().is_none(), "{source:?}");
     }
 }
 
@@ -437,7 +466,7 @@ interp eval vectorCoreChild {set value VALUE}
 
 /// Lines of the W140 sites in `source`, from the whole-file walk and the
 /// per-item path, which must agree.
-fn w140_lines(source: &str) -> Vec<usize> {
+pub(super) fn w140_lines(source: &str) -> Vec<usize> {
     let lines = |result: crate::analyser::types::AnalysisResult| -> Vec<usize> {
         result
             .diagnostics
@@ -957,6 +986,1144 @@ fn w140_requires_earlier_delete_targets_to_complete_2911() {
     }
 }
 
+const FOLLOWS_A_DELETION_IN_A_CALLED_PROCEDURE: &[(&str, &[usize])] = &[
+    (
+        "interp create child\n\
+         proc Remove {} {interp delete child}\n\
+         Remove\n\
+         puts [interp eval child {set x 1}]\n",
+        &[4],
+    ),
+    (
+        "interp create child\n\
+         proc Remove {} {set i [interp delete child]}\n\
+         Remove\n\
+         puts [interp eval child {set x 1}]\n",
+        &[4],
+    ),
+    (
+        "interp create child\n\
+         proc Remove {} {interp delete child}\n\
+         set r [Remove]\n\
+         puts [interp eval child {set x 1}]\n",
+        &[4],
+    ),
+    (
+        "interp create child\n\
+         proc A {} {interp delete child}\n\
+         proc B {} {puts hi; A}\n\
+         B\n\
+         puts [interp eval child {set x 1}]\n",
+        &[5],
+    ),
+    (
+        "interp create child\n\
+         proc g {} {return ok}\n\
+         proc Remove {} {g; interp delete child}\n\
+         Remove\n\
+         puts [interp eval child {set x 1}]\n",
+        &[5],
+    ),
+    (
+        "proc New {} {interp create child}\n\
+         proc Remove {} {interp delete child}\n\
+         New\n\
+         Remove\n\
+         puts [interp eval child {set x 1}]\n",
+        &[5],
+    ),
+    (
+        "proc Cycle {} {interp create child; interp delete child}\n\
+         Cycle\n\
+         puts [interp eval child {set x 1}]\n",
+        &[3],
+    ),
+    (
+        "interp create child\n\
+         namespace eval app {proc Remove {} {interp delete child}}\n\
+         app::Remove\n\
+         puts [interp eval child {set x 1}]\n",
+        &[4],
+    ),
+    (
+        "interp create child\n\
+         proc Remove {} {interp delete child}\n\
+         Remove\n\
+         namespace eval app {puts [interp eval child {set x 1}]}\n",
+        &[4],
+    ),
+    (
+        "interp create p\n\
+         interp create {p c}\n\
+         proc Remove {} {interp delete p}\n\
+         Remove\n\
+         puts [interp eval {p c} {set x 1}]\n",
+        &[5],
+    ),
+    (
+        "interp create child\n\
+         proc Remove {} {catch {interp delete child}}\n\
+         Remove\n\
+         puts [interp eval child {set x 1}]\n",
+        &[4],
+    ),
+    (
+        "interp create child\n\
+         proc Remove {} {interp delete child}\n\
+         Remove\n\
+         foreach i {1 2} {puts [interp eval child {foo $i}]}\n",
+        &[4],
+    ),
+    (
+        "interp create child\n\
+         if 1 {proc Remove {} {interp delete child}}\n\
+         Remove\n\
+         puts [interp eval child {set x 1}]\n",
+        &[4],
+    ),
+    (
+        "interp create child\n\
+         proc g {} {uplevel 1 {return}}\n\
+         proc Remove {} {g; interp delete child}\n\
+         Remove\n\
+         puts [interp eval child {set x 1}]\n",
+        &[5],
+    ),
+    (
+        "interp create child\n\
+         proc Remove {} {foreach i {1 2} {break}; interp delete child}\n\
+         Remove\n\
+         puts [interp eval child {set x 1}]\n",
+        &[4],
+    ),
+];
+
+#[test]
+fn w140_follows_a_deletion_in_a_called_procedure_2911() {
+    for (source, expected) in FOLLOWS_A_DELETION_IN_A_CALLED_PROCEDURE {
+        assert_eq!(w140_lines(source), *expected, "{source}");
+    }
+}
+
+const NEEDS_THE_CALLED_DELETION_PROVEN: &[(&str, &[usize])] = &[
+    (
+        "interp create child\n\
+         proc New {} {interp create child}\n\
+         interp alias {} mk {} eval New\n\
+         proc Remove {} {interp delete child}\n\
+         Remove\n\
+         mk\n\
+         puts [interp eval child {set x 1}]\n",
+        &[],
+    ),
+    (
+        "interp create child\n\
+         proc New {} {interp create child}\n\
+         proc Outer {} {New}\n\
+         interp alias {} mk {} eval Outer\n\
+         proc Remove {} {interp delete child}\n\
+         Remove\n\
+         mk\n\
+         puts [interp eval child {set x 1}]\n",
+        &[],
+    ),
+    (
+        "interp create child\n\
+         namespace eval a {proc New {} {interp create child}}\n\
+         proc New {} {}\n\
+         namespace eval b {namespace path ::a\n\
+         proc go {} {interp delete child; New; interp eval child {set x 1}}}\n\
+         b::go\n",
+        &[],
+    ),
+    (
+        "interp create child\n\
+         proc Remove {} {if {[info exists ::keep]} {return}; interp delete child}\n\
+         set keep 1\n\
+         Remove\n\
+         puts [interp eval child {set x 1}]\n",
+        &[],
+    ),
+    (
+        "interp create child\n\
+         proc Remove {} {set x [return]; interp delete child}\n\
+         Remove\n\
+         puts [interp eval child {set x 1}]\n",
+        &[],
+    ),
+    (
+        "interp create child\n\
+         proc g {} {return -code return}\n\
+         proc Remove {} {g; interp delete child}\n\
+         Remove\n\
+         puts [interp eval child {set x 1}]\n",
+        &[],
+    ),
+    (
+        "interp create child\n\
+         proc Remove {} {if {[info exists ::go]} {interp delete child}}\n\
+         Remove\n\
+         puts [interp eval child {set x 1}]\n",
+        &[],
+    ),
+    (
+        "interp create child\n\
+         proc Remove {} {error x; interp delete child}\n\
+         catch {Remove}\n\
+         puts [interp eval child {set x 1}]\n",
+        &[],
+    ),
+    (
+        "interp create child\n\
+         proc Remove {} {interp delete child}\n\
+         if {[info exists ::go]} {Remove}\n\
+         puts [interp eval child {set x 1}]\n",
+        &[],
+    ),
+    (
+        "proc Remove {} {catch {interp delete child}}\n\
+         Remove\n\
+         interp create child\n\
+         puts [interp eval child {set x 1}]\n",
+        &[],
+    ),
+    (
+        "interp create child\n\
+         proc Remove {} {interp delete child}\n\
+         Remove\n\
+         interp create child\n\
+         puts [interp eval child {set x 1}]\n",
+        &[],
+    ),
+    (
+        "interp create child\n\
+         proc Remove {} {interp delete child}\n\
+         Remove\n\
+         if {![interp exists child]} {interp create child}\n\
+         puts [interp eval child {set x 1}]\n",
+        &[],
+    ),
+    (
+        "interp create child\n\
+         proc Remove {} {interp delete child}\n\
+         proc New {} {interp create child}\n\
+         Remove\n\
+         New\n\
+         puts [interp eval child {set x 1}]\n",
+        &[],
+    ),
+    (
+        "interp create child\n\
+         proc Remove {} {interp delete child}\n\
+         proc New {} {interp create child}\n\
+         proc Mid {} {New}\n\
+         Remove\n\
+         if 1 {set x [Mid]}\n\
+         puts [interp eval child {set x 1}]\n",
+        &[],
+    ),
+    (
+        "interp create child\n\
+         proc Reset {} {interp delete child; interp create child}\n\
+         Reset\n\
+         puts [interp eval child {set x 1}]\n",
+        &[],
+    ),
+    (
+        "interp create child\n\
+         proc New {} {interp create child}\n\
+         proc Remove {} {interp delete child}\n\
+         after 0 New\n\
+         Remove\n\
+         update\n\
+         puts [interp eval child {set x 1}]\n",
+        &[],
+    ),
+    (
+        "interp create child\n\
+         proc Remove {} {interp delete child}\n\
+         after 0 {interp create child}\n\
+         Remove\n\
+         update\n\
+         puts [interp eval child {set x 1}]\n",
+        &[],
+    ),
+    (
+        "interp create child\n\
+         proc New args {interp create child}\n\
+         proc Remove {} {interp delete child}\n\
+         trace add variable v write New\n\
+         Remove\n\
+         set v 1\n\
+         puts [interp eval child {set x 1}]\n",
+        &[],
+    ),
+    (
+        "interp create child\n\
+         proc New args {interp create child}\n\
+         proc Remove {} {interp delete child}\n\
+         trace add execution Remove leave New\n\
+         Remove\n\
+         puts [interp eval child {set x 1}]\n",
+        &[],
+    ),
+    (
+        "interp create child\n\
+         proc Remove {} {interp delete child}\n\
+         set s {interp create child}\n\
+         Remove\n\
+         eval $s\n\
+         puts [interp eval child {set x 1}]\n",
+        &[],
+    ),
+    (
+        "interp create child\n\
+         proc New {} {interp create child}\n\
+         proc Remove {} {interp delete child}\n\
+         set c New\n\
+         Remove\n\
+         $c\n\
+         puts [interp eval child {set x 1}]\n",
+        &[],
+    ),
+    (
+        "interp create child\n\
+         proc Remove {} {interp delete child}\n\
+         rename Remove Old\n\
+         proc Remove {} {}\n\
+         Remove\n\
+         puts [interp eval child {set x 1}]\n",
+        &[],
+    ),
+    (
+        "interp create child\n\
+         proc Remove {} {interp delete child}\n\
+         proc Remove {} {}\n\
+         Remove\n\
+         puts [interp eval child {set x 1}]\n",
+        &[],
+    ),
+    (
+        "interp create child\n\
+         proc Remove {} {}\n\
+         Remove\n\
+         puts [interp eval child {set x 1}]\n\
+         proc Remove {} {interp delete child}\n",
+        &[],
+    ),
+    (
+        "interp create child\n\
+         if {[info exists ::q]} {proc Remove {} {interp delete child}} else {proc Remove {} {}}\n\
+         Remove\n\
+         puts [interp eval child {set x 1}]\n",
+        &[],
+    ),
+    (
+        "interp create child\n\
+         proc Nop {} {}\n\
+         proc Remove {} {interp delete child}\n\
+         rename Remove {}\n\
+         interp alias {} Remove {} Nop\n\
+         Remove\n\
+         puts [interp eval child {set x 1}]\n",
+        &[],
+    ),
+    (
+        "interp create child\n\
+         namespace eval app {proc Remove {} {}\n\
+         proc Go {} {Remove}}\n\
+         proc Remove {} {interp delete child}\n\
+         app::Go\n\
+         puts [interp eval child {set x 1}]\n",
+        &[],
+    ),
+    (
+        "interp create child\n\
+         interp create other\n\
+         proc Remove {} {interp delete other}\n\
+         Remove\n\
+         puts [interp eval child {set x 1}]\n",
+        &[],
+    ),
+    (
+        "interp create p\n\
+         interp create {p c}\n\
+         proc Remove {} {interp delete {p c}}\n\
+         Remove\n\
+         puts [interp eval p {set x 1}]\n",
+        &[],
+    ),
+    (
+        "interp create child\n\
+         proc Remove {} {catch {error e; interp delete child}}\n\
+         Remove\n\
+         puts [interp eval child {set x 1}]\n",
+        &[],
+    ),
+    (
+        "interp create child\n\
+         proc Remove {} {interp delete child}\n\
+         Remove\n\
+         foreach i {1 2} {if {$i==2} {puts [interp eval child {set x 1}]}; catch {interp create child}}\n",
+        &[],
+    ),
+    (
+        "interp create child\n\
+         proc Remove {n} {if {$n} {Remove 0}; interp delete child}\n\
+         catch {Remove 1}\n\
+         catch {interp create child}\n\
+         puts [interp eval child {set x 1}]\n",
+        &[],
+    ),
+    (
+        "interp create child\n\
+         proc Remove {} {interp delete child}\n\
+         set v [if 0 {Remove}]\n\
+         puts [interp eval child {set x 1}]\n",
+        &[],
+    ),
+    (
+        "interp create child\n\
+         proc Remove {} {interp delete child; return 1}\n\
+         set v [expr {0 && [Remove]}]\n\
+         puts [interp eval child {set x 1}]\n",
+        &[],
+    ),
+    (
+        "interp create child\n\
+         proc Remove {} {interp delete child; return 1}\n\
+         if {0 && [Remove]} {}\n\
+         puts [interp eval child {set x 1}]\n",
+        &[],
+    ),
+    (
+        "interp create child\n\
+         proc Remove {} {interp delete child}\n\
+         while 0 {Remove}\n\
+         puts [interp eval child {set x 1}]\n",
+        &[],
+    ),
+    (
+        "interp create child\n\
+         proc Remove {} {interp delete child}\n\
+         set v [list Remove]\n\
+         puts [interp eval child {set x 1}]\n",
+        &[],
+    ),
+    (
+        "interp create child\n\
+         proc Remove {} {error x; interp delete child}\n\
+         set v [catch {Remove}]\n\
+         puts [interp eval child {set x 1}]\n",
+        &[],
+    ),
+    (
+        "interp create child\n\
+         proc nop {} {}\n\
+         proc Remove {} {eval {return}; interp delete child}\n\
+         Remove\n\
+         puts [interp eval child {set x 1}]\n",
+        &[],
+    ),
+    (
+        "interp create child\n\
+         interp create o\n\
+         proc New {} {interp create child}\n\
+         proc Remove {} {interp delete child}\n\
+         interp alias o mk {} New\n\
+         Remove\n\
+         interp eval o {mk}\n\
+         puts [interp eval child {set x 1}]\n",
+        &[],
+    ),
+    (
+        "interp create child\n\
+         proc Remove {} {interp delete child}\n\
+         Remove\n\
+         after 0 {puts [interp eval child {set x 1}]}\n\
+         interp create child\n\
+         update\n",
+        &[],
+    ),
+];
+
+#[test]
+fn w140_needs_the_called_deletion_proven_2911() {
+    for (source, expected) in NEEDS_THE_CALLED_DELETION_PROVEN {
+        assert_eq!(w140_lines(source), *expected, "{source}");
+    }
+}
+
+const FOLLOWS_A_DELETION_IN_THE_SAME_BODY: &[(&str, &[usize])] = &[
+    (
+        "interp create child\n\
+         proc P {} {\n\
+         interp delete child\n\
+         puts [interp eval child {set x 1}]\n\
+         }\n\
+         P\n",
+        &[4],
+    ),
+    (
+        "proc P {} {\n\
+         interp create child\n\
+         set i [interp delete child]\n\
+         puts [interp eval child {set x 1}]\n\
+         }\n\
+         P\n",
+        &[4],
+    ),
+    (
+        "proc P {} {\n\
+         interp create child\n\
+         interp delete child\n\
+         interp create child\n\
+         puts [interp eval child {set x 1}]\n\
+         }\n\
+         P\n",
+        &[],
+    ),
+    (
+        "interp create child\n\
+         proc P {} {\n\
+         if {[info exists ::q]} {interp delete child}\n\
+         puts [interp eval child {set x 1}]\n\
+         }\n\
+         P\n",
+        &[],
+    ),
+    (
+        "interp create child\n\
+         proc P {} {\n\
+         if {[info exists ::q]} {interp delete child; return}\n\
+         puts [interp eval child {set x 1}]\n\
+         }\n\
+         P\n",
+        &[],
+    ),
+    (
+        "interp create child\n\
+         proc P {} {\n\
+         puts [interp eval child {set x 1}]\n\
+         interp delete child\n\
+         }\n\
+         P\n",
+        &[],
+    ),
+    (
+        "interp create child\n\
+         proc Remove {} {interp delete child}\n\
+         proc P {} {\n\
+         Remove\n\
+         puts [interp eval child {set x 1}]\n\
+         }\n\
+         P\n",
+        &[5],
+    ),
+    (
+        "interp create child\n\
+         proc New {} {interp create child}\n\
+         proc P {} {\n\
+         interp delete child\n\
+         New\n\
+         puts [interp eval child {set x 1}]\n\
+         }\n\
+         P\n",
+        &[],
+    ),
+    (
+        "interp create child\n\
+         proc P {} {\n\
+         puts [interp delete child; interp eval child {set x 1}]\n\
+         }\n\
+         P\n",
+        &[3],
+    ),
+    (
+        "interp create child\n\
+         proc P {} {\n\
+         interp delete child\n\
+         foreach i {1 2} {if {$i==2} {puts [interp eval child {set x 1}]}; catch {interp create child}}\n\
+         }\n\
+         P\n",
+        &[],
+    ),
+    (
+        "interp create child\n\
+         proc New {} {interp create child}\n\
+         proc P {} {\n\
+         after 0 New\n\
+         interp delete child\n\
+         update\n\
+         puts [interp eval child {set x 1}]\n\
+         }\n\
+         P\n",
+        &[],
+    ),
+    (
+        "interp create child\n\
+         proc P {} {\n\
+         interp delete child\n\
+         puts hi\n\
+         set a [expr {1+2}]\n\
+         if {$a} {puts [interp eval child {set x 1}]}\n\
+         }\n\
+         P\n",
+        &[],
+    ),
+];
+
+#[test]
+fn w140_follows_a_deletion_in_the_same_body_2911() {
+    for (source, expected) in FOLLOWS_A_DELETION_IN_THE_SAME_BODY {
+        assert_eq!(w140_lines(source), *expected, "{source}");
+    }
+}
+
+const READS_SCRIPTS_A_VARIABLE_HOLDS: &[(&str, &[usize])] = &[
+    (
+        "set arms [list a {interp create child}]\n\
+         puts [switch -- a $arms; interp eval child {set x 1}]\n",
+        &[],
+    ),
+    (
+        "set arms [list b {interp create child}]\n\
+         puts [switch -- a $arms; interp eval child {set x 1}]\n",
+        &[2],
+    ),
+    (
+        "set arms [list b {set y 1} default {interp create child}]\n\
+         puts [switch -- a $arms; interp eval child {set x 1}]\n",
+        &[],
+    ),
+    (
+        "set arms [list a - b {interp create child}]\n\
+         puts [switch -- a $arms; interp eval child {set x 1}]\n",
+        &[],
+    ),
+    (
+        "set arms {a {interp create child}}\n\
+         puts [switch -- a $arms; interp eval child {set x 1}]\n",
+        &[],
+    ),
+    (
+        "set arms {b {interp create child}}\n\
+         puts [switch -- a $arms; interp eval child {set x 1}]\n",
+        &[2],
+    ),
+    (
+        "set arms [list a* {interp create child}]\n\
+         puts [switch -glob -- ab $arms; interp eval child {set x 1}]\n",
+        &[],
+    ),
+    (
+        "set arms [list a {interp create child}]\n\
+         switch -- a $arms\n\
+         puts [interp eval child {set x 1}]\n",
+        &[],
+    ),
+    (
+        "set arms [list b {interp create child}]\n\
+         switch -- a $arms\n\
+         puts [interp eval child {set x 1}]\n",
+        &[3],
+    ),
+    (
+        "set m a\n\
+         set arms [list a {interp create child}]\n\
+         switch -- $m $arms\n\
+         puts [interp eval child {set x 1}]\n",
+        &[],
+    ),
+    (
+        "set arms [list a {interp create other}]\n\
+         puts [switch -- a $arms; interp eval child {set x 1}]\n",
+        &[2],
+    ),
+    (
+        "proc P {} {\n\
+         set arms [list a {interp create child}]\n\
+         switch -- a $arms\n\
+         puts [interp eval child {set x 1}]\n\
+         }\n\
+         P\n",
+        &[],
+    ),
+    (
+        "proc New {} {interp create child}\n\
+         set arms [list a New]\n\
+         puts [switch -- a $arms; interp eval child {set x 1}]\n",
+        &[],
+    ),
+    (
+        "set arms [list a {if 1 {interp create child}}]\n\
+         puts [switch -- a $arms; interp eval child {set x 1}]\n",
+        &[],
+    ),
+    (
+        "set s {interp create child}\n\
+         eval $s\n\
+         puts [interp eval child {set x 1}]\n",
+        &[],
+    ),
+    (
+        "set s {set y 1}\n\
+         eval $s\n\
+         puts [interp eval child {set x 1}]\n",
+        &[3],
+    ),
+    (
+        "set s {interp create child}\n\
+         set t {set y 1}\n\
+         eval $t\n\
+         puts [interp eval child {set x 1}]\n",
+        &[4],
+    ),
+    (
+        "set s {interp create child}\n\
+         puts [interp eval child {set x 1}]\n\
+         eval $s\n",
+        &[2],
+    ),
+    (
+        "set s [list interp create child]\n\
+         eval $s\n\
+         puts [interp eval child {set x 1}]\n",
+        &[],
+    ),
+    (
+        "proc run {s} {eval $s}\n\
+         run {interp create child}\n\
+         puts [interp eval child {set x 1}]\n",
+        &[],
+    ),
+    (
+        "proc run {s} {uplevel 1 $s}\n\
+         run {set y 1}\n\
+         puts [interp eval child {set x 1}]\n",
+        &[3],
+    ),
+    (
+        "set s {interp create child}\n\
+         eval $s\n\
+         interp delete child\n\
+         puts [interp eval child {set x 1}]\n",
+        &[4],
+    ),
+    (
+        "set s {set y 1}\n\
+         if {[clock seconds]} {set s {interp create child}}\n\
+         eval $s\n\
+         puts [interp eval child {set x 1}]\n",
+        &[],
+    ),
+    (
+        "set s {interp create child}\n\
+         if 1 $s\n\
+         puts [interp eval child {set x 1}]\n",
+        &[],
+    ),
+    (
+        "set s {interp create child}\n\
+         catch $s\n\
+         puts [interp eval child {set x 1}]\n",
+        &[],
+    ),
+    (
+        "set s {interp create child}\n\
+         foreach i 1 $s\n\
+         puts [interp eval child {set x 1}]\n",
+        &[],
+    ),
+    (
+        "set s {interp create child}\n\
+         puts $s\n\
+         puts [interp eval child {set x 1}]\n",
+        &[3],
+    ),
+    (
+        "proc New {} {interp create child}\n\
+         set c New\n\
+         eval $c\n\
+         puts [interp eval child {set x 1}]\n",
+        &[],
+    ),
+];
+
+#[test]
+fn w140_reads_scripts_a_variable_holds_2911() {
+    for (source, expected) in READS_SCRIPTS_A_VARIABLE_HOLDS {
+        assert_eq!(w140_lines(source), *expected, "{source}");
+    }
+}
+
+const LEAVES_AN_EVAL_THAT_ASKS_WHETHER_ITS_CHILD_EXISTS: &[(&str, &[usize])] = &[
+    (
+        "interp create child\n\
+         proc Remove {} {interp delete child}\n\
+         Remove\n\
+         if {[interp exists child]} {puts [interp eval child {set x 1}]}\n",
+        &[],
+    ),
+    (
+        "interp create child\n\
+         proc P {} {\n\
+         interp delete child\n\
+         if {[interp exists child]} {puts [interp eval child {set x 1}]}\n\
+         }\n\
+         P\n",
+        &[],
+    ),
+    (
+        "interp create child\n\
+         proc Remove {} {interp delete child}\n\
+         proc P {} {\n\
+         Remove\n\
+         if {![interp exists child]} return\n\
+         puts [interp eval child {set x 1}]\n\
+         }\n\
+         P\n",
+        &[],
+    ),
+    (
+        "interp create child\n\
+         proc Remove {} {interp delete child}\n\
+         proc Has {} {return [interp exists child]}\n\
+         Remove\n\
+         if {[Has]} {puts [interp eval child {set x 1}]}\n",
+        &[],
+    ),
+    (
+        "interp create child\n\
+         proc Remove {} {interp delete child}\n\
+         Remove\n\
+         foreach c [interp slaves] {puts [interp eval child {set x 1}]}\n",
+        &[],
+    ),
+    (
+        "interp create child\n\
+         proc Remove {} {interp delete child}\n\
+         set c child\n\
+         Remove\n\
+         if {[interp exists $c]} {puts [interp eval child {set x 1}]}\n",
+        &[],
+    ),
+    (
+        "interp create p\n\
+         interp create {p c}\n\
+         proc Remove {} {interp delete p}\n\
+         Remove\n\
+         if {[interp exists p]} {puts [interp eval {p c} {set x 1}]}\n",
+        &[],
+    ),
+    (
+        "interp create child\n\
+         proc Remove {} {puts [interp exists child]; interp delete child}\n\
+         Remove\n\
+         puts [interp eval child {set x 1}]\n",
+        &[4],
+    ),
+    (
+        "interp create child\n\
+         namespace eval a {proc Remove {} {}; namespace export Remove}\n\
+         proc Remove {} {interp delete child}\n\
+         namespace import -force a::Remove\n\
+         Remove\n\
+         puts [interp eval child {set x 1}]\n",
+        &[],
+    ),
+];
+
+#[test]
+fn w140_leaves_an_eval_that_asks_whether_its_child_exists_2911() {
+    for (source, expected) in LEAVES_AN_EVAL_THAT_ASKS_WHETHER_ITS_CHILD_EXISTS {
+        assert_eq!(w140_lines(source), *expected, "{source}");
+    }
+}
+
+const JOINS_THE_WORDS_OF_A_SCRIPT_VARIABLES_HOLD: &[(&str, &[usize])] = &[
+    (
+        "set s {interp create}\n\
+         eval $s child\n\
+         puts [interp eval child {set x 1}]\n",
+        &[],
+    ),
+    (
+        "set a interp\n\
+         set b {create child}\n\
+         eval $a $b\n\
+         puts [interp eval child {set x 1}]\n",
+        &[],
+    ),
+    (
+        "set b {create child}\n\
+         eval interp $b\n\
+         puts [interp eval child {set x 1}]\n",
+        &[],
+    ),
+    (
+        "set s {interp create child}\n\
+         {*}$s\n\
+         puts [interp eval child {set x 1}]\n",
+        &[],
+    ),
+    (
+        "set s {interp create}\n\
+         {*}$s child\n\
+         puts [interp eval child {set x 1}]\n",
+        &[],
+    ),
+    (
+        "set c interp\n\
+         $c create child\n\
+         puts [interp eval child {set x 1}]\n",
+        &[],
+    ),
+    (
+        "interp create p\n\
+         set s {interp create c}\n\
+         interp eval p $s\n\
+         puts [interp eval {p c} {set x 1}]\n",
+        &[],
+    ),
+    (
+        "set s {interp create child}\n\
+         puts [interp eval child $s]\n",
+        &[2],
+    ),
+    (
+        "set s {set y 1}\n\
+         eval $s {}\n\
+         puts [interp eval child {set x 1}]\n",
+        &[3],
+    ),
+];
+
+#[test]
+fn w140_joins_the_words_of_a_script_variables_hold_2911() {
+    for (source, expected) in JOINS_THE_WORDS_OF_A_SCRIPT_VARIABLES_HOLD {
+        assert_eq!(w140_lines(source), *expected, "{source}");
+    }
+}
+
+const NEEDS_THE_PROCEDURE_THE_FILE_SHOWS: &[(&str, &[usize])] = &[
+    (
+        "interp create child\n\
+         proc Remove {} {interp delete child}\n\
+         source inc.tcl\n\
+         Remove\n\
+         puts [interp eval child {set y 1}]\n",
+        &[],
+    ),
+    (
+        "interp create child\n\
+         proc Remove {} {interp delete child}\n\
+         foreach n {Remove} {proc $n {} {}}\n\
+         Remove\n\
+         puts [interp eval child {set y 1}]\n",
+        &[],
+    ),
+    (
+        "interp create child\n\
+         proc Remove {} {interp delete child}\n\
+         proc mock {n b} {uplevel #0 [list proc $n {} $b]}\n\
+         mock Remove {}\n\
+         Remove\n\
+         puts [interp eval child {set y 1}]\n",
+        &[],
+    ),
+    (
+        "interp create child\n\
+         proc Remove {} {interp delete child}\n\
+         interp eval {} {proc Remove {} {}}\n\
+         Remove\n\
+         puts [interp eval child {set y 1}]\n",
+        &[],
+    ),
+    (
+        "interp create child\n\
+         proc Remove {} {interp delete child}\n\
+         set n Rem\n\
+         append n ove\n\
+         eval [list proc $n {} {}]\n\
+         Remove\n\
+         puts [interp eval child {set y 1}]\n",
+        &[],
+    ),
+    (
+        "interp create child\n\
+         proc Remove {} {interp delete child}\n\
+         namespace eval b {proc Remove {} {}}\n\
+         namespace eval a {namespace path ::b; proc go {} {Remove}}\n\
+         a::go\n\
+         puts [interp eval child {set y 1}]\n",
+        &[],
+    ),
+];
+
+#[test]
+fn w140_needs_the_procedure_the_file_shows_2911() {
+    for (source, expected) in NEEDS_THE_PROCEDURE_THE_FILE_SHOWS {
+        assert_eq!(w140_lines(source), *expected, "{source}");
+    }
+}
+
+const LEAVES_A_CHILD_NAMED_ELSEWHERE: &[(&str, &[usize])] = &[
+    (
+        "interp create child\n\
+         proc Remove {} {interp delete child}\n\
+         Remove\n\
+         interp alias {} mk {} interp create child\n\
+         mk\n\
+         puts [interp eval child {set y 1}]\n",
+        &[],
+    ),
+    (
+        "interp create child\n\
+         proc New {} {interp create child}\n\
+         proc Outer {} {New}\n\
+         interp alias {} mk {} Outer\n\
+         proc Remove {} {interp delete child}\n\
+         Remove\n\
+         mk\n\
+         puts [interp eval child {set y 1}]\n",
+        &[],
+    ),
+    (
+        "interp create child\n\
+         proc Remove {} {interp delete child}\n\
+         Remove\n\
+         trace add variable ::v write {interp create child ;#}\n\
+         set v 1\n\
+         puts [interp eval child {set y 1}]\n",
+        &[],
+    ),
+    (
+        "interp create child\n\
+         proc Remove {} {interp delete child}\n\
+         Remove\n\
+         proc New args {interp create child}\n\
+         proc Outer args {New}\n\
+         trace add variable ::v write Outer\n\
+         set v 1\n\
+         puts [interp eval child {set y 1}]\n",
+        &[],
+    ),
+    (
+        "interp create child\n\
+         proc Remove {} {interp delete child}\n\
+         proc P {} {\n\
+         Remove\n\
+         if {[info commands child] ne {}} {puts [interp eval child {set y 1}]}\n\
+         }\n\
+         P\n",
+        &[],
+    ),
+    (
+        "interp create child\n\
+         proc Remove {} {interp delete child}\n\
+         proc P {} {\n\
+         Remove\n\
+         if {[namespace which child] ne {}} {puts [interp eval child {set y 1}]}\n\
+         }\n\
+         P\n",
+        &[],
+    ),
+    (
+        "interp create child\n\
+         proc Remove {} {interp delete child}\n\
+         proc P {} {\n\
+         Remove\n\
+         if {![catch {interp issafe child}]} {puts [interp eval child {set y 1}]}\n\
+         }\n\
+         P\n",
+        &[],
+    ),
+    (
+        "interp create child\n\
+         proc Remove {} {interp delete child}\n\
+         Remove\n\
+         if 1 \"interp create child\"\n\
+         puts [interp eval child {set y 1}]\n",
+        &[],
+    ),
+    (
+        "interp create child\n\
+         proc Remove {} {interp delete child}\n\
+         Remove\n\
+         subst {[interp create child]}\n\
+         puts [interp eval child {set y 1}]\n",
+        &[],
+    ),
+    (
+        "interp create child\n\
+         proc Remove {} {interp delete child}\n\
+         Remove\n\
+         after idle interp create child\n\
+         update\n\
+         puts [interp eval child {set y 1}]\n",
+        &[],
+    ),
+    (
+        "interp create child\n\
+         proc Remove {} {interp delete child}\n\
+         Remove\n\
+         safe::interpCreate child\n\
+         puts [interp eval child {set y 1}]\n",
+        &[],
+    ),
+    (
+        "interp create child\n\
+         proc Remove {} {interp delete child}\n\
+         set live 1\n\
+         Remove\n\
+         set live 0\n\
+         if {$live} {puts [interp eval child {set y 1}]}\n",
+        &[],
+    ),
+    (
+        "interp create child\n\
+         proc Remove {} {interp delete child}\n\
+         proc P {} {\n\
+         Remove\n\
+         if {![catch {interp eval child {}}]} {puts [interp eval child {set y 1}]}\n\
+         }\n\
+         P\n",
+        &[],
+    ),
+    (
+        "interp create child\n\
+         proc Remove {} {interp delete child}\n\
+         Remove\n\
+         # the child has gone\n\
+         # Remove did it\n\
+         puts [interp eval child {set y 1}]\n",
+        &[6],
+    ),
+    (
+        "interp create child\n\
+         proc Remove {} {interp delete child}\n\
+         Remove\n\
+         set z 1\n\
+         puts [interp eval child {set y 1}]\n",
+        &[5],
+    ),
+    (
+        "proc run s {eval $s}\n\
+         run {set z 1}\n\
+         set i [interp create]\n\
+         interp eval missing {}\n",
+        &[4],
+    ),
+];
+
+#[test]
+fn w140_leaves_a_child_named_elsewhere_2911() {
+    for (source, expected) in LEAVES_A_CHILD_NAMED_ELSEWHERE {
+        assert_eq!(w140_lines(source), *expected, "{source}");
+    }
+}
+
 // Issue #2289: Tcl 8.4 to 9.1 all raise `could not find interpreter` when
 // nothing that runs before the eval creates the child.
 #[test]
@@ -1277,6 +2444,122 @@ test caught-1 {} -setup {
                 ["Variable 'missing' is read before it is set"],
                 "{dialect} per_item={per_item}"
             );
+        }
+    }
+}
+
+/// A package command reached through `namespace import` is as well known as
+/// under its full name, so a read before set after it is reported. An import
+/// that this file drops, hides or does not spell out leaves the name to
+/// `unknown`, which may set anything.
+#[test]
+fn imported_package_commands_do_not_hide_a_read_before_set_3147() {
+    let w210 = |lines: &str, per_item: bool| -> usize {
+        let source = format!("package require tcltest\n{lines}\nputs $x\n");
+        let mut analyser = Analyser::new();
+        let result = if per_item {
+            analyser.analyse_per_item(&source, "tcl8.6")
+        } else {
+            analyser.analyse(&source, "tcl8.6")
+        };
+        result
+            .diagnostics
+            .iter()
+            .filter(|d| d.code == DiagCode::W210)
+            .count()
+    };
+    let calls = [
+        "testConstraint no 0",
+        "cleanupTests",
+        "makeFile {} f.txt",
+        "viewFile f.txt",
+        "customMatch a b",
+        "configure -verbose {}",
+        "test t {d} -body {set y 1}",
+    ];
+    for per_item in [false, true] {
+        for import in ["::tcltest::*", "-force ::tcltest::*", "tcltest::*"] {
+            for call in calls {
+                let lines = format!("namespace import {import}\n{call}");
+                assert_eq!(w210(&lines, per_item), 1, "per_item={per_item}: {lines}");
+            }
+        }
+        let seen = "namespace import ::tcltest::testConstraint\ntestConstraint no 0";
+        assert_eq!(w210(seen, per_item), 1, "per_item={per_item}: {seen}");
+        for unseen in [
+            "namespace import ::tcltest::*\nnamespace forget ::tcltest::*\ntestConstraint no 0",
+            "namespace import ::tcltest::*\nnamespace forget testC*\ntestConstraint no 0",
+            "namespace import ::tcltest::*\nnamespace forget [lindex $argv 0]\ntestConstraint no 0",
+            "namespace import ::tcltest::*\nrename ::tcltest::testConstraint {}\ntestConstraint no 0",
+            "namespace eval n {namespace import ::tcltest::*}\ntestConstraint no 0",
+            "set p ::tcltest::*\nnamespace import $p\ntestConstraint no 0",
+            "namespace import ::tcltest::*\nhelper",
+            "proc testConstraint args {uplevel 1 {set x 1}}\n\
+             catch {namespace import ::tcltest::*}\ntestConstraint no 0",
+        ] {
+            assert_eq!(w210(unseen, per_item), 0, "per_item={per_item}: {unseen}");
+        }
+    }
+}
+
+/// The script `makeFile` writes is not run here, so what it names does not
+/// taint the file name that an imported `makeFile` returns.
+#[test]
+fn an_imported_make_file_returns_no_tainted_name_3147() {
+    for import in [
+        "namespace import ::tcltest::*",
+        "if {{::tcltest} ni [namespace children]} {\nnamespace import -force ::tcltest::*\n}",
+    ] {
+        let source = format!(
+            "package require tcltest\n{import}\n\
+             set path [makeFile {{puts $argv}} f]\nexec tclsh $path\n"
+        );
+        let result = Analyser::new().analyse(&source, "tcl8.6");
+        assert!(
+            result.diagnostics.iter().all(|d| d.code != DiagCode::T100),
+            "{:?}",
+            result.diagnostics
+        );
+    }
+}
+
+/// What an imported package command takes as text is no code of this frame,
+/// as under its full name.
+#[test]
+fn braced_text_of_an_imported_package_command_reads_nothing_3147() {
+    for call in [
+        "mcset de key {a \"%1$s\" b}",
+        "mcset de key {a \"%1$s\" b}\nmcset de other {a \"%2$d\" b}",
+    ] {
+        let source = format!("package require msgcat\nnamespace import ::msgcat::*\n{call}\n");
+        let whole = Analyser::new().analyse(&source, "tcl8.6").diagnostics;
+        let per_item = Analyser::new()
+            .analyse_per_item(&source, "tcl8.6")
+            .diagnostics;
+        for found in [whole, per_item] {
+            assert!(
+                found.iter().all(|d| d.code != DiagCode::W210),
+                "{call}: {found:?}"
+            );
+        }
+    }
+}
+
+/// `variable x 1` in a test body sets `x` there, for the later scripts of the
+/// test too, until something unsets it.
+#[test]
+fn variable_with_a_value_sets_it_in_a_test_body() {
+    for (body, expected) in [
+        ("-body {variable x 1 y 2; list $x $y}", 0),
+        ("-setup {variable x 1} -body {set x}", 0),
+        ("-body {variable x 1; unset x; set x}", 1),
+        ("-body {variable x y; set y}", 1),
+    ] {
+        let source = format!("package require tcltest\ntcltest::test a b {body} -result {{}}\n");
+        for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
+            let found = Analyser::new().analyse(&source, dialect).diagnostics;
+            let count = found.iter().filter(|d| d.code == DiagCode::W210).count();
+            assert_eq!(count, expected, "{dialect}: {body}: {found:?}");
         }
     }
 }

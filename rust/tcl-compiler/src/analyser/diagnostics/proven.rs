@@ -165,7 +165,7 @@ impl<'u> WordIndex<'u> {
     /// `wanted` is the sorted start of every word a site may prove: a host
     /// holding none has its substitutions left unlifted.
     fn build(
-        cu: &'u CompilationUnit,
+        units: impl Iterator<Item = &'u FunctionUnit>,
         wanted: &[u32],
         (source, config): (&str, tcl_lexer::LexerConfig),
         surface: &tcl_registry::model::DocumentCommandSurface<'_>,
@@ -182,10 +182,6 @@ impl<'u> WordIndex<'u> {
                 wanted.get(at).is_some_and(|&start| start < span.end())
             })
         };
-        let units = std::iter::once(&cu.top_level)
-            .chain(cu.procedures.values())
-            .chain(cu.methods.values())
-            .chain(cu.body_units.values());
         for fu in units {
             for &block in &fu.sccp.executable_blocks {
                 let Some(cfg_block) = fu.cfg.blocks.get(&block) else {
@@ -307,17 +303,43 @@ impl<'u> WordIndex<'u> {
     ) -> Option<(tcl_registry::value_transfer::ExactValue, Option<Span>)> {
         match address {
             WordAddress::Statement(id, word) => {
-                let host = fu
+                let statement = fu
                     .cfg
                     .blocks
                     .get(&id.block)
-                    .and_then(|block| block.statements.get(id.index))
-                    .map(|statement| fu.abs_span(statement.span()));
+                    .and_then(|block| block.statements.get(id.index))?;
+                let host = Some(fu.abs_span(statement.span()));
+                if let crate::ir::Statement::Call {
+                    tokens: Some(tokens),
+                    ..
+                } = statement
+                    && let Some(host) = HostSubstitutions::in_unit(
+                        fu,
+                        SubstitutionHost::Statement(id),
+                        config,
+                        None,
+                    )
+                    && host.may_be_written_before(
+                        &fu.ssa,
+                        tokens.argv_texts.get(word)?,
+                        tokens.argv.get(word)?.start(),
+                    )
+                {
+                    return None;
+                }
                 proven_word_value(fu, id, word, (config, self.profile), Some(reader))
                     .map(|(value, _)| (value, host))
             }
             WordAddress::Substituted { host, call, word } => {
                 let (host, span) = self.hosts.get(host)?;
+                let tokens = host.calls.get(call)?.words.as_ref()?;
+                if host.may_be_written_before(
+                    &fu.ssa,
+                    tokens.argv_texts.get(word)?,
+                    tokens.argv.get(word)?.start(),
+                ) {
+                    return None;
+                }
                 host.argument(fu, (call, word), (config, self.profile), Some(reader))
                     .map(|(value, _)| (value, *span))
             }
@@ -430,6 +452,17 @@ impl ProvenSite {
         (!words.at.is_empty()).then_some(words)
     }
 
+    /// The whole written span of each proven command substitution.
+    fn substituted_word_spans(&self, words: &ProvenWords<'_>, source: &str) -> Vec<Span> {
+        words
+            .at
+            .iter()
+            .filter_map(|&at| self.arg_tokens.get(at))
+            .filter(|token| token.kind == TokenType::Cmd)
+            .map(|token| tcl_lexer::word_span_at(source, token.span))
+            .collect()
+    }
+
     /// A single source span must account for every reaching definition.
     /// Check the witness against the independently proven runtime value.
     fn proven_literal_origin(
@@ -506,17 +539,40 @@ impl Analyser {
         let surface = self.command_surface(registry);
         let mut wanted: Vec<u32> = sites.iter().flat_map(ProvenSite::candidates).collect();
         wanted.sort_unstable();
-        let index = WordIndex::build(cu, &wanted, (&self.source, config), &surface);
-        let proven: Vec<(&ProvenSite, ProvenWords<'_>)> = {
-            let reader = SubstitutionReader::new(surface, &cu.command_mutations, config);
-            sites
-                .iter()
-                .filter_map(|site| {
-                    site.proven(&index, (config, &reader))
-                        .map(|words| (site, words))
-                })
-                .collect()
-        };
+        let units = std::iter::once(&cu.top_level)
+            .chain(cu.procedures.values())
+            .chain(cu.methods.values())
+            .chain(cu.body_units.values());
+        let index = WordIndex::build(units, &wanted, (&self.source, config), &surface);
+        let reader = SubstitutionReader::new(surface, &cu.command_mutations, config);
+        let reading = (config, &reader);
+        let mut proven: Vec<Option<ProvenWords<'_>>> = sites
+            .iter()
+            .map(|site| site.proven(&index, reading))
+            .collect();
+        // A callback of unknown effect runs only while some command does.
+        let mut unread: Vec<u32> = (sites.iter().zip(&proven))
+            .filter(|(site, words)| {
+                words.as_ref().map_or(0, |words| words.at.len()) < site.candidates().count()
+            })
+            .flat_map(|(site, _)| site.candidates())
+            .collect();
+        unread.sort_unstable();
+        let between = cu.units_between_callbacks(registry, config, &unread);
+        if !between.is_empty() {
+            let index = WordIndex::build(between.iter(), &unread, (&self.source, config), &surface);
+            for (site, words) in sites.iter().zip(&mut proven) {
+                let known = words.as_ref().map_or(0, |words| words.at.len());
+                if let Some(more) = site.proven(&index, reading)
+                    && more.at.len() > known
+                {
+                    *words = Some(more);
+                }
+            }
+        }
+        let proven: Vec<(&ProvenSite, ProvenWords<'_>)> = (sites.iter().zip(proven))
+            .filter_map(|(site, words)| words.map(|words| (site, words)))
+            .collect();
         if proven.is_empty() {
             return;
         }
@@ -548,8 +604,13 @@ impl Analyser {
         );
         self.record_dsl_format_sites(cmd_name, site.cmd_tok, &words.args, &words.arg_tokens);
         self.emit_w121_invalid_subnet_mask(cmd_name, &words.args, &words.arg_tokens);
-        self.emit_w127_closed_value_args(cmd_name, &words.args, &words.arg_tokens, site.cmd_tok);
-        self.emit_w127_closed_option_values(cmd_name, &words.args, &words.arg_tokens, site.cmd_tok);
+        self.emit_w127_closed_values(
+            cmd_name,
+            &words.args,
+            &words.arg_tokens,
+            site.arg_expand_in.get(1..).unwrap_or(&[]),
+            site.cmd_tok,
+        );
         self.emit_w146_literal_argument_validation(
             cmd_name,
             &words.args,
@@ -576,13 +637,7 @@ impl Analyser {
         );
         // A check that anchors at the whole written word covers a command
         // substitution's closing `]`, which its token's span stops short of.
-        let whole: Vec<Span> = words
-            .at
-            .iter()
-            .filter_map(|&at| site.arg_tokens.get(at))
-            .filter(|token| token.kind == TokenType::Cmd)
-            .map(|token| tcl_lexer::word_span_at(&self.source, token.span))
-            .collect();
+        let whole = site.substituted_word_spans(words, &self.source);
         let at_proven = |code: DiagCode, span: Span| {
             PROVEN_CODES.contains(&code) && (words.proven.contains(&span) || whole.contains(&span))
         };

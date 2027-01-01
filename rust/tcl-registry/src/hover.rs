@@ -296,6 +296,9 @@ pub struct OptionArg {
     /// Whether `values` is exhaustive — a value outside it is an error
     /// (drives the option-aware closed-value check).
     pub closed: bool,
+    /// Whether a unique prefix selects a value (`-relief sun`), as
+    /// `Tcl_GetIndexFromObj` reads it.
+    pub accept_prefix: bool,
     /// A numeric domain also accepted alongside `values` — lets a closed
     /// enum stay closed while still admitting an integer `values` alone
     /// can't express (`return -code ok|error|...|<int>`). `None` = the
@@ -323,6 +326,7 @@ impl OptionArg {
         callback_taint_inputs: &[],
         values: &[],
         closed: false,
+        accept_prefix: false,
         integer: None,
         hint: "",
         appended_arity: AppendedArity::Unknown,
@@ -567,6 +571,19 @@ impl OptionValue {
         })
     }
 
+    /// [`Self::enumerated`] over an exhaustive set whose values may be
+    /// abbreviated to a unique prefix.
+    #[must_use]
+    pub const fn keyword(values: &'static [ArgValue], hint: &'static str) -> Self {
+        Self::Takes(OptionArg {
+            values,
+            closed: true,
+            accept_prefix: true,
+            hint,
+            ..OptionArg::DEFAULT
+        })
+    }
+
     /// A fixed number of value words of the given `role`
     /// (`-rect x1 y1 x2 y2` → `fixed(4, ArgRole::Value, "coord")`).
     #[must_use]
@@ -770,6 +787,12 @@ impl OptionSpec {
     #[must_use]
     pub const fn value_is_closed(&self) -> bool {
         matches!(self.value, OptionValue::Takes(arg) if arg.closed)
+    }
+
+    /// Whether a unique prefix selects one of the option's values.
+    #[must_use]
+    pub const fn value_accepts_prefix(&self) -> bool {
+        matches!(self.value, OptionValue::Takes(arg) if arg.accept_prefix)
     }
 
     /// The option value's integer domain, if it has one (`None` for a

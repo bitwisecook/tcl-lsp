@@ -158,3 +158,14 @@ fn tip461_and_tip521_follow_the_registry_selected_runtime_release() {
         "0"
     );
 }
+
+#[test]
+fn an_expression_error_states_its_error_code() {
+    let mut vm = Vm::new();
+    vm.set_runtime_version(TclVersion::V8_6);
+    let error = vm.eval_expr("sqrt(-1)").expect_err("a domain error");
+    assert_eq!(
+        error.error_code.as_deref(),
+        Some("ARITH DOMAIN {domain error: argument not in valid range}")
+    );
+}

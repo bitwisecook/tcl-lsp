@@ -174,7 +174,7 @@ is its `kind`.
 | `InitScript` at definition | `MemberCurrentNamespace::DefinedEntity`: the class methods, named `<keyword>`; `RuntimeReceiver`: the class's init script, walked in a class-keyed scope | snit's `typeconstructor`; `TclOO`'s `initialise` |
 | `Forward`, on the instances | `methods`, kind `forward`, with its target and prepended words | a class-object forward is not recorded |
 | `StateDeclaration`, on the instances | `variables`, through the slot fold | `variable`, `private variable`; `self variable` is not an instance variable |
-| `Relation` | `superclasses` / `mixins` (the instances only) and each side's filter slot | the slot fold; itcl's `inherit` adds its list. An instance-side `mixin` write also sets `mixin_slot` to `Written`: the metaclass-installed mixin (`oo::configurable`'s support mixin) may be gone, so a written `configure` may run before the generated accessor |
+| `Relation` | `superclasses` / `mixins` (the instances only) and each side's filter slot | the slot fold; itcl's `inherit` adds its list. An instance-side `mixin` write also updates `mixin_slot`: `AsCreated` while the metaclass-installed mixin (`oo::configurable`'s support mixin) still comes first (`-append` keeps it there), `Prepended` once another mixin precedes it, `Written` once it may be gone. Only in the first state does a written `configure` never run before the generated accessor |
 | `Retraction` / `Visibility` | the named members of the row's side | `deletemethod`, `renamemethod`, `export`, `unexport` |
 | `Configuration`, flag-keyed | `properties` | `property`, until its 9.0 accessors are `Callable` rows of their own |
 | `Configuration` | nothing | the wrappers themselves, `definitionnamespace`, snit's `delegate` / `expose` |
@@ -297,10 +297,23 @@ The VM manages the object/class registry at runtime:
 - **Introspection** — `info object` / `info class` subcommands
   (`rust/tcl-vm/src/cmd_info.rs`).
 
-Class name resolution during `oo::define` body evaluation resolves relative
-names in the namespace where `oo::define` was invoked (`cmd_oo.rs::
-resolve_class`, mirroring C's `GetClassInOuterContext` — the one-hop
-call-site rule), not the `::oo::define` evaluation namespace.
+In both runtimes a definition script runs as in C (`cmd_oo/define.rs`): in a call
+frame and namespace of its own, `::oo::define` or `::oo::objdefine`, whose
+commands are ordinary ones. `oo::UnknownDefinition`, the `namespace unknown`
+handler of both, completes a unique prefix. A class can name other namespaces
+(TIP 524, `definitionnamespace`); `oo::configurable` classes use
+`::oo::configuresupport::configurableclass` and `configurableobject`. Names that
+a definition mentions resolve in the namespace that `oo::define` was called from
+(C's `GetClassInOuterContext`).
+
+`superclass`, `mixin`, `filter`, `variable` and the property lists are slots:
+objects of the class `oo::Slot` with native methods (`cmd_oo/slots.rs`), so a
+script can call, extend or replace them.
+
+`cmd_oo/chain.rs` builds call chains as C's `tclOOCall.c` does, mixins first,
+private methods (TIP 500) only for a caller that declares them, and each
+provider as late as it can come. `info object call`, `info class call`,
+`self call` and the `unknown method` error read the same chains.
 
 ### Runtime object identity
 
@@ -344,10 +357,8 @@ lifecycle is owned by `runtime/rust/src/interp.rs` and
 
 The behavioural suites live in `rust/tcl-vm/tests/cmd_oo_e2e.rs` and
 `runtime/rust/src/cmd_oo.rs` / `cmd_namespace.rs` (tclsh-pinned end-to-end
-vectors), the VM's `tclsh_parity` vector `tcloo_unknown_filter.tcl`
-(unknown-method and filter dispatch, checked against each installed tclsh;
-on `runtime.skip` until the WASM runtime gains `self filter` and `next` into
-the built-in `destroy`), plus the analyser's OO suites
+vectors), the `tclsh_parity` vectors `tcloo_*.tcl`, checked against each
+installed tclsh and in both runtimes unless `runtime.skip` names them, plus the analyser's OO suites
 (`rust/tcl-compiler` `analyser`/`oo` tests, `mro_lattice_adversarial.rs`).
 Reference results captured from real tclsh 8.4–9.0 are queryable via the
 `test-results` skill (`tests/test_reference/<version>/`, written by
@@ -357,9 +368,15 @@ Reference results captured from real tclsh 8.4–9.0 are queryable via the
 
 | File | Role |
 |------|------|
-| `rust/tcl-vm/src/cmd_oo.rs` | OO runtime (object/class registry, dispatch, define body parsing) |
+| `rust/tcl-vm/src/cmd_oo.rs` | OO runtime (object/class registry, dispatch, introspection) |
+| `rust/tcl-vm/src/cmd_oo/define.rs` | `oo::define`, `oo::objdefine` and their commands |
+| `rust/tcl-vm/src/cmd_oo/slots.rs` | `oo::Slot` and the built-in slots |
+| `rust/tcl-vm/src/cmd_oo/chain.rs` | Call chains, method visibility and filter order |
+| `rust/tcl-vm/src/cmd_oo/helpers.rs` | Class delegates, `oo::Helpers`, `oo::singleton` |
 | `rust/tcl-vm/src/cmd_info.rs` | `info object` / `info class` introspection |
 | `runtime/rust/src/cmd_oo.rs` | Standalone OO registry, lifecycle, dispatch, and introspection |
+| `runtime/rust/src/cmd_oo/define.rs` | Standalone definition commands and definition frames |
+| `runtime/rust/src/cmd_oo/slots.rs` | Standalone `oo::Slot` and the built-in slots |
 | `runtime/rust/src/interp.rs` | Standalone command identity and namespace-finalisation integration |
 | `rust/tcl-syntax/src/mro.rs` | MRO linearisation (shared analyser ↔ VM; also each mixin-free branch spine) |
 | `rust/tcl-lsp-core/src/oo_dispatch.rs` | In-document dispatch entry + effective export state |

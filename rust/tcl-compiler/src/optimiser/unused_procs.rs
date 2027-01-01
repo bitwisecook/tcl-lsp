@@ -29,8 +29,8 @@
 //! non-empty body line with `# ` and prepends an explanatory
 //! header line. It runs only for the iRules dialect. If any
 //! reachable proc has a `has_barrier` flag (dynamic dispatch —
-//! `eval`, `uplevel`, etc.), the pass bails out to avoid false
-//! positives.
+//! `eval`, `uplevel`, etc.) or runs a procedure by a computed name
+//! (`call $name`), the pass bails out to avoid false positives.
 
 use std::collections::HashSet;
 use tcl_core_types::DiagCode;
@@ -39,7 +39,7 @@ use crate::compilation_unit::CompilationUnit;
 use crate::ir::when_event_name;
 use crate::taint::is_irules_dialect;
 
-use super::helpers::spans::full_rewrite_span;
+use super::helpers::spans::{comment_above, full_rewrite_span};
 use super::{Optimisation, PassContext};
 
 /// Run the unused-procs pass.
@@ -86,13 +86,13 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
     let reachable = reachable_procs(&event_procs, &ctx.interproc);
 
     // Conservative escape hatch: any reachable proc with a
-    // dynamic barrier could dynamically dispatch to an otherwise
+    // dynamic barrier or a computed procedure name could dynamically dispatch to an otherwise
     // "unused" proc, so suppress O124 entirely. `has_unknown_calls`
     // is deliberately not checked — it fires for impure built-in
     // commands (`pool`, `puts`, …) that cannot invoke user procs.
     for qname in &reachable {
         if let Some(summary) = ctx.interproc.procedures.get(qname)
-            && summary.has_barrier
+            && (summary.has_barrier || summary.calls_computed_name)
         {
             return;
         }
@@ -115,6 +115,13 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
             continue;
         }
         let proc_text = &ctx.source[range];
+        if !ctx.other_irules.is_known() {
+            note_uncalled(ctx, &ir_proc.name, span);
+            continue;
+        }
+        if ctx.other_irules.may_call(&ir_proc.name) {
+            continue;
+        }
         let replacement = comment_out(proc_text, &ir_proc.name);
         let message = format!(
             "Proc '{}' is not called from any event and can be removed",
@@ -127,6 +134,16 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
             span,
             replacement,
         ));
+    }
+}
+
+/// Put a comment above a proc that only another iRule can call.
+fn note_uncalled(ctx: &mut PassContext<'_>, name: &str, proc: tcl_lexer::Span) {
+    let note = format!(
+        "Proc '{name}' may be unused, but this can't be determined without access to all iRules"
+    );
+    if let Some((span, text)) = comment_above(ctx.source, proc, &format!("# O124: {note}")) {
+        ctx.report(Optimisation::new(DiagCode::O124, note, span, text));
     }
 }
 
@@ -187,6 +204,7 @@ mod tests {
         let mut s = ProcSummary::unknown(name);
         s.calls = calls.iter().map(|c| (*c).to_owned()).collect();
         s.has_barrier = barrier;
+        s.calls_computed_name = false;
         s
     }
 
@@ -289,6 +307,7 @@ mod tests {
         .commands();
         let cu = CompilationUnit::build_for(source, registry, false);
         let mut ctx = PassContext::with_dialect(&cu.source, ip, dialect);
+        ctx.other_irules = crate::other_irules::OtherIrules::none();
         run(&mut ctx, &cu);
         ctx.optimisations
     }

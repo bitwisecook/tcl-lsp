@@ -20,6 +20,7 @@ up to the binaries, and is enforced by cargo's own dependency graph.
 | `tcl-spectcl`, `tcl-spec-hooks`, `tcl-spec-studio` | SpecTcl runtime pack support (`.tclspec` loader, pack discovery, compiled-pack cache, registry insertion), the sandboxed hook host, and the spec-studio field schema / draft model / renderers behind the web UI. |
 | `tcl-regex` | Tcl regex engine port. |
 | `tcl-irules`, `tcl-diagram` | iRules metadata + analysis, and the LSP-independent structural / control-flow diagram extractor. |
+| `tcl-test-runner` | Runs tcltest files in a real Tcl shell and reports each test; `tcl test` and `tcl-lsp-server --tcltest`. |
 | `tcl-lsp-core`, `tcl-lsp-db` | Pure LSP feature providers (folding, symbols, diagnostics projection, …) + the LSP-side doc/registry DB. |
 | `tcl-cache` | Native redb storage, integrity, executable authentication, recovery, and retention shared by the LSP, SpecTcl, and TclVM. |
 | `tcl-lsp-server` | Native LSP server binary (`tcl-lsp-server`), on `tower-lsp-server` 0.23. |

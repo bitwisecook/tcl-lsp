@@ -1162,6 +1162,9 @@ fn option_value_expr(value: &Value, inner: &str) -> Option<String> {
     if as_bool(&value["closed"]) {
         arg_parts.push(format!("{arg_indent}    closed: true,"));
     }
+    if as_bool(&value["accept_prefix"]) {
+        arg_parts.push(format!("{arg_indent}    accept_prefix: true,"));
+    }
     if let Some(domain) = integer_domain_expr(&value["integer"]) {
         arg_parts.push(format!("{arg_indent}    integer: Some({domain}),"));
     }
@@ -1413,6 +1416,14 @@ fn sub_subcommand_expr(entry: &Value, indent: &str) -> String {
     }
     if entry["returns_object_class"].as_bool() == Some(true) {
         parts.push(format!("{indent}    returns_object_class: true,"));
+    }
+    if let Some(owner) = entry["names_method_of"].as_str() {
+        parts.push(format!(
+            "{indent}    names_method_of: Some(MethodSubject::{owner}),"
+        ));
+    }
+    if entry["lists_member_names"].as_bool() == Some(true) {
+        parts.push(format!("{indent}    lists_member_names: true,"));
     }
     row_literal("SubSubCommand", &parts, indent)
 }

@@ -314,6 +314,11 @@ pub struct CommandBindingIdentity {
     pub name: String,
     /// Stable registry identity expected at that binding.
     pub identity: String,
+    /// The literal subcommand word the operation was compiled for, where the
+    /// identity is an ensemble. The rest of its map can then change without
+    /// touching the operation. `None` relies on the whole map.
+    #[serde(default)]
+    pub member: Option<Box<str>>,
 }
 
 impl CommandBindingIdentity {
@@ -324,6 +329,7 @@ impl CommandBindingIdentity {
             resolution_namespace: String::new(),
             name: name.into(),
             identity: identity.into(),
+            member: None,
         }
     }
 
@@ -338,7 +344,15 @@ impl CommandBindingIdentity {
             resolution_namespace: resolution_namespace.into(),
             name: name.into(),
             identity: identity.into(),
+            member: None,
         }
+    }
+
+    /// The same requirement for one literal subcommand word of an ensemble.
+    #[must_use]
+    pub fn with_member(mut self, member: Option<&str>) -> Self {
+        self.member = member.map(Into::into);
+        self
     }
 
     /// Construct a binding requirement from the compiler's rooted constructed
@@ -1268,6 +1282,8 @@ pub trait Namespaces {
     /// The unqualified names of commands defined **directly** in `ns`. Mirrors a
     /// walk of `Namespace.cmdTable`; backs `info commands`.
     fn commands_in(&self, ns: NsId) -> Vec<String>;
+    /// The namespaces of `ns`'s `namespace path`, in order.
+    fn path_of(&self, ns: NsId) -> Vec<NsId>;
     /// The unqualified names of **user procedures** defined directly in `ns` (the
     /// `TclIsProc` subset of [`commands_in`](Self::commands_in)); backs `info procs`.
     fn procs_in(&self, ns: NsId) -> Vec<String>;

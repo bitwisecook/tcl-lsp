@@ -108,14 +108,11 @@ pub fn solve_interprocedural_escape_with_registry<S: BuildHasher>(
     // not all-callees-resolve).
     let mut downgraded_fallback: HashMap<String, bool> = HashMap::new();
     for (qname, summary) in summaries {
-        let call_fallback_final = if summary.has_call_fallback() {
-            !summary
+        let call_fallback_final = summary.has_call_fallback()
+            && !summary
                 .direct_callees
                 .iter()
-                .all(|cmd| resolve_callee(cmd, qname, summaries).is_some())
-        } else {
-            false
-        };
+                .all(|cmd| resolve_callee(cmd, qname, summaries).is_some());
         downgraded_fallback.insert(qname.clone(), summary.has_fallback() || call_fallback_final);
     }
 

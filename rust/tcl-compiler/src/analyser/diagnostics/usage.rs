@@ -184,7 +184,7 @@ Use braces: {{ \u{2026} }}"
         // braced, so the brace edit would change which variables it reads:
         // report it without the edit.
         let wrap = (body.same_frame || !has_substitution)
-            .then(|| self.w105_brace_wrap(body, body_text, body_tok))
+            .then(|| self.w105_brace_wrap(body))
             .flatten();
         let Some((fix_span, new_text)) = wrap else {
             self.result.diagnostics.push(diagnostic);
@@ -203,30 +203,17 @@ Use braces: {{ \u{2026} }}"
             }]));
     }
 
-    /// The W105 brace-wrap edit: the whole written word
-    /// ([`crate::segmenter::written_word_span`]) braced as written, so a
-    /// composite body keeps its closing `]` and its source spelling (`$x`,
-    /// not the normalised `${x}`). A quoted word replaces its token span with
-    /// its unquoted value. `None` when that text cannot be one braced word
-    /// (`"return }"`), so no edit is offered.
-    fn w105_brace_wrap(
-        &self,
-        body: BodyPosition<'_>,
-        body_text: &str,
-        body_tok: tcl_lexer::Token,
-    ) -> Option<(tcl_lexer::Span, String)> {
-        let quoted = self.source.as_bytes().get(body_tok.span.start() as usize) == Some(&b'"');
-        let written = if quoted {
-            source_slice(&self.source, body_tok.span).and_then(|word| {
-                let text = word.strip_prefix('"')?.strip_suffix('"')?.to_owned();
-                Some((body_tok.span, text))
-            })
-        } else {
-            crate::segmenter::written_word_span(body.fragments, &self.source)
-                .and_then(|span| Some((span, source_slice(&self.source, span)?)))
-        };
-        let (span, text) = written.unwrap_or_else(|| (body_tok.span, body_text.to_owned()));
-        tcl_syntax::list::brace_quotable(&text).then(|| (span, format!("{{{text}}}")))
+    /// The W105 brace-wrap edit over the whole written word
+    /// ([`crate::brace_edit::braced_script`]). `None` when its text cannot be
+    /// one braced word (`"return }"`) or would run differently, so no edit is
+    /// offered.
+    fn w105_brace_wrap(&self, body: BodyPosition<'_>) -> Option<(tcl_lexer::Span, String)> {
+        let config = self.lexer_config();
+        let span = crate::brace_edit::written_span(body.fragments, &self.source, config)?;
+        let word = self.source.get(span.as_range())?;
+        let registry = self.registry.as_deref()?;
+        let text = crate::brace_edit::braced_script(word, registry, config)?;
+        Some((span, text))
     }
 
     /// W100: an expression argument (`expr` / `if` / `while`
@@ -241,32 +228,9 @@ Use braces: {{ \u{2026} }}"
         cmd_name: &str,
         args: &[String],
         arg_tokens: &[tcl_lexer::Token],
+        fragments: &[Vec<crate::segmenter::WordFragment>],
+        (indices, is_expr): (&[usize], bool),
     ) {
-        let Some(registry) = self.registry.as_deref() else {
-            return;
-        };
-        let arg_strs: Vec<&str> = args.iter().map(String::as_str).collect();
-        // The document's surface, not the bare catalogue: a declared
-        // `cond:expr` word is an expression operand, so an unbraced one
-        // draws W100 exactly as a registry command's does.
-        let mut indices = self.command_surface(registry).arg_indices_for_role(
-            cmd_name,
-            &arg_strs,
-            tcl_registry::arg_role::ArgRole::Expr,
-        );
-        if indices.is_empty() {
-            return;
-        }
-        indices.sort_unstable();
-
-        // Whether this command concatenates its whole argument tail into
-        // one expression (the registry's `EXPR_CONCATENATES_ARGS` trait —
-        // `expr`), so W100 anchors at the full tail span rather than one
-        // argument.
-        let is_expr = registry.get(cmd_name).is_some_and(|s| {
-            s.traits
-                .contains(tcl_registry::Traits::EXPR_CONCATENATES_ARGS)
-        });
         // The whole-`expr` argument span (used when the command is
         // `expr`, whose expression is the remaining words).
         let expr_full_span = (!arg_tokens.is_empty()).then(|| {
@@ -283,7 +247,7 @@ Use braces: {{ \u{2026} }}"
         });
 
         let mut pending = Vec::new();
-        for idx in indices {
+        for &idx in indices {
             let (Some(tok), Some(arg_text)) = (arg_tokens.get(idx), args.get(idx)) else {
                 continue;
             };
@@ -335,23 +299,38 @@ Use braces: {{ \u{2026} }}"
                         tcl_lexer::TokenType::Var | tcl_lexer::TokenType::Cmd
                     )
                 };
-            pending.push((span, text, has_sub, hex_conversion));
+            let words = if is_expr {
+                fragments
+            } else {
+                fragments.get(idx..=idx).unwrap_or(&[])
+            };
+            let edit = (!hex_conversion)
+                .then(|| self.w100_brace_edit(words, is_expr))
+                .flatten();
+            pending.push((span, text, has_sub, hex_conversion, edit));
         }
 
-        for (span, text, has_sub, hex_conversion) in pending {
-            self.push_w100(cmd_name, is_expr, span, &text, has_sub, hex_conversion);
+        for (span, text, has_sub, hex_conversion, edit) in pending {
+            self.push_w100(
+                (cmd_name, is_expr),
+                span,
+                &text,
+                has_sub,
+                hex_conversion,
+                edit,
+            );
         }
     }
 
     /// Push one W100 diagnostic for an unbraced expression argument.
     fn push_w100(
         &mut self,
-        cmd_name: &str,
-        is_expr: bool,
+        (cmd_name, is_expr): (&str, bool),
         span: tcl_lexer::Span,
         text: &str,
         has_sub: bool,
         hex_conversion: bool,
+        edit: Option<(tcl_lexer::Span, String)>,
     ) {
         // Deliberate severity escalation (documented in the DiagCode
         // catalogue): an unbraced expression that provably substitutes is
@@ -362,20 +341,6 @@ Use braces: {{ \u{2026} }}"
         } else {
             super::types::Severity::Warning
         };
-        // Keep the diagnostic's expression span for the optimiser. The edit
-        // replaces both delimiters when the expression is one quoted word.
-        let (fix_span, fix_inner) = if text.starts_with('"') {
-            let word = tcl_lexer::word_span_at(&self.source, span);
-            self.source
-                .get(word.as_range())
-                .filter(|quoted| {
-                    tcl_lexer::close_quote_offset(quoted, 0) == quoted.len().checked_sub(1)
-                })
-                .and_then(|quoted| quoted.strip_prefix('"')?.strip_suffix('"'))
-                .map_or((span, text), |inner| (word, inner))
-        } else {
-            (span, text)
-        };
         let message = if hex_conversion {
             "Expression is not braced: may cause double substitution and prevents byte-compilation. \
              Consider using scan with %x to convert the hexadecimal value.".to_owned()
@@ -384,35 +349,51 @@ Use braces: {{ \u{2026} }}"
              byte-compilation. Use expr {...} instead."
                 .to_string()
         } else {
+            let braces = edit
+                .as_ref()
+                .map_or("{ \u{2026} }", |(_, text)| text.as_str());
             format!(
                 "Expression argument to '{cmd_name}' is not braced: may cause double \
-                 substitution. Use braces: {{{fix_inner}}}"
+                 substitution. Use braces: {braces}"
             )
         };
-        if hex_conversion {
-            self.result
-                .diagnostics
-                .push(crate::analyser::types::Diagnostic::new(
-                    DiagCode::W100,
-                    span,
-                    message,
-                    severity,
-                ));
-            return;
-        }
+        let fixes = edit.map(|(span, new_text)| super::types::CodeFix {
+            span,
+            new_text,
+            description: "Wrap expression in braces".to_string(),
+            // Per-instance: `expr 1 + 2` → `expr {1 + 2}` reaches `expr`
+            // with the same string, but `expr $a + $b` → `expr {$a + $b}`
+            // stops `$a` being substituted before `expr` parses it, which
+            // is a real behaviour change when `$a` holds expression text.
+            safety: super::helpers::brace_wrap_fix_safety(text, has_sub),
+        });
         self.result.diagnostics.push(
             crate::analyser::types::Diagnostic::new(DiagCode::W100, span, message, severity)
-                .with_fixes(vec![super::types::CodeFix {
-                    span: fix_span,
-                    new_text: format!("{{{fix_inner}}}"),
-                    description: "Wrap expression in braces".to_string(),
-                    // Per-instance: `expr 1 + 2` → `expr {1 + 2}` reaches `expr`
-                    // with the same string, but `expr $a + $b` → `expr {$a + $b}`
-                    // stops `$a` being substituted before `expr` parses it, which
-                    // is a real behaviour change when `$a` holds expression text.
-                    safety: super::helpers::brace_wrap_fix_safety(text, has_sub),
-                }]),
+                .with_fixes(fixes.into_iter().collect()),
         );
+    }
+
+    /// The W100 edit over the whole written expression, its last closing quote
+    /// or bracket included ([`crate::brace_edit::braced_expression`]).
+    fn w100_brace_edit(
+        &self,
+        words: &[Vec<crate::segmenter::WordFragment>],
+        whole: bool,
+    ) -> Option<(tcl_lexer::Span, String)> {
+        let config = self.lexer_config();
+        let spans = words
+            .iter()
+            .map(|word| crate::brace_edit::written_span(word, &self.source, config))
+            .collect::<Option<Vec<_>>>()?;
+        let span = tcl_lexer::Span::new(spans.first()?.start(), spans.last()?.end());
+        let text = crate::brace_edit::braced_expression(
+            &self.source,
+            &spans,
+            whole,
+            config,
+            Some(self.profile),
+        )?;
+        Some((span, text))
     }
 
     /// W311: a channel configured with `-encoding binary` *and*
@@ -660,6 +641,87 @@ Use braces: {{ \u{2026} }}"
         }
     }
 
+    /// The W108 edit for the character *`ch`* at *`at`*, whose ASCII form is
+    /// *`ascii`*, or `None` where that form would break the word it is in.
+    ///
+    /// A character Tcl reads as syntax is escaped inside a quoted word.
+    /// Elsewhere a quote is replaced together with its partner on the line
+    /// (`“a b”` → `"a b"`), and a brace or bracket not at all.
+    fn w108_ascii_edit(
+        &self,
+        tok: tcl_lexer::Token,
+        at: u32,
+        ch: char,
+        ascii: &str,
+    ) -> Option<(tcl_lexer::Span, String)> {
+        let end = at + u32::try_from(ch.len_utf8()).ok()?;
+        let one = tcl_lexer::Span::new(at, end);
+        let quoted =
+            tok.in_quote || self.source.as_bytes().get(tok.span.start() as usize) == Some(&b'"');
+        match ascii {
+            "{" | "}" => None,
+            _ if quoted && self.follows_a_backslash(at) => Some((one, ascii.to_owned())),
+            "\"" | "[" | "]" | "$" | "\\" if quoted => Some((one, format!("\\{ascii}"))),
+            "[" | "]" | "\\" => None,
+            "\"" => self.w108_quote_pair(one, ch),
+            _ => Some((one, ascii.to_owned())),
+        }
+    }
+
+    /// Whether a backslash already escapes the character at *`at`*.
+    fn follows_a_backslash(&self, at: u32) -> bool {
+        let before = self.source.as_bytes().get(..at as usize).unwrap_or(&[]);
+        let slashes = before.iter().rev().take_while(|byte| **byte == b'\\');
+        slashes.count() % 2 == 1
+    }
+
+    /// The edit that turns the typographic quote *`ch`* at *`one`* and its
+    /// partner into a quoted word. A quote inside a bare word is an ordinary
+    /// character and is replaced alone.
+    fn w108_quote_pair(&self, one: tcl_lexer::Span, ch: char) -> Option<(tcl_lexer::Span, String)> {
+        const PAIRS: [(char, char); 3] = [
+            ('\u{201c}', '\u{201d}'),
+            ('\u{201e}', '\u{201c}'),
+            ('\u{ab}', '\u{bb}'),
+        ];
+        let (start, end) = (one.start() as usize, one.end() as usize);
+        let (before, after) = (self.source.get(..start)?, self.source.get(end..)?);
+        let starts_word = |text: &str| {
+            text.chars()
+                .next_back()
+                .is_none_or(|c| c.is_whitespace() || matches!(c, '[' | '{' | '(' | ';'))
+        };
+        let ends_word = |text: &str| {
+            text.chars()
+                .next()
+                .is_none_or(|c| c.is_whitespace() || matches!(c, ']' | '}' | ')' | ';'))
+        };
+        let line_before = &before[before.rfind('\n').map_or(0, |newline| newline + 1)..];
+        let line_after = &after[..after.find('\n').unwrap_or(after.len())];
+        for (open, close) in PAIRS {
+            let (from, inner, to) = if ch == open
+                && let Some(at) = line_after.find(close)
+            {
+                (start, &line_after[..at], end + at + close.len_utf8())
+            } else if ch == close
+                && let Some(at) = line_before.rfind(open)
+            {
+                let from = start - (line_before.len() - at);
+                (from, &line_before[at + open.len_utf8()..], end)
+            } else {
+                continue;
+            };
+            if !inner.contains('"')
+                && starts_word(&self.source[..from])
+                && ends_word(&self.source[to..])
+            {
+                let span = tcl_lexer::Span::new(u32::try_from(from).ok()?, u32::try_from(to).ok()?);
+                return Some((span, format!("\"{inner}\"")));
+            }
+        }
+        (!starts_word(before)).then(|| (one, "\"".to_owned()))
+    }
+
     /// W108: a non-ASCII character in an argument token —
     /// either a Unicode confusable (visually resembling ASCII) or a
     /// known copy-paste artifact (smart quote, NBSP, em-dash, …).
@@ -767,10 +829,11 @@ Use braces: {{ \u{2026} }}"
                 let start = tok.span.start() + u32::try_from(rel).unwrap_or(0);
                 let end = start + u32::try_from(ch.len_utf8()).unwrap_or(1);
                 let span = tcl_lexer::Span::new(start, end);
-                let fixes = fix.map_or_default(|repl| {
+                let edit = fix.and_then(|repl| self.w108_ascii_edit(*tok, start, ch, repl));
+                let fixes = edit.map_or_default(|(span, new_text)| {
                     vec![super::types::CodeFix {
                         span,
-                        new_text: repl.to_string(),
+                        new_text,
                         description: "Replace with ASCII equivalent".to_string(),
                         // W108: substituting the ASCII look-alike changes the character's
                         // value. In an identifier that is the repair; inside a string literal

@@ -29,6 +29,7 @@
 //! [`tcl_spec_studio::schema`]. Adding a field to the registry without adding
 //! it to the schema fails here, naming the field.
 
+use tcl_spec_studio::coverage::{COMMAND_SPEC, Surface};
 use tcl_spec_studio::schema;
 
 /// The registry's spec definitions, read at compile time so the test needs no
@@ -78,6 +79,13 @@ fn default_initialiser_fields(source: &str, after_marker: &str) -> Vec<String> {
         fields.len()
     );
     fields
+}
+
+/// Whether [`COMMAND_SPEC`] records why the studio leaves this field out.
+fn is_excluded(field: &str) -> bool {
+    COMMAND_SPEC
+        .iter()
+        .any(|f| f.name == field && matches!(f.surface, Surface::Excluded(_)))
 }
 
 /// Spec fields the studio deliberately edits as several separate keys.
@@ -138,7 +146,8 @@ fn assert_schema_covers(spec_fields: &[String], schema_keys: &[&str], what: &str
 
 #[test]
 fn schema_covers_every_command_spec_field() {
-    let spec_fields = default_initialiser_fields(SPEC_SOURCE, "impl CommandSpec {");
+    let mut spec_fields = default_initialiser_fields(SPEC_SOURCE, "impl CommandSpec {");
+    spec_fields.retain(|field| !is_excluded(field));
     let schema_keys: Vec<&str> = schema::COMMAND_FIELDS.iter().map(|f| f.key).collect();
     assert_schema_covers(&spec_fields, &schema_keys, "CommandSpec");
 }

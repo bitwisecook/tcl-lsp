@@ -149,7 +149,10 @@ between platform legs without weakening the release's glibc contract.
 A branch `workflow_dispatch` may opt into `native_release_build_proof`. It
 runs that same read-only matrix with a synthetic development version so every
 target's build timing and each architecture-matched binary's reported version
-can be validated before the next tag. A fixed proof-or-ordinary discriminator
+can be validated before the next tag. Its Windows x64 `tcl` leg also runs the
+`file_commands` tests of `tclvm` and of the standalone runtime, after the
+upload: they copy, rename, delete and date directories and read-only files,
+and no other job runs them on Windows. A tag skips that step. A fixed proof-or-ordinary discriminator
 precedes the ref in its concurrency group, so arbitrary branch names cannot
 make ordinary branch CI and the proof cancel each other. Every release,
 portability, packaging, checksum, cleanup, and marketplace consumer remains

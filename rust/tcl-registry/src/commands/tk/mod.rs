@@ -393,6 +393,36 @@ mod tests {
         }
     }
 
+    /// `Ttk_InvokeEnsemble` and the option table both take unique prefixes
+    /// (`ttkTheme.c`), and `create` evaluates its last `-settings` (#3137).
+    #[test]
+    fn ttk_style_theme_scripts_are_bodies() {
+        use crate::ArgRole;
+        let specs = tk_command_specs();
+        let style = specs.iter().find(|s| s.name == "ttk::style").unwrap();
+        let theme = style.resolve_subcommand("theme").unwrap();
+        let roles = theme.arg_role_resolver.expect("theme places its script");
+        for (args, body) in [
+            (&["settings", "clam", "x"][..], Some(2)),
+            (&["se", "clam", "x"], Some(2)),
+            (&["s", "clam", "x"], None),
+            (&["settings", "clam"], None),
+            (&["create", "t", "-settings", "x"], Some(3)),
+            (&["create", "t", "-parent", "clam", "-s", "x"], Some(5)),
+            (
+                &["create", "t", "-settings", "x", "-settings", "y"],
+                Some(5),
+            ),
+            (&["create", "t", "-parent", "-settings"], None),
+            (&["create", "t", "-settings"], None),
+            (&["use", "clam"], None),
+            (&[], None),
+        ] {
+            let expected: Vec<_> = body.map(|at| (at, ArgRole::Body)).into_iter().collect();
+            assert_eq!(roles(args), expected, "theme {args:?}");
+        }
+    }
+
     #[test]
     fn ttk_instate_script_arg_is_a_body_with_tight_arity() {
         // A sibling case: `pathName instate

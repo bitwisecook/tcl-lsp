@@ -414,7 +414,8 @@ fn quoted_literal_body_region(source: &str, token: Token) -> Option<(usize, usiz
     // and nested command substitutions). An unterminated opening token runs
     // through EOF, which is also the provisional inner end signature help
     // needs while the closing quote is still being typed.
-    let end = close_quote_offset(source, raw_start)
+    // dialect-drift-ok: the token holds no reference, so no release's `$` grammar matters.
+    let end = close_quote_offset(source, raw_start, LexerConfig::default())
         .map_or_else(|| (raw_end == source.len()).then_some(raw_end), Some)?;
     let content = source.get(start..end)?;
     (!content.as_bytes().contains(&b'\\')).then_some((start, end))

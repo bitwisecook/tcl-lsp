@@ -43,6 +43,7 @@
 //! versions to variable definitions and uses, and fills in phi-node
 //! incoming edges.
 
+use std::borrow::Cow;
 use std::collections::{BTreeSet, HashMap, HashSet};
 
 use rustc_hash::{FxBuildHasher, FxHashMap, FxHashSet};
@@ -272,9 +273,23 @@ pub struct SsaFunction {
     /// reaches may read it, so a store to it is observed. What the code writes
     /// is the fresh version after the marker ([`Self::value_clobbers`]).
     unseen_call_versions: HashSet<(Symbol, Version)>,
+    /// The versions a diagnostic counts as read by such a call: a store in a
+    /// branch that only a merge placed for the call brings to it is not one,
+    /// unless the call names the variable or may alias it.
+    apparent_call_versions: HashSet<(Symbol, Version)>,
+    /// The merges placed only for such a call, or for an assignment that may
+    /// run another command: nothing the source shows reads them.
+    call_merges: HashSet<(Symbol, Version)>,
     /// Reads of a cell another spelling of the same frame may have written
     /// ([`crate::cell_reads`]).
     pub(crate) cell_reads: crate::cell_reads::CellReads,
+    /// The spellings that may name one cell at some branch, each with the
+    /// spelling of a write to it.
+    pub(crate) cell_ties: HashSet<(Symbol, Symbol)>,
+    /// The links its statements make to global and namespace variables.
+    pub(crate) frame_links: Vec<crate::cell_reads::FrameLink>,
+    /// The scripts its statements' substitutions hold, for the taint solve.
+    pub(crate) nested: crate::taint::NestedCache,
 }
 
 /// Analysis value transitions: prior and fresh versions at each marker.
@@ -311,12 +326,12 @@ impl VarInterner {
 }
 
 impl SsaStatement {
-    /// Whether the statement is a loop header that keeps `sym` where its list
-    /// is empty, and reads nothing of it.
+    /// Whether the statement is a loop header or a handler's binding that may
+    /// keep `sym` as it is, and reads nothing of it.
     pub(crate) fn only_keeps(&self, sym: Symbol) -> bool {
         self.quoted_uses.contains(&sym)
             && self.defs.contains_key(&sym)
-            && is_foreach_header(&self.statement)
+            && may_keep_its_names(&self.statement)
     }
 }
 
@@ -360,7 +375,12 @@ impl SsaFunction {
             var_names: Vec::new(),
             var_to_symbol: FxHashMap::default(),
             unseen_call_versions: HashSet::new(),
+            apparent_call_versions: HashSet::new(),
+            call_merges: HashSet::new(),
             cell_reads: HashMap::new(),
+            cell_ties: HashSet::new(),
+            frame_links: Vec::new(),
+            nested: crate::taint::NestedCache::default(),
         }
     }
 
@@ -379,6 +399,25 @@ impl SsaFunction {
         self.var_to_symbol
             .get(name)
             .is_some_and(|&sym| self.is_observed_by_unseen_call(sym, version))
+    }
+
+    /// Whether a diagnostic counts version `version` of `name` as read by a
+    /// call to code the module cannot see. The optimiser asks the stricter
+    /// [`Self::is_observed_by_unseen_call`].
+    #[must_use]
+    pub fn is_apparently_read_by_unseen_call(&self, name: &str, version: Version) -> bool {
+        self.var_to_symbol
+            .get(name)
+            .is_some_and(|&sym| self.apparent_call_versions.contains(&(sym, version)))
+    }
+
+    /// Whether version `version` of `name` is a merge placed only for a call to
+    /// code the module cannot see.
+    #[must_use]
+    pub fn is_call_merge(&self, name: &str, version: Version) -> bool {
+        self.var_to_symbol
+            .get(name)
+            .is_some_and(|&sym| self.call_merges.contains(&(sym, version)))
     }
 
     /// Executable version behind analysis-only scalar clobbers. Binding and
@@ -421,7 +460,8 @@ impl SsaFunction {
     /// base refresh of an element write, or the element fan of a dynamic-key
     /// / whole-array write — rather than a write the statement performs
     /// itself. Unused-variable / dead-store reporting skips these: the user
-    /// wrote one assignment, not one per fanned symbol.
+    /// wrote one assignment, not one per fanned symbol. A `set n` that may run
+    /// another command than the builtin still spells its write.
     #[must_use]
     pub fn is_synthetic_def(&self, block_name: &str, stmt_idx: i32, name: &str) -> bool {
         let Some(sym) = self.var_symbol(name) else {
@@ -434,7 +474,7 @@ impl SsaFunction {
             .values()
             .find(|b| b.name == block_name)
             .and_then(|b| b.statements.get(idx))
-            .is_some_and(|st| st.may_defs.contains(&sym))
+            .is_some_and(|st| st.may_defs.contains(&sym) && !spells_target(&st.statement, name))
     }
 
     /// The [`Symbol`] a variable name resolves to, if it was interned during
@@ -876,6 +916,21 @@ pub fn defs_of_with_registry(stmt: &Statement, registry: Option<&CommandRegistry
         // call to a command the module cannot see reads, are *may*-definitions
         // ([`switch_may_defs`]), never ones every path makes.
         Statement::Call { .. } if is_effect_marker(stmt) => Vec::new(),
+        // A loop variable `a($i)` is some element of `a`.
+        Statement::Call {
+            defs,
+            foreach_groups: Some(_),
+            ..
+        } => defs
+            .iter()
+            .map(|name| {
+                if name.contains('(') && !is_dynamic_write_target(name, false) {
+                    crate::naming::element_var_name(name).to_owned()
+                } else {
+                    name.clone()
+                }
+            })
+            .collect(),
         Statement::Call { defs, .. } if !defs.is_empty() => defs.clone(),
         Statement::Barrier {
             command,
@@ -993,6 +1048,56 @@ pub(crate) fn switch_may_defs(stmt: &Statement, registry: &CommandRegistry) -> V
     written.into_iter().collect()
 }
 
+/// Whether `stmt` assigns to `name` without reading it: a use of the name there
+/// says only that another command may run in its place.
+pub(crate) fn only_assigns(stmt: &Statement, name: &str, registry: &CommandRegistry) -> bool {
+    let mut scanner = VarReferenceScanner::for_registry(VarScanOptions::default(), registry);
+    spells_target(stmt, name)
+        && !uses_of(stmt, &mut scanner, registry)
+            .iter()
+            .any(|read| read == name)
+}
+
+/// Whether `stmt` is an assignment to `name` itself.
+fn spells_target(stmt: &Statement, name: &str) -> bool {
+    matches!(
+        stmt,
+        Statement::AssignConst { name: target, .. }
+            | Statement::AssignValue { name: target, .. }
+            | Statement::AssignExpr { name: target, .. }
+            | Statement::Incr { name: target, .. } if target == name
+    )
+}
+
+/// The names `stmt` may write or leave as they were in `func`: those of
+/// [`switch_may_defs`], and every name of a statement lowered from a builtin
+/// that may run another command (`set n 5` where the namespace has its own
+/// `set`, #3520), also in an arm of a `switch` kept whole.
+fn may_defs_in(func: &cfg::Function, stmt: &Statement, registry: &CommandRegistry) -> Vec<String> {
+    let mut names = switch_may_defs(stmt, registry);
+    if !func.knows_module_bindings || func.rebound_command_bindings.is_empty() {
+        return names;
+    }
+    let mut add = |stmt: &Statement| {
+        if matches!(
+            stmt,
+            Statement::AssignConst { .. }
+                | Statement::AssignValue { .. }
+                | Statement::AssignExpr { .. }
+                | Statement::Incr { .. }
+        ) && func.rebound_command_bindings.contains(&stmt.span())
+        {
+            names.extend(defs_of_with_registry(stmt, Some(registry)));
+        }
+    };
+    if matches!(stmt, Statement::Switch { .. }) {
+        crate::ir::for_each_statement_in(stmt, &mut add);
+    } else {
+        add(stmt);
+    }
+    names
+}
+
 /// The bases a statement with arm may-definitions refreshes only because it
 /// may write one of their elements: the array `set a(k) …` names in an
 /// opaque `switch` arm or `catch` body, where the statement states no write
@@ -1023,16 +1128,20 @@ pub(crate) fn nested_writes(
     registry: &CommandRegistry,
     out: &mut BTreeSet<String>,
 ) {
-    use crate::ir_helpers::{
-        defs_from_ir_script, evaluated_command_substitutions, variable_write_effects_from_commands,
-    };
-    out.extend(defs_from_ir_script(script));
+    out.extend(crate::ir_helpers::defs_from_ir_script(script));
     out.extend(collapsed_extra_defs(script, registry, 0));
-    crate::ir::for_each_statement(script, &mut |inner| {
-        out.extend(defs_of_with_registry(inner, Some(registry)));
-        let embedded = evaluated_command_substitutions(inner, registry);
-        out.extend(variable_write_effects_from_commands(embedded.all_commands(), registry).names);
-    });
+    crate::ir::for_each_statement(script, &mut |inner| out.extend(writes_of(inner, registry)));
+}
+
+/// Every name `stmt` itself, or a `[…]` substitution in its words, may write.
+pub(crate) fn writes_of(stmt: &Statement, registry: &CommandRegistry) -> BTreeSet<String> {
+    use crate::ir_helpers::{
+        evaluated_command_substitutions, variable_write_effects_from_commands,
+    };
+    let embedded = evaluated_command_substitutions(stmt, registry);
+    let mut names = variable_write_effects_from_commands(embedded.all_commands(), registry).names;
+    names.extend(defs_of_with_registry(stmt, Some(registry)));
+    names.into_iter().collect()
 }
 
 // Dominator algorithms
@@ -1310,14 +1419,11 @@ pub(crate) fn compute_phi_vars(
     registry: &CommandRegistry,
     elems: &ArrayElems,
 ) -> HashMap<BlockId, HashSet<String>> {
-    let (names, sites) = nonlocal_names_and_defsites(
-        func,
-        &func.reachable_blocks(),
-        registry,
-        elems,
-        tcl_lexer::LexerConfig::for_profile(registry.profile()),
-    );
-    place_phi_vars(func, df, &names, &sites)
+    let reachable = func.reachable_blocks();
+    let config = tcl_lexer::LexerConfig::for_profile(registry.profile());
+    let reads = StatementReads::of(func, registry, config);
+    let found = nonlocal_names_and_defsites(func, &reachable, registry, elems, &reads, config);
+    place_phi_vars(func, df, &found.nonlocal_names, &found.defsites)
 }
 
 fn place_phi_vars(
@@ -1374,17 +1480,10 @@ pub(crate) type ArrayElems = FxHashMap<String, BTreeSet<String>>;
 fn collect_array_elems(
     func: &cfg::Function,
     registry: &CommandRegistry,
+    reads: &StatementReads,
     config: tcl_lexer::LexerConfig,
 ) -> ArrayElems {
-    let mut scanner = VarReferenceScanner::with_config(
-        VarScanOptions {
-            include_var_read_roles: true,
-            recurse_cmd_substitutions: true,
-            include_reads_before_write: false,
-            element_qualified: true,
-        },
-        config,
-    );
+    let mut scanner = VarReferenceScanner::with_config(RENAME_SCAN, config);
     let mut elems: ArrayElems = ArrayElems::default();
     let note = |name: &str, elems: &mut ArrayElems| {
         if let Some(open) = name.find('(') {
@@ -1394,37 +1493,20 @@ fn collect_array_elems(
                 .insert(name.to_owned());
         }
     };
-    for block in func.blocks.values() {
-        for stmt in &block.statements {
-            for d in defs_of_with_registry(stmt, Some(registry))
-                .into_iter()
-                .chain(switch_may_defs(stmt, registry))
-            {
+    for (id, block) in &func.blocks {
+        for (stmt, read) in block.statements.iter().zip(reads.of_block(*id)) {
+            for d in &read.defs {
+                note(d, &mut elems);
+            }
+            for d in switch_may_defs(stmt, registry) {
                 note(&d, &mut elems);
             }
-            for u in uses_of(stmt, &mut scanner, registry) {
-                note(&u, &mut elems);
+            for (u, _) in &read.uses {
+                note(u, &mut elems);
             }
         }
-        match &block.terminator {
-            Some(cfg::Terminator::Branch { condition, .. }) => {
-                for u in scanner.scan_expression(condition, registry) {
-                    note(&u, &mut elems);
-                }
-            }
-            Some(cfg::Terminator::Return { value, expr, .. }) => {
-                if let Some(v) = value {
-                    for u in scanner.scan_word(v, registry) {
-                        note(&u, &mut elems);
-                    }
-                }
-                if let Some(e) = expr {
-                    for u in scanner.scan_expression(e, registry) {
-                        note(&u, &mut elems);
-                    }
-                }
-            }
-            _ => {}
+        for u in scanner.scan_terminator(block.terminator.as_ref(), registry) {
+            note(&u, &mut elems);
         }
     }
     elems
@@ -1496,40 +1578,98 @@ fn expand_uses(direct_uses: &[String], direct_defs: &[String], elems: &ArrayElem
     out
 }
 
+/// How the reads of a statement are scanned for its SSA form.
+const RENAME_SCAN: VarScanOptions = VarScanOptions {
+    include_var_read_roles: true,
+    recurse_cmd_substitutions: true,
+    include_reads_before_write: false,
+    element_qualified: true,
+};
+
+/// What one statement reads and defines: its classified uses, its definitions,
+/// and what the scripts it runs mention.
+struct StatementRead {
+    uses: Vec<(String, UseClass)>,
+    defs: Vec<String>,
+    mentions: ScriptMentions,
+}
+
+/// The reads of each statement, taken once for the placement of phis and each
+/// renaming.
+struct StatementReads(HashMap<BlockId, Vec<StatementRead>>);
+
+impl StatementReads {
+    fn of(
+        func: &cfg::Function,
+        registry: &CommandRegistry,
+        config: tcl_lexer::LexerConfig,
+    ) -> Self {
+        let mut scanner = VarReferenceScanner::with_config(RENAME_SCAN, config);
+        let mut of_statement = |stmt: &Statement| StatementRead {
+            uses: uses_of_classified(stmt, &mut scanner, registry),
+            defs: defs_of_with_registry(stmt, Some(registry)),
+            mentions: ScriptMentions::of_statement(stmt, registry, func.top_level),
+        };
+        Self(
+            func.blocks
+                .iter()
+                .map(|(id, block)| {
+                    (
+                        *id,
+                        block.statements.iter().map(&mut of_statement).collect(),
+                    )
+                })
+                .collect(),
+        )
+    }
+
+    fn of_block(&self, block: BlockId) -> &[StatementRead] {
+        self.0.get(&block).map_or(&[], Vec::as_slice)
+    }
+}
+
+/// What the placement of phis starts from.
+struct PhiCandidates {
+    /// The names a block reads that it has not written before.
+    nonlocal_names: FxHashSet<String>,
+    defsites: FxHashMap<String, FxHashSet<BlockId>>,
+    /// Those of `nonlocal_names` that only a call that [`may_read_any_name`]
+    /// reads, or an assignment that may run another command.
+    merged_for_calls: FxHashSet<String>,
+}
+
 fn nonlocal_names_and_defsites(
     func: &cfg::Function,
     reachable: &HashSet<BlockId>,
     registry: &CommandRegistry,
     elems: &ArrayElems,
+    reads: &StatementReads,
     config: tcl_lexer::LexerConfig,
-) -> (FxHashSet<String>, FxHashMap<String, FxHashSet<BlockId>>) {
-    let mut scanner = VarReferenceScanner::with_config(
-        VarScanOptions {
-            include_var_read_roles: true,
-            recurse_cmd_substitutions: true,
-            include_reads_before_write: false,
-            element_qualified: true,
-        },
-        config,
-    );
+) -> PhiCandidates {
+    let mut scanner = VarReferenceScanner::with_config(RENAME_SCAN, config);
     let mut nonlocal_names: FxHashSet<String> = FxHashSet::default();
     let mut defsites: FxHashMap<String, FxHashSet<BlockId>> = FxHashMap::default();
     // Each script the CFG does not lower, with the names its block defines
     // before it.
-    let mut scripts: Vec<(ScriptMentions, FxHashSet<String>)> = Vec::new();
+    let mut scripts: Vec<(Cow<'_, ScriptMentions>, FxHashSet<String>)> = Vec::new();
+    // The arrays that a statement only checks, which count as read where a
+    // definition reaches the block.
+    let mut checked: Vec<(String, BlockId)> = Vec::new();
+    // The names an assignment keeps only because it may run another command.
+    let mut overwritten: FxHashSet<String> = FxHashSet::default();
 
     for bn in reachable {
         let Some(block) = func.blocks.get(bn) else {
             continue;
         };
         let mut defined_here: FxHashSet<String> = FxHashSet::default();
-        for stmt in &block.statements {
-            let direct_uses = uses_of(stmt, &mut scanner, registry);
-            let direct_defs = defs_of_with_registry(stmt, Some(registry));
+        for (stmt, read) in block.statements.iter().zip(reads.of_block(*bn)) {
+            let direct_uses: Vec<String> = read.uses.iter().map(|(name, _)| name.clone()).collect();
+            let direct_defs = &read.defs;
             // A name an opaque `switch`'s arms may write keeps the value it
             // held when no arm runs, so the statement reads it as well as
             // defining it.
-            let may_defs = switch_may_defs(stmt, registry);
+            let may_defs = may_defs_in(func, stmt, registry);
             let all_defs: Vec<String> = direct_defs.iter().chain(&may_defs).cloned().collect();
             for u in direct_uses
                 .iter()
@@ -1537,13 +1677,21 @@ fn nonlocal_names_and_defsites(
                 .chain(expand_uses(&direct_uses, &all_defs, elems))
                 .chain(may_defs.iter().cloned())
             {
-                if !defined_here.contains(&u) {
+                if defined_here.contains(&u) {
+                    continue;
+                }
+                if spells_target(stmt, &u) && !direct_uses.contains(&u) {
+                    overwritten.insert(u);
+                    continue;
+                }
+                if only_checks_its_array(stmt, array_of(&u), registry) {
+                    checked.push((u, *bn));
+                } else {
                     nonlocal_names.insert(u);
                 }
             }
-            let mentions = ScriptMentions::of_statement(stmt, registry, func.top_level);
-            if !mentions.is_empty() {
-                scripts.push((mentions, defined_here.clone()));
+            if !read.mentions.is_empty() {
+                scripts.push((Cow::Borrowed(&read.mentions), defined_here.clone()));
             }
             for var in expand_defs(&all_defs, elems) {
                 defsites.entry(var.clone()).or_default().insert(*bn);
@@ -1554,20 +1702,7 @@ fn nonlocal_names_and_defsites(
         // condition's `$a(k)` must place the element's phi), and a base
         // read fans over known elements.
         let mut term_uses: Vec<String> = Vec::new();
-        match &block.terminator {
-            Some(cfg::Terminator::Branch { condition, .. }) => {
-                term_uses.extend(scanner.scan_expression(condition, registry));
-            }
-            Some(cfg::Terminator::Return { value, expr, .. }) => {
-                if let Some(v) = value {
-                    term_uses.extend(scanner.scan_word(v, registry));
-                }
-                if let Some(e) = expr {
-                    term_uses.extend(scanner.scan_expression(e, registry));
-                }
-            }
-            _ => {}
-        }
+        term_uses.extend(scanner.scan_terminator(block.terminator.as_ref(), registry));
         for u in term_uses
             .iter()
             .cloned()
@@ -1580,7 +1715,7 @@ fn nonlocal_names_and_defsites(
         let mentions =
             ScriptMentions::of_terminator(block.terminator.as_ref(), registry, func.top_level);
         if !mentions.is_empty() {
-            scripts.push((mentions, defined_here));
+            scripts.push((Cow::Owned(mentions), defined_here));
         }
     }
     for (mentions, defined_before) in scripts {
@@ -1591,7 +1726,88 @@ fn nonlocal_names_and_defsites(
                 .filter(|name| !defined_before.contains(name)),
         );
     }
-    (nonlocal_names, defsites)
+    for (name, block) in checked {
+        if !nonlocal_names.contains(&name)
+            && defsites
+                .get(&name)
+                .is_some_and(|sites| a_successor_path_reaches(func, sites, block))
+        {
+            nonlocal_names.insert(name);
+        }
+    }
+    // Code the module cannot see may read any name, so a merge ahead of it is
+    // one it observes.
+    let ahead = blocks_ahead_of_unseen_code(func, reachable);
+    let merged_for_calls: FxHashSet<String> = defsites
+        .iter()
+        .filter(|(name, sites)| {
+            !nonlocal_names.contains(*name)
+                && (overwritten.contains(*name) || !sites.is_disjoint(&ahead))
+        })
+        .map(|(name, _)| name.clone())
+        .collect();
+    nonlocal_names.extend(merged_for_calls.iter().cloned());
+    PhiCandidates {
+        nonlocal_names,
+        defsites,
+        merged_for_calls,
+    }
+}
+
+/// The blocks from whose end control can pass to a call that
+/// [`may_read_any_name`].
+fn blocks_ahead_of_unseen_code(
+    func: &cfg::Function,
+    reachable: &HashSet<BlockId>,
+) -> FxHashSet<BlockId> {
+    let mut work: Vec<BlockId> = reachable
+        .iter()
+        .filter(|id| {
+            func.blocks
+                .get(id)
+                .is_some_and(|block| block.statements.iter().any(may_read_any_name))
+        })
+        .copied()
+        .collect();
+    let mut ahead = FxHashSet::default();
+    if work.is_empty() {
+        return ahead;
+    }
+    let predecessors = func.predecessors_fx();
+    while let Some(id) = work.pop() {
+        for previous in predecessors.get(&id).into_iter().flatten() {
+            if ahead.insert(*previous) {
+                work.push(*previous);
+            }
+        }
+    }
+    ahead
+}
+
+/// Whether control can pass from the end of one of `from` to `target`.
+fn a_successor_path_reaches(
+    func: &cfg::Function,
+    from: &FxHashSet<BlockId>,
+    target: BlockId,
+) -> bool {
+    let mut seen: FxHashSet<BlockId> = FxHashSet::default();
+    let mut work: Vec<BlockId> = from.iter().copied().collect();
+    while let Some(id) = work.pop() {
+        for next in func.block_successors(id) {
+            if next == target {
+                return true;
+            }
+            if seen.insert(next) {
+                work.push(next);
+            }
+        }
+    }
+    false
+}
+
+/// The array of an element's name, or the name itself.
+fn array_of(name: &str) -> &str {
+    name.split_once('(').map_or(name, |(array, _)| array)
 }
 
 // Variable-use extraction
@@ -1606,23 +1822,24 @@ fn nonlocal_names_and_defsites(
 /// bodies when we can positively identify them as single-token
 /// braced literals.
 fn is_braced_arg(tokens: Option<&CommandTokens>, arg_index: usize) -> bool {
-    let Some(tokens) = tokens else {
-        return false;
-    };
     // tokens.argv includes the command name at index 0; args are 1-based.
-    let tok_index = arg_index + 1;
-    if tok_index >= tokens.single_token_word.len() {
-        return false;
-    }
-    if !tokens.single_token_word[tok_index] {
-        return false;
-    }
+    tokens.is_some_and(|tokens| {
+        is_braced_word(&tokens.single_token_word, &tokens.argv_texts, arg_index + 1)
+    })
+}
+
+fn is_braced_word(single_token_word: &[bool], argv_texts: &[String], word: usize) -> bool {
     // A single-token word from a VAR or CMD token is not braced.
-    if let Some(text) = tokens.argv_texts.get(tok_index) {
-        !text.starts_with("${") && !text.starts_with('[')
-    } else {
-        true
-    }
+    single_token_word.get(word) == Some(&true)
+        && argv_texts
+            .get(word)
+            .is_none_or(|text| !text.starts_with("${") && !text.starts_with('['))
+}
+
+/// Whether argument `index` of `command` is one braced word.
+pub(crate) fn is_braced_text(command: &crate::segmenter::SegmentedCommand, index: usize) -> bool {
+    is_braced_word(&command.single_token_word, &command.texts, index + 1)
+        && command.argv[index + 1].kind == tcl_lexer::TokenType::Str
 }
 
 /// Return BODY arg indices that should be excluded from local statement uses.
@@ -1634,6 +1851,17 @@ pub(crate) fn structural_body_indices(
     command: &str,
     args: &[String],
     tokens: Option<&CommandTokens>,
+    registry: &CommandRegistry,
+) -> HashSet<usize> {
+    structural_word_indices(command, args, &|idx| is_braced_arg(tokens, idx), registry)
+}
+
+/// [`structural_body_indices`] where `braced` says which arguments are one
+/// braced word.
+pub(crate) fn structural_word_indices(
+    command: &str,
+    args: &[String],
+    braced: &dyn Fn(usize) -> bool,
     registry: &CommandRegistry,
 ) -> HashSet<usize> {
     use tcl_registry::{ArgRole, BodyKind};
@@ -1649,9 +1877,7 @@ pub(crate) fn structural_body_indices(
     // user proc / TclOO body / recovery artefact — is NOT skipped: its braced
     // body still recurses.
     if registry.get(command).is_none() && registry.known_in_any_dialect(command) {
-        return (0..args.len())
-            .filter(|&idx| is_braced_arg(tokens, idx))
-            .collect();
+        return (0..args.len()).filter(|&idx| braced(idx)).collect();
     }
 
     // The registry-declared `body_kind` on each spec /
@@ -1674,13 +1900,13 @@ pub(crate) fn structural_body_indices(
     // duplicates it, drawing a false `W210` on the lambda's own parameters
     // Unconditional, not gated on `body_kind`: the role is
     // itself the "fresh frame" statement.  A *dynamic* lambda (`apply
-    // $lambda`) is not braced, so `is_braced_arg` keeps it a genuine read.
+    // $lambda`) is not braced, so `braced` keeps it a genuine read.
     let lambda_words: HashSet<usize> = {
         let arg_strs: Vec<&str> = args.iter().map(String::as_str).collect();
         registry
             .arg_indices_for_role(command, &arg_strs, ArgRole::LambdaLiteral)
             .into_iter()
-            .filter(|&idx| idx < args.len() && is_braced_arg(tokens, idx))
+            .filter(|&idx| idx < args.len() && braced(idx))
             .collect()
     };
 
@@ -1699,13 +1925,55 @@ pub(crate) fn structural_body_indices(
             let candidates = registry.arg_indices_for_role(command, &arg_strs, ArgRole::Body);
             return candidates
                 .into_iter()
-                .filter(|&idx| idx < args.len() && is_braced_arg(tokens, idx))
+                .filter(|&idx| idx < args.len() && braced(idx))
                 .chain(lambda_words)
                 .collect();
         }
     }
 
     lambda_words
+}
+
+/// `script`, a body that runs in the enclosing frame, with the words that do
+/// not blanked: the bodies of the procedures, methods, lambdas and namespaces
+/// it defines. `catch {proc m {x} {return $x}}` reads no `x` here.
+pub(crate) fn in_frame_script<'s>(
+    script: &'s str,
+    config: tcl_lexer::LexerConfig,
+    registry: &CommandRegistry,
+    depth: u32,
+) -> std::borrow::Cow<'s, str> {
+    use tcl_registry::ArgRole;
+
+    let mut out = std::borrow::Cow::Borrowed(script);
+    if crate::depth_guard::MAX_BRACKET_TEXT_DEPTH.exceeded(depth) || !script.contains('{') {
+        return out;
+    }
+    for command in crate::segmenter::segment_commands_with_offset_and_config(script, 0, config) {
+        let Some((head, args)) = command.texts.split_first() else {
+            continue;
+        };
+        let braced = |idx: usize| is_braced_text(&command, idx);
+        let elsewhere = structural_word_indices(head, args, &braced, registry);
+        let words: Vec<&str> = args.iter().map(String::as_str).collect();
+        let here = registry.arg_indices_for_role(head, &words, ArgRole::Body);
+        for (idx, arg) in args.iter().enumerate().filter(|(idx, _)| braced(*idx)) {
+            let replacement = if elsewhere.contains(&idx) {
+                " ".repeat(arg.len())
+            } else if here.contains(&idx) {
+                in_frame_script(arg, config, registry, depth + 1).into_owned()
+            } else {
+                continue;
+            };
+            let token = &command.argv[idx + 1];
+            let start = (token.span.start() + u32::from(token.content_offset)) as usize;
+            if script.get(start..start + arg.len()) == Some(arg) {
+                out.to_mut()
+                    .replace_range(start..start + arg.len(), &replacement);
+            }
+        }
+    }
+    out
 }
 
 /// Extract variable names used (read) by an IR statement.
@@ -1868,6 +2136,12 @@ pub fn uses_of_classified(
         // the CFG builder before SSA construction, so they never reach here.
         _ => {}
     }
+
+    // The roles above count a word that expands as one argument. The names in
+    // it keep a store, and are too indirect to report on.
+    let expanded = scanner.names_read_by_expansion(stmt, registry);
+    reads_own_def.extend(expanded.iter().cloned());
+    found.quoted.extend(expanded);
 
     // Exclude variables defined by this statement, unless they're
     // read-before-write.  Route through the registry so
@@ -2033,6 +2307,31 @@ fn set_value_reads(
     scanner.scan_word(value, registry)
 }
 
+/// Whether the registry says which of its targets a call of a package's command
+/// reads: `cmdline::getopt argv {a.arg} opt val` reads `argv` alone.
+fn names_the_targets_it_reads(stmt: &Statement, registry: &CommandRegistry) -> bool {
+    let Statement::Call {
+        command,
+        canonical_command,
+        args,
+        defs,
+        reads,
+        ..
+    } = stmt
+    else {
+        return false;
+    };
+    let head = canonical_command.as_deref().unwrap_or(command);
+    let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    reads.iter().any(|name| defs.contains(name))
+        && registry
+            .get(head)
+            .is_some_and(|spec| spec.tcllib_package.is_some())
+        && !registry
+            .call_traits(head, &args)
+            .contains(tcl_registry::Traits::READS_BEFORE_WRITE)
+}
+
 /// Variable reads of a [`Statement::Call`]: its head + non-body argument
 /// words, generic lowering-provided reads (`reads`), a read-modify-write
 /// target (`reads_own_defs`), and the ordinary direct-registry fallback for a
@@ -2069,6 +2368,17 @@ fn uses_in_call(
         found,
     );
     let vars_found = &mut found.substituted;
+    // A loop header's list words are text, not the source's tokens.
+    if foreach_groups.is_some() {
+        for (index, list) in args.iter().enumerate() {
+            if !tokens
+                .as_ref()
+                .is_some_and(|tokens| tokens.arg_is_braced_literal(index))
+            {
+                vars_found.extend(substituted_text_reads(list, scanner, registry));
+            }
+        }
+    }
     // Every word is substituted before the command writes, so a name it both
     // substitutes and defines is read first: `regsub b $n X n` (#3281). A
     // write by a `[…]` in its words is in `reads` as well, handled below.
@@ -2115,14 +2425,15 @@ fn uses_in_call(
         }
     }
     if *reads_own_defs {
-        // A loop header over a list that may be empty keeps each variable's
-        // value without reading it.
-        let kept = if foreach_groups.is_some() {
+        // A loop header over a list that may be empty, or a `try` handler that
+        // shares its body, keeps each variable's value without reading it.
+        let kept = if may_keep_its_names(stmt) {
             &mut found.quoted
         } else {
             &mut found.by_name
         };
-        for name in defs {
+        let named = names_the_targets_it_reads(stmt, registry);
+        for name in defs.iter().filter(|name| !named || reads.contains(name)) {
             kept.insert(name.clone());
             reads_own_def.insert(name.clone());
         }
@@ -2162,14 +2473,16 @@ fn uses_in_call(
     // `invocation_traits` rather than `get`, because `binary scan` carries the
     // trait on its *subcommand*.
     let arg_strs: Vec<&str> = args.iter().map(String::as_str).collect();
-    let conditionally_writes = registry
-        .invocation_traits(
-            canonical_command.as_deref().unwrap_or(command),
-            &arg_strs,
-            registry.own_surface_query(),
-        )
-        .contains(tcl_registry::Traits::CONDITIONAL_VARIABLE_WRITE);
-    if conditionally_writes {
+    let traits = registry.invocation_traits(
+        canonical_command.as_deref().unwrap_or(command),
+        &arg_strs,
+        registry.own_surface_query(),
+    );
+    // `array set k …` fails where `k` is a scalar, so it observes the store
+    // that made it one (#3403).
+    if traits.contains(tcl_registry::Traits::CONDITIONAL_VARIABLE_WRITE)
+        || traits.contains(tcl_registry::Traits::WHOLE_ARRAY_ARG)
+    {
         for name in defs {
             found.by_name.insert(name.clone());
             reads_own_def.insert(name.clone());
@@ -2198,14 +2511,32 @@ fn uses_in_assignment(
             rod.insert(norm.to_owned());
         }
     };
+    // The target word is substituted whole, the index of a static array too:
+    // `set arr($i) 1` reads `i`.
+    if let Statement::AssignConst {
+        name,
+        name_braced: false,
+        ..
+    }
+    | Statement::AssignExpr {
+        name,
+        name_braced: false,
+        ..
+    }
+    | Statement::AssignValue {
+        name,
+        name_braced: false,
+        ..
+    }
+    | Statement::Incr {
+        name,
+        name_braced: false,
+        ..
+    } = stmt
+    {
+        vars_found.extend(substituted_text_reads(name, scanner, registry));
+    }
     match stmt {
-        Statement::AssignConst {
-            name, name_braced, ..
-        } => {
-            if is_dynamic_write_target(name, *name_braced) {
-                vars_found.extend(scanner.scan_word(name, registry));
-            }
-        }
         Statement::AssignExpr {
             name,
             name_braced,
@@ -2213,9 +2544,7 @@ fn uses_in_assignment(
             ..
         } => {
             vars_found.extend(scanner.scan_expression(expr, registry));
-            if is_dynamic_write_target(name, *name_braced) {
-                vars_found.extend(scanner.scan_word(name, registry));
-            } else {
+            if !is_dynamic_write_target(name, *name_braced) {
                 note_reads_own(name, *name_braced, scanner, vars_found, reads_own_def);
             }
         }
@@ -2235,9 +2564,7 @@ fn uses_in_assignment(
             // `puts [list [expr {0 in $x}]]` does. Same owner, one more
             // statement kind — not a second recovery.
             scan_nested_substitution_words(tokens.as_ref(), scanner, registry, vars_found);
-            if is_dynamic_write_target(name, *name_braced) {
-                vars_found.extend(scanner.scan_word(name, registry));
-            } else {
+            if !is_dynamic_write_target(name, *name_braced) {
                 note_reads_own(name, *name_braced, scanner, vars_found, reads_own_def);
             }
         }
@@ -2248,9 +2575,7 @@ fn uses_in_assignment(
             amount_braced,
             ..
         } => {
-            if is_dynamic_write_target(name, *name_braced) {
-                vars_found.extend(scanner.scan_word(name, registry));
-            } else {
+            if !is_dynamic_write_target(name, *name_braced) {
                 // `incr a` names the cell it mutates; there is no `$a` word.
                 let norm = scanner.canonical_name_braced(name, *name_braced);
                 if !norm.is_empty() {
@@ -2261,7 +2586,7 @@ fn uses_in_assignment(
             // A braced amount substitutes nothing: `incr x {$n}` reads no
             // `n` (it raises `expected integer but got "$n"`).
             if let Some(amt) = amount.as_ref().filter(|_| !*amount_braced) {
-                vars_found.extend(scanner.scan_word(amt, registry));
+                vars_found.extend(substituted_text_reads(amt, scanner, registry));
             }
         }
         _ => {}
@@ -2320,6 +2645,8 @@ fn scan_command_words(
     let arg_strs: Vec<&str> = args.iter().map(String::as_str).collect();
     let expr_indices =
         registry.arg_indices_for_role(lookup, &arg_strs, tcl_registry::ArgRole::Expr);
+    let own_frame_bodies =
+        registry.arg_indices_for_role(lookup, &arg_strs, tcl_registry::ArgRole::Body);
     // Whether the registry describes this command at all — the difference
     // between a braced word that is known **data** and one that is merely
     // *unclassified*. See [`braced_word_class`].
@@ -2335,7 +2662,21 @@ fn scan_command_words(
                 .extend(scanner.scan_expression(&expr, registry));
             continue;
         }
-        for name in scanner.scan_word(arg, registry) {
+        let config = tcl_lexer::LexerConfig::for_profile(registry.profile());
+        let read = if braced && own_frame_bodies.contains(&idx) && arg.contains('$') {
+            in_frame_script(arg, config, registry, 0)
+        } else {
+            std::borrow::Cow::Borrowed(arg.as_str())
+        };
+        // Text that spells a command is no read here, but something may run it.
+        let if_run = scanner.names_read_if_run(&read, registry);
+        let mut names = scanner.scan_word(&read, registry);
+        if braced {
+            names.extend(if_run);
+        } else {
+            out.quoted.extend(if_run);
+        }
+        for name in names {
             let class = braced_word_class(&BracedWordSite {
                 braced,
                 evaluated_in_frame: in_frame_braced.contains(&idx),
@@ -2343,7 +2684,7 @@ fn scan_command_words(
                 word: arg,
                 name: &name,
                 registry,
-                config: tcl_lexer::LexerConfig::for_profile(registry.profile()),
+                config,
             });
             match class {
                 UseClass::Quoted => out.quoted.insert(name),
@@ -2425,6 +2766,24 @@ fn scan_nested_substitution_words(
     }
 }
 
+/// The reads of a substituted word kept as text, without its tokens: an
+/// `incr` amount, the list of a loop header, the name an assignment writes.
+pub(crate) fn substituted_text_reads(
+    text: &str,
+    scanner: &mut VarReferenceScanner,
+    registry: &CommandRegistry,
+) -> BTreeSet<String> {
+    let mut reads = scanner.scan_word(text, registry);
+    if !text.contains('[') {
+        return reads;
+    }
+    let lifted = crate::word_subst::lifted_calls_in_value(text, scanner.lexer_config());
+    for (_, expr) in word_expressions(lifted, registry) {
+        reads.extend(scanner.scan_expression(&expr, registry));
+    }
+    reads
+}
+
 /// Expressions reached by ordinary command-level substitutions in a word.
 /// The unbraced words are already scanned for their eager substitutions.
 pub(crate) fn nested_word_expressions(
@@ -2447,8 +2806,12 @@ pub(crate) fn word_expressions(
             spec.traits
                 .contains(tcl_registry::Traits::EXPR_CONCATENATES_ARGS)
         });
-        let indices =
-            registry.arg_indices_for_role(&call.command, &args, tcl_registry::ArgRole::Expr);
+        // Every word of a joined expression is read, not only the first.
+        let indices = if joins {
+            (0..args.len()).collect()
+        } else {
+            registry.arg_indices_for_role(&call.command, &args, tcl_registry::ArgRole::Expr)
+        };
         if joins
             && args.len() > 1
             && call.arg_words.len() == args.len()
@@ -2464,7 +2827,10 @@ pub(crate) fn word_expressions(
                 .iter()
                 .any(|word| matches!(word, WordExpr::BracedLiteral { .. }))
             {
-                let expr = crate::parse_expr_for_profile(&args.join(" "), registry.profile());
+                // `args` keeps each word's braces, which would make a braced
+                // word a string operand: `expr {$k} + 1` reads `k` (#3423).
+                let words: Vec<String> = call.arg_words.iter().map(WordExpr::legacy_text).collect();
+                let expr = crate::parse_expr_for_profile(&words.join(" "), registry.profile());
                 expressions.push((call.command, expr));
             }
             continue;
@@ -2666,12 +3032,6 @@ fn switch_reads_uncached(
             &mut reads.substituted
         };
         pattern_sink.extend(scanner.scan_word(&arm.pattern, registry));
-        if let Some(body) = &arm.body {
-            reads.merge(free_reads_in_script(body, scanner, registry));
-        }
-    }
-    if let Some(db) = default_body {
-        reads.merge(free_reads_in_script(db, scanner, registry));
     }
     for body in arms
         .iter()
@@ -2682,12 +3042,36 @@ fn switch_reads_uncached(
         // whether it may see an unset cell depends on guards, conditions and
         // completions inside the arm that the collapsed statement cannot
         // carry, so read-before-set is left to the lowered pipeline.
-        for name in arm_entry_reads(body, scanner, registry) {
-            reads.quoted.insert(name.clone());
-            reads_own_def.insert(name);
+        let at_entry = arm_entry_reads(body, scanner, registry);
+        let mut free = free_reads_in_script(body, scanner, registry);
+        // A substitution in the arm sets the name before every read of it
+        // (`set rc [catch {…} err]; puts $err`).
+        if !destroys_a_variable(body, registry) {
+            let mut written = BTreeSet::new();
+            nested_writes(body, registry, &mut written);
+            (free.substituted).retain(|name| at_entry.contains(name) || !written.contains(name));
         }
+        reads.merge(free);
+        reads.quoted.extend(at_entry.iter().cloned());
+        reads_own_def.extend(at_entry);
     }
     reads
+}
+
+/// Whether a command of `body`, or one in a `[…]` there, unsets a variable.
+fn destroys_a_variable(body: &crate::ir::Script, registry: &CommandRegistry) -> bool {
+    use crate::ir_helpers::{destroyed_by_commands, evaluated_command_substitutions};
+    let mut found = false;
+    crate::ir::for_each_statement(body, &mut |stmt| {
+        found = found
+            || crate::cfg_builder::destroyed_names(stmt, registry).is_some()
+            || !destroyed_by_commands(
+                evaluated_command_substitutions(stmt, registry).all_commands(),
+                registry,
+            )
+            .is_empty();
+    });
+    found
 }
 
 /// The names `body`, run as an opaque `switch` arm, may read before it writes
@@ -2725,21 +3109,8 @@ fn arm_entry_reads(
                 }
             }
         }
-        let terminator_reads = match func.blocks.get(id).and_then(|b| b.terminator.as_ref()) {
-            Some(cfg::Terminator::Branch { condition, .. }) => {
-                scanner.scan_expression(condition, registry)
-            }
-            Some(cfg::Terminator::Return { value, expr, .. }) => {
-                let mut names = value
-                    .as_ref()
-                    .map_or_else(BTreeSet::new, |v| scanner.scan_word(v, registry));
-                if let Some(e) = expr {
-                    names.extend(scanner.scan_expression(e, registry));
-                }
-                names
-            }
-            _ => BTreeSet::new(),
-        };
+        let terminator = func.blocks.get(id).and_then(|b| b.terminator.as_ref());
+        let terminator_reads = scanner.scan_terminator(terminator, registry);
         for name in terminator_reads {
             let version = ssa
                 .var_symbol(&name)
@@ -2866,6 +3237,9 @@ fn reads_in_stmt(
             iterators, body, ..
         } => {
             for it in iterators {
+                if let Some(word) = &it.vars_word {
+                    reads.substituted.extend(scanner.scan_word(word, registry));
+                }
                 // A braced value word is literal list text — `foreach n {a $b
                 // c}` iterates the three characters `$b`, it does not read
                 // `b`. The name is still *recorded*, as `Quoted`: dropping it
@@ -2879,6 +3253,9 @@ fn reads_in_stmt(
                 };
                 sink.extend(scanner.scan_word(&it.list_arg, registry));
             }
+            reads
+                .by_name
+                .extend(stmt.iterated_array().map(str::to_owned));
             reads.merge(reads_in_script(body, scanner, registry));
         }
         Statement::Catch { body, .. } => {
@@ -2892,6 +3269,9 @@ fn reads_in_stmt(
         } => {
             reads.merge(reads_in_script(body, scanner, registry));
             for handler in handlers {
+                for word in handler.substituted_words() {
+                    reads.substituted.extend(scanner.scan_word(word, registry));
+                }
                 reads.merge(reads_in_script(&handler.body, scanner, registry));
             }
             if let Some(fb) = finally_body {
@@ -3020,8 +3400,13 @@ struct RenameOutputs {
     entry_versions: HashMap<BlockId, HashMap<String, Version>>,
     exit_versions: HashMap<BlockId, HashMap<String, Version>>,
     stmt_infos: HashMap<BlockId, Vec<SsaStatement>>,
-    /// The versions live at each call to a command the module cannot see.
+    /// The versions live at each call that [`may_read_any_name`].
     unseen_call_versions: Vec<(String, Version)>,
+    /// Those of them that a diagnostic counts as read, with every version they
+    /// merge.
+    named_call_versions: Vec<(String, Version)>,
+    /// Those of them that a diagnostic counts as read by themselves.
+    plain_call_versions: Vec<(String, Version)>,
 }
 
 /// Add variable definitions introduced through a registry-typed instance's
@@ -3235,25 +3620,8 @@ fn intern_terminator_reads(
     registry: &CommandRegistry,
 ) {
     for block in func.blocks.values() {
-        match &block.terminator {
-            Some(cfg::Terminator::Branch { condition, .. }) => {
-                for u in scanner.scan_expression(condition, registry) {
-                    interner.intern(&u);
-                }
-            }
-            Some(cfg::Terminator::Return { value, expr, .. }) => {
-                if let Some(v) = value {
-                    for u in scanner.scan_word(v, registry) {
-                        interner.intern(&u);
-                    }
-                }
-                if let Some(e) = expr {
-                    for u in scanner.scan_expression(e, registry) {
-                        interner.intern(&u);
-                    }
-                }
-            }
-            _ => {}
+        for u in scanner.scan_terminator(block.terminator.as_ref(), registry) {
+            interner.intern(&u);
         }
     }
 }
@@ -3321,19 +3689,21 @@ fn assemble_ssa_blocks(
 /// version stacks / counters keyed by variable name, the use-scanner and
 /// name interner, and the accumulated per-block [`RenameOutputs`].
 struct RenameWalk {
-    /// The function runs at the global level.
-    global: bool,
     version_counter: HashMap<String, Version>,
     stacks: HashMap<String, Vec<Version>>,
-    scanner: VarReferenceScanner,
+    /// Names whose top version changed since the last unseen call marker.
+    moved_since_marker: HashSet<String>,
     interner: VarInterner,
     out: RenameOutputs,
     value_clobbers: ValueClobbers,
     clobber_bindings: FxHashMap<(Symbol, Version), Version>,
+    /// For each merge placed only for a call to unseen code, the version its
+    /// block would otherwise start with.
+    before_merge: HashMap<(String, Version), Version>,
 }
 
 impl RenameWalk {
-    fn new(func: &cfg::Function, config: tcl_lexer::LexerConfig) -> Self {
+    fn new(func: &cfg::Function) -> Self {
         let mut out = RenameOutputs::default();
         for id in func.blocks.keys() {
             out.phi_versions.insert(*id, HashMap::new());
@@ -3343,22 +3713,14 @@ impl RenameWalk {
             out.stmt_infos.insert(*id, Vec::new());
         }
         Self {
-            global: func.top_level,
             version_counter: HashMap::new(),
             stacks: HashMap::new(),
-            scanner: VarReferenceScanner::with_config(
-                VarScanOptions {
-                    include_var_read_roles: true,
-                    recurse_cmd_substitutions: true,
-                    include_reads_before_write: false,
-                    element_qualified: true,
-                },
-                config,
-            ),
+            moved_since_marker: HashSet::new(),
             interner: VarInterner::default(),
             out,
             value_clobbers: HashMap::new(),
             clobber_bindings: FxHashMap::default(),
+            before_merge: HashMap::new(),
         }
     }
 
@@ -3385,21 +3747,71 @@ impl RenameWalk {
         let vn = self.version_counter.get(var).copied().unwrap_or(0) + 1;
         self.version_counter.insert(var.to_owned(), vn);
         self.stacks.entry(var.to_owned()).or_default().push(vn);
+        self.moved_since_marker.insert(var.to_owned());
         vn
     }
 
     /// Snapshot the currently-visible (var, version) pairs (those with a live
-    /// version > 0), including this block's phi targets.
-    fn visible_versions(&self, bn: BlockId) -> HashMap<String, Version> {
-        let mut visible_vars: BTreeSet<String> = self.stacks.keys().cloned().collect();
-        visible_vars.extend(self.out.phi_versions[&bn].keys().cloned());
-        visible_vars
+    /// version > 0).
+    fn visible_versions(&self) -> HashMap<String, Version> {
+        self.stacks
             .iter()
-            .filter_map(|v| {
-                let t = self.top(v);
-                (t > 0).then(|| (v.clone(), t))
+            .filter_map(|(name, versions)| {
+                let top = *versions.last()?;
+                (top > 0).then(|| (name.clone(), top))
             })
             .collect()
+    }
+
+    /// Record the versions that the call `marker` marks may read, and which of
+    /// them a diagnostic counts as read by it. An alias the call does not place
+    /// can only be to a name in a computed word (`p $name`).
+    ///
+    /// Only a version that moved since the previous marker needs a record: the
+    /// others have theirs. A name the call spells keeps its version pending,
+    /// because the next call may not spell it.
+    fn record_call_reads(&mut self, marker: &Statement, block: &[Statement]) {
+        let unseen = is_unseen_call_marker(marker);
+        let args = block.iter().find_map(|stmt| match stmt {
+            Statement::Call { args, .. }
+                if stmt.span() == marker.span() && !is_effect_marker(stmt) =>
+            {
+                Some(args.as_slice())
+            }
+            _ => None,
+        });
+        let any_name =
+            !unseen && args.is_none_or(|args| args.iter().any(|arg| arg.contains(['$', '['])));
+        if any_name {
+            let live = self.visible_versions();
+            self.out.unseen_call_versions.extend(live.clone());
+            self.out.named_call_versions.extend(live);
+            return;
+        }
+        let args = args.unwrap_or_default();
+        for name in args {
+            let top = self.top(name);
+            if top > 0 {
+                self.out.named_call_versions.push((name.clone(), top));
+            }
+        }
+        for name in std::mem::take(&mut self.moved_since_marker) {
+            let mut version = self.top(&name);
+            if version == 0 {
+                continue;
+            }
+            self.out.unseen_call_versions.push((name.clone(), version));
+            if args.contains(&name) {
+                self.moved_since_marker.insert(name);
+                continue;
+            }
+            while let Some(&before) = self.before_merge.get(&(name.clone(), version)) {
+                version = before;
+            }
+            if version > 0 {
+                self.out.plain_call_versions.push((name, version));
+            }
+        }
     }
 
     /// Rename one statement's uses and defs into SSA form: look up each read's
@@ -3409,11 +3821,13 @@ impl RenameWalk {
     fn rename_statement(
         &mut self,
         stmt: &Statement,
+        read: &StatementRead,
+        switch_may: &[String],
         frame: &mut RenameFrame,
         registry: &CommandRegistry,
         elems: &ArrayElems,
     ) -> SsaStatement {
-        let classified = uses_of_classified(stmt, &mut self.scanner, registry);
+        let classified = &read.uses;
         let class_of: HashMap<&str, UseClass> = classified
             .iter()
             .map(|(name, class)| (name.as_str(), *class))
@@ -3439,9 +3853,20 @@ impl RenameWalk {
                 class_of.get(base).copied()
             });
             match class {
-                // No store feeds a loop variable's first version, so a header
-                // that may bind nothing keeps none.
-                Some(UseClass::Quoted) if v == 0 && is_foreach_header(stmt) => {
+                // No store feeds the first version, so a header that may bind
+                // nothing keeps none.
+                Some(UseClass::Quoted) if v == 0 && may_keep_its_names(stmt) => {
+                    uses_map.remove(&sym);
+                }
+                // Nor does one make the scalar that `array set` fails on.
+                Some(UseClass::Name)
+                    if v == 0
+                        && only_checks_its_array(
+                            stmt,
+                            var.split('(').next().unwrap_or(var),
+                            registry,
+                        ) =>
+                {
                     uses_map.remove(&sym);
                 }
                 Some(UseClass::Quoted) => {
@@ -3454,11 +3879,10 @@ impl RenameWalk {
             }
         }
 
-        let direct_defs = defs_of_with_registry(stmt, Some(registry));
+        let direct_defs = &read.defs;
         // The names an opaque `switch`'s arms may write are may-defs too: the
         // statement leaves each as it was when no arm runs.
-        let switch_may = switch_may_defs(stmt, registry);
-        let all_defs: Vec<String> = direct_defs.iter().chain(&switch_may).cloned().collect();
+        let all_defs: Vec<String> = direct_defs.iter().chain(switch_may).cloned().collect();
         let expanded = expand_defs(&all_defs, elems);
         // A fanned element def is a *may*-write — the dynamic-key /
         // whole-array write may have hit it: record a use of its prior version
@@ -3466,7 +3890,7 @@ impl RenameWalk {
         // value alone. (The base refresh of an element write is also a may-def,
         // but reads nothing — an extra base use would make dead-store analysis
         // see every element write as an observation of the whole array.)
-        for var in self.mentioned(&ScriptMentions::of_statement(stmt, registry, self.global)) {
+        for var in self.mentioned(&read.mentions) {
             let version = self.top(&var);
             let symbol = self.interner.intern(&var);
             if let std::collections::hash_map::Entry::Vacant(slot) = uses_map.entry(symbol) {
@@ -3489,7 +3913,7 @@ impl RenameWalk {
         // same kind: where no arm writes the element, the array — or the
         // scalar the write would have raised on — holds what it held, so the
         // store before it is used too ([`refreshed_bases`]).
-        let may_bases = bases_refreshed_by(&switch_may);
+        let may_bases = bases_refreshed_by(switch_may);
         for var in switch_may.iter().cloned().chain(may_bases) {
             let sym = self.interner.intern(&var);
             if let std::collections::hash_map::Entry::Vacant(slot) = uses_map.entry(sym) {
@@ -3525,13 +3949,12 @@ impl RenameWalk {
     fn enter_block(
         &mut self,
         frame: &mut RenameFrame,
-        func: &cfg::Function,
         phi_vars: &HashMap<BlockId, HashSet<String>>,
-        registry: &CommandRegistry,
-        elems: &ArrayElems,
+        inputs: &RenameInputs<'_>,
         clobbers: &UnseenCallClobberNames,
     ) {
         let bn = frame.block;
+        let (func, registry, elems) = (inputs.func, inputs.registry, inputs.elems);
 
         // Process phi nodes — push new versions.
         let mut phi_var_list: Vec<String> = phi_vars
@@ -3540,7 +3963,11 @@ impl RenameWalk {
         phi_var_list.sort();
 
         for var in &phi_var_list {
+            let before = self.top(var);
             let ver = self.push_new(var);
+            if inputs.merged_for_calls.contains(var) {
+                self.before_merge.insert((var.clone(), ver), before);
+            }
             frame.pushed_vars.push(var.clone());
             self.out
                 .phi_versions
@@ -3556,20 +3983,26 @@ impl RenameWalk {
         }
 
         // Record entry versions.
-        let ev = self.visible_versions(bn);
+        let ev = self.visible_versions();
         *self.out.entry_versions.get_mut(&bn).unwrap() = ev;
 
         // Process statements.
         if let Some(block) = func.blocks.get(&bn) {
             let stmts: Vec<Statement> = block.statements.clone();
-            for (index, stmt) in stmts.iter().enumerate() {
-                let info = self.rename_statement(stmt, frame, registry, elems);
+            for (index, (stmt, read)) in stmts.iter().zip(inputs.reads.of_block(bn)).enumerate() {
+                let info = self.rename_statement(
+                    stmt,
+                    read,
+                    &may_defs_in(func, stmt, registry),
+                    frame,
+                    registry,
+                    elems,
+                );
                 // The versions held where the call runs, before the fresh
                 // ones it leaves are pushed below: the code it reaches may
                 // read each of them.
-                if is_unseen_call_marker(stmt) {
-                    let live = self.visible_versions(bn);
-                    self.out.unseen_call_versions.extend(live);
+                if may_read_any_name(stmt) {
+                    self.record_call_reads(stmt, &stmts);
                 }
                 self.out.stmt_infos.get_mut(&bn).unwrap().push(info);
                 if let Some(names) = clobbers.get(&bn).and_then(|markers| markers.get(&index)) {
@@ -3602,7 +4035,7 @@ impl RenameWalk {
         }
 
         // Record exit versions.
-        let xv = self.visible_versions(bn);
+        let xv = self.visible_versions();
         *self.out.exit_versions.get_mut(&bn).unwrap() = xv;
 
         // Fill in phi incoming edges for successors — the terminator's
@@ -3655,11 +4088,15 @@ pub fn build_ssa_with_config(
     registry: &CommandRegistry,
     config: tcl_lexer::LexerConfig,
 ) -> SsaFunction {
-    build_ssa_for_entry(func, registry, config, None)
+    let mut ssa = build_ssa_for_entry(func, registry, config, None);
+    crate::cell_reads::compute(func, &mut ssa, registry);
+    ssa
 }
 
 /// With known entry bindings, only bound version-zero values need clobbers.
-/// A first local store must not follow a fabricated value definition.
+/// A first local store must not follow a fabricated value definition. The
+/// caller adds the reads of shared cells, over the edges SCCP leaves
+/// ([`crate::cell_reads::restrict_to_edges`]).
 pub(crate) fn build_ssa_for_entry(
     func: &cfg::Function,
     registry: &CommandRegistry,
@@ -3690,21 +4127,23 @@ pub(crate) fn build_ssa_for_entry(
     let idom = compute_idom_fast(effective);
     let df = compute_dominance_frontier(effective, &idom);
     let tree = build_dom_tree(&idom);
-    let elems = collect_array_elems(effective, registry, config);
-    let (nonlocal_names, mut defsites) = nonlocal_names_and_defsites(
-        effective,
-        &effective.reachable_blocks(),
-        registry,
-        &elems,
-        config,
-    );
+    let reads = StatementReads::of(effective, registry, config);
+    let elems = collect_array_elems(effective, registry, &reads, config);
+    let reachable = effective.reachable_blocks();
+    let PhiCandidates {
+        nonlocal_names,
+        mut defsites,
+        merged_for_calls,
+    } = nonlocal_names_and_defsites(effective, &reachable, registry, &elems, &reads, config);
     let phi_vars = place_phi_vars(effective, &df, &nonlocal_names, &defsites);
     let inputs = RenameInputs {
         func: effective,
+        reads: &reads,
         registry,
         config,
         tree: &tree,
         elems: &elems,
+        merged_for_calls: &merged_for_calls,
     };
     let initial = build_ssa_inner(&inputs, &phi_vars, &HashMap::new());
     let clobbers = unseen_call_clobbers(func, &initial, registry, entry_bindings);
@@ -3729,8 +4168,37 @@ pub(crate) fn build_ssa_for_entry(
         })
         .collect();
     result.dominator_tree = tree;
-    result.cell_reads = crate::cell_reads::compute(effective, &result, registry);
+    result.frame_links = crate::cell_reads::frame_links(effective, &result, registry);
     result
+}
+
+/// `versions` and every version a phi among them merges: code that reads the
+/// merge reads whichever store ran.
+fn with_merged_versions(
+    mut versions: HashSet<ValueKey>,
+    blocks: &HashMap<BlockId, SsaBlock>,
+) -> HashSet<ValueKey> {
+    if versions.is_empty() {
+        return versions;
+    }
+    let phis: HashMap<ValueKey, &Phi> = blocks
+        .values()
+        .flat_map(|block| &block.phis)
+        .map(|phi| ((phi.name, phi.version), phi))
+        .collect();
+    let mut pending: Vec<ValueKey> = versions.iter().copied().collect();
+    while let Some(key) = pending.pop() {
+        for &version in phis
+            .get(&key)
+            .into_iter()
+            .flat_map(|phi| phi.incoming.values())
+        {
+            if versions.insert((key.0, version)) {
+                pending.push((key.0, version));
+            }
+        }
+    }
+    versions
 }
 
 fn unseen_call_clobbers(
@@ -3800,10 +4268,12 @@ fn unseen_call_clobbers(
 
 struct RenameInputs<'a> {
     func: &'a cfg::Function,
+    reads: &'a StatementReads,
     registry: &'a CommandRegistry,
     config: tcl_lexer::LexerConfig,
     tree: &'a HashMap<BlockId, Vec<BlockId>>,
     elems: &'a ArrayElems,
+    merged_for_calls: &'a FxHashSet<String>,
 }
 
 fn build_ssa_inner(
@@ -3816,13 +4286,13 @@ fn build_ssa_inner(
         registry,
         config,
         tree,
-        elems,
+        ..
     } = *inputs;
 
     // 2. Set up rename state: the transient version stacks / counters, the
     // use-scanner, name interner, and per-block outputs (keyed by variable
     // name / version, interned to `Symbol` when blocks are assembled).
-    let mut walk = RenameWalk::new(func, config);
+    let mut walk = RenameWalk::new(func);
 
     // 3. Rename walk — iterative using an explicit stack to avoid
     //    deep recursion on large dominator trees.
@@ -3840,7 +4310,7 @@ fn build_ssa_inner(
     while let Some(frame) = stack.last_mut() {
         match frame.phase {
             RenamePhase::Enter => {
-                walk.enter_block(frame, func, phi_vars, registry, elems, clobbers);
+                walk.enter_block(frame, phi_vars, inputs, clobbers);
                 frame.phase = RenamePhase::ProcessChildren;
             }
 
@@ -3865,6 +4335,7 @@ fn build_ssa_inner(
                                 walk.stacks.remove(var);
                             }
                         }
+                        walk.moved_since_marker.insert(var.clone());
                     }
                     stack.pop();
                 }
@@ -3875,10 +4346,24 @@ fn build_ssa_inner(
     // 4. Assemble SSA blocks.
     let ssa_blocks = assemble_ssa_blocks(func, phi_vars, &mut walk.interner, &mut walk.out);
 
-    intern_terminator_reads(func, &mut walk.interner, &mut walk.scanner, registry);
+    let mut scanner = VarReferenceScanner::with_config(RENAME_SCAN, config);
+    intern_terminator_reads(func, &mut walk.interner, &mut scanner, registry);
 
     let unseen_call_versions = std::mem::take(&mut walk.out.unseen_call_versions)
         .into_iter()
+        .map(|(name, version)| (walk.interner.intern(&name), version))
+        .collect();
+    let unseen_call_versions = with_merged_versions(unseen_call_versions, &ssa_blocks);
+    let named = std::mem::take(&mut walk.out.named_call_versions)
+        .into_iter()
+        .map(|(name, version)| (walk.interner.intern(&name), version))
+        .collect();
+    let mut apparent_call_versions = with_merged_versions(named, &ssa_blocks);
+    for (name, version) in std::mem::take(&mut walk.out.plain_call_versions) {
+        apparent_call_versions.insert((walk.interner.intern(&name), version));
+    }
+    let call_merges = std::mem::take(&mut walk.before_merge)
+        .into_keys()
         .map(|(name, version)| (walk.interner.intern(&name), version))
         .collect();
     SsaFunction {
@@ -3894,7 +4379,12 @@ fn build_ssa_inner(
         var_names: walk.interner.names,
         var_to_symbol: walk.interner.to_symbol,
         unseen_call_versions,
+        apparent_call_versions,
+        call_merges,
         cell_reads: HashMap::new(),
+        cell_ties: HashSet::new(),
+        frame_links: Vec::new(),
+        nested: crate::taint::NestedCache::default(),
     }
 }
 
@@ -3987,6 +4477,18 @@ pub(crate) fn is_unseen_call_marker(stmt: &Statement) -> bool {
     )
 }
 
+/// Whether `stmt` marks a call that may read any name of this frame: one to
+/// code the module cannot see, or to a procedure whose `upvar` alias the call
+/// does not place (`p $name`).
+pub(crate) fn may_read_any_name(stmt: &Statement) -> bool {
+    is_unseen_call_marker(stmt)
+        || matches!(
+            stmt,
+            Statement::Barrier { tokens: Some(tokens), .. }
+                if tokens.synthetic == Some(crate::ir::SyntheticMarker::CallerFrameOpaque)
+        )
+}
+
 /// Whether `stmt` is the marker the CFG builder puts beside an opaque
 /// `switch`, `catch` or `try` for the names its scripts write
 /// ([`crate::ir::SyntheticMarker::ArmWrites`]).
@@ -3998,12 +4500,23 @@ pub(crate) fn is_arm_writes_marker(stmt: &Statement) -> bool {
     )
 }
 
+/// Whether `stmt` is the marker for the names a call passes to a command whose
+/// registry entry does not describe them
+/// ([`crate::ir::SyntheticMarker::PassedNames`]).
+pub(crate) fn is_passed_names_marker(stmt: &Statement) -> bool {
+    stmt.synthetic_marker() == Some(crate::ir::SyntheticMarker::PassedNames)
+}
+
 /// Whether `stmt` is a marker that only states an effect the statement beside
-/// it has: where code the module cannot see runs, or what the scripts it keeps
-/// inside itself write. It shares its host's span and is no command to run or
+/// it has: where code the module cannot see runs, what the scripts it keeps
+/// inside itself write or link, or which names it passes to a command the
+/// registry does not describe. It shares its host's span and is no command to run or
 /// plan.
 pub(crate) fn is_effect_marker(stmt: &Statement) -> bool {
-    is_unseen_call_marker(stmt) || is_arm_writes_marker(stmt)
+    is_unseen_call_marker(stmt)
+        || is_arm_writes_marker(stmt)
+        || is_passed_names_marker(stmt)
+        || stmt.synthetic_marker() == Some(crate::ir::SyntheticMarker::ScriptLinks)
 }
 
 /// Whether `stmt` states may-definitions of the kind [`switch_may_defs`]
@@ -4023,9 +4536,53 @@ pub(crate) fn is_foreach_header(stmt: &Statement) -> bool {
     )
 }
 
+/// Whether `stmt` may leave each name it defines as it was, without reading it:
+/// the header of a loop that may run no pass, or the names a `try` handler that
+/// shares its body may bind.
+fn may_keep_its_names(stmt: &Statement) -> bool {
+    let is_handler_binding = matches!(
+        stmt,
+        Statement::Call {
+            args,
+            tokens: None,
+            reads_own_defs: true,
+            ..
+        } if args.is_empty()
+    );
+    is_foreach_header(stmt) || is_handler_binding
+}
+
+/// Whether `stmt` writes the whole array `name` and names it nowhere else, so
+/// its read of `name` is only the check that no scalar has that name (#3403).
+fn only_checks_its_array(stmt: &Statement, name: &str, registry: &CommandRegistry) -> bool {
+    let Statement::Call {
+        command,
+        canonical_command,
+        args,
+        defs,
+        reads,
+        reads_own_defs: false,
+        ..
+    } = stmt
+    else {
+        return false;
+    };
+    let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    let is_name = |read: &String| read == name;
+    defs.iter().any(is_name)
+        && !reads.iter().any(is_name)
+        && registry
+            .invocation_traits(
+                canonical_command.as_deref().unwrap_or(command),
+                &args,
+                registry.own_surface_query(),
+            )
+            .contains(tcl_registry::Traits::WHOLE_ARRAY_ARG)
+}
+
 /// Whether `stmt` is a statement the CFG builder synthesised to carry an
 /// effect ([`crate::ir::SyntheticMarker`]).
-fn is_synthetic_statement(stmt: &Statement) -> bool {
+pub(crate) fn is_synthetic_statement(stmt: &Statement) -> bool {
     match stmt {
         Statement::Call { tokens, .. } | Statement::Barrier { tokens, .. } => tokens
             .as_ref()
@@ -4184,7 +4741,12 @@ mod tests {
             var_names: Vec::new(),
             var_to_symbol: rustc_hash::FxHashMap::default(),
             unseen_call_versions: HashSet::new(),
+            apparent_call_versions: HashSet::new(),
+            call_merges: HashSet::new(),
             cell_reads: HashMap::new(),
+            cell_ties: HashSet::new(),
+            frame_links: Vec::new(),
+            nested: crate::taint::NestedCache::default(),
         };
         assert_eq!(func.name, "::test");
     }
@@ -5198,6 +5760,7 @@ mod tests {
             span: Span::new(0, 20),
             iterators: vec![crate::ir::ForeachIterator {
                 vars: vec!["n".into()],
+                vars_word: None,
                 list_arg: "a $y c".into(),
                 list_braced: true,
             }],
@@ -5207,6 +5770,7 @@ mod tests {
             raw_args: Vec::new(),
             is_dict_iteration: false,
             is_array_iteration: false,
+            is_file_iteration: false,
             raw_tokens: None,
         });
         let stmt = opaque_switch("$z", "a*", body);
@@ -5223,6 +5787,7 @@ mod tests {
             span: Span::new(0, 20),
             iterators: vec![crate::ir::ForeachIterator {
                 vars: vec!["n".into()],
+                vars_word: None,
                 list_arg: "a $y c".into(),
                 list_braced: false,
             }],
@@ -5232,6 +5797,7 @@ mod tests {
             raw_args: Vec::new(),
             is_dict_iteration: false,
             is_array_iteration: false,
+            is_file_iteration: false,
             raw_tokens: None,
         });
         let stmt = opaque_switch("$z", "a*", body);
@@ -5849,19 +6415,18 @@ mod tests {
         );
     }
 
-    /// A nested command's **body** must not be read as a frame use, even
-    /// though a body written on a *statement* is. The difference is the
-    /// lowering: a statement's body becomes its own CFG block, so `lmap`'s
-    /// loop variable is defined where the body's reads are seen, while a
-    /// nested substitution gets no block at all — so its body's reads arrive
-    /// with none of its own definitions and `x` looks read-before-set.
+    /// A nested command's **body** is not substituted by the frame, although a
+    /// body written on a *statement* is. The difference is the lowering: a
+    /// statement's body becomes its own CFG block, so `lmap`'s loop variable
+    /// is defined where the body's reads are seen, while a nested
+    /// substitution gets no block at all. The loop may store its variable or,
+    /// over an empty list, leave it, so the effect call reads it by name
+    /// beside that write.
     #[test]
     fn body_word_of_a_nested_substitution_is_not_a_frame_read() {
         let uses = classified_call_uses("puts [join [lmap x $tainted {string toupper $x}] ,]");
-        assert!(
-            !uses.iter().any(|(name, _)| name == "x"),
-            "`lmap` binds its own loop variable; the frame never reads it: {uses:?}"
-        );
+        let x: Vec<_> = uses.iter().filter(|(name, _)| name == "x").collect();
+        assert_eq!(x, [&("x".to_owned(), UseClass::Name)], "{uses:?}");
     }
 
     /// A script a substitution runs in this frame — `catch`'s — shares the
@@ -5940,6 +6505,19 @@ mod tests {
             .flat_map(|block| &block.statements)
             .filter(|statement| wanted(&statement.statement))
             .collect()
+    }
+
+    /// Whether a call the module cannot see observes the store `set name value`.
+    fn store_is_observed(ssa: &SsaFunction, name: &str, value: &str) -> bool {
+        let stores = statements_where(
+            ssa,
+            |stmt| matches!(stmt, Statement::AssignConst { value: stored, .. } if stored == value),
+        );
+        let [store] = stores.as_slice() else {
+            panic!("one store of {value}: {stores:?}");
+        };
+        let name = ssa.var_symbol(name).expect("the name");
+        ssa.is_observed_by_unseen_call(name, store.defs[&name])
     }
 
     /// The definition point the CFG builder puts ahead of a statement for
@@ -6202,6 +6780,78 @@ mod tests {
         ] {
             let ssa = ssa_of_function(source, "::top");
             assert!(ssa.name_is_observed_by_unseen_call("x", 1), "{source}");
+        }
+    }
+
+    /// Leaving a branch brings the version from before it back, and a call in
+    /// the other branch may read that one.
+    #[test]
+    fn an_unseen_call_records_a_version_the_other_branch_hid() {
+        for (first, second) in [("set x 2\n foo", "foo"), ("foo", "set x 2\n foo")] {
+            let source = format!(
+                "proc p {{c}} {{\n set x 1\n if {{$c}} {{\n {first}\n }} else {{\n {second}\n }}\n}}\n"
+            );
+            let ssa = ssa_of_function(&source, "::p");
+            for value in ["1", "2"] {
+                assert!(store_is_observed(&ssa, "x", value), "{value}: {source}");
+            }
+        }
+    }
+
+    /// A store in a branch is observed through the merge the call sees, also
+    /// where nothing reads the name afterwards (#3517).
+    #[test]
+    fn an_unseen_call_observes_the_stores_of_every_branch_3517() {
+        for branches in [
+            "if {$c} {set k 1} else {set k 2}",
+            "set k 1; if {$c} {set k 2}",
+            "set k 1; while {$c} {set k 2; incr c -1}",
+        ] {
+            let ssa = ssa_of_function(
+                &format!("proc p {{c}} {{{branches}; foo; return x}}"),
+                "::p",
+            );
+            for version in [1, 2] {
+                let k = ssa.var_symbol("k").expect("k");
+                assert!(
+                    ssa.is_observed_by_unseen_call(k, version),
+                    "{branches}: {version}"
+                );
+            }
+        }
+    }
+
+    /// Stores on both sides of a call that follows other calls: each call
+    /// records only what moved since the last one (#2975), and still sees
+    /// through the merges (#3517).
+    #[test]
+    fn later_unseen_calls_observe_the_stores_of_every_branch() {
+        for (body, observed, unseen) in [
+            (
+                "set k 1; foo; if {$c} {set k 2} else {set k 3}; foo",
+                "123",
+                "",
+            ),
+            ("set k 1; foo k; if {$c} {set k 2}; foo k; foo", "12", ""),
+            (
+                "if {$c} {set k 1} else {set k 2}; foo k; foo; foo k",
+                "12",
+                "",
+            ),
+            ("set k 1; set k 2; foo k; if {$c} {set k 3}; foo", "23", "1"),
+            (
+                "foo; if {$c} {set k 1; set k 2}; foo; set k 3; set k 4",
+                "2",
+                "134",
+            ),
+        ] {
+            let ssa = ssa_of_function(&format!("proc p {{c}} {{{body}; return x}}"), "::p");
+            for (values, expected) in [(observed, true), (unseen, false)] {
+                for value in values.chars().map(String::from) {
+                    let found = store_is_observed(&ssa, "k", &value);
+                    assert_eq!(found, expected, "{body}: {value}");
+                }
+            }
         }
     }
 
@@ -6499,7 +7149,13 @@ mod tests {
                 matches!(
                     &statement.statement,
                     Statement::Barrier { tokens: Some(tokens), .. }
-                        if tokens.synthetic == Some(crate::ir::SyntheticMarker::CallerFrameOpaque)
+                        if matches!(
+                            tokens.synthetic,
+                            Some(
+                                crate::ir::SyntheticMarker::CallerFrameOpaque
+                                    | crate::ir::SyntheticMarker::GlobalFrameOpaque
+                            )
+                        )
                 )
             })
         };

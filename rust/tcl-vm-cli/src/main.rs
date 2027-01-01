@@ -32,7 +32,7 @@
 //! - `tclvm` with piped stdin — read and evaluate it a command at a time,
 //!   reporting an error's message and going on, without prompts or echo.
 //! - `tclvm` on a TTY — an interactive REPL (`info complete`-aware line
-//!   accumulation via `tcl_lexer::script_is_complete`).
+//!   accumulation via `tcl_lexer::script_is_complete_in`).
 //!
 //! `--static-extensions` opts the VM into a `load` command over the C Tcl
 //! extensions the build links in (`tcl-cshim`; the `static-extensions`
@@ -48,7 +48,7 @@ use std::sync::{Arc, Mutex};
 
 use tcl_compiler::compile_service::BytecodeCompileService;
 use tcl_dialect::TclVersion;
-use tcl_lexer::script_is_complete;
+use tcl_lexer::script_is_complete_in;
 use tcl_vm::{CompileService, Value, Vm};
 
 #[cfg(not(target_family = "wasm"))]
@@ -236,6 +236,7 @@ fn configure_vm(mut vm: Vm, options: &Options) -> Vm {
     });
     let profile = tcl_registry::model::resolve_environment(release.dialect_name()).unit_profile();
     vm.set_dialect_profile(profile);
+    vm.seed_rand_from_clock();
     // Codegen targets the same release: the dialect is a *compile* target, not
     // an execution-time switch, so a numeric literal is resolved for 8.6 while
     // compiling rather than re-read under 8.6 rules at run time — and a
@@ -271,13 +272,34 @@ fn configure_vm(mut vm: Vm, options: &Options) -> Vm {
         }),
         Arc::new(Mutex::new(Box::new(Stdout) as Box<dyn Write + Send>)),
     );
-    // Install the on-demand autoloader so library procs (word.tcl, …) resolve.
-    let _ = vm.init_auto_load();
+    init_script_library(&mut vm);
     #[cfg(not(target_family = "wasm"))]
     if let Some(warmup) = warmup {
         warmup.finish();
     }
     vm
+}
+
+/// Source the `init.tcl` of the library `TCL_LIBRARY` names, as `Tcl_Main`
+/// does, so `package require` finds the packages that library bundles. A
+/// failure is reported the way `Tcl_Main` reports it. Without a library, or
+/// after a failure, the built-in autoloader stands in.
+fn init_script_library(vm: &mut Vm) {
+    let has_init = vm.get_var("::tcl_library").is_some_and(|library| {
+        let library = library.to_str();
+        !library.is_empty() && std::path::Path::new(&*library).join("init.tcl").is_file()
+    });
+    if has_init {
+        let completion = vm.init_library();
+        if completion.code.is_ok() {
+            return;
+        }
+        vm.report_stderr_text(&format!(
+            "application-specific initialization failed: {}",
+            completion.result.to_str()
+        ));
+    }
+    let _ = vm.init_auto_load();
 }
 
 /// Seed `argv0` / `argv` / `argc` the way `tclsh` does before running a file.
@@ -317,8 +339,8 @@ fn run_script(vm: &mut Vm, src: &str) -> i32 {
 
 /// Run the script file `tclsh` is given as `Tcl_Main` does: a completion
 /// other than `ok` reports its `-errorinfo` to stderr.
-fn run_file(vm: &mut Vm, path: &str, src: &str) -> i32 {
-    let result = vm.eval_file(path, src, true);
+fn run_file(vm: &mut Vm, path: &str, src: &[u8]) -> i32 {
+    let result = vm.eval_main_file(path, src);
     if let Some(code) = vm.take_exit() {
         return code;
     }
@@ -364,7 +386,7 @@ fn run() -> i32 {
             repl_loop(&mut new_vm(&options), &mut stdin.lock(), &mut out, true)
         }
         Mode::File { path, argv } => {
-            let src = match std::fs::read_to_string(&path) {
+            let src = match std::fs::read(&path) {
                 Ok(s) => s,
                 Err(e) => {
                     eprintln!("tclvm: cannot read {path}: {e}");
@@ -393,7 +415,7 @@ fn run() -> i32 {
 
 /// Interactive REPL loop over an arbitrary reader/writer (so it is testable
 /// without a real terminal). Accumulates input lines until they form a complete
-/// command (`tcl_lexer::script_is_complete`, the `info complete` oracle),
+/// command (`tcl_lexer::script_is_complete_in`, the `info complete` oracle),
 /// evaluates it in the persistent global frame, and writes a non-empty result.
 /// Variables and procs persist across evaluations because each line runs in the
 /// same VM, with no command active, as `Tcl_Main` evaluates them. When
@@ -414,13 +436,16 @@ fn repl_loop<R: std::io::BufRead, W: Write>(
     let mut buffer = String::new();
     prompt(out, "% ");
 
-    let mut line = String::new();
+    let mut bytes = Vec::new();
     loop {
-        line.clear();
-        match reader.read_line(&mut line) {
+        bytes.clear();
+        match reader.read_until(b'\n', &mut bytes) {
             Ok(0) | Err(_) => break, // EOF (Ctrl-D) or read error
             Ok(_) => {}
         }
+        let Some(line) = vm.decode_stdin(&bytes) else {
+            break;
+        };
         buffer.push_str(&line);
 
         // A blank buffer on its own just re-prompts; otherwise keep reading
@@ -430,7 +455,7 @@ fn repl_loop<R: std::io::BufRead, W: Write>(
             prompt(out, "% ");
             continue;
         }
-        if !script_is_complete(&buffer) {
+        if !script_is_complete_in(buffer.as_bytes(), &vm.lexer_config()) {
             prompt(out, "> ");
             continue;
         }

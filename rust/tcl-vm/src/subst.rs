@@ -37,7 +37,7 @@
 
 use tcl_syntax::text::TclText;
 
-use tcl_runtime_api::{Code, CommandEvaluation};
+use tcl_runtime_api::{Code, CommandEvaluation, Completion};
 // A braced literal suppresses *all* substitution, so the codegen marks such
 // words by keeping their outer `{...}` braces (see `emit_one_proc_def` /
 // `emit_cmd_subst_arg`); `subst_word` strips them and returns the content
@@ -47,6 +47,8 @@ use tcl_runtime_api::{Code, CommandEvaluation};
 // there while the VM read it correctly.
 use tcl_syntax::word_rules::whole_braced_word as whole_braced;
 
+use crate::cmd_control::ControlStep;
+use crate::cmd_frames::ScriptFrame;
 use crate::error::TclError;
 use crate::interp::Vm;
 use crate::value::Value;
@@ -92,7 +94,7 @@ fn command_end(
 
 fn read_var(vm: &mut Vm, name: &str) -> Result<Value, TclError> {
     match vm.read_var_traced(name) {
-        Err(c) => Err(TclError::new(c.result.to_str().to_string())),
+        Err(c) => Err(TclError::from_completion(&c)),
         Ok(Some(value)) => Ok(value),
         Ok(None) => Err(vm.read_miss_error(name).into()),
     }
@@ -102,11 +104,35 @@ fn read_var(vm: &mut Vm, name: &str) -> Result<Value, TclError> {
 /// as an error rather than silently using the error message as the value.
 /// The script starts on `first_line` of the code around it, where an error's
 /// line is that code's.
+/// A compiled command substitutes its words inline: the error's command is
+/// logged, and the command around it is not logged again. Evaluated
+/// directly, the substitution is a script of its own (C's nested
+/// `TclEvalEx`), whose caller logs its command too.
+pub(crate) fn settle_substitution(vm: &mut Vm, c: &Completion<Value>, first_line: Option<u32>) {
+    if c.code == tcl_runtime_api::Code::Error {
+        vm.clear_error_logged();
+        vm.mark_error_logged();
+        if let Some(first_line) = first_line {
+            vm.set_error_line(first_line + vm.error_line().saturating_sub(1));
+        }
+    }
+}
+
+/// The script of a word that is one command substitution.
+pub(crate) fn lone_command<'w>(word: &'w str, vm: &Vm) -> Option<&'w str> {
+    if !word.starts_with('[') {
+        return None;
+    }
+    let end = command_end(word.as_bytes(), 0, vm.lexer_config()).ok()?;
+    (end == word.len() - 1).then(|| &word[1..end])
+}
+
 fn eval_subst(
     vm: &mut Vm,
     inner: &str,
     evaluation: CommandEvaluation,
     first_line: Option<u32>,
+    procedure_body: bool,
 ) -> Result<Value, TclError> {
     let display_file = if evaluation == CommandEvaluation::Direct && vm.direct_source_frame_active()
     {
@@ -114,36 +140,25 @@ fn eval_subst(
     } else {
         None
     };
-    let c = vm.eval_command_substitution(inner, evaluation, first_line, display_file)?;
-    // A compiled command substitutes its words inline: the error's command is
-    // logged, and the command around it is not logged again. Evaluated
-    // directly, the substitution is a script of its own (C's nested
-    // `TclEvalEx`), whose caller logs its command too.
-    if c.code == tcl_runtime_api::Code::Error && evaluation == CommandEvaluation::Compiled {
-        vm.mark_error_logged();
-        if let Some(first_line) = first_line {
-            vm.set_error_line(first_line + vm.error_line().saturating_sub(1));
-        }
+    let outer = std::mem::replace(&mut vm.pending.procedure_body.dispatch, procedure_body);
+    let c = vm.eval_command_substitution(inner, evaluation, first_line, display_file);
+    vm.pending.procedure_body.dispatch = outer;
+    let c = c?;
+    if evaluation == CommandEvaluation::Compiled {
+        settle_substitution(vm, &c, first_line);
     }
     match c.code {
         tcl_runtime_api::Code::Ok => Ok(c.result),
-        tcl_runtime_api::Code::Error => Err(TclError::new(c.result.to_str().to_string())),
         // A `break`/`continue`/`return` escaping the substitution carries its
-        // own completion code out (so an enclosing loop / proc handles it),
-        // rather than degrading to an error.
-        other => Err(TclError::with_code(c.result.to_str().to_string(), other)),
+        // own completion out, so an enclosing loop or procedure handles it.
+        _ => Err(TclError::from_completion(&c)),
     }
 }
 
-/// The `subst` command: perform variable, command, and backslash substitution
-/// on `s` (each independently switchable). Returns the substituted string.
-///
-/// `subst` gives embedded command substitutions special control-flow handling,
-/// distinct from ordinary `[...]` substitution and verified against C
-/// (subst-8.x/10.x): a `break` stops substitution and yields the text
-/// accumulated so far; a `continue` drops just that bracket's value and resumes;
-/// a `return` (or any other non-error code) substitutes the result and resumes.
-/// An unclosed `[` is a `missing close-bracket` error (subst-5.5).
+/// Substitute the text of a quoted `expr` operand: variables, commands and
+/// backslashes, each switchable. As in a command's word, any completion of a
+/// `[…]` but `Ok` leaves the operand; the `subst` command, which gives them
+/// meanings of its own, runs on [`subst_scan_step`].
 #[allow(clippy::many_single_char_names)] // b/s/i/n name the byte buffer and scan cursor, mirroring the C subst loop.
 pub fn subst_command(
     vm: &mut Vm,
@@ -179,15 +194,10 @@ pub fn subst_command(
                 // body would run (subst-5.5/5.6/5.7).
                 let end = command_end(b, i, vm.lexer_config()).map_err(TclError::new)?;
                 let c = vm.eval_source(&s[i + 1..end])?;
-                match c.code {
-                    // `return` / a custom code substitutes its result and resumes.
-                    Code::Ok | Code::Return | Code::Other(_) => {
-                        out.extend_from_slice(c.result.to_text().as_bytes());
-                    }
-                    Code::Continue => {} // drop this bracket's value, resume
-                    Code::Break => return Ok(TclText::from_bytes(out)), // stop, yield what we have
-                    Code::Error => return Err(TclError::new(c.result.to_str().to_string())),
+                if c.code != Code::Ok {
+                    return Err(TclError::from_completion(&c));
                 }
+                out.extend_from_slice(c.result.to_text().as_bytes());
                 i = end + 1;
             }
             b'$' if variables && i + 1 < n => match subst_var(vm, s, i)? {
@@ -195,8 +205,7 @@ pub fn subst_command(
                     out.extend_from_slice(text.as_bytes());
                     i = next;
                 }
-                VarFlow::Skip(next) => i = next,
-                VarFlow::Break => return Ok(TclText::from_bytes(out)),
+                VarFlow::Leaves(c, _) => return Err(TclError::from_completion(&c)),
                 VarFlow::Literal => {
                     out.push(b'$');
                     i += 1;
@@ -225,6 +234,12 @@ pub(crate) struct SubstState {
     pub(crate) backslashes: bool,
     pub(crate) commands: bool,
     pub(crate) variables: bool,
+    /// [`crate::exec::SubstReq::first_line`].
+    first_line: Option<u32>,
+    /// The line of the template the last `[…]` is on, from zero.
+    bracket_line: u32,
+    /// Where that `[` is.
+    bracket_at: usize,
 }
 
 impl SubstState {
@@ -233,6 +248,7 @@ impl SubstState {
         backslashes: bool,
         commands: bool,
         variables: bool,
+        first_line: Option<u32>,
     ) -> Self {
         Self {
             template,
@@ -241,6 +257,23 @@ impl SubstState {
             backslashes,
             commands,
             variables,
+            first_line,
+            bracket_line: 0,
+            bracket_at: 0,
+        }
+    }
+
+    /// Where `info frame` places the commands of the `[…]` that runs: in the
+    /// command, or as code of its own, each `[…]` of which is a script counting
+    /// its own lines before 8.6.
+    pub(crate) fn bracket_location(&self, version: tcl_dialect::TclVersion) -> ScriptFrame {
+        match self.first_line {
+            Some(line) => ScriptFrame::Substitution {
+                first_line: Some(line.saturating_add(self.bracket_line)),
+                display_file: None,
+            },
+            None if version < tcl_dialect::TclVersion::V8_6 => ScriptFrame::Eval,
+            None => ScriptFrame::Expression(self.bracket_line + 1),
         }
     }
 }
@@ -262,9 +295,9 @@ pub(crate) enum SubstStep {
 /// Advance the resumable scan from `st.cursor`, appending literal / backslash /
 /// `$…` runs (which never yield) into `st.out`, until it reaches a top-level `[`
 /// (→ `Bracket`, cursor past the `]`), the end / a `break` (→ `Done`), or an
-/// error. This is the resumable analogue of [`subst_command`]'s loop — the
-/// literal/backslash/`$` arms match it exactly; only the `[…]` arm differs (it
-/// pauses instead of calling `eval_source`).
+/// error. This is the resumable analogue of [`subst_command`]'s loop: the
+/// `[…]` arm pauses instead of calling `eval_source`, and a completion that
+/// leaves an index is read as `subst` reads it, not as a word does.
 pub(crate) fn subst_scan_step(vm: &mut Vm, st: &mut SubstState) -> SubstStep {
     // Clone the (immutable) template so the scan can borrow it while `st.out`
     // is mutated; restored to `st` before any pause/return.
@@ -297,6 +330,9 @@ pub(crate) fn subst_scan_step(vm: &mut Vm, st: &mut SubstState) -> SubstStep {
                     }
                 };
                 let inner = source[i + 1..end].to_owned();
+                let lines = source[st.bracket_at..i].matches('\n').count();
+                st.bracket_line += u32::try_from(lines).unwrap_or(0);
+                st.bracket_at = i;
                 st.out = out;
                 st.cursor = end + 1;
                 return SubstStep::Bracket(inner);
@@ -306,8 +342,17 @@ pub(crate) fn subst_scan_step(vm: &mut Vm, st: &mut SubstState) -> SubstStep {
                     out.extend_from_slice(text.as_bytes());
                     i = next;
                 }
-                Ok(VarFlow::Skip(next)) => i = next,
-                Ok(VarFlow::Break) => return SubstStep::Done(TclText::from_bytes(out)),
+                // A `break` in the index stops the substitution, a `continue`
+                // drops the reference and any other code replaces it with the
+                // result (subst-8.9).
+                Ok(VarFlow::Leaves(c, next)) => match c.code {
+                    Code::Break => return SubstStep::Done(TclText::from_bytes(out)),
+                    Code::Continue => i = next,
+                    _ => {
+                        out.extend_from_slice(c.result.to_text().as_bytes());
+                        i = next;
+                    }
+                },
                 Ok(VarFlow::Literal) => {
                     out.push(b'$');
                     i += 1;
@@ -331,10 +376,9 @@ pub(crate) fn subst_scan_step(vm: &mut Vm, st: &mut SubstState) -> SubstStep {
 enum VarFlow {
     /// Append this text and resume at the byte offset.
     Append(TclText, usize),
-    /// Drop the reference (a `continue` in its array index) and resume.
-    Skip(usize),
-    /// A `break` in the array index: stop substitution.
-    Break,
+    /// A command in the array index completed with a code that is neither
+    /// `Ok` nor an error; the reference ends at the byte offset.
+    Leaves(Completion<Value>, usize),
     /// `$` not followed by a parseable name: emit it literally.
     Literal,
 }
@@ -348,32 +392,39 @@ fn subst_var(vm: &mut Vm, s: &str, at: usize) -> Result<VarFlow, TclError> {
         let v = read_var(vm, vr.base)?;
         return Ok(VarFlow::Append(v.to_text(), vr.next));
     };
-    // `$name(index)` — the index is itself substituted (subst-4.3), and a
-    // control-flow code from a command in the index decides the reference's
-    // fate (subst-8.9).
+    // `$name(index)`: the index is itself substituted (subst-4.3).
     match subst_index(vm, raw_index)? {
         IndexFlow::Index(idx) => {
             let full = format!("{}({idx})", vr.base);
             let v = read_elem(vm, &full)?;
             Ok(VarFlow::Append(v.to_text(), vr.next))
         }
-        IndexFlow::Substitute(v) => Ok(VarFlow::Append(v, vr.next)),
-        IndexFlow::Skip => Ok(VarFlow::Skip(vr.next)),
-        IndexFlow::Break => Ok(VarFlow::Break),
+        IndexFlow::Leaves(c) => Ok(VarFlow::Leaves(c, vr.next)),
     }
 }
 
-/// The outcome of substituting an array index in `subst`.
+/// The value of the element an `expr` operand `$name(index)` reads, its index
+/// substituted; `None` for any other operand.
+pub(crate) fn element_reference(vm: &mut Vm, written: &str) -> Result<Option<Value>, TclError> {
+    let Some(vr) = parse_var_ref_parts(written, 0, vm.lexer_config())? else {
+        return Ok(None);
+    };
+    let Some(raw_index) = vr.index.filter(|_| vr.next == written.len()) else {
+        return Ok(None);
+    };
+    match subst_index(vm, raw_index)? {
+        IndexFlow::Index(index) => read_elem(vm, &format!("{}({index})", vr.base)).map(Some),
+        IndexFlow::Leaves(c) => Err(TclError::from_completion(&c)),
+    }
+}
+
+/// The outcome of substituting an array index.
 enum IndexFlow {
     /// The fully-substituted index string.
     Index(String),
-    /// A `return` (or other non-error code) in the index: replace the whole
-    /// reference with this value (subst-8.9).
-    Substitute(TclText),
-    /// A `continue` in the index: drop the reference.
-    Skip,
-    /// A `break` in the index: stop substitution.
-    Break,
+    /// A command in the index completed with a code that is neither `Ok` nor
+    /// an error.
+    Leaves(Completion<Value>),
 }
 
 /// Substitute an array index. Unlike the top level this is single-pass: the
@@ -400,12 +451,8 @@ fn subst_index(vm: &mut Vm, idx: &str) -> Result<IndexFlow, TclError> {
                         out.push_str(&c.result.to_str());
                         i = end + 1;
                     }
-                    Code::Return | Code::Other(_) => {
-                        return Ok(IndexFlow::Substitute(c.result.to_text()));
-                    }
-                    Code::Continue => return Ok(IndexFlow::Skip),
-                    Code::Break => return Ok(IndexFlow::Break),
-                    Code::Error => return Err(TclError::new(c.result.to_str().to_string())),
+                    Code::Error => return Err(TclError::from_completion(&c)),
+                    _ => return Ok(IndexFlow::Leaves(c)),
                 }
             }
             b'$' if i + 1 < n => {
@@ -416,7 +463,7 @@ fn subst_index(vm: &mut Vm, idx: &str) -> Result<IndexFlow, TclError> {
                         // propagates to decide the outer reference's fate.
                         Some(inner) => match subst_index(vm, inner)? {
                             IndexFlow::Index(k) => read_elem(vm, &format!("{}({k})", vr.base))?,
-                            other => return Ok(other),
+                            leaves @ IndexFlow::Leaves(_) => return Ok(leaves),
                         },
                     };
                     out.push_str(&v.to_str());
@@ -440,7 +487,7 @@ fn subst_index(vm: &mut Vm, idx: &str) -> Result<IndexFlow, TclError> {
 /// read-miss error. `var_get` resolves the `base(key)` form.
 fn read_elem(vm: &mut Vm, full: &str) -> Result<Value, TclError> {
     match vm.read_var_traced(full) {
-        Err(c) => Err(TclError::new(c.result.to_str().to_string())),
+        Err(c) => Err(TclError::from_completion(&c)),
         Ok(Some(value)) => Ok(value),
         Ok(None) => Err(vm.read_miss_error(full).into()),
     }
@@ -511,11 +558,14 @@ pub(crate) fn literal_word_value(word: &str, verbatim: bool) -> Option<&str> {
     whole_braced(word).or_else(|| (!word.contains("${") && !word.contains('[')).then_some(word))
 }
 
+/// Substitute a compiled word. `procedure_body` is for one compiled into a
+/// procedure body, whose command substitutions the release compiles with it.
 pub fn subst_word(
     word: &str,
     vm: &mut Vm,
     evaluation: CommandEvaluation,
     word_line: Option<u32>,
+    procedure_body: bool,
 ) -> Result<Value, TclError> {
     let b = word.as_bytes();
     let n = b.len();
@@ -537,7 +587,7 @@ pub fn subst_word(
         && let Ok(end) = command_end(b, 0, vm.lexer_config())
         && end == n - 1
     {
-        return eval_subst(vm, &word[1..end], evaluation, line_at(1));
+        return eval_subst(vm, &word[1..end], evaluation, line_at(1), procedure_body);
     }
     // Fast path: the whole word is one `${name}`.
     //
@@ -624,7 +674,7 @@ pub fn subst_word(
                 let offset = (script.as_ptr() as usize).saturating_sub(b.as_ptr() as usize);
                 let first_line = line_at(offset.min(n));
                 out.extend_from_slice(
-                    eval_subst(vm, &inner, evaluation, first_line)?
+                    eval_subst(vm, &inner, evaluation, first_line, procedure_body)?
                         .to_text()
                         .as_bytes(),
                 );
@@ -643,6 +693,84 @@ pub fn subst_word(
         }
     }
     Ok(Value::text(TclText::from_bytes(out)))
+}
+
+/// A compiled word that mixes text with command substitutions, substituted a
+/// part at a time so that each substitution can suspend.
+pub(crate) struct Word {
+    parts: std::vec::IntoIter<WordPiece>,
+    out: Vec<u8>,
+}
+
+enum WordPiece {
+    Text(Vec<u8>),
+    Variable(String),
+    /// A script and the line it starts on.
+    Command(String, Option<u32>),
+}
+
+impl Word {
+    /// `None` for a word with no command substitution or one that does not
+    /// parse, which are [`subst_word`]'s.
+    pub(crate) fn new(word: &str, vm: &Vm, word_line: Option<u32>) -> Option<Self> {
+        use tcl_lexer::word_parts::{SubstFlags, WordBody, WordPart, decompose};
+        if !word.contains('[') || whole_braced(word).is_some() {
+            return None;
+        }
+        let bytes = word.as_bytes();
+        let WordBody::Parts(parts) =
+            decompose(bytes, SubstFlags::compiled_word(), vm.lexer_config())
+        else {
+            return None;
+        };
+        let mut has_command = false;
+        let mut pieces = Vec::with_capacity(parts.len());
+        for part in parts {
+            pieces.push(match part {
+                WordPart::Text(text) => WordPiece::Text(text.to_vec()),
+                WordPart::Variable(var) => {
+                    WordPiece::Variable(String::from_utf8_lossy(var.name).into_owned())
+                }
+                WordPart::Command(script) => {
+                    has_command = true;
+                    let offset = script.as_ptr() as usize - bytes.as_ptr() as usize;
+                    let lines = word[..offset].matches('\n').count();
+                    let line = word_line.map(|line| line + u32::try_from(lines).unwrap_or(0));
+                    WordPiece::Command(String::from_utf8_lossy(script).into_owned(), line)
+                }
+                WordPart::ParseError(_) => return None,
+            });
+        }
+        has_command.then(|| Self {
+            parts: pieces.into_iter(),
+            out: Vec::with_capacity(word.len()),
+        })
+    }
+
+    pub(crate) fn step(&mut self, vm: &mut Vm) -> ControlStep {
+        for piece in self.parts.by_ref() {
+            match piece {
+                WordPiece::Text(text) => self.out.extend_from_slice(&text),
+                WordPiece::Variable(name) => match read_var(vm, &name) {
+                    Ok(value) => self.out.extend_from_slice(value.to_text().as_bytes()),
+                    Err(error) => {
+                        return ControlStep::Done(crate::command::completion_from_tcl_error(error));
+                    }
+                },
+                WordPiece::Command(script, line) => return ControlStep::Substitute(script, line),
+            }
+        }
+        let out = std::mem::take(&mut self.out);
+        ControlStep::Done(crate::interp::ok(Value::text(TclText::from_bytes(out))))
+    }
+
+    pub(crate) fn resume(&mut self, vm: &mut Vm, c: Completion<Value>) -> ControlStep {
+        if c.code != Code::Ok {
+            return ControlStep::Done(c);
+        }
+        self.out.extend_from_slice(c.result.to_text().as_bytes());
+        self.step(vm)
+    }
 }
 
 #[cfg(test)]

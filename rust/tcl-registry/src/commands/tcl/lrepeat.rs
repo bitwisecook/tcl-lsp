@@ -47,14 +47,8 @@
 // change from 9.0 (its error-message text was not independently
 // located in the 9.1b0 source tree, since Tcl_ListObjRepeat's own
 // definition lives outside generic/tclListObj.c and
-// generic/tclCmdIL.c). This codebase's own interpreter
-// (tcl-vm/src/cmd_list.rs::cmd_lrepeat + tcl-cmd-core/src/list.rs::
-// lrepeat) already matches the 8.6+ shape — count alone is legal,
-// negative errors, 0 is fine — consistent with
-// `command_version_gates_fire_w123` in
-// tcl-compiler/src/analyser/diagnostics/tests.rs, which asserts
-// `lrepeat 3 x` is unknown (W123) under tcl8.4 and known under
-// tcl8.5.
+// generic/tclCmdIL.c). Both runtimes follow the release
+// (tcl-cmd-core/src/list.rs::{lrepeat_usage, lrepeat}).
 //
 // Every release from 8.5 onward documents the same equivalence,
 // "lrepeat 1 element ... is identical to list element ...", and the

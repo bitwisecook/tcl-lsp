@@ -273,6 +273,11 @@ pub enum OoContextFact {
     /// never consult the interpreter's namespace table — so no namespace has
     /// to exist for the chain to be sound.
     DefiningClass,
+    /// The class the current object was made from. Declared under the empty
+    /// word, it says that the command itself stands for that class, so the
+    /// call `myclass m` runs the class's method `m`. No source constant: the
+    /// object can be one of a subclass.
+    ClassOfObject,
 }
 
 /// Metadata for a `TclOO` / megawidget class whose instances are dispatched as
@@ -1855,6 +1860,11 @@ pub struct CommandSpec {
     /// (W127).  Flattened to the command level alongside `arg_values`.
     pub closed_value_args: &'static [u8],
 
+    /// Whether a [`Self::closed_value_args`] literal is accepted as a unique
+    /// prefix of an allowed value (`fileevent $f r` for `readable`) — the
+    /// command-level twin of [`SubCommand::arg_values_accept_prefix`].
+    pub arg_values_accept_prefix: bool,
+
     /// Layer-based iRules event requirements (transport / profiles /
     /// `also_in` / side / init-only / flow / capability) used by the
     /// IRULE1001 event-validity check. `None` = no requirement.
@@ -2361,7 +2371,8 @@ pub struct CommandSpec {
     /// Deliberately keyed on the *word*, not the command: `self`'s nine words
     /// differ — only `class` names something the source fixes.  See
     /// [`OoContextFact`] for the oracle transcript and the abstention shapes
-    /// the consumer must still apply on top of this declaration.
+    /// the consumer must still apply on top of this declaration.  The empty
+    /// word stands for the command itself, called with a method name.
     pub oo_context_facts: &'static [(&'static str, OoContextFact)],
 
     /// Argument-0 closed [`ArgValue`] words for which a bracketed command
@@ -2388,13 +2399,14 @@ pub struct CommandSpec {
     /// error, knows the script option's failures are the test's subject.
     pub expected_completion: Option<ExpectedCompletion>,
 
-    /// Select the source arguments a command evaluates in the caller's frame:
-    /// setup first, body on normal setup completion, cleanup after either
-    /// outcome. A command may skip the sequence altogether.
-    pub ordered_caller_scripts: Option<OrderedCallerScriptResolver>,
+    /// What the words of a test-definition command mean: its name, its
+    /// scripts, which run in the caller's frame, and what it expects.
+    pub test_call: Option<crate::test_call::TestCallSpec>,
 }
 
-/// Post-head argument indices of the scripts selected for one invocation.
+/// The scripts a command evaluates in its caller's frame: setup first, body on
+/// normal setup completion, cleanup after either outcome. A command may skip
+/// the sequence altogether. The numbers are arguments, after the head.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct OrderedCallerScripts {
     /// Runs before the body, even when written after it.
@@ -2407,18 +2419,27 @@ pub struct OrderedCallerScripts {
     pub guard: Option<usize>,
 }
 
-/// Resolve the sequence only when the source words prove the argument layout.
-pub type OrderedCallerScriptResolver =
-    fn(crate::InvocationArguments<'_>) -> Option<OrderedCallerScripts>;
-
-/// The two options of [`CommandSpec::expected_completion`].
+/// The options of [`CommandSpec::expected_completion`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ExpectedCompletion {
     /// The option whose value lists the completion codes the script may
-    /// finish with (`-returnCodes`).
+    /// finish with (`-returnCodes`), in upper or lower case.
     pub codes_option: &'static str,
     /// The script option those codes describe (`-body`).
     pub script_option: &'static str,
+    /// The option whose value is the pattern the script's error code must
+    /// match. A value other than `*` admits only an error, whatever the codes
+    /// option says (`-errorCode`).
+    pub error_code_option: Option<&'static str>,
+}
+
+impl ExpectedCompletion {
+    /// Whether `pattern`, the value of the error-code option, asks for an
+    /// error: `*`, the default, matches a script that raises none.
+    #[must_use]
+    pub fn error_code_asks_for_error(pattern: &str) -> bool {
+        pattern != "*"
+    }
 }
 
 /// Count the leading words of `args` that are declared options in
@@ -2703,6 +2724,16 @@ impl CommandSpec {
 }
 
 impl CommandSpec {
+    /// Whether this command declares an effect on the command table or on a
+    /// namespace.
+    #[must_use]
+    pub fn states_table_effect(&self) -> bool {
+        self.command_table_effect.is_some()
+            || self
+                .state_transitions
+                .is_some_and(|transitions| transitions.resolver.is_some())
+    }
+
     /// Default value for all fields — used with `..CommandSpec::DEFAULT`.
     pub const DEFAULT: Self = Self {
         name: "",
@@ -2768,6 +2799,7 @@ impl CommandSpec {
         excluded_events: &[],
         unsafe_command: false,
         closed_value_args: &[],
+        arg_values_accept_prefix: false,
         event_requires: None,
         event_requirement_forms: &[],
         event_emits: None,
@@ -2833,7 +2865,7 @@ impl CommandSpec {
         oo_context_facts: &[],
         self_receiver_words: &[],
         expected_completion: None,
-        ordered_caller_scripts: None,
+        test_call: None,
     };
 
     /// The conservative fact for a command a native extension registers:
@@ -3141,10 +3173,23 @@ impl CommandSpec {
         package_version: Option<&str>,
         prefix_override: Option<PrefixMatching>,
     ) -> KeywordTable<'static> {
+        self.subcommand_table_for_prefix("", dialect, package_version, prefix_override)
+    }
+
+    /// [`Self::subcommand_table`] without the keywords that do not start with
+    /// `prefix`, which no lookup of a word spelled `prefix` can match.
+    fn subcommand_table_for_prefix(
+        &self,
+        prefix: &str,
+        dialect: Option<SurfaceQuery<'_>>,
+        package_version: Option<&str>,
+        prefix_override: Option<PrefixMatching>,
+    ) -> KeywordTable<'static> {
         let parent = self.surface;
         KeywordTable::from_keywords(
             self.subcommands
                 .iter()
+                .filter(|sub| sub.name.starts_with(prefix))
                 .filter(|sub| {
                     sub.surface
                         .or(parent)
@@ -3246,7 +3291,7 @@ impl CommandSpec {
         package_version: Option<&str>,
         prefix_override: Option<PrefixMatching>,
     ) -> KeywordMatch<'static> {
-        self.subcommand_table(dialect, package_version, prefix_override)
+        self.subcommand_table_for_prefix(word, dialect, package_version, prefix_override)
             .resolve(word)
     }
 
@@ -3431,10 +3476,13 @@ impl CommandSpec {
         // nothing"; callers that need to tell the two apart (the ambiguity
         // diagnostic, the formatter's expansion) use
         // [`Self::resolve_subcommand_word`] instead.
+        //
+        // Only a keyword that starts with `word` can take part in the match,
+        // so `avail`, the costly half, is asked of those alone.
         let table = KeywordTable::from_keywords(
             self.subcommands
                 .iter()
-                .filter(|s| avail(s))
+                .filter(|s| s.name.starts_with(word) && avail(s))
                 .map(|s| Keyword {
                     name: s.name,
                     min_abbrev: s.min_abbrev,
@@ -3458,6 +3506,41 @@ impl CommandSpec {
     #[must_use]
     pub fn has_switch_body(&self) -> bool {
         self.case_list.is_some()
+    }
+
+    /// Whether a script this command evaluates runs in a frame other than the
+    /// one the call is written in: a caller's frame, or an anonymous
+    /// procedure's own frame and namespace.
+    #[must_use]
+    pub fn runs_script_in_foreign_frame(&self) -> bool {
+        self.traits.contains(Traits::EVALUATES_IN_SHIFTED_FRAME)
+            || self
+                .arg_roles
+                .iter()
+                .map(|(_, role)| role)
+                .chain(self.arg_role_resolver_roles)
+                .any(|role| *role == ArgRole::LambdaLiteral)
+    }
+
+    /// Whether a subcommand runs a script in the namespace it names.
+    #[must_use]
+    pub fn runs_script_in_named_namespace(&self) -> bool {
+        self.subcommands
+            .iter()
+            .any(SubCommand::runs_script_in_named_namespace)
+    }
+
+    /// Whether this command concatenates its words into a script it runs at
+    /// once in the calling frame, as `eval` does. One braced word is then a
+    /// script whose text is known.
+    #[must_use]
+    pub fn runs_script_in_calling_frame(&self) -> bool {
+        self.traits
+            .contains(Traits::EVALUATES_CODE | Traits::SCRIPT_CONCATENATES_ARGS)
+            && !self.traits.contains(Traits::EVALUATES_IN_SHIFTED_FRAME)
+            && self.body_kind == BodyKind::Plain
+            && self.body_scope.is_none()
+            && self.body_interpreter == BodyInterpreter::Current
     }
 
     /// Whether any of this command's subcommands performs an irreversible
@@ -4221,7 +4304,7 @@ pub struct SubCommand {
     /// prefix* of an allowed value rather than an exact match — C Tcl's
     /// abbreviation rule for `string is <class>` (`boo` → `boolean`). W127
     /// then fires only for a value that is not a prefix of any allowed value
-    /// (`booleanx`). Default `false` (exact match, as the top-level path uses).
+    /// (`booleanx`). Default `false` (exact match).
     pub arg_values_accept_prefix: bool,
 
     /// Implicit-args count for proc-call arity relaxation.  See
@@ -4345,6 +4428,18 @@ pub struct SubCommand {
     /// here keeps the count in registry data rather than as a loop bound in a
     /// consumer.
     pub max_leading_option_words: Option<u8>,
+
+    /// How many words at the end of the call are operands whatever their
+    /// spelling — the subcommand-level twin of
+    /// [`CommandSpec::reserved_trailing_words`].  `string equal -nocase $x`
+    /// compares the literal `-nocase`: C stops its option scan two words
+    /// before the end.
+    pub reserved_trailing_words: usize,
+
+    /// The releases [`Self::reserved_trailing_words`] holds in; `None` means
+    /// all of them.  `namespace which -command` names a command from Tcl 8.5
+    /// and is an error in 8.4.
+    pub reserved_trailing_surface: Option<&'static [SpecSurface]>,
 }
 
 /// A second-level subcommand of a two-level ensemble (`info object <op>`,
@@ -4405,6 +4500,26 @@ pub struct SubSubCommand {
     /// tclsh 8.6.18 / 9.0.4: `oo::class create F { self method make {}
     /// { return f } }; set o [F new]; [info object class $o] make` → `f`.
     pub returns_object_class: bool,
+    /// The operation takes an object word and then the name of one of its
+    /// methods (`info class definition CLS m`, `info object call OBJ m`), so
+    /// that second word is a reference to the method. tclsh 8.6.18 / 9.0.4
+    /// answer `unknown method "m"` when it is left behind by a rename.
+    pub names_method_of: Option<MethodSubject>,
+    /// The operation answers a list of member names: of methods, filters,
+    /// properties or variables (`info object methods OBJ`). A program that
+    /// calls it can use a member's name as data, so a rename that leaves the
+    /// name in some text can change what the program does.
+    pub lists_member_names: bool,
+}
+
+/// Whose methods the method word of an introspection operation names
+/// ([`SubSubCommand::names_method_of`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MethodSubject {
+    /// Those the class in the object word gives its instances.
+    ClassInstances,
+    /// Those the object itself answers.
+    Object,
 }
 
 /// The option table one call dispatches on, as resolved by
@@ -4444,6 +4559,8 @@ impl SubSubCommand {
         lifecycle: Lifecycle::UNSPECIFIED,
         options: None,
         returns_object_class: false,
+        names_method_of: None,
+        lists_member_names: false,
     };
 
     /// Whether this second-level subcommand exists given the resolved
@@ -4497,6 +4614,13 @@ fn descriptor_combinations<'a>(
 }
 
 impl SubCommand {
+    /// Whether this subcommand runs a script in the namespace its first
+    /// argument names, as `namespace eval` does.
+    #[must_use]
+    pub fn runs_script_in_named_namespace(&self) -> bool {
+        self.lowering_hook == Some(LoweringHookId::NamespaceEval)
+    }
+
     /// Whether the member links a local to a cell in another scope.
     #[must_use]
     pub fn creates_scope_alias(&self) -> bool {
@@ -4561,6 +4685,16 @@ impl SubCommand {
 }
 
 impl SubCommand {
+    /// Whether this subcommand declares an effect on the command table or on a
+    /// namespace.
+    #[must_use]
+    pub fn states_table_effect(&self) -> bool {
+        self.command_table_effect.is_some()
+            || self
+                .state_transitions
+                .is_some_and(|transitions| transitions.resolver.is_some())
+    }
+
     /// Default value for all fields.
     pub const DEFAULT: Self = Self {
         name: "",
@@ -4646,6 +4780,8 @@ impl SubCommand {
         creates_instance_at: None,
         defines_command_at: None,
         max_leading_option_words: None,
+        reserved_trailing_words: 0,
+        reserved_trailing_surface: None,
     };
 
     /// The clause plan of a call to this subcommand: its
@@ -4861,10 +4997,24 @@ impl SubCommand {
     /// them all would shift a positional index past real arguments.
     #[must_use]
     pub fn leading_option_word_count(&self, args: &[&str]) -> usize {
-        let counted = leading_option_word_count_with(self.options, args, self.prefix_matching);
+        let scanned = &args[..args.len().saturating_sub(self.reserved_trailing_words)];
+        let counted = leading_option_word_count_with(self.options, scanned, self.prefix_matching);
         match self.max_leading_option_words {
             Some(cap) => counted.min(usize::from(cap)),
             None => counted,
+        }
+    }
+
+    /// [`Self::reserved_trailing_words`] at `dialect`.
+    #[must_use]
+    pub fn reserved_trailing_words_at(&self, dialect: Option<SurfaceQuery<'_>>) -> usize {
+        let applies = self
+            .reserved_trailing_surface
+            .is_none_or(|surface| tcl_dialect::model::surface_admits(surface, dialect.as_ref()));
+        if applies {
+            self.reserved_trailing_words
+        } else {
+            0
         }
     }
 

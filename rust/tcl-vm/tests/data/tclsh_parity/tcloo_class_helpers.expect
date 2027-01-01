@@ -1,0 +1,408 @@
+==== 8.4 file ====
+no TIP 478
+==== 8.4 stdin ====
+no TIP 478
+==== 8.5 file ====
+no TIP 478
+==== 8.5 stdin ====
+no TIP 478
+==== 8.6 file ====
+no TIP 478
+==== 8.6 stdin ====
+no TIP 478
+==== 9.0 file ====
+oo::class create C {
+  classmethod make {a {b 2}} {list [self] $a $b [namespace current]}
+  classmethod Hid {} {return hid}
+  classmethod viaself {} {my Hid}
+  method m {} {list [myclass make 1] [[self class] make 3 4]}
+  method h {} {myclass Hid}
+}: 0|::C|
+C make x: 0|::C x 2 ::oo::Obj20|
+C make: 1|wrong # args: should be "C make a ?b?"|TCL WRONGARGS
+C make 1 2 3: 1|wrong # args: should be "C make a ?b?"|TCL WRONGARGS
+C Hid: 1|unknown method "Hid": must be create, destroy, make, new or viaself|TCL LOOKUP METHOD Hid
+C viaself: 0|hid|
+C create o: 0|::o|
+o m: 0|{::C 1 2 ::oo::Obj20} {::C 3 4 ::oo::Obj20}|
+o make 9: 0|::C 9 2 ::oo::Obj20|
+o h: 0|hid|
+oo::class create D {superclass C; classmethod make {} {list d [next 7]}}: 0|::D|
+D make: 0|d {::D 7 2 ::oo::Obj23}|
+D viaself: 0|hid|
+D create d: 0|::d|
+d m: 1|wrong # args: should be "myclass make"|TCL WRONGARGS
+d make: 0|d {::D 7 2 ::oo::Obj23}|
+info class methods D -all: 0|destroy h m make viaself|
+info object methods D -all: 0|create destroy make new viaself|
+info class forward C make: 0|myclass make|
+info class methodtype C make: 0|forward|
+info class definition C make: 1|definition not available for this kind of method|TCL LOOKUP METHOD make
+info class definition [oo::DelegateName C] make: 0|{a {b 2}} {list [self] $a $b [namespace current]}|
+info class call C make: 0|{method make ::C forward}|
+info object call D make: 0|{method make {::oo::Obj23:: oo ::delegate} method} {method make {::oo::Obj20:: oo ::delegate} method}|
+oo::define C {classmethod other {} {self}}: 0||
+D other: 0|::D|
+oo::define C classmethod a: 0||
+oo::define C classmethod: 1|wrong # args: should be "classmethod name ?args body?"|TCL WRONGARGS
+oo::define C classmethod late: 0||
+C late: 1|unknown method "late": must be create, destroy, make, new, other or viaself|TCL LOOKUP METHOD late
+oo::objdefine o classmethod x {} {}: 1|invalid command name "classmethod"|TCL LOOKUP COMMAND classmethod
+oo::objdefine o initialise {}: 1|invalid command name "initialise"|TCL LOOKUP COMMAND initialise
+oo::define C initialise: 1|wrong # args: should be "initialise body"|TCL WRONGARGS
+oo::define C initialise {variable cc 5; proc hp {} {return [namespace current]}; set r 1; info locals}: 0|r|
+oo::define C initialize {return 5}: 0|5|
+oo::define C {method cv {} {classvariable cc; incr cc}; method cv2 {} {classvariable cc dd; set dd 1; lsort [info vars]}}: 0||
+o cv: 0|6|
+d cv: 0|7|
+lsort [info vars [info object namespace C]::*]: 0|::oo::Obj20::cc|
+oo::define C {method e1 {} {classvariable}; method e2 {} {classvariable a(b)}; method e3 {} {classvariable ::a}; method e4 {} {set z 1; classvariable z}; method e5 {} {classvariable a:b; info locals}; method e6 {} {classvariable {}}; method e7 {} {classvariable a(}}: 0||
+o e1: 1|wrong # args: should be "classvariable name ..."|TCL WRONGARGS
+o e2: 1|bad variable name "a(b)": can't create a scalar variable that looks like an array element|TCL UPVAR LOCAL_ELEMENT
+o e3: 1|bad variable name "::a": can't create a local variable with a namespace separator in it|TCL UPVAR LOCAL_ELEMENT
+o e4: 1|variable "z" already exists|TCL UPVAR EXISTS
+o e5: 0||
+o e6: 0||
+o e7: 0||
+oo::objdefine o method e8 {} {classvariable a}: 0||
+o e8: 1|method not defined by a class|TCL OO UNMATCHED_CONTEXT
+oo::Helpers::classvariable a: 1|oo::Helpers::classvariable may only be called from inside a method|TCL OO CONTEXT_REQUIRED
+oo::Helpers::classvariable: 1|wrong # args: should be "oo::Helpers::classvariable name ..."|TCL WRONGARGS
+oo::Helpers::callback: 1|oo::Helpers::callback may only be called from inside a method|TCL OO CONTEXT_REQUIRED
+oo::Helpers::callback a: 1|oo::Helpers::callback may only be called from inside a method|TCL OO CONTEXT_REQUIRED
+oo::Helpers::mymethod a: 1|oo::Helpers::mymethod may only be called from inside a method|TCL OO CONTEXT_REQUIRED
+oo::Helpers::link: 1|oo::Helpers::link may only be called from inside a method|TCL OO CONTEXT_REQUIRED
+oo::Helpers::link a: 1|oo::Helpers::link may only be called from inside a method|TCL OO CONTEXT_REQUIRED
+oo::define C {self method cb {} {callback x y}; method cb args {callback {*}$args}; method cb2 args {mymethod {*}$args}; method P {a args} {list $a $args [self caller]}}: 0||
+string map [list [info object namespace o] NS] [o cb]: 1|wrong # args: should be "callback method ..."|TCL WRONGARGS
+string map [list [info object namespace o] NS] [o cb2]: 1|wrong # args: should be "mymethod method ..."|TCL WRONGARGS
+string map [list [info object namespace o] NS] [o cb a {b c}]: 0|NS::my a {b c}|
+string map [list [info object namespace C] NS] [C cb]: 0|NS::my x y|
+{*}[o cb P 1 2] 3: 1|caller is not an object|TCL OO CONTEXT_REQUIRED
+{*}[o cb Nope 1 2] 3: 1|unknown method "Nope": must be <cloned>, Hid, P, a, cb, cb2, cv, cv2, destroy, e1, e2, e3, e4, e5, e6, e7, e8, eval, h, late, m, make, other, unknown, variable, varname or viaself|TCL LOOKUP METHOD Nope
+rename [info object namespace o]::my mine; o cb z: 0|::mine z|
+{*}[o cb P 1]: 1|caller is not an object|TCL OO CONTEXT_REQUIRED
+rename mine {}; o cb z: 1|no possible safe callback without my|TCL OO NO_MY
+oo::define C method l args {link {*}$args}: 0||
+o l foo: 1|cannot link to non-existent callback handle|TCL OO MY_GONE
+d l {foo P} m: 0|::oo::Obj25::m|
+[info object namespace d]::foo 1 2: 1|caller is not an object|TCL OO CONTEXT_REQUIRED
+llength [[info object namespace d]::m]: 1|wrong # args: should be "myclass make"|TCL WRONGARGS
+d l "a b c": 1|bad link description; must only have one or two elements|TCL OO CMDLINK_FORMAT
+d l "a \{b": 1|unmatched open brace in list|TCL VALUE LIST BRACE
+d l {}: 1|bad link description; must only have one or two elements|TCL OO CMDLINK_FORMAT
+d l {::lk P}: 0|::lk|
+lk 5: 1|caller is not an object|TCL OO CONTEXT_REQUIRED
+rename [info object namespace d]::my {}; info commands lk: 0||
+info commands [info object namespace d]::*: 0|::oo::Obj25::myclass|
+d destroy; C destroy; info commands ::oo::Obj*: 0||
+coroutine g1 eval {[P new] configure -x 1}: 1|cannot yield: C stack busy|TCL COROUTINE CANT_YIELD
+coroutine g2 eval {[P new] configure -x 1 -x 2}: 1|cannot yield: C stack busy|TCL COROUTINE CANT_YIELD
+coroutine g3 eval {[P new] configure -x}: 1|cannot yield: C stack busy|TCL COROUTINE CANT_YIELD
+coroutine g4 eval {[P new] configure}: 1|cannot yield: C stack busy|TCL COROUTINE CANT_YIELD
+coroutine g6 oo::define P {initialise {yield 5}}: 1|cannot yield: C stack busy|TCL COROUTINE CANT_YIELD
+coroutine g7 oo::define P {yield 5}: 1|cannot yield: C stack busy|TCL COROUTINE CANT_YIELD
+coroutine g8 oo::class create Q {yield 5}: 1|cannot yield: C stack busy|TCL COROUTINE CANT_YIELD
+coroutine g9 oo::singleton create S {constructor {} {yield 6}}: 0|::S|
+coroutine g10 S new: 0|6|
+g10: 0|::oo::Obj36|
+R create r; coroutine g12 oo::copy r r2: 1|cannot yield: C stack busy|TCL COROUTINE CANT_YIELD
+oo::class create L {method a {} {link b; b}; method b {} {yield 8}}; coroutine g13 [L new] a: 0|8|
+oo::class create M {classmethod a {} {yield 9}}; coroutine g14 M a: 0|9|
+==== 9.0 stdin ====
+oo::class create C {
+  classmethod make {a {b 2}} {list [self] $a $b [namespace current]}
+  classmethod Hid {} {return hid}
+  classmethod viaself {} {my Hid}
+  method m {} {list [myclass make 1] [[self class] make 3 4]}
+  method h {} {myclass Hid}
+}: 0|::C|
+C make x: 0|::C x 2 ::oo::Obj20|
+C make: 1|wrong # args: should be "C make a ?b?"|TCL WRONGARGS
+C make 1 2 3: 1|wrong # args: should be "C make a ?b?"|TCL WRONGARGS
+C Hid: 1|unknown method "Hid": must be create, destroy, make, new or viaself|TCL LOOKUP METHOD Hid
+C viaself: 0|hid|
+C create o: 0|::o|
+o m: 0|{::C 1 2 ::oo::Obj20} {::C 3 4 ::oo::Obj20}|
+o make 9: 0|::C 9 2 ::oo::Obj20|
+o h: 0|hid|
+oo::class create D {superclass C; classmethod make {} {list d [next 7]}}: 0|::D|
+D make: 0|d {::D 7 2 ::oo::Obj23}|
+D viaself: 0|hid|
+D create d: 0|::d|
+d m: 1|wrong # args: should be "myclass make"|TCL WRONGARGS
+d make: 0|d {::D 7 2 ::oo::Obj23}|
+info class methods D -all: 0|destroy h m make viaself|
+info object methods D -all: 0|create destroy make new viaself|
+info class forward C make: 0|myclass make|
+info class methodtype C make: 0|forward|
+info class definition C make: 1|definition not available for this kind of method|TCL LOOKUP METHOD make
+info class definition [oo::DelegateName C] make: 0|{a {b 2}} {list [self] $a $b [namespace current]}|
+info class call C make: 0|{method make ::C forward}|
+info object call D make: 0|{method make {::oo::Obj23:: oo ::delegate} method} {method make {::oo::Obj20:: oo ::delegate} method}|
+oo::define C {classmethod other {} {self}}: 0||
+D other: 0|::D|
+oo::define C classmethod a: 0||
+oo::define C classmethod: 1|wrong # args: should be "classmethod name ?args body?"|TCL WRONGARGS
+oo::define C classmethod late: 0||
+C late: 1|unknown method "late": must be create, destroy, make, new, other or viaself|TCL LOOKUP METHOD late
+oo::objdefine o classmethod x {} {}: 1|invalid command name "classmethod"|TCL LOOKUP COMMAND classmethod
+oo::objdefine o initialise {}: 1|invalid command name "initialise"|TCL LOOKUP COMMAND initialise
+oo::define C initialise: 1|wrong # args: should be "initialise body"|TCL WRONGARGS
+oo::define C initialise {variable cc 5; proc hp {} {return [namespace current]}; set r 1; info locals}: 0|r|
+oo::define C initialize {return 5}: 0|5|
+oo::define C {method cv {} {classvariable cc; incr cc}; method cv2 {} {classvariable cc dd; set dd 1; lsort [info vars]}}: 0||
+o cv: 0|6|
+d cv: 0|7|
+lsort [info vars [info object namespace C]::*]: 0|::oo::Obj20::cc|
+oo::define C {method e1 {} {classvariable}; method e2 {} {classvariable a(b)}; method e3 {} {classvariable ::a}; method e4 {} {set z 1; classvariable z}; method e5 {} {classvariable a:b; info locals}; method e6 {} {classvariable {}}; method e7 {} {classvariable a(}}: 0||
+o e1: 1|wrong # args: should be "classvariable name ..."|TCL WRONGARGS
+o e2: 1|bad variable name "a(b)": can't create a scalar variable that looks like an array element|TCL UPVAR LOCAL_ELEMENT
+o e3: 1|bad variable name "::a": can't create a local variable with a namespace separator in it|TCL UPVAR LOCAL_ELEMENT
+o e4: 1|variable "z" already exists|TCL UPVAR EXISTS
+o e5: 0||
+o e6: 0||
+o e7: 0||
+oo::objdefine o method e8 {} {classvariable a}: 0||
+o e8: 1|method not defined by a class|TCL OO UNMATCHED_CONTEXT
+oo::Helpers::classvariable a: 1|oo::Helpers::classvariable may only be called from inside a method|TCL OO CONTEXT_REQUIRED
+oo::Helpers::classvariable: 1|wrong # args: should be "oo::Helpers::classvariable name ..."|TCL WRONGARGS
+oo::Helpers::callback: 1|oo::Helpers::callback may only be called from inside a method|TCL OO CONTEXT_REQUIRED
+oo::Helpers::callback a: 1|oo::Helpers::callback may only be called from inside a method|TCL OO CONTEXT_REQUIRED
+oo::Helpers::mymethod a: 1|oo::Helpers::mymethod may only be called from inside a method|TCL OO CONTEXT_REQUIRED
+oo::Helpers::link: 1|oo::Helpers::link may only be called from inside a method|TCL OO CONTEXT_REQUIRED
+oo::Helpers::link a: 1|oo::Helpers::link may only be called from inside a method|TCL OO CONTEXT_REQUIRED
+oo::define C {self method cb {} {callback x y}; method cb args {callback {*}$args}; method cb2 args {mymethod {*}$args}; method P {a args} {list $a $args [self caller]}}: 0||
+string map [list [info object namespace o] NS] [o cb]: 1|wrong # args: should be "callback method ..."|TCL WRONGARGS
+string map [list [info object namespace o] NS] [o cb2]: 1|wrong # args: should be "mymethod method ..."|TCL WRONGARGS
+string map [list [info object namespace o] NS] [o cb a {b c}]: 0|NS::my a {b c}|
+string map [list [info object namespace C] NS] [C cb]: 0|NS::my x y|
+{*}[o cb P 1 2] 3: 1|caller is not an object|TCL OO CONTEXT_REQUIRED
+{*}[o cb Nope 1 2] 3: 1|unknown method "Nope": must be <cloned>, Hid, P, a, cb, cb2, cv, cv2, destroy, e1, e2, e3, e4, e5, e6, e7, e8, eval, h, late, m, make, other, unknown, variable, varname or viaself|TCL LOOKUP METHOD Nope
+rename [info object namespace o]::my mine; o cb z: 0|::mine z|
+{*}[o cb P 1]: 1|caller is not an object|TCL OO CONTEXT_REQUIRED
+rename mine {}; o cb z: 1|no possible safe callback without my|TCL OO NO_MY
+oo::define C method l args {link {*}$args}: 0||
+o l foo: 1|cannot link to non-existent callback handle|TCL OO MY_GONE
+d l {foo P} m: 0|::oo::Obj25::m|
+[info object namespace d]::foo 1 2: 1|caller is not an object|TCL OO CONTEXT_REQUIRED
+llength [[info object namespace d]::m]: 1|wrong # args: should be "myclass make"|TCL WRONGARGS
+d l "a b c": 1|bad link description; must only have one or two elements|TCL OO CMDLINK_FORMAT
+d l "a \{b": 1|unmatched open brace in list|TCL VALUE LIST BRACE
+d l {}: 1|bad link description; must only have one or two elements|TCL OO CMDLINK_FORMAT
+d l {::lk P}: 0|::lk|
+lk 5: 1|caller is not an object|TCL OO CONTEXT_REQUIRED
+rename [info object namespace d]::my {}; info commands lk: 0||
+info commands [info object namespace d]::*: 0|::oo::Obj25::myclass|
+d destroy; C destroy; info commands ::oo::Obj*: 0||
+coroutine g1 eval {[P new] configure -x 1}: 1|cannot yield: C stack busy|TCL COROUTINE CANT_YIELD
+coroutine g2 eval {[P new] configure -x 1 -x 2}: 1|cannot yield: C stack busy|TCL COROUTINE CANT_YIELD
+coroutine g3 eval {[P new] configure -x}: 1|cannot yield: C stack busy|TCL COROUTINE CANT_YIELD
+coroutine g4 eval {[P new] configure}: 1|cannot yield: C stack busy|TCL COROUTINE CANT_YIELD
+coroutine g6 oo::define P {initialise {yield 5}}: 1|cannot yield: C stack busy|TCL COROUTINE CANT_YIELD
+coroutine g7 oo::define P {yield 5}: 1|cannot yield: C stack busy|TCL COROUTINE CANT_YIELD
+coroutine g8 oo::class create Q {yield 5}: 1|cannot yield: C stack busy|TCL COROUTINE CANT_YIELD
+coroutine g9 oo::singleton create S {constructor {} {yield 6}}: 0|::S|
+coroutine g10 S new: 0|6|
+g10: 0|::oo::Obj36|
+R create r; coroutine g12 oo::copy r r2: 1|cannot yield: C stack busy|TCL COROUTINE CANT_YIELD
+oo::class create L {method a {} {link b; b}; method b {} {yield 8}}; coroutine g13 [L new] a: 0|8|
+oo::class create M {classmethod a {} {yield 9}}; coroutine g14 M a: 0|9|
+==== 9.1 file ====
+oo::class create C {
+  classmethod make {a {b 2}} {list [self] $a $b [namespace current]}
+  classmethod Hid {} {return hid}
+  classmethod viaself {} {my Hid}
+  method m {} {list [myclass make 1] [[self class] make 3 4]}
+  method h {} {myclass Hid}
+}: 0|::C|
+C make x: 0|::C x 2 ::oo::Obj20|
+C make: 1|wrong # args: should be "C make a ?b?"|TCL WRONGARGS
+C make 1 2 3: 1|wrong # args: should be "C make a ?b?"|TCL WRONGARGS
+C Hid: 1|unknown method "Hid": must be create, destroy, make, new or viaself|TCL LOOKUP METHOD Hid
+C viaself: 0|hid|
+C create o: 0|::o|
+o m: 0|{::C 1 2 ::oo::Obj20} {::C 3 4 ::oo::Obj20}|
+o make 9: 0|::C 9 2 ::oo::Obj20|
+o h: 0|hid|
+oo::class create D {superclass C; classmethod make {} {list d [next 7]}}: 0|::D|
+D make: 0|d {::D 7 2 ::oo::Obj23}|
+D viaself: 0|hid|
+D create d: 0|::d|
+d m: 1|wrong # args: should be "myclass make"|TCL WRONGARGS
+d make: 0|d {::D 7 2 ::oo::Obj23}|
+info class methods D -all: 0|destroy h m make viaself|
+info object methods D -all: 0|create destroy make new viaself|
+info class forward C make: 0|myclass make|
+info class methodtype C make: 0|forward|
+info class definition C make: 1|definition not available for this kind of method|TCL OO METHOD_TYPE
+info class definition [oo::DelegateName C] make: 0|{a {b 2}} {list [self] $a $b [namespace current]}|
+info class call C make: 0|{method make ::C forward}|
+info object call D make: 0|{method make {::oo::Obj23:: oo ::delegate} method} {method make {::oo::Obj20:: oo ::delegate} method}|
+oo::define C {classmethod other {} {self}}: 0||
+D other: 0|::D|
+oo::define C classmethod a: 0||
+oo::define C classmethod: 1|wrong # args: should be "classmethod name ?args body?"|TCL WRONGARGS
+oo::define C classmethod late: 0||
+C late: 1|unknown method "late": must be create, destroy, make, new, other or viaself|TCL LOOKUP METHOD late
+oo::objdefine o classmethod x {} {}: 1|invalid command name "classmethod"|TCL LOOKUP COMMAND classmethod
+oo::objdefine o initialise {}: 1|invalid command name "initialise"|TCL LOOKUP COMMAND initialise
+oo::define C initialise: 1|wrong # args: should be "initialise body"|TCL WRONGARGS
+oo::define C initialise {variable cc 5; proc hp {} {return [namespace current]}; set r 1; info locals}: 0|r|
+oo::define C initialize {return 5}: 0|5|
+oo::define C {method cv {} {classvariable cc; incr cc}; method cv2 {} {classvariable cc dd; set dd 1; lsort [info vars]}}: 0||
+o cv: 0|6|
+d cv: 0|7|
+lsort [info vars [info object namespace C]::*]: 0|::oo::Obj20::cc|
+oo::define C {method e1 {} {classvariable}; method e2 {} {classvariable a(b)}; method e3 {} {classvariable ::a}; method e4 {} {set z 1; classvariable z}; method e5 {} {classvariable a:b; info locals}; method e6 {} {classvariable {}}; method e7 {} {classvariable a(}}: 0||
+o e1: 1|wrong # args: should be "classvariable name ..."|TCL WRONGARGS
+o e2: 1|bad variable name "a(b)": can't create a scalar variable that looks like an array element|TCL UPVAR LOCAL_ELEMENT
+o e3: 1|bad variable name "::a": can't create a local variable with a namespace separator in it|TCL UPVAR LOCAL_ELEMENT
+o e4: 1|variable "z" already exists|TCL UPVAR EXISTS
+o e5: 0||
+o e6: 0||
+o e7: 0||
+oo::objdefine o method e8 {} {classvariable a}: 0||
+o e8: 1|method not defined by a class|TCL OO UNMATCHED_CONTEXT
+oo::Helpers::classvariable a: 1|oo::Helpers::classvariable may only be called from inside a method|TCL OO CONTEXT_REQUIRED
+oo::Helpers::classvariable: 1|wrong # args: should be "oo::Helpers::classvariable name ..."|TCL WRONGARGS
+oo::Helpers::callback: 1|oo::Helpers::callback may only be called from inside a method|TCL OO CONTEXT_REQUIRED
+oo::Helpers::callback a: 1|oo::Helpers::callback may only be called from inside a method|TCL OO CONTEXT_REQUIRED
+oo::Helpers::mymethod a: 1|oo::Helpers::mymethod may only be called from inside a method|TCL OO CONTEXT_REQUIRED
+oo::Helpers::link: 1|oo::Helpers::link may only be called from inside a method|TCL OO CONTEXT_REQUIRED
+oo::Helpers::link a: 1|oo::Helpers::link may only be called from inside a method|TCL OO CONTEXT_REQUIRED
+oo::define C {self method cb {} {callback x y}; method cb args {callback {*}$args}; method cb2 args {mymethod {*}$args}; method P {a args} {list $a $args [self caller]}}: 0||
+string map [list [info object namespace o] NS] [o cb]: 1|wrong # args: should be "callback method ..."|TCL WRONGARGS
+string map [list [info object namespace o] NS] [o cb2]: 1|wrong # args: should be "mymethod method ..."|TCL WRONGARGS
+string map [list [info object namespace o] NS] [o cb a {b c}]: 0|NS::my a {b c}|
+string map [list [info object namespace C] NS] [C cb]: 0|NS::my x y|
+{*}[o cb P 1 2] 3: 1|caller is not an object|TCL OO CONTEXT_REQUIRED
+{*}[o cb Nope 1 2] 3: 1|unknown method "Nope": must be <cloned>, Hid, P, a, cb, cb2, cv, cv2, destroy, e1, e2, e3, e4, e5, e6, e7, e8, eval, h, late, m, make, other, unknown, variable, varname or viaself|TCL LOOKUP METHOD Nope
+rename [info object namespace o]::my mine; o cb z: 0|::mine z|
+{*}[o cb P 1]: 1|caller is not an object|TCL OO CONTEXT_REQUIRED
+rename mine {}; o cb z: 1|no possible safe callback without my|TCL OO NO_MY
+oo::define C method l args {link {*}$args}: 0||
+o l foo: 1|cannot link to non-existent callback handle|TCL OO MY_GONE
+d l {foo P} m: 0|::oo::Obj25::m|
+[info object namespace d]::foo 1 2: 1|caller is not an object|TCL OO CONTEXT_REQUIRED
+llength [[info object namespace d]::m]: 1|wrong # args: should be "myclass make"|TCL WRONGARGS
+d l "a b c": 1|bad link description; must only have one or two elements|TCL OO CMDLINK_FORMAT
+d l "a \{b": 1|unmatched open brace in list|TCL VALUE LIST BRACE
+d l {}: 1|bad link description; must only have one or two elements|TCL OO CMDLINK_FORMAT
+d l {::lk P}: 0|::lk|
+lk 5: 1|caller is not an object|TCL OO CONTEXT_REQUIRED
+rename [info object namespace d]::my {}; info commands lk: 0||
+info commands [info object namespace d]::*: 0|::oo::Obj25::myclass|
+d destroy; C destroy; info commands ::oo::Obj*: 0||
+coroutine g1 eval {[P new] configure -x 1}: 1|cannot yield: C stack busy|TCL COROUTINE CANT_YIELD
+coroutine g2 eval {[P new] configure -x 1 -x 2}: 1|cannot yield: C stack busy|TCL COROUTINE CANT_YIELD
+coroutine g3 eval {[P new] configure -x}: 1|cannot yield: C stack busy|TCL COROUTINE CANT_YIELD
+coroutine g4 eval {[P new] configure}: 1|cannot yield: C stack busy|TCL COROUTINE CANT_YIELD
+coroutine g6 oo::define P {initialise {yield 5}}: 1|cannot yield: C stack busy|TCL COROUTINE CANT_YIELD
+coroutine g7 oo::define P {yield 5}: 1|cannot yield: C stack busy|TCL COROUTINE CANT_YIELD
+coroutine g8 oo::class create Q {yield 5}: 1|cannot yield: C stack busy|TCL COROUTINE CANT_YIELD
+coroutine g9 oo::singleton create S {constructor {} {yield 6}}: 0|::S|
+coroutine g10 S new: 0|6|
+g10: 0|::oo::Obj36|
+R create r; coroutine g12 oo::copy r r2: 1|cannot yield: C stack busy|TCL COROUTINE CANT_YIELD
+oo::class create L {method a {} {link b; b}; method b {} {yield 8}}; coroutine g13 [L new] a: 0|8|
+oo::class create M {classmethod a {} {yield 9}}; coroutine g14 M a: 0|9|
+==== 9.1 stdin ====
+oo::class create C {
+  classmethod make {a {b 2}} {list [self] $a $b [namespace current]}
+  classmethod Hid {} {return hid}
+  classmethod viaself {} {my Hid}
+  method m {} {list [myclass make 1] [[self class] make 3 4]}
+  method h {} {myclass Hid}
+}: 0|::C|
+C make x: 0|::C x 2 ::oo::Obj20|
+C make: 1|wrong # args: should be "C make a ?b?"|TCL WRONGARGS
+C make 1 2 3: 1|wrong # args: should be "C make a ?b?"|TCL WRONGARGS
+C Hid: 1|unknown method "Hid": must be create, destroy, make, new or viaself|TCL LOOKUP METHOD Hid
+C viaself: 0|hid|
+C create o: 0|::o|
+o m: 0|{::C 1 2 ::oo::Obj20} {::C 3 4 ::oo::Obj20}|
+o make 9: 0|::C 9 2 ::oo::Obj20|
+o h: 0|hid|
+oo::class create D {superclass C; classmethod make {} {list d [next 7]}}: 0|::D|
+D make: 0|d {::D 7 2 ::oo::Obj23}|
+D viaself: 0|hid|
+D create d: 0|::d|
+d m: 1|wrong # args: should be "myclass make"|TCL WRONGARGS
+d make: 0|d {::D 7 2 ::oo::Obj23}|
+info class methods D -all: 0|destroy h m make viaself|
+info object methods D -all: 0|create destroy make new viaself|
+info class forward C make: 0|myclass make|
+info class methodtype C make: 0|forward|
+info class definition C make: 1|definition not available for this kind of method|TCL OO METHOD_TYPE
+info class definition [oo::DelegateName C] make: 0|{a {b 2}} {list [self] $a $b [namespace current]}|
+info class call C make: 0|{method make ::C forward}|
+info object call D make: 0|{method make {::oo::Obj23:: oo ::delegate} method} {method make {::oo::Obj20:: oo ::delegate} method}|
+oo::define C {classmethod other {} {self}}: 0||
+D other: 0|::D|
+oo::define C classmethod a: 0||
+oo::define C classmethod: 1|wrong # args: should be "classmethod name ?args body?"|TCL WRONGARGS
+oo::define C classmethod late: 0||
+C late: 1|unknown method "late": must be create, destroy, make, new, other or viaself|TCL LOOKUP METHOD late
+oo::objdefine o classmethod x {} {}: 1|invalid command name "classmethod"|TCL LOOKUP COMMAND classmethod
+oo::objdefine o initialise {}: 1|invalid command name "initialise"|TCL LOOKUP COMMAND initialise
+oo::define C initialise: 1|wrong # args: should be "initialise body"|TCL WRONGARGS
+oo::define C initialise {variable cc 5; proc hp {} {return [namespace current]}; set r 1; info locals}: 0|r|
+oo::define C initialize {return 5}: 0|5|
+oo::define C {method cv {} {classvariable cc; incr cc}; method cv2 {} {classvariable cc dd; set dd 1; lsort [info vars]}}: 0||
+o cv: 0|6|
+d cv: 0|7|
+lsort [info vars [info object namespace C]::*]: 0|::oo::Obj20::cc|
+oo::define C {method e1 {} {classvariable}; method e2 {} {classvariable a(b)}; method e3 {} {classvariable ::a}; method e4 {} {set z 1; classvariable z}; method e5 {} {classvariable a:b; info locals}; method e6 {} {classvariable {}}; method e7 {} {classvariable a(}}: 0||
+o e1: 1|wrong # args: should be "classvariable name ..."|TCL WRONGARGS
+o e2: 1|bad variable name "a(b)": can't create a scalar variable that looks like an array element|TCL UPVAR LOCAL_ELEMENT
+o e3: 1|bad variable name "::a": can't create a local variable with a namespace separator in it|TCL UPVAR LOCAL_ELEMENT
+o e4: 1|variable "z" already exists|TCL UPVAR EXISTS
+o e5: 0||
+o e6: 0||
+o e7: 0||
+oo::objdefine o method e8 {} {classvariable a}: 0||
+o e8: 1|method not defined by a class|TCL OO UNMATCHED_CONTEXT
+oo::Helpers::classvariable a: 1|oo::Helpers::classvariable may only be called from inside a method|TCL OO CONTEXT_REQUIRED
+oo::Helpers::classvariable: 1|wrong # args: should be "oo::Helpers::classvariable name ..."|TCL WRONGARGS
+oo::Helpers::callback: 1|oo::Helpers::callback may only be called from inside a method|TCL OO CONTEXT_REQUIRED
+oo::Helpers::callback a: 1|oo::Helpers::callback may only be called from inside a method|TCL OO CONTEXT_REQUIRED
+oo::Helpers::mymethod a: 1|oo::Helpers::mymethod may only be called from inside a method|TCL OO CONTEXT_REQUIRED
+oo::Helpers::link: 1|oo::Helpers::link may only be called from inside a method|TCL OO CONTEXT_REQUIRED
+oo::Helpers::link a: 1|oo::Helpers::link may only be called from inside a method|TCL OO CONTEXT_REQUIRED
+oo::define C {self method cb {} {callback x y}; method cb args {callback {*}$args}; method cb2 args {mymethod {*}$args}; method P {a args} {list $a $args [self caller]}}: 0||
+string map [list [info object namespace o] NS] [o cb]: 1|wrong # args: should be "callback method ..."|TCL WRONGARGS
+string map [list [info object namespace o] NS] [o cb2]: 1|wrong # args: should be "mymethod method ..."|TCL WRONGARGS
+string map [list [info object namespace o] NS] [o cb a {b c}]: 0|NS::my a {b c}|
+string map [list [info object namespace C] NS] [C cb]: 0|NS::my x y|
+{*}[o cb P 1 2] 3: 1|caller is not an object|TCL OO CONTEXT_REQUIRED
+{*}[o cb Nope 1 2] 3: 1|unknown method "Nope": must be <cloned>, Hid, P, a, cb, cb2, cv, cv2, destroy, e1, e2, e3, e4, e5, e6, e7, e8, eval, h, late, m, make, other, unknown, variable, varname or viaself|TCL LOOKUP METHOD Nope
+rename [info object namespace o]::my mine; o cb z: 0|::mine z|
+{*}[o cb P 1]: 1|caller is not an object|TCL OO CONTEXT_REQUIRED
+rename mine {}; o cb z: 1|no possible safe callback without my|TCL OO NO_MY
+oo::define C method l args {link {*}$args}: 0||
+o l foo: 1|cannot link to non-existent callback handle|TCL OO MY_GONE
+d l {foo P} m: 0|::oo::Obj25::m|
+[info object namespace d]::foo 1 2: 1|caller is not an object|TCL OO CONTEXT_REQUIRED
+llength [[info object namespace d]::m]: 1|wrong # args: should be "myclass make"|TCL WRONGARGS
+d l "a b c": 1|bad link description; must only have one or two elements|TCL OO CMDLINK_FORMAT
+d l "a \{b": 1|unmatched open brace in list|TCL VALUE LIST BRACE
+d l {}: 1|bad link description; must only have one or two elements|TCL OO CMDLINK_FORMAT
+d l {::lk P}: 0|::lk|
+lk 5: 1|caller is not an object|TCL OO CONTEXT_REQUIRED
+rename [info object namespace d]::my {}; info commands lk: 0||
+info commands [info object namespace d]::*: 0|::oo::Obj25::myclass|
+d destroy; C destroy; info commands ::oo::Obj*: 0||
+coroutine g1 eval {[P new] configure -x 1}: 1|cannot yield: C stack busy|TCL COROUTINE CANT_YIELD
+coroutine g2 eval {[P new] configure -x 1 -x 2}: 1|cannot yield: C stack busy|TCL COROUTINE CANT_YIELD
+coroutine g3 eval {[P new] configure -x}: 1|cannot yield: C stack busy|TCL COROUTINE CANT_YIELD
+coroutine g4 eval {[P new] configure}: 1|cannot yield: C stack busy|TCL COROUTINE CANT_YIELD
+coroutine g6 oo::define P {initialise {yield 5}}: 1|cannot yield: C stack busy|TCL COROUTINE CANT_YIELD
+coroutine g7 oo::define P {yield 5}: 1|cannot yield: C stack busy|TCL COROUTINE CANT_YIELD
+coroutine g8 oo::class create Q {yield 5}: 1|cannot yield: C stack busy|TCL COROUTINE CANT_YIELD
+coroutine g9 oo::singleton create S {constructor {} {yield 6}}: 0|::S|
+coroutine g10 S new: 0|6|
+g10: 0|::oo::Obj36|
+R create r; coroutine g12 oo::copy r r2: 1|cannot yield: C stack busy|TCL COROUTINE CANT_YIELD
+oo::class create L {method a {} {link b; b}; method b {} {yield 8}}; coroutine g13 [L new] a: 0|8|
+oo::class create M {classmethod a {} {yield 9}}; coroutine g14 M a: 0|9|

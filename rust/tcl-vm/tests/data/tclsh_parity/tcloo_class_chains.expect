@@ -1,0 +1,86 @@
+==== 8.4 file ====
+none
+==== 8.4 stdin ====
+none
+==== 8.5 file ====
+none
+==== 8.5 stdin ====
+none
+==== 8.6 file ====
+0:M B A ~M ~B ~A
+0:M D B A2 A ~M ~D ~B ~A2 ~A
+0:A ~A
+0:{method x ::M method} {method x ::D method} {method x ::B method} {method x ::A method}
+0:{method x ::M method} {method x ::D method} {method x ::B method} {method x ::A method}
+0:M
+{{method <constructor> ::M method} {method <constructor> ::S method} {method <constructor> ::R method}} 1
+{{method <constructor> ::M method} {method <constructor> ::S method} {method <constructor> ::R method}} 2
+~M
+{{method <destructor> ::M method} {method <destructor> ::S method}} 1
+0:W3 W1 W2 A W4 W1 A
+0:{method x ::W4 method} {method x ::W1 method} {method x ::A method}
+==== 8.6 stdin ====
+0:M B A ~M ~B ~A
+0:M D B A2 A ~M ~D ~B ~A2 ~A
+0:A ~A
+0:{method x ::M method} {method x ::D method} {method x ::B method} {method x ::A method}
+0:{method x ::M method} {method x ::D method} {method x ::B method} {method x ::A method}
+0:M
+{{method <constructor> ::M method} {method <constructor> ::S method} {method <constructor> ::R method}} 1
+{{method <constructor> ::M method} {method <constructor> ::S method} {method <constructor> ::R method}} 2
+~M
+{{method <destructor> ::M method} {method <destructor> ::S method}} 1
+0:W3 W1 W2 A W4 W1 A
+0:{method x ::W4 method} {method x ::W1 method} {method x ::A method}
+==== 9.0 file ====
+0:M B A ~M ~B ~A
+0:M D B A2 A ~M ~D ~B ~A2 ~A
+0:A ~A
+0:{method x ::M method} {method x ::D method} {method x ::B method} {method x ::A method}
+0:{method x ::M method} {method x ::D method} {method x ::B method} {method x ::A method}
+0:M
+{{method <constructor> ::M method} {method <constructor> ::S method} {method <constructor> ::R method}} 1
+{{method <constructor> ::M method} {method <constructor> ::S method} {method <constructor> ::R method}} 2
+~M
+{{method <destructor> ::M method} {method <destructor> ::S method}} 1
+0:W3 W1 W2 A W4 W1 A
+0:{method x ::W4 method} {method x ::W1 method} {method x ::A method}
+==== 9.0 stdin ====
+0:M B A ~M ~B ~A
+0:M D B A2 A ~M ~D ~B ~A2 ~A
+0:A ~A
+0:{method x ::M method} {method x ::D method} {method x ::B method} {method x ::A method}
+0:{method x ::M method} {method x ::D method} {method x ::B method} {method x ::A method}
+0:M
+{{method <constructor> ::M method} {method <constructor> ::S method} {method <constructor> ::R method}} 1
+{{method <constructor> ::M method} {method <constructor> ::S method} {method <constructor> ::R method}} 2
+~M
+{{method <destructor> ::M method} {method <destructor> ::S method}} 1
+0:W3 W1 W2 A W4 W1 A
+0:{method x ::W4 method} {method x ::W1 method} {method x ::A method}
+==== 9.1 file ====
+0:M B A ~M ~B ~A
+0:M D B A2 A ~M ~D ~B ~A2 ~A
+0:A ~A
+0:{method x ::M method} {method x ::D method} {method x ::B method} {method x ::A method}
+0:{method x ::M method} {method x ::D method} {method x ::B method} {method x ::A method}
+0:M
+{{method <constructor> ::M method} {method <constructor> ::S method} {method <constructor> ::R method}} 1
+{{method <constructor> ::M method} {method <constructor> ::S method} {method <constructor> ::R method}} 2
+~M
+{{method <destructor> ::M method} {method <destructor> ::S method}} 1
+0:W3 W1 W2 A W4 W1 A
+0:{method x ::W4 method} {method x ::W1 method} {method x ::A method}
+==== 9.1 stdin ====
+0:M B A ~M ~B ~A
+0:M D B A2 A ~M ~D ~B ~A2 ~A
+0:A ~A
+0:{method x ::M method} {method x ::D method} {method x ::B method} {method x ::A method}
+0:{method x ::M method} {method x ::D method} {method x ::B method} {method x ::A method}
+0:M
+{{method <constructor> ::M method} {method <constructor> ::S method} {method <constructor> ::R method}} 1
+{{method <constructor> ::M method} {method <constructor> ::S method} {method <constructor> ::R method}} 2
+~M
+{{method <destructor> ::M method} {method <destructor> ::S method}} 1
+0:W3 W1 W2 A W4 W1 A
+0:{method x ::W4 method} {method x ::W1 method} {method x ::A method}

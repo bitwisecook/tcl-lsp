@@ -726,9 +726,37 @@ fn namespace_ensemble_state_transitions(arguments: InvocationArguments<'_>) -> S
     if arguments.len() > 1 && arguments.literal_at(1) != Some("exists") {
         transitions.push(StateTransition::Namespace(NamespaceTransition::Ensemble {
             namespace: current_namespace(),
+            command: ensemble_command(arguments),
         }));
     }
     transitions
+}
+
+/// The command `namespace ensemble`'s own `operation` creates or changes.
+fn ensemble_command(arguments: InvocationArguments<'_>) -> EnsembleCommand {
+    let Some(operation) = arguments.literal_at(1) else {
+        return EnsembleCommand::Unknown;
+    };
+    let is = |name: &str| !operation.is_empty() && name.starts_with(operation);
+    if is("configure") && !is("create") {
+        return TransitionSubject::from_argument(arguments, 2)
+            .map_or(EnsembleCommand::Unknown, EnsembleCommand::Existing);
+    }
+    if !is("create") || is("configure") {
+        return EnsembleCommand::Unknown;
+    }
+    let mut command = EnsembleCommand::NamespaceName;
+    for index in (2..arguments.len()).step_by(2) {
+        let Some(option) = arguments.literal_at(index) else {
+            return EnsembleCommand::Unknown;
+        };
+        // Tcl accepts `-c` for `-command`; the last one written wins.
+        if option.len() > 1 && ENSEMBLE_OPT_COMMAND.name.starts_with(option) {
+            command = TransitionSubject::from_argument(arguments, index + 1)
+                .map_or(EnsembleCommand::Unknown, EnsembleCommand::Created);
+        }
+    }
+    command
 }
 
 fn namespace_eval_state_transitions(arguments: InvocationArguments<'_>) -> StateTransitions {
@@ -1234,6 +1262,11 @@ static SUBCOMMANDS: &[SubCommand] = &[
         detail: "Looks up name as either a command or variable.",
         synopsis: "namespace which ?-command? ?-variable? name",
         options: WHICH_OPTIONS,
+        // From 8.5 the last word is the name however it is spelled
+        // (`namespace which -command` looks up a command named `-command`);
+        // tclsh 8.4 rejects that call.
+        reserved_trailing_words: 1,
+        reserved_trailing_surface: Some(SpecSurface::TCL85_PLUS),
         arg_role_resolver: Some(namespace_which_arg_roles),
         arg_role_resolver_roles: &[ArgRole::VarRead, ArgRole::CommandNameProbe],
         pure: true,

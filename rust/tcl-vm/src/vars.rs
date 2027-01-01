@@ -64,12 +64,29 @@ impl VarCell {
         &self.state
     }
 
+    /// The value of a scalar, for a change that keeps the variable's identity.
+    pub(crate) const fn scalar_mut(&mut self) -> Option<&mut Value> {
+        match &mut self.state {
+            VarState::Scalar(value) => Some(value),
+            _ => None,
+        }
+    }
+
     pub(crate) const fn link_origin(&self) -> FrameLinkOrigin {
         self.link_origin
     }
 
     pub(crate) const fn is_listed(&self) -> bool {
         self.namespace_declared || !matches!(self.state, VarState::Undefined)
+    }
+
+    /// Whether `variable` declared the cell.
+    pub(crate) const fn is_declared(&self) -> bool {
+        self.namespace_declared
+    }
+
+    pub(crate) const fn is_set(&self) -> bool {
+        !matches!(self.state, VarState::Undefined)
     }
 
     pub(crate) fn array_state(&self) -> Option<&ArrayState> {
@@ -176,6 +193,10 @@ impl VarArena {
         self.cells.get(&id)
     }
 
+    pub(crate) fn get_mut(&mut self, id: VarId) -> Option<&mut VarCell> {
+        self.cells.get_mut(&id)
+    }
+
     pub(crate) fn array_insert(&mut self, id: VarId, key: String, element: VarId) -> bool {
         let Some(cell) = self.cells.get_mut(&id) else {
             return false;
@@ -256,6 +277,31 @@ impl VarArena {
         {
             state.search.invalidate_searches();
         }
+    }
+
+    /// [`tcl_cmd_core::array::search::ArrayState::look_up_absent`] on the
+    /// array `id`.
+    pub(crate) fn look_up_absent_element(&mut self, id: VarId, key: &str) {
+        if let Some(state) = self
+            .cells
+            .get_mut(&id)
+            .and_then(|cell| cell.array_state.as_mut())
+        {
+            state.search.look_up_absent(key.as_bytes());
+        }
+    }
+
+    /// The physical element names of the array `id`, in hash-table order.
+    pub(crate) fn ordered_element_keys(&self, id: VarId) -> Option<Vec<String>> {
+        let state = self.cells.get(&id)?.array_state.as_ref()?;
+        Some(
+            state
+                .search
+                .ordered_keys()
+                .into_iter()
+                .map(|key| String::from_utf8_lossy(key).into_owned())
+                .collect(),
+        )
     }
 
     pub(crate) fn set_array_default(&mut self, id: VarId, value: Option<Value>) {

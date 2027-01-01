@@ -102,8 +102,7 @@ impl Analyser {
     ) -> Option<Diagnostic> {
         let hierarchy = hierarchy?;
         let method = site.method_name.as_deref()?;
-        if site.has_expand || site.arg_words.is_empty() || objdefined_vars.contains(&site.var_name)
-        {
+        if site.has_expand || objdefined_vars.contains(&site.var_name) {
             return None;
         }
         let mut classes = classes.iter();
@@ -111,15 +110,31 @@ impl Analyser {
             return None;
         };
         let class_q = self.canonicalise_class_name(class);
-        if !hierarchy.is_property_accessor(self.registry.as_deref(), &class_q, method)
-            || self.method_set_unknowable(&class_q, Some(hierarchy))
-            || !self.property_accessor_available(&class_q, method, hierarchy)
-            || self.written_method_may_run(&class_q, method, hierarchy)
+        self.class_property_diagnostic(&site.arg_words, (&class_q, method), hierarchy)
+    }
+
+    /// [`Self::property_option_diagnostic`] for the words after `method` in a
+    /// call on a new object of `class_q`.
+    pub(super) fn class_property_diagnostic(
+        &self,
+        words: &[(String, tcl_lexer::Span)],
+        (class_q, method): (&str, &str),
+        hierarchy: &ClassHierarchy,
+    ) -> Option<Diagnostic> {
+        if words.is_empty()
+            || !hierarchy.is_property_accessor(self.registry.as_deref(), class_q, method)
+            || self.method_set_unknowable(
+                class_q,
+                Some(hierarchy),
+                tcl_registry::definer::MethodReach::SelfDispatch,
+            )
+            || !self.property_accessor_available(class_q, method, hierarchy)
+            || self.written_method_may_run(class_q, method, hierarchy)
+            || self.is_created_twice(class_q, hierarchy)
         {
             return None;
         }
-        let props = self.declared_properties(&class_q, hierarchy)?;
-        let words = &site.arg_words;
+        let props = self.declared_properties(class_q, hierarchy)?;
         if words
             .iter()
             .any(|(w, _)| w.contains(['$', '[', '\\']) || w.starts_with("{*}"))
@@ -132,7 +147,11 @@ impl Analyser {
             _ => return None,
         };
         pairs.into_iter().find_map(|((word, span), write)| {
-            Self::property_word_diagnostic(&props, &class_q, (word, *span), write)
+            let unread = hierarchy.mro_or_self(class_q).iter().any(|class| {
+                self.unread_code_may_define_member(class, word.trim_start_matches('-'))
+            });
+            Self::property_word_diagnostic(&props, class_q, (word, *span), write)
+                .filter(|_| !unread)
         })
     }
 
@@ -176,10 +195,15 @@ impl Analyser {
     /// superclass or a plain subclass never runs. tclsh 9.0.5 and 9.1.0:
     /// `info object call $o configure` lists
     /// `::oo::configuresupport::configurable` first, and `$o configure -zz 1`
-    /// still fails with `bad property "-zz"`. A provider reached through a
-    /// mixin can run first, and so can any provider once a generating class's
-    /// mixin slot was written (`mixin N` replaces the support mixin and
-    /// `mixin -clear` removes it), so both abstain.
+    /// still fails with `bad property "-zz"`. A mixin appended to a generating
+    /// class comes after the support mixin, so its `configure` never runs on
+    /// that class's instances either, unless a superclass generates the
+    /// accessor too: a mixin met twice runs at its last place in the chain, so
+    /// the inherited support mixin then follows the appended one (`info object
+    /// call` lists `::M` first). Any other provider reached through a
+    /// mixin can run first, and so can every provider once the slot lost the
+    /// support mixin (`mixin N` replaces it, `mixin -clear` removes it), so
+    /// both abstain.
     fn written_method_may_run(
         &self,
         class_q: &str,
@@ -189,18 +213,25 @@ impl Analyser {
         let Some(provider) = hierarchy.method_target(class_q, method) else {
             return false;
         };
+        let slot = |class: &str| self.result.all_classes.get(class).map(|cd| cd.mixin_slot);
+        let mro = hierarchy.mro_or_self(class_q);
+        let inherits_support = mro
+            .iter()
+            .any(|ancestor| ancestor != class_q && self.generates_accessor(ancestor, method));
+        if !inherits_support
+            && self.generates_accessor(class_q, method)
+            && slot(class_q) == Some(MixinSlot::AsCreated)
+        {
+            return false;
+        }
         let on_spine = hierarchy
             .spine_map
             .get(class_q)
             .is_some_and(|spine| spine.iter().any(|c| c == provider));
         !on_spine
-            || !hierarchy.mro_or_self(class_q).iter().any(|ancestor| {
+            || !mro.iter().any(|ancestor| {
                 self.generates_accessor(ancestor, method)
-                    && self
-                        .result
-                        .all_classes
-                        .get(ancestor)
-                        .is_some_and(|cd| cd.mixin_slot == MixinSlot::AsCreated)
+                    && slot(ancestor).is_some_and(|slot| slot != MixinSlot::Written)
             })
     }
 
@@ -278,5 +309,27 @@ impl Analyser {
             ),
         };
         Some(Diagnostic::new(code, span, message, Severity::Warning))
+    }
+
+    /// The words after the method word of the call whose head starts at
+    /// `start`; none when `{*}` hides how many there are.
+    pub(super) fn method_argument_words(&self, start: u32) -> Vec<(String, tcl_lexer::Span)> {
+        let Some(command) = self.command_written_at(start) else {
+            return Vec::new();
+        };
+        let expanded = command
+            .expand_word
+            .as_ref()
+            .is_some_and(|flags| flags.iter().any(|flag| *flag));
+        if expanded || command.is_partial {
+            return Vec::new();
+        }
+        command
+            .texts
+            .into_iter()
+            .zip(command.argv)
+            .skip(2)
+            .map(|(text, token)| (text, token.span))
+            .collect()
     }
 }

@@ -963,6 +963,7 @@ fn rebased_units(base: &str, shifted: &str) -> (CompilationUnit, CompilationUnit
                 external_call_sites: None,
                 source_binding_files: None,
                 declared_commands: None,
+                other_irules: None,
             },
             &mut |req: &tcl_compiler::compilation_unit::LatticeRequest<'_>| -> FunctionUnit {
                 let key = format!(
@@ -1505,6 +1506,7 @@ fn memoised_unit(
             external_call_sites: None,
             source_binding_files: None,
             declared_commands: None,
+            other_irules: None,
         },
         &mut |req: &tcl_compiler::compilation_unit::LatticeRequest<'_>| -> FunctionUnit {
             hits += 1;
@@ -1676,19 +1678,32 @@ fn try_header_handler_barrier_blocks_scalar_constant_branch() {
         );
     }
 
-    let safe = CompilationUnit::build_for(
-        "proc p {} {set x 5; try {} on error [list e o] {}; if {$x == 5} {return kept} else {return changed}}",
-        &registry,
-        false,
-    );
-    assert!(
-        !safe
-            .function("::p")
-            .unwrap()
-            .sccp
-            .constant_branches
-            .is_empty()
-    );
+    // A header whose command is known runs no unseen code, but the names it
+    // computes may be any (#3272): with `[list e x]` the handler sets `x`.
+    let folds = |names: &str| {
+        let cu = CompilationUnit::build_for(
+            &format!(
+                "proc p {{}} {{set x 5; try {{}} on error {names} {{}}; if {{$x == 5}} {{return kept}} else {{return changed}}}}"
+            ),
+            &registry,
+            false,
+        );
+        let function = cu.function("::p").unwrap();
+        assert!(
+            !function.cfg.blocks.values().any(|block| {
+                block.statements.iter().any(|statement| {
+                    statement.synthetic_marker()
+                        == Some(tcl_compiler::ir::SyntheticMarker::UnseenCall)
+                })
+            }),
+            "{names}"
+        );
+        !function.sccp.constant_branches.is_empty()
+    };
+    assert!(folds("{e o}"));
+    assert!(!folds("{e x}"));
+    assert!(!folds("[list e o]"));
+    assert!(!folds("[list e x]"));
 }
 
 #[test]

@@ -189,8 +189,17 @@ pub fn signature_help_in_program_with_options(
     ) {
         return Some(proc_signature_help(proc_def, active_param));
     }
+    let site = crate::oo_dispatch::CallSite {
+        source,
+        line,
+        character,
+        offset: cursor_off,
+    };
+    if let Some(member) = crate::oo_dispatch::called_member(analysis, &command, &args, site) {
+        return member_signature_help(&member, &command, &args, active_param);
+    }
     let registry = registry?;
-    let spec = registry.get(&command)?;
+    let (_, spec) = crate::command_head::spec_at(registry, &command, analysis, cursor_off)?;
     let canonical_spec_name = tcl_syntax::naming::normalise_qualified_name(spec.name);
     if options
         .disabled_builtin_commands
@@ -223,6 +232,44 @@ pub fn signature_help_in_program_with_options(
     builtin_signature_help(spec, active_param)
 }
 
+/// Whether the cursor is in an argument that may name a member of a class: an
+/// argument of an object, of a class definition or of one of its words, or of
+/// a command that only methods have.
+#[must_use]
+pub fn may_name_a_member(
+    source: &str,
+    line: u32,
+    character: u32,
+    analysis: &AnalysisResult,
+    registry: &CommandRegistry,
+) -> bool {
+    let profile = crate::profile_for_dialect(&analysis.dialect);
+    let Some((head, args, _)) =
+        command_context_with_args(source, line, character, profile, registry)
+    else {
+        return false;
+    };
+    let offset = crate::definition::byte_offset_at(
+        &tcl_lexer::LineIndex::new(source),
+        source,
+        line,
+        character,
+    );
+    let after_a_word = source
+        .get(..offset as usize)
+        .is_some_and(|before| before.ends_with([' ', '\t']));
+    let in_definition = || {
+        let in_class =
+            |(_, body): &(String, tcl_lexer::Span)| body.start() <= offset && offset <= body.end();
+        analysis.class_body_spans.iter().any(in_class)
+            && !crate::oo_dispatch::OoFrame::at(analysis, offset).method
+    };
+    (after_a_word || !args.is_empty())
+        && (registry.get(&head).is_none_or(|spec| {
+            spec.definition_body.is_some() || registry.resolves_only_in_method_context(&head)
+        }) || in_definition())
+}
+
 /// Lexer-driven command-context detection.
 ///
 /// Returns `(command_name, args, active_parameter_index)` for
@@ -242,7 +289,7 @@ pub fn signature_help_in_program_with_options(
 /// `args` is the list of already-typed argument tokens
 /// (everything after the command head) — used by
 /// subcommand-aware signature help to dispatch on `args[0]`.
-fn command_context_with_args(
+pub(crate) fn command_context_with_args(
     source: &str,
     line: u32,
     character: u32,
@@ -317,7 +364,9 @@ fn command_context_with_args(
                 // segment unless we're mid-word (the previous
                 // token also contributed without an intervening
                 // SEP).
-                let raw = &prefix[tok.span.start() as usize..tok.span.end() as usize];
+                // With its closing bracket or brace, when that is written.
+                let word = tcl_lexer::word_span_at(prefix, tok.span);
+                let raw = prefix.get(word.start() as usize..word.end() as usize)?;
                 if at_new_word || current_segment.is_empty() {
                     current_segment.push(raw.to_owned());
                 } else if let Some(last) = current_segment.last_mut() {
@@ -515,13 +564,50 @@ fn builtin_signature_help(
 }
 
 fn proc_signature_help(proc_def: &ProcDef, active_param: u32) -> SignatureHelp {
+    parameter_signature_help(
+        &proc_def.name,
+        &proc_def.params,
+        &proc_def.doc,
+        active_param,
+    )
+}
+
+/// Signature help for a method, a constructor or the member that `next` runs.
+/// `None` while the cursor is still on the words before the member's own
+/// arguments, and for a member whose parameters are not known.
+fn member_signature_help(
+    member: &crate::oo_dispatch::CalledMember<'_>,
+    command: &str,
+    args: &[String],
+    active_param: u32,
+) -> Option<SignatureHelp> {
+    let active_param = active_param.checked_sub(u32::try_from(member.leading_args).ok()?)?;
+    if member.def.params_computed || member.def.forward_target.is_some() {
+        return None;
+    }
+    let words = args.iter().take(member.leading_args).map(String::as_str);
+    let call: Vec<&str> = std::iter::once(command).chain(words).collect();
+    Some(parameter_signature_help(
+        &call.join(" "),
+        &member.def.params,
+        &member.def.doc,
+        active_param,
+    ))
+}
+
+fn parameter_signature_help(
+    name: &str,
+    params: &[tcl_compiler::signature_scan::types::ParamDef],
+    doc: &str,
+    active_param: u32,
+) -> SignatureHelp {
     // Optional (defaulted) params show
     // as `?name?` in the parameter list and `?name default?` in the signature
     // label, which itself is `<short-name> <params>` (no `proc` prefix, short
     // — not qualified — name).
-    let mut parameters: Vec<ParameterInformation> = Vec::with_capacity(proc_def.params.len());
-    let mut label_parts: Vec<String> = Vec::with_capacity(proc_def.params.len());
-    for p in &proc_def.params {
+    let mut parameters: Vec<ParameterInformation> = Vec::with_capacity(params.len());
+    let mut label_parts: Vec<String> = Vec::with_capacity(params.len());
+    for p in params {
         if p.has_default {
             let default = p.default_value.as_deref().unwrap_or("");
             parameters.push(ParameterInformation {
@@ -537,9 +623,9 @@ fn proc_signature_help(proc_def: &ProcDef, active_param: u32) -> SignatureHelp {
     }
 
     let label = if label_parts.is_empty() {
-        proc_def.name.clone()
+        name.to_owned()
     } else {
-        format!("{} {}", proc_def.name, label_parts.join(" "))
+        format!("{name} {}", label_parts.join(" "))
     };
 
     let active_parameter = if parameters.is_empty() {
@@ -553,11 +639,7 @@ fn proc_signature_help(proc_def: &ProcDef, active_param: u32) -> SignatureHelp {
         signatures: vec![SignatureInformation {
             label,
             parameters,
-            documentation: if proc_def.doc.is_empty() {
-                None
-            } else {
-                Some(proc_def.doc.clone())
-            },
+            documentation: (!doc.is_empty()).then(|| doc.to_owned()),
         }],
         active_signature: 0,
         active_parameter,
@@ -580,6 +662,20 @@ mod tests {
         let analysis = analyse(src);
         // Cursor mid-command name — should not surface signature help.
         assert!(signature_help(src, 1, 3, &analysis, None).is_none());
+    }
+
+    #[test]
+    fn an_imported_command_has_the_help_of_its_qualified_name() {
+        let registry = CommandRegistry::build_default();
+        let help = |line: &str| {
+            let src = format!("package require tcltest\nnamespace import ::tcltest::*\n{line} \n");
+            let column = u32::try_from(line.len()).expect("a column") + 1;
+            signature_help(&src, 2, column, &analyse(&src), Some(&registry))
+                .map(|help| help.signatures[0].label.clone())
+        };
+        let imported = help("customMatch");
+        assert!(imported.is_some());
+        assert_eq!(imported, help("::tcltest::customMatch"));
     }
 
     #[test]

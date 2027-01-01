@@ -22,6 +22,7 @@
 
 mod base64__decode;
 mod base64__encode;
+mod caller_variables;
 mod clay__define;
 mod cmdline__getargv0;
 mod cmdline__getfiles;
@@ -107,6 +108,7 @@ mod json__list2json;
 mod json__many_json2dict;
 mod json__string2json;
 mod json__validate;
+pub(crate) mod log_text;
 mod logger__disable;
 mod logger__enable;
 mod logger__import;
@@ -291,6 +293,7 @@ pub fn tcllib_command_specs() -> Vec<CommandSpec> {
     specs.extend(md5_mime_snit_struct_specs());
     specs.extend(textutil_tool_uri_yaml_specs());
     specs.extend(crypto_encoding_specs());
+    caller_variables::mark(&mut specs);
     // Every tcllib command is gated on its providing package.
     // Derive `required_package` from the command's namespace so
     // W120 (missing-package-require) and package-gated
@@ -670,6 +673,40 @@ mod tests {
                 "tcllib command `{}` has no required_package",
                 spec.name,
             );
+        }
+    }
+
+    /// The argument counts are those of Tcllib's own procedures (1.18 to 2.0),
+    /// optional arguments and `args` included. Each row holds counts that a
+    /// procedure takes, then counts that it refuses.
+    #[test]
+    fn arity_follows_the_tcllib_procedures() {
+        let specs = tcllib_command_specs();
+        let rows: &[(&str, &[u16], &[u16])] = &[
+            ("asn::asnSequence", &[0, 1, 9], &[]),
+            ("asn::asnTag", &[1, 3], &[0, 4]),
+            ("fileutil::writeFile", &[2, 4, 8], &[1]),
+            ("ftp::Get", &[2, 5], &[1, 6]),
+            ("ini::comment", &[3, 9], &[2]),
+            ("math::choose", &[2], &[1, 3]),
+            ("math::linearalgebra::mkMatrix", &[2, 3], &[1, 4]),
+            ("math::linearalgebra::mkVector", &[1, 2], &[0, 3]),
+            ("math::special::I_n", &[2], &[1, 3]),
+            ("mapproj::toCylindricalEqualArea", &[5], &[4, 6]),
+            ("ncgi::setValue", &[2], &[1, 3]),
+            ("profiler::print", &[0, 1], &[2]),
+            ("sha1::hmac", &[2, 5], &[1]),
+            ("textutil::split::splitn", &[1, 2], &[0, 3]),
+            ("yaml::yaml2dict", &[1, 3], &[0]),
+        ];
+        for (name, taken, refused) in rows {
+            let spec = specs.iter().find(|spec| spec.name == *name).unwrap();
+            for count in *taken {
+                assert!(spec.arity.accepts(*count), "{name} takes {count}");
+            }
+            for count in *refused {
+                assert!(!spec.arity.accepts(*count), "{name} refuses {count}");
+            }
         }
     }
 

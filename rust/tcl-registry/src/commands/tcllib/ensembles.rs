@@ -46,6 +46,7 @@ const GENERATOR_SUBS: &[SubCommand] = &[
         // recursion (semantic tokens, folding, diagnostics) descends into the
         // generator body, as it does for `proc` / `lambda`.
         arg_roles: &[(1, ArgRole::ParamList), (2, ArgRole::Body)],
+        body_kind: BodyKind::Structural,
         ..SubCommand::DEFAULT
     },
     SubCommand {
@@ -433,6 +434,7 @@ const DEBUG_SUBS: &[SubCommand] = &[
         arity: Arity::exact(1),
         detail: "This is a convenience method formatting the named array like the builtin command parray, except it returns the resu",
         synopsis: "debug parray arrayvarname",
+        arg_roles: &[(0, ArgRole::VarRead)],
         ..SubCommand::DEFAULT
     },
     SubCommand {
@@ -602,8 +604,8 @@ const WEBSOCKET_CMDS: &[Row] = &[
     ),
     (
         "websocket::send",
-        Arity::at_least(2),
-        &["websocket::send sock type"],
+        Arity::new(2, 4),
+        &["websocket::send sock type ?msg? ?final?"],
         "This command will send a fragment or a control message to the remote end of the WebSocket identified by sock.",
     ),
     (
@@ -614,8 +616,8 @@ const WEBSOCKET_CMDS: &[Row] = &[
     ),
     (
         "websocket::live",
-        Arity::at_least(3),
-        &["websocket::live sock path cb"],
+        Arity::new(3, 4),
+        &["websocket::live sock path cb ?proto?"],
         "This procedure registers callbacks that will be performed on a WebSocket compliant server registered with.",
     ),
     (
@@ -644,26 +646,26 @@ const WEBSOCKET_CMDS: &[Row] = &[
     ),
     (
         "websocket::find",
-        Arity::at_least(0),
-        &["websocket::find"],
+        Arity::new(0, 2),
+        &["websocket::find ?host? ?port?"],
         "Look among existing websocket connections for the ones that match the hostname and port number filters passed as.",
     ),
     (
         "websocket::configure",
-        Arity::at_least(2),
+        Arity::at_least(1),
         &["websocket::configure sock args"],
         "This command takes a number of dash-led options (and their values) to configure the behaviour of an existing.",
     ),
     (
         "websocket::loglevel",
-        Arity::at_least(0),
-        &["websocket::loglevel"],
+        Arity::new(0, 1),
+        &["websocket::loglevel ?loglvl?"],
         "Set or query the log level of the library, which defaults to error.",
     ),
     (
         "websocket::close",
-        Arity::at_least(1),
-        &["websocket::close sock"],
+        Arity::new(1, 3),
+        &["websocket::close sock ?code? ?reason?"],
         "Gracefully close a websocket that was directly or indirectly passed to ::websocket::takeover.",
     ),
 ];

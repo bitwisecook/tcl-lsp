@@ -25,70 +25,24 @@
 //! Family-B role trait. Both runtimes (`tcl-vm`, `runtime/rust`) satisfy the
 //! bound and wrap the `Result<V, CmdError>` in their own command ABI.
 
+use std::collections::HashSet;
+
+use tcl_dialect::TclVersion;
 use tcl_runtime_api::{Frames, Introspect, Namespaces, NsId, Procs, ROOT_NS, VarStore};
 use tcl_syntax::glob::{is_literal_bytes, string_match, string_match_bytes};
 use tcl_syntax::value::ValueOps;
 
 use crate::error::CmdError;
 
-/// `info complete script` — whether `script` is a syntactically complete command
-/// (or sequence): no unclosed `{}`/`[]`/`"` and no trailing backslash
-/// continuation. Mirrors C's `Tcl_CommandComplete`.
-///
-/// Pure (no runtime state), unlike the rest of this module. Crucially, command
-/// substitution is **not** parsed inside `{braces}` (a `[` there is literal), so
-/// `{[}` is complete, where a naive bracket counter would call it incomplete.
+/// The error of `info` without a subcommand, as `release` words it.
 #[must_use]
-pub fn complete(s: &[u8]) -> bool {
-    let mut stack: Vec<u8> = Vec::new(); // expected closers: `}` or `]`
-    let mut in_quote = false;
-    let mut i = 0;
-    while i < s.len() {
-        let c = s[i];
-        if c == b'\\' {
-            // A backslash escapes the next byte; a trailing one leaves the
-            // command incomplete (line continuation awaiting more input).
-            if i + 1 >= s.len() {
-                return false;
-            }
-            i += 2;
-            continue;
-        }
-        let in_brace = stack.last() == Some(&b'}');
-        if in_brace {
-            // Inside braces only brace nesting matters — `[`/`"` are literal.
-            match c {
-                b'{' => stack.push(b'}'),
-                b'}' => {
-                    stack.pop();
-                }
-                _ => {}
-            }
-        } else if in_quote {
-            match c {
-                b'"' => in_quote = false,
-                b'[' => stack.push(b']'),
-                b']' if stack.last() == Some(&b']') => {
-                    stack.pop();
-                }
-                _ => {}
-            }
-        } else {
-            match c {
-                b'{' => stack.push(b'}'),
-                b'[' => stack.push(b']'),
-                b']' => {
-                    if stack.last() == Some(&b']') {
-                        stack.pop();
-                    }
-                }
-                b'"' => in_quote = true,
-                _ => {}
-            }
-        }
-        i += 1;
-    }
-    stack.is_empty() && !in_quote
+pub fn usage(release: TclVersion) -> CmdError {
+    let words = match release {
+        TclVersion::V8_4 => "option ?arg arg ...?",
+        TclVersion::V8_5 => "subcommand ?argument ...?",
+        _ => "subcommand ?arg ...?",
+    };
+    CmdError::new(format!("wrong # args: should be \"info {words}\""))
 }
 
 /// `info level ?number?` — with no argument, the current call-stack depth; with
@@ -99,7 +53,7 @@ pub fn complete(s: &[u8]) -> bool {
 ///
 /// A non-integer `number` is the standard coercion error (`expected integer but
 /// got "x"`); a level outside `1..=current` is `bad level "x"`.
-pub fn level<O, V>(ops: &mut O, number: Option<&V>) -> Result<V, CmdError>
+pub fn level<O, V>(ops: &mut O, number: Option<&V>, release: TclVersion) -> Result<V, CmdError>
 where
     O: ValueOps<Value = V> + Introspect<Value = V>,
 {
@@ -109,7 +63,7 @@ where
     };
     // C reads a C `int`: non-integer → `expected integer but got "x"`, past
     // `UINT_MAX` → the overflow (via `ValueError`).
-    let requested = i64::from(ops.as_c_int(n)?);
+    let requested = i64::from(crate::index::read_c_int(ops, n, release)?);
     let target = if requested <= 0 {
         cur + requested
     } else {
@@ -210,7 +164,10 @@ where
 /// `"name" isn't a procedure` — the shared error the proc-introspection
 /// subcommands (`info body`/`args`/`default`) raise for a non-proc target.
 fn not_a_proc(name: &str) -> CmdError {
-    CmdError::new(format!("\"{name}\" isn't a procedure"))
+    CmdError::with_error_code(
+        format!("\"{name}\" isn't a procedure"),
+        tcl_syntax::list::join_list(["TCL", "LOOKUP", "PROCEDURE", name]),
+    )
 }
 
 /// `info commands ?pattern?` (`procs_only == false`) / `info procs ?pattern?`
@@ -223,12 +180,12 @@ fn not_a_proc(name: &str) -> CmdError {
 ///   (`::ns::name`). The qualifier resolves relative to the current namespace; an
 ///   unknown namespace yields the empty list.
 /// - An **unqualified** `pattern` (or none) lists the current namespace's members
-///   glob-filtered. For `info commands` only, the global namespace's commands are
-///   merged in when the current namespace is not global (command resolution falls
-///   back to global) — `info procs` never merges global. The asymmetry is C's.
+///   glob-filtered. For `info commands` only, the commands of the namespace path
+///   and of the global namespace are merged in, as command resolution finds them
+///   there — `info procs` never merges them. The asymmetry is C's.
 ///
-/// Results are sorted, so the listing is deterministic rather than following
-/// C's hash order.
+/// The commands of one namespace are sorted, so the listing is deterministic
+/// rather than following C's hash order. The namespaces keep their order.
 pub fn command_list<O, V>(ops: &mut O, pattern: Option<&V>, procs_only: bool) -> V
 where
     O: ValueOps<Value = V> + Namespaces,
@@ -244,16 +201,23 @@ where
             }
         })
     } else {
-        let mut v = if procs_only {
+        let mut groups = vec![if procs_only {
             ops.procs_in(cur)
         } else {
             ops.commands_in(cur)
-        };
-        // `info commands` (not `info procs`) also sees the global commands.
-        if !procs_only && cur != ROOT_NS {
-            v.extend(ops.commands_in(ROOT_NS));
+        }];
+        if !procs_only {
+            groups.extend(ops.path_of(cur).into_iter().map(|ns| ops.commands_in(ns)));
+            if cur != ROOT_NS {
+                groups.push(ops.commands_in(ROOT_NS));
+            }
         }
-        finish_unqualified(v, pat.as_deref())
+        let mut seen = HashSet::new();
+        groups
+            .into_iter()
+            .flat_map(|group| finish_unqualified(group, pat.as_deref()))
+            .filter(|name| seen.insert(name.clone()))
+            .collect()
     };
     build_name_list(ops, names)
 }
@@ -493,23 +457,5 @@ fn split_last_qualifier_bytes(p: &[u8]) -> Option<(&[u8], &[u8])> {
             Some((prefix, crate::namespace::tail(p)))
         }
         Qualifier::Unqualified => None,
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::complete;
-
-    #[test]
-    fn complete_matches_c_semantics() {
-        assert!(complete(b"set x 1"));
-        assert!(!complete(b"set x {")); // unclosed brace
-        assert!(!complete(b"set x [")); // unclosed bracket
-        assert!(!complete(b"a \"")); // unclosed quote
-        assert!(!complete(b"a \\")); // trailing backslash continuation
-        // `[` is literal inside braces, so `{[}` is complete — a plain bracket
-        // counter would report it incomplete.
-        assert!(complete(b"{[}"));
-        assert!(complete(b"puts {a [ b}"));
     }
 }

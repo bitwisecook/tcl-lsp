@@ -575,7 +575,11 @@ set x [gets stdin]
             "exec receives a literal dollar spelling; it does not evaluate Tcl source"
         );
 
-        let ws = of_code("set x [gets stdin]\n[interp eval child {$x}]", D, "T105");
+        assert!(
+            of_code("set x [gets stdin]\n[interp eval child {$x}]", D, "T105").is_empty(),
+            "`$x` in braces is a variable of the child"
+        );
+        let ws = of_code("set x [gets stdin]\n[interp eval {} {$x}]", D, "T105");
         assert!(
             ws.iter().any(|warning| warning.variable == "x"),
             "interp eval reparses only its registry-declared body tail: {ws:?}"
@@ -4244,5 +4248,83 @@ mod special_variable_sources {
         // The restricted iRules interpreter has no `env`, so it is not seeded
         // as a taint source there.
         assert!(of_code("eval $env(CMD)", IR, "T100").is_empty());
+    }
+}
+
+/// A package's command that writes a variable of its caller: what the variable
+/// held may still be there, and what it reads may be in its other variables.
+mod package_commands_that_write_their_callers_variables {
+    use super::*;
+
+    /// The three places a call can stand in.
+    fn placed(call: &str) -> [String; 3] {
+        [
+            call.to_owned(),
+            format!("while {{[set done [{call}]] > 0}} {{puts next}}"),
+            format!("catch {{{call}}} message"),
+        ]
+    }
+
+    fn after(call: &str) -> [String; 3] {
+        placed(call)
+            .map(|call| format!("proc p {{ch}} {{\nset v [gets $ch]\n{call}\nopen $v w\n}}"))
+    }
+
+    #[test]
+    fn the_variable_keeps_its_taint() {
+        for call in [
+            "cmdline::getopt v {a.arg} opt val",
+            "cmdline::getKnownOpt v {a.arg} opt val",
+            "cmdline::typedGetopt v {a.arg} opt val",
+            "cmdline::getoptions v {{a x}}",
+            "struct::list swap v 0 1",
+            "struct::list delete v x",
+            "struct::list shift v",
+            "struct::set include v x",
+            "html::extractParam $params key v",
+            "ncgi::import key v",
+            "math::bignum::setbit v 1",
+            "asn::asnGetByte v byte",
+        ] {
+            for source in after(call) {
+                assert_eq!(of_code(&source, D, "T100").len(), 1, "{source}");
+            }
+        }
+    }
+
+    #[test]
+    fn what_the_command_reads_is_in_what_it_writes() {
+        for word in ["opt", "val"] {
+            for call in placed("cmdline::getopt list {a.arg} opt val") {
+                let source =
+                    format!("proc p {{ch}} {{\nset list [gets $ch]\n{call}\nopen ${word} w\n}}");
+                assert_eq!(of_code(&source, D, "T100").len(), 1, "{source}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_value_replaced_for_certain_is_clean() {
+        for call in [
+            "html::set v clean",
+            "struct::list split {a b} keep v rest",
+            "struct::list assign {a b} v rest",
+        ] {
+            let [alone, ..] = after(call);
+            assert_eq!(of_code(&alone, D, "T100").len(), 0, "{alone}");
+        }
+        let source = "proc p {list} {\ncmdline::getopt list {a.arg} opt val\nopen $val w\n}";
+        assert_eq!(of_code(source, D, "T100").len(), 0);
+    }
+
+    #[test]
+    fn a_form_value_is_a_source() {
+        for source in [
+            "ncgi::import v\nopen $v w",
+            "ncgi::import key v\nopen $v w",
+            "ncgi::importAll u v\nopen $v w",
+        ] {
+            assert_eq!(of_code(source, D, "T100").len(), 1, "{source}");
+        }
     }
 }

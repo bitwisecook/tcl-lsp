@@ -11,4 +11,4 @@ dialects []
 registrations 2
 notices 0
 commands 1
-command string line 44 overrides false degraded false spec 632d911e4e3d243b hooks 56a221b739525c79 grammar 715ea0deb6f6f5f9
+command string line 44 overrides false degraded false spec b945e609c2737d5c hooks 56a221b739525c79 grammar 715ea0deb6f6f5f9

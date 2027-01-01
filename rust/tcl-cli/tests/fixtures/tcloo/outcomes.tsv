@@ -1,0 +1,328 @@
+# program	releases	exit	output
+unknown_method_public	8.6-9.1	1	stderr: unknown method "bogus": must be a or destroy
+unknown_method_named	8.6-9.1	1	stderr: unknown method "bogus": must be a or destroy
+unknown_method_my	8.6-9.1	1	stderr: unknown method "bogus": must be <cloned>, a, destroy, eval, unknown, variable or varname
+unknown_method_self	8.6-9.1	1	stderr: unknown method "bogus": must be a or destroy
+unknown_method_inline	8.6-9.1	1	stderr: unknown method "bogus": must be a or destroy
+unexported_call	8.6-9.1	1	stderr: unknown method "Hid": must be destroy
+class_unknown_sub	8.6-9.1	1	stderr: unknown method "bogus": must be create, destroy or new
+class_unknown_sub2	8.6-9.1	1	stderr: unknown method "mkk": must be create, destroy, mk or new
+method_few_args	8.6-9.1	1	stderr: wrong # args: should be "::oo::Obj# a x y"
+method_many_args	8.6-9.1	1	stderr: wrong # args: should be "::oo::Obj# a x"
+my_wrong_args	8.6-9.1	1	stderr: wrong # args: should be "my a x"
+ctor_wrong_args	8.6-9.1	1	stderr: wrong # args: should be "C new a b"
+ctor_wrong_args_create	8.6-9.1	1	stderr: wrong # args: should be "C create foo a b"
+ctor_none_args_inherit	8.6-9.1	1	stderr: wrong # args: should be "B new a"
+create_no_name	8.6-9.1	1	stderr: wrong # args: should be "C create objectName ?arg ...?"
+next_wrong_args	8.6-9.1	1	stderr: wrong # args: should be "next x"
+next_ctor_wrong_args	8.6-9.1	1	stderr: no next constructor implementation
+next_none	8.6-9.1	1	stderr: no next method implementation
+next_none_ctor	8.6-9.1	1	stderr: no next constructor implementation
+nextto_not_super	8.6-9.1	1	stderr: method has no non-filter implementation by "Z"
+nextto_unknown	8.6-9.1	1	stderr: Zed does not refer to an object
+next_outside	8.6-9.1	1	stderr: invalid command name "next"
+self_outside	8.6-9.1	1	stderr: invalid command name "self"
+my_outside	8.6-9.1	1	stderr: invalid command name "my"
+self_bad_sub	8.6-9.1	1	stderr: bad subcommand "called": must be call, caller, class, filter, method, namespace, next, object, or target
+superclass_unknown	8.6-9.1	1	stderr: Nope does not refer to an object
+superclass_noclass	8.6-9.1	1	stderr: only a class can be a superclass
+superclass_cycle	8.6-9.1	1	stderr: attempt to form circular dependency graph
+superclass_self	8.6-9.1	1	stderr: attempt to form circular dependency graph
+mixin_unknown	8.6-9.1	1	stderr: Nope does not refer to an object
+mixin_self	8.6-9.1	1	stderr: may not mix a class into itself
+superclass_dup	8.6-9.1	1	stderr: class should only be a direct superclass once
+define_unknown_cmd	8.6-9.1	1	stderr: invalid command name "metod"
+define_unknown_class	8.6-9.1	1	stderr: NoSuchClass does not refer to an object
+define_on_object	8.6-9.1	1	stderr: obj does not refer to a class
+define_arity	8.6	1	stderr: wrong # args: should be "method name args body"
+define_arity	9.0-9.1	1	stderr: wrong # args: should be "method name ?option? args body"
+define_ctor_arity	8.6-9.1	1	stderr: wrong # args: should be "constructor arguments body"
+define_dtor_arity	8.6-9.1	1	stderr: wrong # args: should be "destructor body"
+method_bad_params	8.6-9.1	1	stderr: too many fields in argument specifier "x 1 2"
+deletemethod_unknown	8.6-9.1	1	stderr: method nope does not exist
+renamemethod_unknown	8.6-9.1	1	stderr: method nope does not exist
+renamemethod_exists	8.6-9.1	1	stderr: method called c already exists
+variable_qualified	8.6-9.1	1	stderr: invalid declared variable name "a::b": must not contain namespace separators
+variable_array	8.6-9.1	1	stderr: invalid declared variable name "a(b)": must not refer to an array element
+slot_badop	8.6	1	stderr: unknown method "-frob": must be -append, -clear or -set
+slot_badop	9.0-9.1	1	stderr: unknown method "-frob": must be -append, -appendifnew, -clear, -prepend, -remove or -set
+class_exists	8.6-9.1	1	stderr: can't create object "B": command already exists with that name
+obj_exists	8.6-9.1	1	stderr: can't create object "x": command already exists with that name
+use_after_destroy	8.6-9.1	1	stderr: invalid command name "::oo::Obj#"
+use_after_destroy_named	8.6-9.1	1	stderr: invalid command name "k"
+class_destroy_new	8.6-9.1	1	stderr: invalid command name "B"
+forward_noargs	8.6-9.1	1	stderr: wrong # args: should be "forward name cmdName ?arg ...?"
+forward_target_missing	8.6-9.1	1	stderr: invalid command name "nosuchcmd"
+forward_arity	8.6-9.1	1	stderr: wrong # args: should be "::oo::Obj# f b"
+undeclared_ivar	8.6-9.1	1	stderr: can't read "n": no such variable
+ivar_never_set	8.6-9.1	1	stderr: can't read "n": no such variable
+method_local_unset	8.6-9.1	1	stderr: can't read "zz": no such variable
+param_shadow_ivar	8.6-9.1	1	stderr: can't read "n": no such variable
+info_bad_sub	8.6	1	stderr: unknown or ambiguous subcommand "methds": must be call, constructor, definition, destructor, filters, forward, instances, methods, methodtype, mixins, subclasses, superclasses, or variables
+info_bad_sub	9.0-9.1	1	stderr: unknown or ambiguous subcommand "methds": must be call, constructor, definition, definitionnamespace, destructor, filters, forward, instances, methods, methodtype, mixins, properties, subclasses, superclasses, or variables
+info_not_class	8.6-9.1	1	stderr: "o" is not a class
+info_arity	8.6-9.1	1	stderr: wrong # args: should be "info class methods className ?-option value ...?"
+info_bad_opt	8.6	1	stderr: bad option "-bogus": must be -all, -localprivate, or -private
+info_bad_opt	9.0-9.1	1	stderr: bad option "-bogus": must be -all, -localprivate, -private, or -scope
+objdefine_unknown	8.6-9.1	1	stderr: nosuch does not refer to an object
+objdefine_badword	8.6-9.1	1	stderr: invalid command name "constructor"
+objdefine_del_method	8.6-9.1	1	stderr: method b does not exist
+class_copy_arity	8.6-9.1	1	stderr: wrong # args: should be "oo::copy sourceName ?targetName? ?targetNamespace?"
+copy_nonobj	8.6-9.1	1	stderr: q does not refer to an object
+method_call_noarg	8.6-9.1	1	stderr: wrong # args: should be "::oo::Obj# method ?arg ...?"
+objdefine_unknown_method	8.6-9.1	1	stderr: unknown method "bogus": must be destroy, e or m
+dtor_error	8.6-9.1	1	stderr: can't read "nope": no such variable
+return_in_body	8.6-9.1	1	stderr: invoked "break" outside of a loop
+objtype_flow_param	8.6-9.1	1	stderr: unknown method "bogus": must be destroy or m
+objtype_field	8.6-9.1	1	stderr: unknown method "bogus": must be destroy or m
+dup_method_ok_shadow	8.6-9.1	1	stderr: wrong # args: should be "::oo::Obj# m x"
+my_method_typo_ns	8.6-9.1	1	stderr: unknown method "n": must be <cloned>, destroy, eval, m, unknown, variable or varname
+unreach_after_return	8.6-9.1	1	stderr: x
+varname_arity	8.6-9.1	1	stderr: wrong # args: should be "my varname varName"
+class_method_via_instance	8.6-9.1	1	stderr: unknown method "mk": must be destroy
+instance_method_on_class	8.6-9.1	1	stderr: unknown method "m": must be create, destroy or new
+abstract_new	8.6	1	stderr: invalid command name "oo::abstract"
+abstract_new	9.0-9.1	1	stderr: unknown method "new": must be destroy
+singleton_create	8.6	1	stderr: invalid command name "oo::singleton"
+singleton_create	9.0-9.1	1	stderr: unknown method "create": must be destroy or new
+singleton_destroy	8.6	1	stderr: invalid command name "oo::singleton"
+singleton_destroy	9.0-9.1	1	stderr: may not destroy a singleton object
+private_call	8.6	1	stderr: invalid command name "private"
+private_call	9.0-9.1	1	stderr: unknown method "p": must be destroy
+private_sub	8.6	1	stderr: invalid command name "private"
+private_sub	9.0-9.1	1	stderr: unknown method "p": must be <cloned>, destroy, eval, m, unknown, variable or varname
+private_var_sub	8.6	1	stderr: invalid command name "private"
+private_var_sub	9.0-9.1	1	stderr: can't read "v": no such variable
+prop_unknown	8.6	1	stderr: invalid command name "oo::configurable"
+prop_unknown	9.0-9.1	1	stderr: bad property "-beta": must be -alpha
+prop_readonly_write	8.6	1	stderr: invalid command name "oo::configurable"
+prop_readonly_write	9.0-9.1	1	stderr: property "-alpha" is read only
+prop_badkind	8.6	1	stderr: invalid command name "oo::configurable"
+prop_badkind	9.0-9.1	1	stderr: bad kind "readonly": must be readable, readwrite, or writable
+prop_badopt	8.6	1	stderr: invalid command name "oo::configurable"
+prop_badopt	9.0-9.1	1	stderr: bad option "-gett": must be -get, -kind, or -set
+prop_plain_class	8.6-9.1	1	stderr: invalid command name "property"
+prop_name_dash	8.6	1	stderr: invalid command name "oo::configurable"
+prop_name_dash	9.0-9.1	1	stderr: bad property name "-alpha": must not begin with -
+prop_unset_read	8.6	1	stderr: invalid command name "oo::configurable"
+prop_unset_read	9.0-9.1	1	stderr: can't read "alpha": no such variable
+prop_odd	8.6	1	stderr: invalid command name "oo::configurable"
+prop_odd	9.0-9.1	1	stderr: wrong # args: should be "::oo::Obj# configure ?-option value ...?"
+classvariable_arity	8.6	1	stderr: invalid command name "classvariable"
+classvariable_arity	9.0-9.1	1	stderr: wrong # args: should be "classvariable name ..."
+classvariable_undefined	8.6	1	stderr: invalid command name "classvariable"
+classvariable_undefined	9.0-9.1	1	stderr: can't read "nope": no such variable
+classmethod_unknown	8.6	1	stderr: invalid command name "classmethod"
+classmethod_unknown	9.0-9.1	1	stderr: unknown method "g": must be create, destroy, f or new
+classmethod_args	8.6	1	stderr: invalid command name "classmethod"
+classmethod_args	9.0-9.1	1	stderr: wrong # args: should be "C f x"
+link_unknown	8.6	1	stderr: invalid command name "link"
+link_unknown	9.0-9.1	1	stderr: unknown method "nope": must be <cloned>, destroy, eval, m, unknown, variable or varname
+callback_unknown	8.6	1	stderr: invalid command name "callback"
+callback_unknown	9.0-9.1	1	stderr: unknown method "nope": must be <cloned>, destroy, eval, m, unknown, variable or varname
+myclass_unknown	8.6	1	stderr: invalid command name "myclass"
+myclass_unknown	9.0-9.1	1	stderr: unknown method "nope": must be <cloned>, create, createWithNamespace, destroy, eval, new, unknown, variable or varname
+method_bad_flag	8.6	1	stderr: wrong # args: should be "method name args body"
+method_bad_flag	9.0-9.1	1	stderr: bad export flag "-hidden": must be -export, -private, or -unexport
+defns_badkind	8.6	1	stderr: invalid command name "definitionnamespace"
+defns_badkind	9.0-9.1	1	stderr: bad kind "-foo": must be -class or -instance
+defns_missing	8.6	1	stderr: invalid command name "definitionnamespace"
+defns_missing	9.0-9.1	1	stderr: namespace "::nonesuch" not found
+method_86_flag	8.6	1	stderr: wrong # args: should be "method name args body"
+method_86_flag	9.0-9.1	1	stderr: unknown method "m": must be destroy
+ctor_dtor	8.6-9.1	0	5 | bye 5 | 1 | bye 1
+varlink	8.6-9.1	0	2
+define_forms	8.6-9.1	0	ab32 | gone
+renamemethod_deletemethod	8.6-9.1	0	a
+objdefine	8.6-9.1	0	e1a7e2
+objdefine_class	8.6-9.1	0	B
+objdefine_mixin	8.6-9.1	0	MAx
+next_nextto	8.6-9.1	0	A1 | B2 | BA3 | A1 | DA34
+next_diff_args	8.6-9.1	0	A
+filter	8.6-9.1	0	call ::C m ::C class Log | 5
+forward	8.6-9.1	0	ABC39p
+unexported	8.6-9.1	0	ho
+metaclass	8.6-9.1	0	hi1
+self_method	8.6-9.1	0	q | 2
+singleton86	8.6-9.1	0	1
+copy	8.6-9.1	0	122
+copy_class	8.6-9.1	0	g
+introspect	8.6-9.1	0	::Am f{a {b 2}} {return $a}vstring length::Bmmethod{method m ::A method} | <cloned> destroy eval f m unknown variable varname | ::A111destroy f m::oo::Obj# | 1{method m ::A method}
+self_all	8.6-9.1	0	2
+varname	8.6-9.1	0	w | 1
+callback	8.6-9.1	0	6
+eval_unknown	8.6-9.1	0	z1 2 | 1 | 1
+object_plain	8.6-9.1	0	hi
+ns_class	8.6-9.1	0	k | k
+ns_path	8.6-9.1	0	hello
+coroutine_method	8.6-9.1	0	12
+loops_define	8.6-9.1	0	red
+loops_define2	8.6-9.1	0	red
+proc_factory	8.6-9.1	0	a
+class_create_word	8.6-9.1	0	::oo::object ::N1
+create_with_ns	8.6-9.1	0	::foons
+varslots	8.6-9.1	0	a b d
+tmp_method_args	8.6-9.1	0	ok
+dict_obj	8.6-9.1	0	1
+ctor_try	8.6-9.1	0	1
+uplevel_method	8.6-9.1	0	6
+class_unknown	8.6-9.1	0	0
+chain	8.6-9.1	0	1 2
+private_ns_proc	8.6-9.1	0	pp
+destroy_self	8.6-9.1	0	0
+info_guard	8.6-9.1	0	mno
+switch_method_var	8.6-9.1	0	run
+shadow_method_names	8.6-9.1	0	1a | hi
+redefine_class	8.6-9.1	0	2
+array_ivar	8.6-9.1	0	53
+inherit_var	8.6-9.1	0	1
+subst_name	8.6-9.1	0	a | a
+string_body	8.6-9.1	0	b
+abbrev86	8.6-9.1	0	b
+qualified_def	8.6-9.1	0	1
+namespace_code_tail	8.6-9.1	0	1
+x_ctor_none_args	8.6-9.1	0	-
+x_ctor_none_args_inherit	8.6-9.1	0	-
+x_ctor_wrong_args	8.6-9.1	0	-
+x_ctor_wrong_args_create	8.6-9.1	0	-
+x_mixin_filter_unknown	8.6-9.1	0	-
+prop_basic	8.6	1	stderr: invalid command name "oo::configurable"
+prop_basic	9.0-9.1	0	123X | -a 1 -b 2 -c 3 -d X
+prop_inherit	8.6	1	stderr: invalid command name "oo::configurable"
+prop_inherit	9.0-9.1	0	1
+prop_var	8.6	1	stderr: invalid command name "oo::configurable"
+prop_var	9.0-9.1	0	4
+prop_info	8.6	1	stderr: invalid command name "oo::configurable"
+prop_info	9.0-9.1	0	-x -y-x -z | -x -y
+abstract	8.6	1	stderr: invalid command name "oo::abstract"
+abstract	9.0-9.1	0	9 | 1
+singleton	8.6	1	stderr: invalid command name "oo::singleton"
+singleton	9.0-9.1	0	2
+classmethod	8.6	1	stderr: invalid command name "classmethod"
+classmethod	9.0-9.1	0	::C1::D1::D2::C3
+classvariable	8.6	1	stderr: invalid command name "initialise"
+classvariable	9.0-9.1	0	2
+initialize	8.6	1	stderr: invalid command name "initialize"
+initialize	9.0-9.1	0	3
+link	8.6	1	stderr: invalid command name "link"
+link	9.0-9.1	0	mn
+callback9	8.6	1	stderr: invalid command name "callback"
+callback9	9.0-9.1	0	ok
+private	8.6	1	stderr: invalid command name "private"
+private	9.0-9.1	0	pq12p
+private_flag	8.6	1	stderr: wrong # args: should be "method name args body"
+private_flag	9.0-9.1	0	Bac
+definitionns	8.6	1	stderr: invalid command name "definitionnamespace"
+definitionns	9.0-9.1	0	hello | z
+oo_define_ctx	8.6-9.1	0	1
+objdefine_prop	8.6	1	stderr: invalid command name "oo::configurable"
+objdefine_prop	9.0-9.1	0	s
+slots9	8.6	1	stderr: unknown method "-appendifnew": must be -append, -clear or -set
+slots9	9.0-9.1	0	::Qz b
+delegate_ns	8.6	1	stderr: wrong # args: should be "self arg ?arg ...?"
+delegate_ns	9.0-9.1	0	f
+info_creationid	8.6	1	stderr: unknown or ambiguous subcommand "creationid": must be call, class, definition, filters, forward, isa, methods, methodtype, mixins, namespace, variables, or vars
+info_creationid	9.0-9.1	0	1 | ::oo::define
+prop_err_opts	8.6	1	stderr: invalid command name "oo::configurable"
+prop_err_opts	9.0-9.1	0	g
+prop_abbrev	8.6	1	stderr: invalid command name "oo::configurable"
+prop_abbrev	9.0-9.1	0	3
+self_objdefine_ctor	8.6-9.1	0	pn2 | pn | 1
+self_objdefine_mixin	8.6-9.1	0	ex | ex
+self_objdefine_method_inline	8.6-9.1	0	1
+if_in_body	8.6-9.1	0	1
+eval_in_body	8.6-9.1	0	1
+body_var	8.6-9.1	0	1
+define_expand	8.6-9.1	0	1
+define_self_class	8.6-9.1	0	dyn | dyn
+define_info_class	8.6-9.1	0	fr
+proc_adds_method	8.6-9.1	0	acc
+dispatch_loop	8.6-9.1	0	a | b
+conditional_class	8.6-9.1	0	1
+class_in_catch	8.6-9.1	0	1
+class_in_proc	8.6-9.1	0	1
+setself	8.6-9.1	0	b
+ns_my	8.6-9.1	0	p
+tailcall_next	8.6-9.1	1	stderr: next may only be called from inside a method
+trace_var	8.6-9.1	0	ch
+lambda	8.6-9.1	0	2 48
+class_ns_vars	8.6-9.1	0	2
+array_method_var	8.6-9.1	0	b0
+unknown_forward	8.6-9.1	0	3
+self_mixin_static	8.6-9.1	0	z
+metaclass_define_ext	8.6-9.1	0	cmcm
+relative_super	8.6-9.1	0	ab
+same_tail	8.6-9.1	0	axby
+proc_returning_obj	8.6-9.1	0	13
+objlist	8.6-9.1	0	1 | 1
+obj_in_array	8.6-9.1	0	1
+factory_method_named	8.6-9.1	0	1
+create_auto	8.6-9.1	0	11
+define_after_instance	8.6-9.1	0	l
+unset_ivar	8.6-9.1	0	0
+dictvar	8.6-9.1	0	5
+ctor_args_opts	8.6-9.1	0	4
+info_object_methods_guard	8.6-9.1	0	1
+wm_method_named_like_builtin	8.6-9.1	0	1 | 4
+next_in_mixin	8.6-9.1	0	L12
+next_varargs_ctor	8.6-9.1	1	stderr: no next constructor implementation
+try_finally_destroy	8.6-9.1	0	1
+method_upvar_out	8.6-9.1	0	3 | 3
+my_eval	8.6-9.1	0	3
+inst_ns_eval	8.6-9.1	0	3
+destructor_next	8.6-9.1	0	B | A
+method_default_expr	8.6-9.1	1	stderr: unknown method "+": must be destroy, get-x or odd name
+cfg_plain_class_use	8.6	1	stderr: invalid command name "oo::configurable"
+cfg_plain_class_use	9.0-9.1	0	3 | 3
+cfg_varlink	8.6	1	stderr: invalid command name "oo::configurable"
+cfg_varlink	9.0-9.1	0	6
+log_nspath	8.6-9.1	0	ab
+classns_proc	8.6	1	stderr: invalid command name "initialise"
+classns_proc	9.0-9.1	0	1
+myclass_use	8.6	1	stderr: invalid command name "myclass"
+myclass_use	9.0-9.1	0	mk
+callback_args	8.6	1	stderr: invalid command name "callback"
+callback_args	9.0-9.1	0	3
+objdef_private	8.6	1	stderr: invalid command name "private"
+objdef_private	9.0-9.1	0	p
+link_ctor	8.6	1	stderr: invalid command name "link"
+link_ctor	9.0-9.1	0	13
+classvar_multi	8.6	1	stderr: invalid command name "initialise"
+classvar_multi	9.0-9.1	0	12
+sing_ctor_args	8.6	1	stderr: invalid command name "oo::singleton"
+sing_ctor_args	9.0-9.1	0	2
+abstract_sub	8.6	1	stderr: invalid command name "oo::abstract"
+abstract_sub	9.0-9.1	0	1 | i
+store_read_by_my	8.6-9.1	0	1 | 2
+store_read_by_next	8.6-9.1	0	1 | 2
+store_read_by_other_obj	8.6-9.1	0	1
+store_changed_by_my	8.6-9.1	0	2
+const_ivar	8.6-9.1	0	6
+sub_changes	8.6-9.1	0	9
+ivar_after_yield	8.6-9.1	0	7
+ivar_vwait	8.6-9.1	0	7
+loop_my	8.6-9.1	0	3
+loop_len	8.6-9.1	0	a | b
+cse_method	8.6-9.1	0	12 | 7
+redefined_builtin_ns	8.6-9.1	0	hijack
+define_llength	8.6-9.1	0	X
+forward_break	8.6-9.1	0	1
+my_uplevel	8.6-9.1	0	2
+my_upvar	8.6-9.1	0	2 | 1 | 2
+obj_upvar_from_proc	8.6-9.1	0	2
+global_in_method	8.6-9.1	0	5
+global_method_branch	8.6-9.1	0	yes
+dtor_read	8.6-9.1	0	4
+unknown_side	8.6-9.1	0	2
+filter_side	8.6-9.1	0	2
+mixin_objvar	8.6-9.1	0	8
+trace_ivar	8.6-9.1	0	w1 | w2
+ns_which	8.6-9.1	0	3 | 4
+eval_ivar	8.6-9.1	0	3
+array_state	8.6-9.1	0	5
+unused_local	8.6-9.1	0	ok<hi>
+method_same_as_param	8.6-9.1	0	ba
+dict_ivar	8.6-9.1	0	0
+tail_opt	8.6-9.1	0	120
+minify_ivar_names	8.6-9.1	0	55 | counter_valuecounter_value
+minify_params	8.6-9.1	0	1 | {first_arg {second_arg 2}} {return [info args [lindex [self call] 1]]$first_arg}

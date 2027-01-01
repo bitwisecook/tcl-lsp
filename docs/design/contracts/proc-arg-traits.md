@@ -73,6 +73,43 @@ common patterns; the deep pass is intended for asynchronous use behind the
 call-graph / symbol-graph / dataflow-graph / semantic-graph builders. Either
 way the resulting map is stored on `ProcDef::param_traits`.
 
+## Scripts a procedure runs
+
+`Eval` says that a parameter is run as a script, not where. `proc t {label
+script} {uplevel 1 $script}` runs it in the frame of the call, so a call's
+braced argument is a script written there. `analyser/caller_scripts.rs` finds
+those parameters once the walk has recorded the document's procedures, and
+walks the argument in the scope of the frame it runs in, so an unknown
+command, a bad option or a variable in it is reported and indexed as anywhere
+else:
+
+| The procedure runs | Frame | Scope of the argument |
+|---|---|---|
+| `uplevel 1 $p`, `uplevel $p` | its caller's | that of the call |
+| `eval $p`, `catch $p`, `uplevel 0 $p`, a control body | its own | `ScopeKind::ProcScript`, named for the procedure |
+| `uplevel #0 $p` | the global one | `ScopeKind::Uplevel`, as for a written `uplevel #0 {…}` |
+
+Commands in a `ProcScript` resolve in the namespace of the procedure. A
+variable that the script does not set belongs to the procedure, so the scope
+hides those around it.
+
+A parameter counts when the registry's frame effect or an immediate, plain
+`Body` role runs it as its one script word, and the procedure neither writes
+it nor runs it in two different frames. The pass leaves alone:
+
+- a script run further up, at a computed level, in another namespace
+  (`namespace eval`) or later (`after`);
+- an argument that is not one braced word, or that follows a `{*}` word, and
+  one the `args` formal collects;
+- a script run in the procedure's own frame or the global one, when the
+  procedure also defines a procedure, which the script may call;
+- a call that does not reach a procedure of the document.
+
+The pass runs in the tail every analysis shares, after the per-item bodies are
+merged, so the order of the definitions does not matter. The compiler's
+lowering does not use it: to the optimiser such a call is still a call to a
+procedure that reaches its caller's frame.
+
 ## The interprocedural sibling
 
 `tcl_compiler::interprocedural` declares its **own** `ProcArgTrait` enum for a
@@ -108,5 +145,6 @@ observation fired at all, so a parameter's trait set is never empty.
 | File | Role |
 |---|---|
 | `rust/tcl-compiler/src/analyser/param_traits.rs` | shallow + deep inference |
+| `rust/tcl-compiler/src/analyser/caller_scripts.rs` | script arguments and the frame they run in |
 | `rust/tcl-compiler/src/analyser/types.rs` | `ProcArgTrait`, `ProcDef::param_traits` |
 | `rust/tcl-compiler/src/interprocedural.rs` | the dataflow-side trait enum and `ProcSummary::param_traits` |

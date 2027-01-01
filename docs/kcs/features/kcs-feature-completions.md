@@ -29,6 +29,11 @@ offers `length`, `lsort -ncoase` offers `-nocase`, and `$bnaana` offers
 never mixed with fuzzy ones — a fragment that matches something today keeps
 exactly today's list.
 
+### After `info object isa`
+
+`info object isa ` offers its categories: `class`, `metaclass`, `mixin`,
+`object` and `typeof`.
+
 ### After a `TclOO` receiver
 
 A `$obj ` completion offers the receiver class's *instance* members and a
@@ -76,28 +81,48 @@ The list follows your chosen Tcl version: `max` needs Tcl 8.5 or later,
 expression offers no math functions at all, because Tcl cannot call them
 there.
 
-### Inside a command substitution
+### Wherever a command is written
 
-A command written inside `[…]` completes its subcommands as it does at the
-start of a line, wherever Tcl actually runs that substitution. With the cursor
+A command completes its subcommands as it does at the start of a line wherever
+Tcl actually runs it: after a `;`, in a body on one line, and inside `[…]`. With the cursor
 after the partial subcommand word:
 
 ```tcl
+set a 1; string le                  ;# offers length
+if {$x} {string le}                 ;# offers length
 proc p {} { set c [string le] }     ;# offers length
 foreach x $xs { set t [clock s] }   ;# offers scan, seconds
 set v $cache([string le])           ;# offers length
 ```
 
-That covers the top level, iRules `when` bodies, global procedure bodies,
-control-flow bodies (`if`, `while`, `for`, `foreach`) at the top level and
-inside those procedures, and array indices, including a quoted or nested
-index. Text Tcl never evaluates is not treated as a call: a braced value
-(`set s {set c [string le]}`), a braced index and an escaped `\[` never offer
-the subcommands.
+That covers:
 
-Namespaced procedures, `TclOO` method bodies, and bodies run by `switch`,
-`catch`, `apply`, `uplevel` or `namespace eval` do not offer the subcommands
-inside a substitution yet.
+- the top level, iRules `when` bodies, and procedure bodies, including a
+  procedure defined in a namespace or inside another procedure
+- control-flow, `catch`, `switch`, `namespace eval`, `apply`, `uplevel` and
+  `eval` bodies, and `TclOO` method bodies
+- braced expressions, such as an `if` condition or an `expr` argument
+- array indices, including a quoted or nested index and one you have not
+  closed yet (`$cache([string le`), inside an expression too. Until you close
+  it, only the line with the `$` counts.
+
+Text Tcl never evaluates is not treated as a call: a braced value
+(`set s {set c [string le]}`), a braced operand in an expression and an escaped
+`\[` never offer the subcommands.
+
+The subcommands are withheld where your own command may answer instead. If any
+namespace in the file defines a `string` procedure, `apply` and `uplevel`
+bodies do not offer the built-in `string` subcommands, because those bodies can
+run in another namespace.
+
+A command whose script or name is computed, such as `uplevel 1 $body`, does not
+withhold the subcommands elsewhere in the file.
+
+A procedure defined inside a method does not offer the subcommands inside a
+substitution. It runs in the namespace of whichever object called the method,
+which the source does not name. `eval` offers them only in a braced script that
+is its first word. An iRule that uses `eval`, or another command that runs a
+script at run time, offers them only at the start of a line.
 
 ## Failure modes
 

@@ -470,8 +470,8 @@ fn tp_references_agree_from_either_declaration_of_a_redefined_proc() {
     assert_eq!(query(0, 5), query(2, 5), "both headers agree");
     assert_eq!(
         query(0, 5),
-        vec![1, 2, 3],
-        "declaration plus both call sites"
+        vec![0, 1, 2, 3],
+        "both declarations plus both call sites"
     );
 }
 
@@ -585,16 +585,10 @@ fn tp_definition_through_a_rename_reaches_the_declaration_it_captured() {
 fn tn_references_do_not_merge_two_commands_split_by_a_rename() {
     // `oldp` and `p` are two different commands after the redefinition, so
     // the `oldp` call site is not a reference to the surviving `p`.
+    // The rename's own source word names the captured one.
     let query = refs(RENAME_THEN_REDEFINE);
-    assert!(
-        !query(2, 5).contains(&3),
-        "the `oldp` call belongs to the captured definition, not to `p`"
-    );
-    assert_eq!(
-        query(2, 5),
-        vec![1, 2, 4],
-        "the rename's own source word, this header, and `p`'s own call"
-    );
+    assert_eq!(query(2, 5), vec![2, 4], "this header and `p`'s own call");
+    assert_eq!(query(0, 5), vec![0, 1, 3], "the captured definition");
 }
 
 #[test]

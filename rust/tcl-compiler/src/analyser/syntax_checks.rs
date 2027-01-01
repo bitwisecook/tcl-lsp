@@ -154,14 +154,16 @@ fn detect_e201(
 /// Build an E201 anchored from the `[` to `insert_idx`-in-content, with
 /// a `]`-insertion fix at `insert_idx` and the given fix description.
 fn e201_with_insert(
+    content: &str,
     content_start: u32,
     bracket_off: u32,
     insert_idx: usize,
     fix_desc: &str,
 ) -> Diagnostic {
     let insert_off = content_start + u32::try_from(insert_idx).unwrap_or(0);
-    // Diagnostic end: the last content byte before the insertion.
-    let diag_end = content_start + u32::try_from(insert_idx.saturating_sub(1)).unwrap_or(0);
+    // Diagnostic end: the last content character before the insertion.
+    let last = content[..insert_idx].char_indices().next_back();
+    let diag_end = content_start + last.map_or(0, |(at, _)| u32::try_from(at).unwrap_or(0));
     crate::analyser::types::Diagnostic::new(
         DiagCode::E201,
         Span::new(bracket_off, diag_end.max(bracket_off)),
@@ -192,6 +194,7 @@ fn e201_at_comment(content: &str, content_start: u32, bracket_off: u32) -> Optio
         if stripped.starts_with('#') {
             let insert_idx = prev_line_content_end(&lines, i);
             return Some(e201_with_insert(
+                content,
                 content_start,
                 bracket_off,
                 insert_idx,
@@ -254,6 +257,7 @@ fn e201_at_command(
         if is_known {
             return (
                 Some(e201_with_insert(
+                    content,
                     content_start,
                     bracket_off,
                     insert_idx,
@@ -280,6 +284,7 @@ fn e201_at_brace(content: &str, content_start: u32, bracket_off: u32) -> Option<
         return None;
     }
     Some(e201_with_insert(
+        content,
         content_start,
         bracket_off,
         insert_idx,

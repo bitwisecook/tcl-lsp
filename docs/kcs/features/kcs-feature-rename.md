@@ -55,6 +55,10 @@ updates every namespace's call sites together. For the full contract,
 see
 [name resolution](../../design/analysis/name-resolution.md).
 
+Renaming a namespace or a namespace variable waits until every file in the
+workspace has been read. The first rename after you open a large workspace can
+take a moment, and it gives the same answer as a later one.
+
 Rename follows the **command table**, not the spelling. A proc whose name
 an `interp alias` has taken over is dead under that name, so renaming it
 rewrites its header only: after `interp alias {} ::ttk::spinbox {}
@@ -63,6 +67,17 @@ rewriting that call too would silently switch which body it invokes.
 Renaming the alias's *target* rewrites the target's header and the alias's
 own target word, and leaves the call site alone — it spells the alias's
 name, which does not change.
+
+An import takes the name a command has when it runs, so renaming a command
+also rewrites the `namespace export`, `namespace import` and `namespace forget`
+words that spell its name, and every call through such an import, in every file.
+A pattern stays as it is. The rename is refused, and says why, when an export or
+import pattern doesn't match the new name, when the importing namespace already
+has a command of that name, when a later `namespace forget` makes it uncertain
+what a call runs, and when one export word also serves another command that had
+the name before or after. A procedure that took a freed name is not the one
+that an earlier import runs, so **Find References** lists that import with the
+first procedure only.
 
 Renaming a `TclOO` method rewrites the declaration plus every `my method`
 dispatch site (however deeply nested in `[…]` substitutions or same-frame
@@ -89,6 +104,12 @@ so those are out of scope by design, not a gap. Because a method is never a
 bare-callable command (only `my method` dispatches it), a method / property
 rename only ever rewrites `my`-dispatched sites — never an unrelated bare
 command invocation that happens to share the renamed name.
+
+The object can also come from another file: from a variable or an object
+command that a file linked by `source` leaves behind (`set o [C new]` there,
+`$o method` here), or from a procedure or method there that returns it. An
+instance variable or a property that a class shares with its superclass or
+with an `oo::define` in another file is renamed in all of them.
 
 Renaming a method also rewrites the class's own `export` / `unexport` /
 `filter` lists, which name methods rather than merely mentioning them.
@@ -123,6 +144,12 @@ renaming resolves to whichever declaration the cursor actually sits on
 rather than a fixed priority, so the rename never silently retargets a
 different member than the one you clicked.
 
+A proc or class whose name comes from a literal loop is renamed at the loop
+word: with `foreach n {p1 p2} { proc $n {} … }`, renaming `p1` rewrites the
+`p1` in the list and its calls, and leaves `$n` alone. A `method` written once
+in such a loop belongs to every class the loop creates, so renaming it follows
+the calls on all of them.
+
 ### When rename refuses
 
 Rename answers with an **error and a reason**, not a silent no-op, whenever
@@ -141,8 +168,29 @@ when:
 - two different classes bind the **same object command** (`Factory create
   rex` and `Widget create rex` in one namespace), so which class a later
   `rex make` reaches is a runtime fact;
+- the member's **declaration is computed** (`foreach m {start stop} { method
+  $m … }`), so there is no written name to change;
+- the method belongs to **one object** (`oo::objdefine $o method m …`) and
+  another file uses it too; the error names the file and the line;
+- the new name is **already a method of the same class object**. `self method
+  make` and `oo::objdefine C method build` share one table, so renaming either
+  to the other would replace it;
+- the **new name is taken** where the class, method, property or variable
+  lives: by a member of a related class, a command, an alias or an object;
+- the new name of a method changes **whether it is exported** (`work` to
+  `Work`), unless every call goes through `my` or the class exports it by name;
+- the old name **stays behind in code or in a text** that can be used as a
+  name: `eval {$o work}`, `info class definition C work`, or `set m work`
+  where the program later calls `$o $m`. The error names the file and the line.
+  Text that is only printed and comments don't matter. A name that the program builds from parts (`"wo$x"`) isn't found;
 - an `export` / `unexport` / `filter` naming the member was recorded but its
   word cannot be located to rewrite;
+- another file calls the proc through an ensemble that takes `-parameters`, or
+  through an ensemble inside an ensemble, because only the file that creates
+  the ensembles can find the subcommand in those calls;
+- the name is written in a body that a **loop evaluates in several
+  namespaces** (`foreach n {a b} { namespace eval $n { proc work … } }`), so it
+  stands for a command in each of them;
 - a proc is reached through an **ensemble built from its namespace's
   exports**, and no `namespace export` pattern in force at the call would
   still match the new name. "In force" follows load order: a call in a proc
@@ -153,7 +201,9 @@ when:
   goes ahead. Patterns from every `namespace export` command in force
   count, so a later `namespace export j*` also makes `job` safe, and a
   `-clear` drops every pattern before it. A literal `namespace export work` is
-  rewritten with the proc;
+  rewritten with the proc. The calls and the patterns are read from every
+  file of the workspace, so the rename is refused when only another file
+  calls `tool work`, and the error names that file;
 - for a namespace variable: the new name would **collide** with a cell that
   already exists, a file in that namespace **computes a variable name**
   (`set $n 1`, `variable $n`, or the cell an `upvar #0 $n local` links) that
@@ -182,6 +232,14 @@ The gate is checked across **every file the rename would edit** — the class's
 own file, every file defining or extending a class in its override family,
 and every file that merely *calls* the member. A dispatch it cannot account
 for in any of them refuses the whole rename.
+
+A leftover old name also refuses the rename when it stands in another file of
+the same **program**: a file that `source` or `package require` links with this
+one, in either direction. A separate script in the same folder that defines a
+procedure or class of the same name for itself does not. Files that belong
+together only through a computed `source`, an `eval` of a file's text, a child
+interpreter or a shared `pkgIndex.tcl` are not seen as one program, and rename
+gives no warning there.
 
 In each case, running **Find References** first shows you what rename can and
 cannot see.

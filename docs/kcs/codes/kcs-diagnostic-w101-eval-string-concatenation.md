@@ -42,6 +42,10 @@ eval [list puts $userInput]
 
 Use `list` to construct the command safely, preventing substitution of metacharacters.
 
+The quick fix that writes `eval [list …]` is offered for one command with a
+literal name whose words `list` can take as they are. It isn't offered where a
+word is a list already, as in `eval "cmd $args"`: write `cmd {*}$args` there.
+
 ## How to suppress
 
 Add `# noqa: W101` on the line **above** the offending command.

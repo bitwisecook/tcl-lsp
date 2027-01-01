@@ -170,7 +170,11 @@ impl Analyser {
             || cd.class_exports.contains(method)
             || cd.class_unexports.contains(method)
             || unknown.is_some_and(|u| cd.class_methods.contains_key(u))
-            || self.method_set_unknowable(class_q, Some(hierarchy))
+            || self.method_set_unknowable(
+                class_q,
+                Some(hierarchy),
+                tcl_registry::definer::MethodReach::SelfDispatch,
+            )
             || self.class_command_constructs_with(class_q, method)
             || self.metaclass_method_set_open(cd, unknown, hierarchy)
     }
@@ -192,8 +196,11 @@ impl Analyser {
             return true;
         };
         let meta_q = meta.qualified_name.as_str();
-        self.method_set_unknowable(meta_q, Some(hierarchy))
-            || unknown.is_some_and(|u| self.metaclass_instance_method(meta_q, u, hierarchy))
+        self.method_set_unknowable(
+            meta_q,
+            Some(hierarchy),
+            tcl_registry::definer::MethodReach::SelfDispatch,
+        ) || unknown.is_some_and(|u| self.metaclass_instance_method(meta_q, u, hierarchy))
     }
 
     /// Whether `method` is an instance method on `meta_q`'s MRO.
@@ -227,6 +234,7 @@ impl Analyser {
         hierarchy
             .dispatch_provider(class_q, method, true, MethodBucket::Class)
             .is_some()
+            || self.forwards_publicly(cd, method)
             || self
                 .class_definer_grammar(class_q)
                 .and_then(|g| g.builtin_object_method(method, MethodReach::ObjectCommand))
@@ -234,6 +242,17 @@ impl Analyser {
             || self.metaclass_def(class_q).is_some_and(|meta| {
                 self.metaclass_instance_method(&meta.qualified_name, method, hierarchy)
             })
+    }
+
+    /// Whether `self forward` gave `cd` itself an exported `method`.
+    fn forwards_publicly(&self, cd: &ClassDef, method: &str) -> bool {
+        let is_public = || {
+            self.class_definer_grammar(&cd.qualified_name)
+                .is_some_and(|grammar| grammar.member_default_exported(method))
+        };
+        cd.class_forwards.iter().any(|name| name == method)
+            && !cd.class_unexports.contains(method)
+            && (cd.class_exports.contains(method) || is_public())
     }
 
     /// The "did you mean…?" pool for a class-object W308: the same three

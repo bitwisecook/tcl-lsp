@@ -204,6 +204,7 @@ The data-group name defaults to `<variable>_whitelist` when the source is an if/
 
 ## Failure modes
 
+- The document is not an iRule: `class match` exists only there.
 - Fewer than 2 distinct literal values (not worth extracting).
 - Complex body shape — multi-statement or mixed patterns across arms.
 - Branches test different variables.

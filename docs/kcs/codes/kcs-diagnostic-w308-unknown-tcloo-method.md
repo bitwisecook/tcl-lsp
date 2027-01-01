@@ -26,15 +26,19 @@ dispatch.
 The check only fires when the receiver's class is statically known and the
 class defines no `method unknown` catch-all — a snit-typed receiver, a
 forwarded method, or an object of an unknown class is left alone to avoid
-false positives.
+false positives. So is a class that can get methods the analyser has not read:
+from a loop, a string, or a procedure that defines them.
 
 "Statically known" includes every flow the compiler's object-type lattice
 proves, not just a direct `set p [Point new]` assignment: a handle returned
-by a factory procedure (`set p [mk]`) or aliased (`set q $p`) is checked
-too. The same facts drive hover, go-to-definition, and Find All References,
-so this warning and those features always agree on the receiver's class. A
-handle the lattice cannot type — one returned by a method, for example —
-draws [`W307`](kcs-diagnostic-w307-non-literal-command.md) instead.
+by a factory procedure or a method (`set p [mk]`, `set p [$f make]`) or
+aliased (`set q $p`) is checked too. The same facts drive hover,
+go-to-definition, and Find All References, so this warning and those features
+always agree on the receiver's class. The result of a procedure without a
+`return` is left alone when the program may define that procedure again, in
+another of its files or under a computed name. A handle the lattice cannot type — one
+read from an array element, for example — draws
+[`W307`](kcs-diagnostic-w307-non-literal-command.md) instead.
 
 ## Symptoms
 
@@ -102,6 +106,25 @@ run time and `W308` is right to report them:
   `configure` with `cget`, but `oo::configurable` does not — `configure`
   with a single `-property` argument is how you read one. `$p cget -y`
   above would fail with `unknown method "cget"`.
+
+## Classes that come from a package
+
+Some library classes are described in the command registry rather than
+written in your workspace: Tcllib's `tcl::chan::core`, `tcl::chan::events` and
+`tcl::transform::core`. Their instances are checked like your own, and so are
+your subclasses of them:
+
+```tcl
+package require tcl::chan::events
+oo::class create Source { superclass ::tcl::chan::events }
+set s [Source new]
+$s finalise ch               ;# W308: did you mean 'finalize'?
+$s watch ch                  ;# E002: watch needs thechannel and eventmask
+```
+
+A method you add with `method`, `export` or `oo::objdefine` counts, and `my`
+calls are not checked, because the library's own unexported methods are
+reachable that way.
 
 ## Template methods a subclass supplies
 

@@ -114,6 +114,39 @@ impl Word<'_> {
             }
         }
     }
+
+    /// Whether the word's value is known before it runs, a backslash read
+    /// included (C's `TclWordKnownAtCompileTime`).
+    pub(crate) fn is_known(&self) -> bool {
+        match &self.body {
+            WordBody::Literal(_) => true,
+            WordBody::Parts(parts) => parts.iter().all(|part| matches!(part, WordPart::Text(_))),
+        }
+    }
+
+    /// Whether the word is an element of a literally named array whose key is
+    /// substituted (`a($k)`), which a compiled command reads as two words.
+    /// `written` starts with the word and may go on with white space. C divides
+    /// the written word, so an escaped parenthesis divides it only once it is
+    /// built.
+    pub(crate) fn is_computed_element(&self, written: &[u8]) -> bool {
+        if matches!(self.body, WordBody::Literal(_)) {
+            return false;
+        }
+        let written = written.trim_ascii_end();
+        let written = written
+            .strip_prefix(b"\"")
+            .and_then(|text| text.strip_suffix(b"\""))
+            .unwrap_or(written);
+        let Some(open) = written.iter().position(|byte| *byte == b'(') else {
+            return false;
+        };
+        !written[..open]
+            .iter()
+            .any(|byte| matches!(byte, b'\\' | b'$' | b'['))
+            && written.ends_with(b")")
+            && !written.ends_with(b"\\)")
+    }
 }
 
 /// One parsed command: its words and where to resume parsing the next command.
@@ -158,6 +191,7 @@ pub fn scan_parts(
             cmds: do_cmds,
             backslashes: do_bs,
             bare_var_refs: true,
+            tcl_values: true,
             // Source, so an unclosed `[` keeps C's parse error.
             ..tcl_lexer::word_parts::SubstFlags::default()
         },
@@ -585,7 +619,7 @@ fn build_word<'s>(
     // after them, where the first-error rule reaches it only if nothing
     // inside the word failed first.
     let unterminated_quote = kind == WordKind::Quoted
-        && tcl_lexer::word_parts::quoted_word_close(sm.source(), start).is_err();
+        && tcl_lexer::word_parts::quoted_word_close(sm.source(), start, config).is_err();
     let mut parts: Vec<WordPart> = Vec::new();
     for &t in toks {
         let bytes = token_content(sm, src, t);
@@ -776,7 +810,7 @@ pub fn split_list(src: &[u8]) -> Result<Vec<Vec<u8>>, ListError> {
     }
     Ok(tcl_syntax::list::split_value_list(
         src,
-        tcl_dialect::EscapeSyntax::default(),
+        tcl_syntax::backslash::runtime_escapes(),
     )?)
 }
 

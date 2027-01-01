@@ -1452,6 +1452,7 @@ fn rewrite_foreach_stmt(
         raw_args,
         is_dict_iteration,
         is_array_iteration,
+        is_file_iteration,
         raw_tokens,
     } = stmt
     else {
@@ -1481,6 +1482,7 @@ fn rewrite_foreach_stmt(
             raw_args: raw_args.clone(),
             is_dict_iteration: *is_dict_iteration,
             is_array_iteration: *is_array_iteration,
+            is_file_iteration: *is_file_iteration,
             raw_tokens: raw_tokens.clone(),
         }]
     })
@@ -1537,6 +1539,7 @@ fn rewrite_try_stmt(
                 trap_pattern: h.trap_pattern.clone(),
                 var_name: h.var_name.clone(),
                 options_var: h.options_var.clone(),
+                vars_word: h.vars_word.clone(),
                 body: hbody,
                 body_span: h.body_span,
                 fallthrough: h.fallthrough,

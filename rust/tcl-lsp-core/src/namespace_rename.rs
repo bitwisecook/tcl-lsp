@@ -148,7 +148,8 @@ pub fn namespace_rename_edits(
     }
     // 4. Declaration name words beneath it — `proc ::old::p`, `oo::class
     //    create ::old::C`.
-    for proc_def in analysis.all_procs.values() {
+    let replaced = analysis.superseded_procs.values().flatten();
+    for proc_def in analysis.all_procs.values().chain(replaced) {
         if names_under(cell, &proc_def.qualified_name) {
             record(
                 proc_def.name_span,
@@ -272,10 +273,7 @@ fn written_cell_segment(
 ) -> Option<Span> {
     let start = word.start() as usize;
     let end = word.end() as usize;
-    if start > end || end > source.len() {
-        return None;
-    }
-    let raw = &source[start..end];
+    let raw = source.get(start..end)?;
     // Leading `$` / `${` decoration, and the matching `}` / element suffix.
     let (offset, text) = if raw.starts_with('$') {
         let extent = tcl_lexer::var_ref_extent(raw.as_bytes(), 0, config)?;
@@ -355,6 +353,7 @@ fn namespace_rename_hazard(
         ));
     }
     let registry = crate::registry_for_dialect_profile(dialect);
+    let document = crate::references::DispatchScan::new(source, dialect);
     let mut hazard: Option<(Span, HazardKind)> = None;
     let mut visit = |cmd: &tcl_compiler::segmenter::SegmentedCommand| {
         if hazard.is_some() {
@@ -363,7 +362,7 @@ fn namespace_rename_hazard(
         // A word carrying a script is walked as code in its own right, so its
         // text must not be read as a name here — a body word contains every
         // name written inside it.
-        let nested = crate::references::dispatch_scan_regions(source, dialect, cmd);
+        let nested = crate::references::dispatch_scan_regions(&document, cmd);
         let Some(cmd_name) = cmd.texts.first() else {
             return;
         };
@@ -533,6 +532,18 @@ mod tests {
             out.contains("variable v 1") && out.contains("proc p {}"),
             "{out}"
         );
+    }
+
+    /// TP — a procedure that is defined twice moves with both definitions.
+    #[test]
+    fn tp_rewrites_a_definition_that_a_later_one_replaces() {
+        let src = "namespace eval old {}\n\
+                   proc old::p {} { return 1 }\n\
+                   puts [old::p]\n\
+                   proc old::p {} { return 2 }\n\
+                   puts [old::p]\n";
+        let out = renamed(src, "::old", "new").expect("a clean document must rename");
+        assert_eq!(out, src.replace("old", "new"));
     }
 
     /// TP — a **relative** spelling written inside an enclosing block moves

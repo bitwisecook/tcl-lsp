@@ -31,8 +31,8 @@
 //! 4. `|`
 //! 5. `^`
 //! 6. `&`
-//! 7. `== != eq ne`
-//! 8. `< > <= >= lt le gt ge in ni`
+//! 7. `== != eq ne in ni`
+//! 8. `< > <= >= lt le gt ge`
 //! 9. `<< >>`
 //! 10. `+ -`
 //! 11. `* / %`
@@ -62,11 +62,11 @@ fn binary_bp(op_text: &str) -> Option<(u8, u8)> {
         "|" => (8, 9),
         "^" => (10, 11),
         "&" => (12, 13),
-        // Equality / string comparison / iRules comparisons
-        "==" | "!=" | "eq" | "ne" | "contains" | "starts_with" | "ends_with" | "equals"
-        | "matches" | "matches_glob" | "matches_regex" => (14, 15),
-        // Relational / list membership
-        "<" | ">" | "<=" | ">=" | "in" | "ni" | "lt" | "le" | "gt" | "ge" => (16, 17),
+        // Equality / list membership / iRules comparisons
+        "==" | "!=" | "eq" | "ne" | "in" | "ni" | "contains" | "starts_with" | "ends_with"
+        | "equals" | "matches" | "matches_glob" | "matches_regex" => (14, 15),
+        // Relational
+        "<" | ">" | "<=" | ">=" | "lt" | "le" | "gt" | "ge" => (16, 17),
         // Shift
         "<<" | ">>" => (18, 19),
         // Additive
@@ -565,6 +565,207 @@ pub fn parse_expr_for_profile(source: &str, profile: Option<&DialectProfile>) ->
     )
 }
 
+/// [`parse_expr_for_profile`] for the whole word of an `expr` command, whose
+/// value is the command's result.
+#[must_use]
+pub fn parse_result_expr_for_profile(source: &str, profile: Option<&DialectProfile>) -> ExprNode {
+    let parse = |text: &str| parse_expr_for_profile(text, profile);
+    keep_grouped_spellings(parse(source), source, &parse)
+}
+
+/// `node`, parsed from `source`, with each parenthesised constant that may be
+/// its result as an [`ExprNode::CompiledWord`].
+///
+/// C runs a parenthesised constant when it compiles and pushes the operand
+/// itself, so `expr {(1.50)}` is `1.50` where `expr {1.50}` is read as a
+/// number and is `1.5` (`CompileExprTree`, tclsh 8.5 to 9.1). An operand of
+/// an operator, and a constant whose spelling a conversion leaves alone, stay
+/// as parsed.
+#[must_use]
+pub fn keep_grouped_spellings(
+    node: ExprNode,
+    source: &str,
+    parse: &dyn Fn(&str) -> ExprNode,
+) -> ExprNode {
+    if let ExprNode::Ternary {
+        condition,
+        true_branch,
+        false_branch,
+    } = node
+    {
+        let constant =
+            condition.is_constant() && true_branch.is_constant() && false_branch.is_constant();
+        // Only a group around the whole of a constant choice is one constant;
+        // the parentheses of `(1) ? 2 : (3)` do not match each other.
+        let whole = constant
+            && ungrouped(source)
+                .is_some_and(|inner| matches!(parse(inner), ExprNode::Ternary { .. }));
+        let keep = |branch: Box<ExprNode>| {
+            Box::new(if whole {
+                spelled_result(*branch, true)
+            } else if constant {
+                *branch
+            } else {
+                keep_grouped_branch(*branch, source, true)
+            })
+        };
+        return ExprNode::Ternary {
+            condition,
+            true_branch: keep(true_branch),
+            false_branch: keep(false_branch),
+        };
+    }
+    keep_grouped_branch(node, source, false)
+}
+
+fn ungrouped(source: &str) -> Option<&str> {
+    source.trim().strip_prefix('(')?.strip_suffix(')')
+}
+
+/// `chosen` says that the node is one of the results of a choice, where a
+/// constant left as an operand would have the other result converted too.
+fn keep_grouped_branch(node: ExprNode, source: &str, chosen: bool) -> ExprNode {
+    match node {
+        ExprNode::Literal { start, .. } | ExprNode::String { start, .. }
+            if source
+                .get(..start as usize)
+                .is_some_and(|before| before.trim_end().ends_with('(')) =>
+        {
+            spelled_result(node, chosen)
+        }
+        ExprNode::Ternary {
+            condition,
+            true_branch,
+            false_branch,
+        } if !(condition.is_constant()
+            && true_branch.is_constant()
+            && false_branch.is_constant()) =>
+        {
+            ExprNode::Ternary {
+                condition,
+                true_branch: Box::new(keep_grouped_branch(*true_branch, source, true)),
+                false_branch: Box::new(keep_grouped_branch(*false_branch, source, true)),
+            }
+        }
+        _ => node,
+    }
+}
+
+/// A constant operand as the word whose value it is, when it is `chosen` or
+/// reading that value as a number would write it anew.
+fn spelled_result(node: ExprNode, chosen: bool) -> ExprNode {
+    let word = match &node {
+        ExprNode::Literal { text, .. } => Some((text.as_str(), true)),
+        ExprNode::String { text, .. } if node.is_constant() => {
+            match super::ast::quoted_string_body(text) {
+                Some(body) => Some((body, false)),
+                None => crate::word_rules::whole_braced_word(text).map(|body| (body, true)),
+            }
+        }
+        ExprNode::Ternary {
+            condition,
+            true_branch,
+            false_branch,
+        } => {
+            return ExprNode::Ternary {
+                condition: condition.clone(),
+                true_branch: Box::new(spelled_result((**true_branch).clone(), true)),
+                false_branch: Box::new(spelled_result((**false_branch).clone(), true)),
+            };
+        }
+        _ => None,
+    };
+    match word {
+        Some((text, braced)) if chosen || is_respelled(text) => ExprNode::CompiledWord {
+            text: text.to_owned(),
+            braced,
+        },
+        _ => node,
+    }
+}
+
+/// Whether the text of an expression chooses between values (`?:`), has a lone
+/// constant in parentheses, and has a constant that reading as a number writes
+/// anew.
+///
+/// Which results of `$x ? 0x1F ? (1e3) : $b > 1 : (1.0)` Tcl converts depends
+/// on every parenthesis and every operand, and a parsed tree keeps only some
+/// of the parentheses. Such an expression is not to be rewritten.
+#[must_use]
+pub fn chooses_a_grouped_spelling(text: &str) -> bool {
+    if !text.contains('?') || !text.contains('(') {
+        return false;
+    }
+    let mut grouped = false;
+    let mut respelled = text.contains('\\');
+    let mut at = 0;
+    while let Some(c) = text[at..].chars().next() {
+        let rest = &text[at..];
+        let (operand, length) = match c {
+            '"' | '{' => {
+                let close = if c == '"' { '"' } else { '}' };
+                match rest[1..].find(close) {
+                    // A braced word with an operator in it is the expression.
+                    Some(end) if c == '"' || !rest[1..=end].contains(['?', '(']) => {
+                        (Some(&rest[1..=end]), end + 2)
+                    }
+                    _ => (None, 1),
+                }
+            }
+            c if c.is_ascii_alphanumeric() || matches!(c, '.' | '_') => {
+                let word_end = |from: usize| {
+                    rest[from..]
+                        .find(|c: char| !c.is_ascii_alphanumeric() && !matches!(c, '.' | '_'))
+                        .map_or(rest.len(), |end| from + end)
+                };
+                let mut end = word_end(0);
+                // The sign of an exponent: `1e-5`.
+                if c.is_ascii_digit() || c == '.' {
+                    let signed = rest[..end].ends_with(['e', 'E'])
+                        && !rest[..end].contains(['x', 'X'])
+                        && rest[end..].starts_with(['+', '-']);
+                    if signed {
+                        end = word_end(end + 1);
+                    }
+                }
+                (Some(&rest[..end]), end)
+            }
+            c => (None, c.len_utf8()),
+        };
+        if let Some(operand) = operand {
+            grouped |=
+                opens_a_group(&text[..at]) && text[at + length..].trim_start().starts_with(')');
+            respelled |= is_respelled(operand)
+                || (operand.starts_with(|c: char| c.is_ascii_digit())
+                    && operand.contains(|c: char| c.is_ascii_alphabetic()));
+        }
+        at += length;
+    }
+    grouped && respelled
+}
+
+/// Whether `before` ends with the parenthesis of a group, not of a call or an
+/// array element, and perhaps a sign.
+fn opens_a_group(before: &str) -> bool {
+    before
+        .trim_end_matches(|c: char| c.is_whitespace() || matches!(c, '+' | '-'))
+        .strip_suffix('(')
+        .is_some_and(|name| !name.ends_with(|c: char| c.is_ascii_alphanumeric() || c == '_'))
+}
+
+/// Whether `text` is, or its escapes may make it, a number that is printed
+/// with another spelling.
+#[must_use]
+pub fn is_respelled(text: &str) -> bool {
+    use crate::number::{Number, format_double, parse_whole};
+    match parse_whole(text) {
+        Some(Number::Int(value)) => value.to_string() != text,
+        Some(Number::Double(value)) => format_double(value) != text,
+        Some(Number::Big { .. } | Number::Nan { .. }) => true,
+        None => text.contains('\\'),
+    }
+}
+
 // LRU-cached parse_expr
 //
 // The analyser callers are once-per-source, so the existing
@@ -730,6 +931,33 @@ mod tests {
 
     fn parse_irules(s: &str) -> ExprNode {
         parse_expr(s, Some("f5-irules"))
+    }
+
+    #[test]
+    fn a_choice_with_a_grouped_number_is_told_by_its_text() {
+        for text in [
+            "$x ? 0x1F ? (1e3) : $b > 1 : (1.0)",
+            "$x ? ( \"010\" ) : 2",
+            "$x ? (({0x1F})) : 2",
+            "$x ? (-1e-5) : 2",
+            "$x ? (1E+2) : 2",
+            "$x ? (7) : 1e3",
+            "$x ? (\"\\$y\") : 2",
+            "(1.50) ? 1 : 2",
+        ] {
+            assert!(chooses_a_grouped_spelling(text), "{text}");
+        }
+        for text in [
+            "$x ? 1e3 : 2",
+            "$x ? (7) : (\"a\")",
+            "$x ? (1.5) : ($b)",
+            "$x ? int(1e3) : $a(010)",
+            "$x ? ($b + 0x10) : 2",
+            "(1e3) + 1",
+            "",
+        ] {
+            assert!(!chooses_a_grouped_spelling(text), "{text}");
+        }
     }
 
     /// Drift guard for this module's own `binop_from_text`/`unaryop_from_text`
@@ -995,6 +1223,26 @@ mod tests {
     }
 
     // Precedence
+
+    /// The parser and [`BinOp::precedence`], which the renderer asks, order
+    /// every two operators alike.
+    #[test]
+    fn the_parser_and_the_renderer_agree_on_precedence() {
+        use crate::expr::operators::ALL_BIN_OPS;
+
+        for &a in ALL_BIN_OPS {
+            for &b in ALL_BIN_OPS {
+                // `**` shares its left power with `*`, and is told apart by
+                // the right one.
+                let power = |op: BinOp| binary_bp(op.as_str()).map(|(left, right)| left + right);
+                assert_eq!(
+                    power(a).cmp(&power(b)),
+                    a.precedence().cmp(&b.precedence()),
+                    "{a:?} {b:?}"
+                );
+            }
+        }
+    }
 
     #[test]
     fn mul_before_add() {

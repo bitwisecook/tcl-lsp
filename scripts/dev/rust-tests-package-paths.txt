@@ -50,6 +50,7 @@ rust/tcl-spec-studio
 rust/tcl-spectcl
 rust/tcl-sslictcl
 rust/tcl-syntax
+rust/tcl-test-runner
 rust/tcl-test-support
 rust/tcl-userdirs
 rust/tcl-version
@@ -67,6 +68,7 @@ rust/.deps/bigip-control-rs/crates/drivers/tmctl
 rust/.deps/bigip-control-rs/crates/drivers/tmsh
 rust/.deps/bigip-control-rs/crates/drivers/tmstat
 rust/.deps/bigip-control-rs/crates/drivers/tmui
+rust/.deps/bigip-control-rs/crates/estate
 rust/.deps/bigip-control-rs/crates/planner
 rust/.deps/bigip-control-rs/crates/profiler
 rust/.deps/bigip-control-rs/crates/secrets

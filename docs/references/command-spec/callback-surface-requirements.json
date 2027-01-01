@@ -936,14 +936,14 @@
       "family": "tcllib",
       "owner": "defer::defer",
       "location": "arg[0]",
-      "kind": "body-script",
+      "kind": "command-prefix",
       "timing": "deferred",
-      "appended_arity": null,
+      "appended_arity": "unknown",
       "dialects": [
         "tcl8.6",
         "tcl9.0"
       ],
-      "source": "tcllib defer(n): the script is stored and evaluated when the current scope unwinds",
+      "source": "tcllib defer.tcl: `defer::defer` runs its words as one command when the current scope unwinds, and appends nothing of its own, so no appended count is documented",
       "oracle": null,
       "imprecision": null,
       "notes": ""
@@ -1376,6 +1376,22 @@
         "tk"
       ],
       "source": "Tk tk_messageBox(n) -command: invoked when the dialog closes; the appended arguments are platform-dependent and stay unknown",
+      "oracle": null,
+      "imprecision": null,
+      "notes": ""
+    },
+    {
+      "id": "tk/ttk-style-theme/dynamic",
+      "family": "tk",
+      "owner": "ttk::style theme",
+      "location": "dynamic-arg-role",
+      "kind": "dynamic",
+      "timing": "dynamic",
+      "appended_arity": null,
+      "dialects": [
+        "tk"
+      ],
+      "source": "Tk ttk::style(n) theme: `settings themeName script` and `create themeName -settings script` evaluate the script at once, and the other operations take none",
       "oracle": null,
       "imprecision": null,
       "notes": ""

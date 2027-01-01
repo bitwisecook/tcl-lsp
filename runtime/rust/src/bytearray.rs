@@ -98,6 +98,25 @@ pub(crate) fn new_byte_array(bytes: &[u8]) -> *mut TclObj {
     obj::alloc_typed(&TCL_BYTE_ARRAY_TYPE, Box::into_raw(backing) as usize as u64)
 }
 
+/// The bytes of a byte array with no string rep (`TclIsPureByteArray`).
+pub(crate) fn pure_bytes(obj: *mut TclObj) -> Option<Vec<u8>> {
+    held_bytes(obj).filter(|_| !obj::has_string_rep(obj))
+}
+
+/// [`pure_bytes`] where they are stored.
+pub(crate) fn pure_byte_slice<'a>(obj: *mut TclObj) -> Option<&'a [u8]> {
+    // SAFETY: the type is checked before the payload is read.
+    (obj::obj_type_ptr(obj) == &TCL_BYTE_ARRAY_TYPE && !obj::has_string_rep(obj))
+        .then(|| unsafe { byte_array_ref(obj).bytes.as_slice() })
+}
+
+/// The bytes of a byte array, whether or not it has a string rep.
+pub(crate) fn held_bytes(obj: *mut TclObj) -> Option<Vec<u8>> {
+    // SAFETY: the type is checked before the payload is read.
+    (obj::obj_type_ptr(obj) == &TCL_BYTE_ARRAY_TYPE)
+        .then(|| unsafe { byte_array_ref(obj).bytes.clone() })
+}
+
 /// Return an object's bytes as a `binary` command would consume them.
 ///
 /// A real byte-array takes the raw-payload branch. Every other object is first
@@ -108,19 +127,22 @@ pub(crate) fn binary_bytes(
     obj: *mut TclObj,
     policy: ByteStringEncoding,
 ) -> Result<Vec<u8>, ByteConversionError> {
-    if obj::obj_type_ptr(obj) == &TCL_BYTE_ARRAY_TYPE {
-        // SAFETY: the type-pointer equality above establishes the backing type.
-        return Ok(unsafe { byte_array_ref(obj).bytes.clone() });
-    }
+    bytes_or_text(obj).or_else(|text| tcl_cmd_core::encoding::text_bytes(&text, policy))
+}
 
-    let string = obj::bytes_of(obj);
-    let Ok(text) = core::str::from_utf8(&string) else {
-        // An embedding may hand the C ABI a non-UTF-8 plain string. Preserve
-        // those bytes rather than introducing replacement characters; all
-        // runtime-created binary results use the typed branch above.
-        return Ok(string);
-    };
-    tcl_cmd_core::encoding::text_bytes(text, policy)
+/// The bytes of a byte array, or any other object's text.
+///
+/// An embedding may hand the C ABI a non-UTF-8 plain string. Its bytes stand
+/// for themselves rather than introducing replacement characters; all
+/// runtime-created binary results are byte arrays.
+pub(crate) fn bytes_or_text(obj: *mut TclObj) -> Result<Vec<u8>, String> {
+    if let Some(bytes) = held_bytes(obj) {
+        return Ok(bytes);
+    }
+    match String::from_utf8(obj::bytes_of(obj)) {
+        Ok(text) => Err(text),
+        Err(error) => Ok(error.into_bytes()),
+    }
 }
 
 #[cfg(test)]

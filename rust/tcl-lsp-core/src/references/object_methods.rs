@@ -67,6 +67,21 @@ impl ObjectMethodTarget {
     pub(crate) fn key(&self) -> &str {
         self.members.first().map_or("", |(key, _)| key.as_str())
     }
+
+    /// Whether the object is written as a variable (`$o`).
+    pub(crate) fn is_on_variable(&self, source: &str) -> bool {
+        self.members
+            .first()
+            .is_some_and(|(key, record)| key_is_variable(source, key, record))
+    }
+
+    /// The class whose own object the method is installed on, when the
+    /// receiver is a class command.
+    pub(crate) fn class_object(&self, analysis: &AnalysisResult, source: &str) -> Option<String> {
+        self.members
+            .iter()
+            .find_map(|(key, record)| declared_class_object(analysis, source, key, record))
+    }
 }
 
 /// Whether `key` names a *variable* the objdefine receiver was written as
@@ -441,7 +456,7 @@ fn external_call_sites(
         lattice_family: &lattice_family,
         receivers: &receivers,
         method: &record.def.name,
-        var_receivers_in_scope: true,
+        shifted_region: None,
         callback_dispatch_allowed: record.def.visibility
             == DeclaredMemberVisibility::Public.as_str(),
         callbacks_only: false,

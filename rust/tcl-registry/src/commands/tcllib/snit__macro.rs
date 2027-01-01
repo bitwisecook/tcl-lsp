@@ -44,7 +44,13 @@ pub fn spec() -> CommandSpec {
         }),
         forms: FORMS,
         side_effects: SIDE_EFFECTS,
-        arg_roles: &[(1, ArgRole::ParamList), (2, ArgRole::Body)],
+        arg_roles: &[
+            (0, ArgRole::Name),
+            (1, ArgRole::ParamList),
+            (2, ArgRole::Body),
+        ],
+        body_kind: BodyKind::Structural,
+        body_scope: Some(&crate::scoped::SNIT_MACRO_ENV),
         // `DEFERS_BODY`: the macro body is stored against the name and runs
         // only when a type definition invokes it. tclsh 8.6.16 / 9.0.4,
         // byte-identical: `proc p {} { snit::macro m {} {error stop}; set

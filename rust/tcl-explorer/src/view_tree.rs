@@ -212,6 +212,9 @@ fn flags(p: &Value) -> String {
     if p["hasUnknownCalls"].as_bool().unwrap_or(false) {
         f.push("unknown_calls");
     }
+    if p["callsComputedName"].as_bool().unwrap_or(false) {
+        f.push("computed_name");
+    }
     if p["writesGlobal"].as_bool().unwrap_or(false) {
         f.push("writes_global");
     }

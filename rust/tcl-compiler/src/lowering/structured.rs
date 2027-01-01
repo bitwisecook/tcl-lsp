@@ -37,10 +37,14 @@ use crate::expr_parser::parse_expr_for_profile;
 use crate::ir::{
     ForeachIterator, HandlerMatch, IfClause, Script, Statement, SwitchArm, SwitchMode, TryHandler,
 };
+use crate::ir_helpers::{
+    EvaluatedCommandSubstitutions, expression_command_substitutions, text_command_substitutions,
+};
 use crate::lowering_hooks::word_content_base;
-use crate::naming::normalise_var_name;
+use crate::naming::normalise_var_name_braced;
 use crate::registry_invocation::{EffectiveInvocationWord, effective_command_arguments};
 use crate::segmenter::SegmentedCommand;
+use crate::side_effects::classify_side_effects;
 use tcl_syntax::expr::ExprNode;
 
 use super::{Lowerer, parse_var_list_names};
@@ -283,6 +287,74 @@ pub(crate) fn parse_switch_options(args: &[String]) -> (usize, SwitchMode, bool,
     (i, mode, nocase, unknown, ended)
 }
 
+/// The pattern/body pairs of `switch`'s one-word form, the case list in
+/// argument `index`; `Err` is the reason the whole `switch` defers to the
+/// runtime command.
+fn listed_switch_pairs(
+    seg: &SegmentedCommand,
+    index: usize,
+    config: &tcl_lexer::LexerConfig,
+) -> Result<Vec<SwitchPair>, &'static str> {
+    let body_text = &seg.args()[index];
+    // Outside braces the list is the word's value; where backslashes make it
+    // differ from the source text, only the runtime reads it.
+    if body_text.contains('\\') && !word_is_braced(seg.arg_tokens(), seg.arg_single_token(), index)
+    {
+        return Err("switch with an escaped case list");
+    }
+    // `[list a {…}]` is a single token too.
+    if !super::seg_word_is_simple(seg, index + 1) {
+        return Err("switch case list is computed");
+    }
+    // The content begins one byte after the opening `{`.
+    let body_base = seg
+        .arg_tokens()
+        .get(index)
+        .map_or(seg.span, |t| t.span)
+        .start()
+        .saturating_add(1);
+    // Not a well-formed Tcl list: the runtime `switch` reports the list error
+    // exactly as C Tcl does.
+    let elements =
+        switch_body_elements(body_text, config).ok_or("switch case list is not a list")?;
+    // An empty arm list (`switch x {}`) is a "wrong # args" error, not a no-op.
+    if elements.is_empty() {
+        return Err("switch with no arms");
+    }
+    if !elements.len().is_multiple_of(2) {
+        return Err("switch odd pattern count");
+    }
+    let relocate = |local: Span| {
+        Span::new(
+            body_base.saturating_add(local.start()),
+            body_base.saturating_add(local.end()),
+        )
+    };
+    elements
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|[pattern, body]| {
+            // The script is the element's value; where backslashes make it
+            // differ from the source text, only the runtime reads it.
+            if body.raw != body.value {
+                return Err("switch with non-literal arm body");
+            }
+            Ok(SwitchPair {
+                // The pattern is the element's decoded list value (`a\ b`
+                // matches the subject `a b`), and always literal; the body
+                // keeps its raw spelling for script lowering.
+                pattern: pattern.value.clone(),
+                pattern_braced: true,
+                pattern_span: relocate(pattern.span),
+                body_text: body.raw.clone(),
+                body_span: Some(relocate(body.span)),
+                body_arg_idx: None,
+            })
+        })
+        .collect()
+}
+
 /// The pattern/body pairs of `switch`'s multi-word form, from word `start`
 /// on; `Err` is the reason the whole `switch` defers to the runtime command.
 fn inline_switch_pairs(
@@ -440,6 +512,16 @@ impl Lowerer<'_> {
         let arg_tokens = seg.arg_tokens();
         let arg_single = seg.arg_single_token();
 
+        // `TclCompileIfCmd` compiles only an `if` whose words are all simple.
+        if self.target.is_bytecode()
+            && !(1..=args.len()).all(|word| super::seg_word_is_simple(seg, word))
+        {
+            return self.barrier(seg, "if with a substituted word");
+        }
+        if !self.conditions_run_when_reached(seg, &plan) {
+            return self.barrier(seg, "if with a substituted later condition");
+        }
+
         let mut clauses = Vec::new();
         let mut else_body = None;
         let mut else_span = None;
@@ -535,10 +617,57 @@ impl Lowerer<'_> {
         }
     }
 
+    /// Whether testing each condition of `plan` only when the ones before it
+    /// are false is what the `if` does.
+    ///
+    /// It substitutes its words before it tests any condition, so the `[f]` of
+    /// an unbraced later condition always runs, and its `$x` is read before an
+    /// earlier braced condition can set `x` (#3340). Where neither changes
+    /// anything, reading them late gives the same values.
+    fn conditions_run_when_reached(&self, seg: &SegmentedCommand, plan: &ClausePlan) -> bool {
+        let mut a_test_may_write = false;
+        let mut rest_is_dead = false;
+        for (index, clause) in plan.clauses.iter().enumerate() {
+            let Some(condition) = clause.operand(ArgRole::Expr) else {
+                continue;
+            };
+            let Some(text) = seg.args().get(condition) else {
+                continue;
+            };
+            if super::seg_word_is_simple(seg, condition + 1) {
+                let expr = self.condition_expr(seg, condition + 1, text);
+                a_test_may_write |= !self.only_reads(&expression_command_substitutions(
+                    &expr,
+                    self.registry,
+                    None,
+                ));
+            } else if index > 0
+                && (rest_is_dead
+                    || a_test_may_write
+                    || !self.only_reads(&text_command_substitutions(text, self.registry)))
+            {
+                return false;
+            }
+            rest_is_dead |= super::static_bool(text) == Some(true);
+        }
+        true
+    }
+
+    fn only_reads(&self, commands: &EvaluatedCommandSubstitutions) -> bool {
+        !commands.opaque
+            && commands.all_commands().all(|words| {
+                let words: Vec<String> = words.iter().map(|word| word.text.clone()).collect();
+                words.split_first().is_some_and(|(command, args)| {
+                    classify_side_effects(self.registry, command, args, self.dialect, None).pure
+                })
+            })
+    }
+
     // for
 
     /// Lower `for init cond next body`.
     pub(super) fn lower_for(&mut self, seg: &SegmentedCommand, namespace: &str) -> Statement {
+        self.enter_loop(seg);
         let args = seg.args();
         let arg_tokens = seg.arg_tokens();
         let arg_single = seg.arg_single_token();
@@ -602,6 +731,7 @@ impl Lowerer<'_> {
 
     /// Lower `while cond body`.
     pub(super) fn lower_while(&mut self, seg: &SegmentedCommand, namespace: &str) -> Statement {
+        self.enter_loop(seg);
         let args = seg.args();
         let arg_tokens = seg.arg_tokens();
         let arg_single = seg.arg_single_token();
@@ -657,6 +787,7 @@ impl Lowerer<'_> {
         namespace: &str,
         is_lmap: bool,
     ) -> Statement {
+        self.enter_loop(seg);
         let args = seg.args();
         let arg_tokens = seg.arg_tokens();
 
@@ -702,8 +833,10 @@ impl Lowerer<'_> {
             if self.target.is_bytecode() && var_names.is_empty() {
                 return self.barrier(seg, "foreach with empty variable list");
             }
+            let (vars, vars_word) = super::known_binders(seg, i + 1, &args[i], var_names);
             iterators.push(ForeachIterator {
-                vars: var_names,
+                vars,
+                vars_word,
                 list_arg: args[i + 1].clone(),
                 list_braced: cmd_tokens.arg_is_braced_literal(i + 1),
             });
@@ -750,6 +883,7 @@ impl Lowerer<'_> {
             raw_args: args.to_vec(),
             is_dict_iteration: false,
             is_array_iteration: false,
+            is_file_iteration: false,
             raw_tokens: Some(cmd_tokens),
         }
     }
@@ -771,15 +905,14 @@ impl Lowerer<'_> {
     /// semantics of `foreachLine` are different: it reads lines from
     /// a file rather than iterating a Tcl list.
     ///
-    /// **Downstream codegen / runtime-emission consumers MUST NOT
-    /// treat this IR as a real list-iteration `foreach`.**  A codegen
-    /// consumer must detect `raw_args[0] == "foreachLine"` (or
-    /// equivalent) before treating this as a list iteration.
+    /// `is_file_iteration` records that: `list_arg` is the file's name, not a
+    /// list to read values from, and codegen calls the command.
     pub(super) fn lower_foreach_line(
         &mut self,
         seg: &SegmentedCommand,
         namespace: &str,
     ) -> Statement {
+        self.enter_loop(seg);
         let args = seg.args();
         let arg_tokens = seg.arg_tokens();
 
@@ -799,20 +932,15 @@ impl Lowerer<'_> {
             return self.barrier(seg, "foreachLine with dynamic body");
         }
 
-        // Single iterator binding the loop variable.  `list_arg`
-        // semantically carries "the iteration source" — for plain
-        // `foreach` that's the list; for `foreachLine` it's the
-        // filename (the runtime reads lines from it).  Downstream
-        // dataflow doesn't care: the lattice-propagation matters,
-        // not the literal value.  See the type-level doc-comment
-        // above for the runtime-semantics caveat.
         let cmd_tokens = self.cmd_tokens(seg);
-        let Some(vars) = parse_var_list_names(&args[0], WordValueRules::from_config(&self.config))
-        else {
-            return self.barrier(seg, "foreachLine with malformed variable list");
-        };
+        // One name, spaces included.
+        if args[0].contains('\\') {
+            return self.barrier(seg, "foreachLine with an escaped variable name");
+        }
+        let (vars, vars_word) = super::known_binders(seg, 1, &args[0], vec![args[0].clone()]);
         let iterators = vec![ForeachIterator {
             vars,
+            vars_word,
             list_arg: args[1].clone(),
             list_braced: cmd_tokens.arg_is_braced_literal(1),
         }];
@@ -828,6 +956,7 @@ impl Lowerer<'_> {
             raw_args: args.to_vec(),
             is_dict_iteration: false,
             is_array_iteration: false,
+            is_file_iteration: true,
             raw_tokens: Some(cmd_tokens),
         }
     }
@@ -854,8 +983,8 @@ impl Lowerer<'_> {
         }
 
         let body = self.lower_body_from_tok(&args[0], Some(&arg_tokens[0]), namespace);
-        let result_var = args.get(1).map(|a| normalise_var_name(a).to_owned());
-        let options_var = args.get(2).map(|a| normalise_var_name(a).to_owned());
+        let target = |index: usize| Some(super::bound_name(seg, index + 1, args.get(index)?));
+        let (result_var, options_var) = (target(1), target(2));
 
         Statement::Catch {
             span: seg.span,
@@ -876,10 +1005,9 @@ impl Lowerer<'_> {
     /// [`HandlerMatch`], and the clause that runs whatever the outcome is
     /// `finally`. Keywords and the `-` marker are the plan's.
     pub(super) fn lower_try(&mut self, seg: &SegmentedCommand, namespace: &str) -> Statement {
-        // The bytecode/VM compile path lowers `try` to a runtime-command barrier:
-        // the backend has no exception-range support, so a structured `try` can't
-        // be compiled correctly (its handler/finally clauses would be dropped).
-        // Analysis callers keep the structured form below. See `CompileTarget`.
+        // Bytecode keeps the command whole: `codegen::try_command` compiles it
+        // in one block, or leaves it to the runtime. Analysis callers keep the
+        // structured form below. See `CompileTarget`.
         if self.target.is_bytecode() {
             return self.barrier(seg, "try");
         }
@@ -1034,8 +1162,12 @@ impl Lowerer<'_> {
         ) else {
             return Err("try with malformed handler variable list");
         };
-        let var_name = var_names.first().map(|v| normalise_var_name(v).to_owned());
-        let options_var = var_names.get(1).map(|v| normalise_var_name(v).to_owned());
+        let (var_names, vars_word) =
+            super::known_binders(seg, var_list_idx + 1, &args[var_list_idx], var_names);
+        // An element is a name as it stands: `{$i}` binds `$i`.
+        let bound =
+            |at: usize| Some(normalise_var_name_braced(var_names.get(at)?, true).to_owned());
+        let (var_name, options_var) = (bound(0), bound(1));
         let handler_tok = arg_tokens.get(body_idx);
         // A handler whose script word is the fall-through marker shares the
         // next handler's body (like `switch`). Tcl recognises the marker by
@@ -1070,6 +1202,7 @@ impl Lowerer<'_> {
             trap_pattern,
             var_name,
             options_var,
+            vars_word,
             body,
             body_span: handler_tok.map_or(seg.span, |t| t.span),
             fallthrough,
@@ -1232,77 +1365,36 @@ impl Lowerer<'_> {
         // space plus an optional `body_arg_idx` into
         // `arg_tokens` so the body lowerer can still pick up
         // the right content offset / encoding flags.
-        let mut pairs: Vec<SwitchPair> = Vec::new();
-
+        let listed = i == args.len() - 1 && i < arg_single.len() && arg_single[i];
         // Patterns from a single braced body are literal list elements;
         // patterns supplied as separate words undergo runtime
         // `$var` / `[cmd]` substitution (the `switch $s $pat {body}`
         // wrapper form).
-        let mut patterns_braced = true;
-
-        // Single braced body form: switch subject { pat1 body1 pat2 body2 ... }
-        if i == args.len() - 1 && i < arg_single.len() && arg_single[i] {
-            let body_text = &args[i];
-            // Starting offset of the body *content* inside the
-            // outer source. For a braced word the content begins
-            // one byte after the opening `{`.
-            let outer_arg_span = arg_tokens.get(i).map_or(seg.span, |t| t.span);
-            let content_shift = 1_u32; // skip leading `{`
-            let body_base = outer_arg_span.start().saturating_add(content_shift);
-
-            // Not a well-formed Tcl list — bail to the runtime `switch`,
-            // which reports the list error exactly as C Tcl does.
-            let Some(elements) = switch_body_elements(body_text, &self.config) else {
-                return self.barrier(seg, "switch case list is not a list");
-            };
-            // An empty arm list (`switch x {}`) is a "wrong # args" error, not a
-            // no-op — bail to the runtime command, which reports it.
-            if elements.is_empty() {
-                return self.barrier(seg, "switch with no arms");
-            }
-            if !elements.len().is_multiple_of(2) {
-                return self.barrier(seg, "switch odd pattern count");
-            }
-            let relocate = |local: Span| {
-                let start = body_base.saturating_add(local.start());
-                let end = body_base.saturating_add(local.end());
-                Span::new(start, end)
-            };
-            let mut j = 0;
-            while j + 1 < elements.len() {
-                let pat = &elements[j];
-                let body = &elements[j + 1];
-                // The script is the element's value; where backslashes make it
-                // differ from the source text, only the runtime reads it.
-                if body.raw != body.value {
-                    return self.barrier(seg, "switch with non-literal arm body");
-                }
-                pairs.push(SwitchPair {
-                    // The pattern is the element's decoded list VALUE
-                    // (`a\ b` matches the subject `a b`); the body keeps
-                    // its raw spelling for script lowering.
-                    pattern: pat.value.clone(),
-                    // Every element of a single braced arm list is literal.
-                    pattern_braced: true,
-                    pattern_span: relocate(pat.span),
-                    body_text: body.raw.clone(),
-                    body_span: Some(relocate(body.span)),
-                    body_arg_idx: None,
-                });
-                j += 2;
-            }
+        let patterns_braced = listed;
+        let pairs = if listed {
+            // Single braced body form: switch subject { pat1 body1 pat2 body2 ... }
+            listed_switch_pairs(seg, i, &self.config)
         } else {
             // Multi-arg form: remaining args are pattern body pairs —
             // each pattern word substitutes at runtime.
-            patterns_braced = false;
-            match inline_switch_pairs(seg, case, i) {
-                Ok(inline) => pairs = inline,
-                Err(reason) => return self.barrier(seg, reason),
-            }
-        }
+            inline_switch_pairs(seg, case, i)
+        };
+        let pairs = match pairs {
+            Ok(pairs) => pairs,
+            Err(reason) => return self.barrier(seg, reason),
+        };
 
         if let Some(reason) = case_list_unrepresentable(case, &pairs) {
             return self.barrier(seg, reason);
+        }
+        // The bodies of one list are no words of the command, so the check at
+        // the dispatch does not see them.
+        if self.target.is_bytecode()
+            && pairs
+                .iter()
+                .any(|pair| tcl_lexer::first_parse_cut(&pair.body_text, self.config).is_some())
+        {
+            return self.barrier(seg, super::BODY_PARSE_FAULT);
         }
         let (arms, default_body, default_span) =
             self.build_switch_arms(case, &pairs, arg_tokens, namespace);
@@ -1337,14 +1429,30 @@ impl Lowerer<'_> {
             .contains(&1)
     }
 
+    /// Whether this `dict` invocation runs a script argument in this frame
+    /// (`dict filter $d script {k v} {…}`).
+    fn dict_sub_runs_a_script(&self, args: &[String]) -> bool {
+        let args: Vec<&str> = args.iter().map(String::as_str).collect();
+        !self
+            .registry
+            .arg_indices_for_role("dict", &args, tcl_registry::prelude::ArgRole::Body)
+            .is_empty()
+    }
+
     /// Lower `dict` subcommands.
     pub(super) fn lower_dict(&mut self, seg: &SegmentedCommand, namespace: &str) -> Statement {
         let args = seg.args();
         let arg_tokens = seg.arg_tokens();
-        let sub = &args[0];
+        let words: Vec<&str> = args.iter().map(String::as_str).collect();
+        // The member an abbreviation selects.
+        let sub = self
+            .registry
+            .resolve_call(seg.name(), &words, self.registry.own_surface_query())
+            .and_then(|resolved| resolved.sub)
+            .map_or(words[0], |sub| sub.name);
         let sub_args = &args[1..];
 
-        match sub.as_str() {
+        match sub {
             "for" | "map" if sub_args.len() >= 3 => {
                 let Some(var_names) =
                     parse_var_list_names(&sub_args[0], WordValueRules::from_config(&self.config))
@@ -1363,12 +1471,15 @@ impl Lowerer<'_> {
                 if body_tok.is_none() || !super::seg_word_is_static_braced(seg, body_idx + 1) {
                     return self.barrier(seg, &format!("dict {sub} with dynamic body"));
                 }
+                self.enter_loop(seg);
                 let body = self.lower_body_from_tok(&sub_args[2], body_tok, namespace);
 
+                let (vars, vars_word) = super::known_binders(seg, 2, &sub_args[0], var_names);
                 Statement::Foreach {
                     span: seg.span,
                     iterators: vec![ForeachIterator {
-                        vars: var_names,
+                        vars,
+                        vars_word,
                         list_arg: sub_args[1].clone(),
                         // `dict for {k v} {a $b} …` iterates the literal
                         // dictionary; the value word is `args[2]` in the
@@ -1381,6 +1492,7 @@ impl Lowerer<'_> {
                     raw_args: args.to_vec(),
                     is_dict_iteration: true,
                     is_array_iteration: false,
+                    is_file_iteration: false,
                     raw_tokens: Some(self.cmd_tokens(seg)),
                 }
             }
@@ -1398,13 +1510,18 @@ impl Lowerer<'_> {
                 tokens: Some(self.cmd_tokens(seg)),
             },
 
+            // Any other that runs a script here (`dict filter … script`).
+            _ if self.dict_sub_runs_a_script(args) => {
+                self.barrier(seg, &format!("dict {sub} with a script"))
+            }
+
             // A sub-mutator (`dict set/unset/append/lappend/incr …`) tags
             // the lowered call with the dict variable as a def.  Membership
             // comes from the registry's per-subcommand `VarWrite` role on
             // `dict` — the variable is `args[1]` (just past the subcommand
             // word) — never a hardcoded subcommand list.
             _ if !sub_args.is_empty() && self.dict_sub_writes_var(args) => {
-                let var_name = normalise_var_name(&sub_args[0]).to_owned();
+                let var_name = super::bound_name(seg, 2, &sub_args[0]);
                 Statement::Call {
                     span: seg.span,
                     command: seg.name().into(),
@@ -1437,7 +1554,7 @@ impl Lowerer<'_> {
     // Helpers
 
     /// Create a barrier statement from a segmented command.
-    fn barrier(&self, seg: &SegmentedCommand, reason: &str) -> Statement {
+    pub(super) fn barrier(&self, seg: &SegmentedCommand, reason: &str) -> Statement {
         Statement::Barrier {
             span: seg.span,
             reason: reason.into(),

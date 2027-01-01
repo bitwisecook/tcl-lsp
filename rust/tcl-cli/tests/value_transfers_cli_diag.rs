@@ -28,6 +28,9 @@ mod reports;
 #[path = "common/program_four.rs"]
 mod program_four;
 
+#[path = "common/w210_hidden_reads.rs"]
+mod w210_hidden_reads;
+
 use common::{RELEASES, run_tcl, tcl, tclshs_from};
 use program_four::{PROGRAM_FOUR_ARMS, PROGRAM_FOUR_BUILD, scratch_workspace};
 use reports::{diagnostics_at, run_tclsh};
@@ -65,6 +68,119 @@ fn same_frame_alias_reads_follow_word_evaluation_2658() {
             "{dialect}"
         );
     }
+}
+
+/// A write through a link sets its target for the rest of the call's words,
+/// whatever hosts them, and a read before it still warns.
+#[test]
+fn w210_reads_after_a_write_through_a_link_3124() {
+    let hosts = [
+        ("puts [list ", "]"),
+        ("set r [list ", "]"),
+        ("return [list ", "]"),
+        ("lappend r ", ""),
+        ("foreach i 1 {puts [list ", "]}"),
+        ("if 1 {puts [list ", "]}"),
+        ("puts \"", "\""),
+        ("set n 0; puts [list ", "]"),
+    ];
+    // Tcl 8.4 has no `incr` of an unset variable.
+    let writers = ["set alias 7", "append alias 7", "lappend alias 7"];
+    let links = [
+        ("upvar 0 target alias", "target"),
+        ("upvar 0 target a1; upvar 0 a1 alias", "target"),
+        ("upvar 0 target alias; upvar 0 target b", "b"),
+        ("upvar 0 target(k) alias", "target(k)"),
+    ];
+    let mut cases = Vec::new();
+    for (link, read) in links {
+        for (open, close) in hosts {
+            for writer in writers {
+                let body = format!("{open}[{writer}] ${read}{close}");
+                cases.push((format!("proc p {{}} {{{link}\n{body}\n}}\np\n"), Vec::new()));
+            }
+        }
+    }
+    for (open, close) in hosts {
+        let body = format!("{open}$target [set alias 7]{close}");
+        let column = u64::try_from(open.len() + 1).expect("a column");
+        cases.push((
+            format!("proc p {{}} {{upvar 0 target alias\n{body}\n}}\np\n"),
+            vec![(2, column)],
+        ));
+    }
+    cases.push((
+        "proc p {} {global g\nputs [list $g [set k 1]]\n}\nset g 1\np\n".to_owned(),
+        Vec::new(),
+    ));
+    check_w210(&cases);
+}
+
+/// A constant that the first commands of a caught script set is there wherever
+/// the script stops.
+#[test]
+fn w210_reads_after_a_catch_that_starts_with_a_set_3559() {
+    let caught = |body: &str| format!("proc q {{x}} {{\ncatch {{{body}}}\nreturn $p\n}}\nq 1\n");
+    let mut cases = Vec::new();
+    for body in [
+        "set p 1; if {$x} {puts a}",
+        "set k 2; set p 1; if {$x} {error a}",
+        "set p 1; while {$x} {error a}",
+        "set p 1; foreach i $x {error $i}",
+        "set p 1; switch $x {a {error a}}",
+        "set p 1; eval {if {$x} {error a}}",
+        "set p 1; if {$x} {set r 1}; set s 1",
+    ] {
+        cases.push((caught(body), Vec::new()));
+    }
+    for body in [
+        "set p [foo]; if {$x} {error a}",
+        "if {$x} {error a}; set p 1",
+        "error a; set p 1; if {$x} {puts a}",
+        "set p 1; if {$x} {unset p}",
+    ] {
+        cases.push((caught(body), vec![(3, 8)]));
+    }
+    check_w210(&cases);
+}
+
+/// A procedure that computes a command its text states writes its own locals
+/// only, so a global of that name is still unset.
+#[test]
+fn w210_reads_after_a_procedure_that_states_its_command_3142() {
+    let make = |body: &str| format!("proc Make {{}} {{{body}}}\nMake\nputs $absent\n");
+    let run =
+        |words: &str| format!("proc Run {{args}} {{eval $args}}\nRun {words}\nputs $absent\n");
+    let mut cases = Vec::new();
+    for source in [
+        make("set c set; $c absent 1"),
+        make("set c lappend; $c absent 1; return $absent"),
+        run("set absent 1"),
+        run("global absent"),
+        "proc Run {label args} {puts $label; eval $args}\nRun a set absent 1\nputs $absent\n"
+            .to_owned(),
+    ] {
+        cases.push((source, vec![(3, 6)]));
+    }
+    for source in [
+        make("set c set; $c ::absent 1"),
+        make("global absent; set c set; $c absent 1"),
+        make("set c global; $c absent; set absent 1"),
+        make("set c set; set c global; $c absent; set absent 1"),
+        make("set c set; upvar 0 c d; set d global; $c absent; set absent 1"),
+        run("set ::absent 1"),
+        run("variable absent 1"),
+        run("uplevel {set absent 1}"),
+        run("eval {set ::absent 1}"),
+        run("setter"),
+        "proc Run {args} {uplevel 1 $args}\nRun set absent 1\nputs $absent\n".to_owned(),
+        "proc Run {args} {set args {set ::absent 1}; eval $args}\nRun a\nputs $absent\n".to_owned(),
+        "proc set2 {} {set ::absent 1}\nproc Run {args} {eval $args}\nRun set2; puts $absent\n"
+            .to_owned(),
+    ] {
+        cases.push((source, Vec::new()));
+    }
+    check_w210(&cases);
 }
 
 fn w210_positions(source: &str, profile: &str) -> Vec<(u64, u64)> {
@@ -113,11 +229,16 @@ fn w210_ordered_reads_keep_reaching_bindings_3122() {
         assert_eq!(w210_positions(source, &dialect), [(2, 16)], "{dialect}");
         let other = "proc p {line} {\n    while {[regexp {(a)} $line -> start]} {\n        puts [list $start $other]\n        break\n    }\n}\np abc\n";
         assert_eq!(w210_positions(other, &dialect), [(3, 27)], "{dialect}");
+        // What `regexp` was given counts as set for a later command (#3770).
         let after = "proc p {line} {\n    puts [list [eval {if {[regexp {(a)} $line -> start]} {}; puts $start}] [set dummy 1]]\n}\np b\n";
-        assert_eq!(w210_positions(after, &dialect), [(2, 67)], "{dialect}");
+        assert_eq!(w210_positions(after, &dialect), [], "{dialect}");
         let unmatched =
             "proc p {line} {\n    regexp {a} $line m\n    puts [list $m [set n 1]]\n}\np b\n";
-        assert_eq!(w210_positions(unmatched, &dialect), [(3, 16)], "{dialect}");
+        assert_eq!(w210_positions(unmatched, &dialect), [], "{dialect}");
+        let never = unmatched.replace("$line m", "b m");
+        assert_eq!(w210_positions(&never, &dialect), [(3, 16)], "{dialect}");
+        let alone = never.replace(" [set n 1]", "");
+        assert_eq!(w210_positions(&alone, &dialect), [(3, 16)], "{dialect}");
         let rebound = "proc noout args {return 1}\nset target noout\ninterp alias {} regexp {} $target\nproc p {line} {\n    while {[regexp {(a)} $line -> start]} {\n        set start [lindex $start 0]\n        break\n    }\n}\np abc\n";
         assert_eq!(w210_positions(rebound, &dialect), [(6, 27)], "{dialect}");
     }
@@ -1225,14 +1346,13 @@ fn diag_reads_after_a_caller_frame_script_that_runs_more_than_it_spells() {
 }
 
 /// The #2290 `FromTo` shape, reduced: a helper sets its caller's `from` with
-/// `uplevel 1 [list set from $from]`. The script's value word is substituted,
-/// so the list it builds is not read, and the call may set any name: a read
-/// of `data` after it, set on one path only, draws no W210. The same helper
-/// spelling the whole script (`uplevel 1 [list set from 0]`) sets `from`
-/// alone, and the read draws one. On 8.4 to 9.1 both print `x 0` with an
+/// `uplevel 1 [list set from $from]`. `list` quotes the substituted value, so
+/// the script sets `from` alone, as one that spells its value does
+/// (`uplevel 1 [list set from 0]`): a read of `data` after either call, set
+/// on one path only, draws a W210. On 8.4 to 9.1 both print `x 0` with an
 /// argument and raise `can't read "data"` without one.
 #[test]
-fn diag_reads_after_a_computed_caller_frame_script_stay_lenient() {
+fn diag_reads_after_a_caller_frame_script_with_a_computed_value() {
     let source = "proc FromTo {d} {\n    \
                   if {[llength $d]} {set from [lindex $d 0]} else {set from 0}\n    \
                   uplevel 1 [list set from $from]\n}\n\
@@ -1258,8 +1378,80 @@ fn diag_reads_after_a_computed_caller_frame_script_stay_lenient() {
             .filter(|(_, _, code)| code == "W210")
             .map(|(line, column, _)| (line, column))
             .collect();
-        assert_eq!(w210, [(14, 18)], "{dialect}");
+        assert_eq!(w210, [(9, 18), (14, 18)], "{dialect}");
     }
+}
+
+/// The #2290 report, reduced: `measure` stores whether `data` exists, and
+/// gives it a value where it does not; and it sets `type` on each path its
+/// outer condition lets through. A call of `FromTo` between them sets `from`
+/// and `to` alone, so neither read draws a W210. A `FromTo` whose script names
+/// the variable, or runs a value, may set any name, and draws none either.
+#[test]
+fn w210_reads_across_a_caller_frame_script_keep_existence_proofs_2290() {
+    let measure = |helper: &str, read: &str| {
+        format!(
+            "proc FromTo {{a b}} {{{helper}}}\n\
+             proc measure {{given low high}} {{\n\
+             if {{$given}} {{set data payload}}\n\
+             if {{$low}} {{set min 1}}\n\
+             if {{$high}} {{set max 1}}\n\
+             set vectors [expr {{![info exists data]}}]\n\
+             if {{$vectors}} {{set data {{}}}}\n\
+             if {{[info exists min] || [info exists max]}} {{\n\
+             FromTo 1 2\n\
+             if {{[info exists min]}} {{set type min}} elseif {{[info exists max]}} {{set type max}}\n\
+             return [list $data $from $to $type]\n\
+             }}\n\
+             puts {read}\n\
+             }}\n\
+             foreach given {{0 1}} {{measure $given 0 1; measure $given 1 0}}\n\
+             measure 1 0 0\n"
+        )
+    };
+    let stores = "uplevel 1 [list set from $a]; uplevel 1 [list set to $b]";
+    let chain = |between: &str| {
+        format!(
+            "proc pick {{low high}} {{\n\
+             if {{$low}} {{set min 1}}\n\
+             if {{$high}} {{set max 1}}\n\
+             if {{[info exists min] || [info exists max]}} {{\n\
+             {between}\n\
+             if {{[info exists min]}} {{set type min}} elseif {{[info exists max]}} {{set type max}}\n\
+             return $type\n\
+             }}\n\
+             }}\n\
+             pick 0 1\n"
+        )
+    };
+    check_w210(&[
+        (chain("puts reading"), Vec::new()),
+        (
+            format!(
+                "proc Put {{v}} {{uplevel 1 [list set x $v]}}; {}",
+                chain("Put 1")
+            ),
+            Vec::new(),
+        ),
+        (chain("unset -nocomplain max"), vec![(7, 8)]),
+        (chain("if {$low} {unset min}"), vec![(7, 8)]),
+        (measure(stores, "$data"), Vec::new()),
+        (measure(stores, "$from"), vec![(13, 6)]),
+        (
+            "proc Put {name} {uplevel 1 [list set $name 1]}\nproc p {} {Put x; puts $x}\np\n"
+                .to_owned(),
+            Vec::new(),
+        ),
+        (
+            "proc Do {args} {uplevel 1 [list eval $args]}\nproc p {} {Do set x 1; puts $x}\np\n"
+                .to_owned(),
+            Vec::new(),
+        ),
+        (
+            "proc Put {v} {uplevel 1 [list set x $v]}\nproc p {} {puts $x; Put 1}\np\n".to_owned(),
+            vec![(2, 17)],
+        ),
+    ]);
 }
 
 /// A loop or `if` merge whose entry operand is a top-level name nothing has
@@ -2461,6 +2653,28 @@ fn w210_a_constraint_on_a_global_says_nothing_of_a_local_3144() {
     );
 }
 
+/// A `test` in a script that stands elsewhere than the call that runs it is
+/// read from the script's own text.
+#[test]
+fn w210_a_test_in_a_carried_script_is_replayed() {
+    let test = |body: &str| format!("::tcltest::test t d -body {{{body}}}");
+    let passed =
+        |body: &str| format!("proc h b {{uplevel 1 $b}}\nproc p {{}} {{h {{\n{body}\n}}}}\np\n");
+    let held = |body: &str| format!("proc p {{}} {{set c {{\n{body}\n}}; eval $c}}\np\n");
+    for body in [
+        "set x 1; puts $x",
+        "set x 1; switch -- $x {1 {puts $x} default {puts a}}",
+        "puts [list [set x 1] $x]",
+    ] {
+        for source in [passed(&test(body)), held(&test(body))] {
+            let found = w210_positions(&format!("package require tcltest\n{source}"), "tcl8.6");
+            assert!(found.is_empty(), "{source}");
+        }
+    }
+    let source = format!("package require tcltest\n{}", passed(&test("puts $x")));
+    assert_eq!(w210_positions(&source, "tcl8.6"), [(4, 33)]);
+}
+
 #[test]
 fn w210_a_registration_no_call_reaches_is_not_in_force_3144() {
     let never = "proc never {} {TC c [info exists ::x]}";
@@ -2600,7 +2814,8 @@ fn w210_guards_follow_the_order_words_run_in_3144() {
             true,
         ),
         (r#"TC c [info exists ::x]; expr "\[TC c 1\]""#, true),
-        (r#"TC c [info exists ::x]; subst "\[TC c 1\]""#, true),
+        // The escaped bracket of a template may run anything (#3506).
+        (r#"TC c [info exists ::x]; subst "\[TC c 1\]""#, false),
         (r#"TC c [info exists ::x]; catch "TC c 1""#, true),
         (r#"TC c 0; if 1 "TC c [info exists ::x]""#, false),
     ];
@@ -2904,6 +3119,41 @@ fn w210_guarded_test_bodies_wait_on_their_constraint_3144() {
 }
 
 #[test]
+fn w210_a_test_body_honours_every_existence_guard_3290() {
+    let guarded = |body: &str, at: Option<(u64, u64)>| {
+        let source = format!(
+            "package require tcltest\n::tcltest::test t d -body {{\n\
+             if {{$argc}} {{set x 1; set y 1; set a(k) 1}}\n{body}\n}}\n"
+        );
+        (source, at.into_iter().collect::<Vec<_>>())
+    };
+    let cases = [
+        guarded("if {[info exists a(k)]} {puts $a(k)}", None),
+        guarded("if {![info exists a(k)]} {puts no} else {puts $a(k)}", None),
+        guarded("if {![info exists a(k)]} return\nputs $a(k)", None),
+        guarded("if {[info exists x] && [info exists y]} {puts $x$y}", None),
+        guarded(
+            "if {![info exists x] || ![info exists y]} return\nputs $x$y",
+            None,
+        ),
+        guarded("if {[info exists x] && $x > 0} {puts $x}", None),
+        guarded(
+            "unset -nocomplain a\nif {[info exists a(k)]} {puts $a(k)}",
+            None,
+        ),
+        guarded("puts $a(k)", Some((4, 6))),
+        guarded("if {![info exists a(k)]} {puts $a(k)}", Some((4, 32))),
+        guarded("if {[info exists a(j)]} {puts $a(k)}", Some((4, 31))),
+        guarded(
+            "if {[info exists x] || [info exists y]} {puts $y}",
+            Some((4, 47)),
+        ),
+        guarded("if {[info exists x]} {puts hi}\nputs $x", Some((5, 6))),
+    ];
+    check_w210(&cases);
+}
+
+#[test]
 fn w210_the_root_frame_has_one_variable_for_both_spellings_3249() {
     let tests = |setup: &str| {
         format!("package require tcltest\n{setup}\n::tcltest::test t d -body {{\nputs $x\n}}\n")
@@ -2979,4 +3229,1928 @@ fn w210_the_root_frame_has_one_variable_for_both_spellings_3249() {
         ])
         .collect();
     check_w210(&cases);
+}
+
+/// The words of a `foreach` header are evaluated once, before the body runs,
+/// so what the body does to the list variable does not change the elements.
+#[test]
+fn a_foreach_body_does_not_change_the_elements_3515() {
+    let program = |setup: &str, body: &str| {
+        format!(
+            "proc mk {{x}} {{return [$x a]}}\nproc q {{n}} {{\n    set l {{}}\n    {setup}\n    foreach p $l {{\n        puts [expr {{$p - 2}}]\n        {body}\n    }}\n}}\nq {{a b c}}\n"
+        )
+    };
+    for dialect in ["tcl8.4", "tcl8.6", "tcl9.1"] {
+        let s101 = |setup: &str, body: &str| {
+            diagnostics_at(&program(setup, body), dialect, &[])
+                .iter()
+                .any(|(_, _, code)| code == "S101")
+        };
+        for body in ["puts done", "mk 1", "lappend l x", "set l abc"] {
+            assert!(!s101("lappend l [llength $n]", body), "{dialect}: {body}");
+        }
+        assert!(s101("lappend l [list $n]", "mk 1"), "{dialect}");
+    }
+}
+
+/// Elements with a computed key share one array, but no value: one that holds
+/// a list and another that holds a string do not shimmer.
+#[test]
+fn elements_with_a_computed_key_do_not_shimmer() {
+    for body in [
+        "array unset c\n        for {set i 0} {$i < $n} {incr i} {lappend c($i) [list $i]}\n        \
+         for {set i 0} {$i < $n} {incr i} {set c($i) [string trim $c($i)]}",
+        "array unset c\n        for {set i 0} {$i < $n} {incr i} {lappend c($i) [list $i]}\n        \
+         for {set i 0} {$i < $n} {incr i} {set c($i) [other $c($i)]}",
+    ] {
+        let source = format!(
+            "proc p {{n}} {{\n    foreach pass {{1 2 3}} {{\n        {body}\n    }}\n    \
+             return [array get c]\n}}\n"
+        );
+        let found = diagnostics_at(&source, "tcl8.6", &[]);
+        assert!(
+            found.iter().all(|(_, _, code)| !code.starts_with("S10")),
+            "{source}: {found:?}"
+        );
+    }
+}
+
+/// #3516: `tcl opt` keeps a store that a call to unseen code may read. The store
+/// is still reported as unused where the call does not name the variable, and
+/// where no path leads from the store to the call.
+#[test]
+fn an_unused_store_is_reported_beside_an_unseen_call_3516() {
+    let unused = [
+        "proc p {r} {other $r; if {$r} {set q 1} else {set q 2}; return $r}\n",
+        "proc p {r} {if {$r} {other $r; set q 1}; return $r}\n",
+        "proc ::m::rf {a b} {return [list $a $b]}\n\
+         proc ::m::p {r} {if {$r} {set q [::m::rf $r 1]}; return $r}\n",
+        "proc p {a} {set q 1; catch {return x {*}$a}}\n",
+        "proc p {a} {if {$a} {set q 1}; catch {return -options $a x}}\n",
+        "proc p {r} {if {$r} {set q 1}; other $r}\n",
+        "proc p {r} {if {$r} {set q 1} else {set q 2}; other $r; return $r}\n",
+        "proc p {r} {foreach i $r {other $i; if {$i} {set q 1}}; return $r}\n",
+        "proc p {r} {while {$r} {set q 1; incr r -1}; other $r}\n",
+        "proc p {r} {if {$r} {set q [other $r]}; return [other 2]}\n",
+        "oo::class create k {method f {h m} {\n\
+         if {$m} {if {$h} {tailcall my error 4}; set q 1}\n\
+         if {$h} {my varname p}}}\n",
+        "oo::class create k {method f {c m l} {\n\
+         if {$c} {foreach q $l {tailcall h}; set v [h]}\n\
+         my varname $m; return 1}}\n",
+        "oo::class create k {method f {c m l} {\n\
+         if {$c} {if {$l} {tailcall h}; set v 1}; catch {my foo $m}; return 1}}\n",
+        "proc p {r} {if {$r} {set q 1} else {set q 2}; catch {other $r}; return $r}\n",
+    ];
+    let read = [
+        "proc p {r} {if {$r} {set q 1}; other q}\n",
+        "proc p {r} {if {$r} {set q 1} else {set q 2}; other $r q; return $r}\n",
+        "proc show n {upvar 1 $n v; puts $v}\n\
+         proc p {r} {if {$r} {set q 1} else {set q 2}; foreach n q {show $n}}\n",
+        "proc p {r} {if {$r} {set q 1} else {set q 2}; catch {eval $r}; return $r}\n",
+    ];
+    for (sources, reported) in [(&unused[..], true), (&read[..], false)] {
+        for source in sources {
+            let found = diagnostics_at(source, "tcl8.6", &[]);
+            let unused = found.iter().any(|(_, _, code)| code == "W211");
+            assert_eq!(unused, reported, "{source}: {found:?}");
+        }
+    }
+}
+
+/// A literal that a command builds on in place is parsed once, so neither
+/// the merge nor the loop converts the accumulator back and forth.
+#[test]
+fn a_literal_accumulator_does_not_shimmer_3155() {
+    let codes = |script: &str| {
+        let mut codes: Vec<_> = diagnostics_at(script, "tcl8.6", &[])
+            .into_iter()
+            .map(|(_, _, code)| code)
+            .filter(|code| matches!(code.as_str(), "S100" | "S101" | "S102"))
+            .collect();
+        codes.sort();
+        codes
+    };
+    let looped = |setup: &str, build: &str, read: &str| {
+        format!("{setup}\nforeach i {{1 2 3 4 5}} {{\n    if {{$i % 2}} {{{build}}}\n}}\n{read}\n")
+    };
+    let length = "puts [llength $ys]";
+    let mut clean: Vec<String> = [
+        "set ys {a b}",
+        "set ys {x}",
+        "set ys {0}",
+        "set ys abc",
+        "set ys \"a b\"",
+        "set e0 {}; set ys $e0",
+        "set e0 {a b}; set ys $e0",
+        "if {[llength $argv]} {set ys {}} else {set ys [list x]}",
+    ]
+    .iter()
+    .map(|setup| looped(setup, "lappend ys $i", length))
+    .collect();
+    for setup in ["set ys {}", "set ys \"\"", "set ys {a b}"] {
+        clean.push(looped(setup, "dict set ys $i 1", "puts [dict size $ys]"));
+        clean.push(looped(
+            setup,
+            "dict lappend ys $i 1",
+            "puts [dict size $ys]",
+        ));
+    }
+    let first = looped("set ys {}", "lappend ys $i", "");
+    clean.push(looped(&first, "lappend ys $i", length));
+    clean.push("set ys {a b}; if {[llength $argv]} {lappend ys c}; puts [llength $ys]\n".into());
+    clean.push(looped(
+        "array set a {x {}}",
+        "lappend a(x) $i",
+        "puts [llength $a(x)]",
+    ));
+    let swap = "lappend ys $i}; set t $ys; set ys $zs; set zs $t; if 0 {";
+    clean.push(looped("set ys {}; set zs {a b}", swap, length));
+    let by_copy = "set t $ys; lappend t $i; set ys $t";
+    clean.push(looped("set ys {}", by_copy, length));
+    for script in clean {
+        assert!(codes(&script).is_empty(), "{:?}\n{script}", codes(&script));
+    }
+    // The literal is parsed again on every pass, or is not a list.
+    for (script, code) in [
+        (
+            "set ys {}\nforeach i {1 2 3} {\n    lappend ys $i\n    set ys \"$ys,\"\n}\nputs $ys\n",
+            "S102",
+        ),
+        (
+            "if {[llength $argv]} {set ys abc} else {set ys [list a b]}\nputs [llength $ys]\n",
+            "S100",
+        ),
+    ] {
+        assert!(
+            codes(script).iter().any(|c| c == code),
+            "{:?}\n{script}",
+            codes(script)
+        );
+    }
+}
+
+/// #3373: a command that writes the variable it substitutes reads it first.
+/// Each program raises `can't read` exactly where it is reported.
+#[test]
+fn w210_a_command_reads_a_word_before_it_writes_the_variable_3373() {
+    let reported = [
+        ("regsub b $n X n", 10),
+        ("scan $n %d n", 6),
+        ("regexp x $n n", 10),
+        ("binary scan $n a n", 13),
+        ("append n $n", 10),
+        ("lappend n x$n", 12),
+        ("incr n $n", 8),
+        ("append n(k) $n(k)", 13),
+        ("append n $n[set n 1]", 10),
+    ];
+    let silent = [
+        "append n [set n 1]$n",
+        "append n [set n 1] $n",
+        "append n {$n}",
+        "lappend n 1 2",
+        "set n 4; regsub 4 $n 5 n",
+        "set n 4; append n $n; incr n $n",
+        "if {[catch {set n}]} {set n 1}; append n $n",
+        "puts [append n x]$n",
+    ];
+    let mut cases: Vec<(String, Vec<(u64, u64)>)> = reported
+        .iter()
+        .map(|(body, column)| {
+            (
+                format!("proc a {{}} {{\n{body}\n}}\na\n"),
+                vec![(2, *column)],
+            )
+        })
+        .collect();
+    cases.extend(
+        silent
+            .iter()
+            .map(|body| (format!("proc a {{}} {{\n{body}\n}}\na\n"), Vec::new())),
+    );
+    check_w210(&cases);
+    let with_lassign = "proc a {} {\nlassign $n n\n}\na\n";
+    check_w210_on(&RELEASES[1..], &[(with_lassign, vec![(2, 9)])]);
+
+    for (series, tclsh) in tclshs_from("8.4") {
+        for (source, expected) in &cases {
+            let run = common::run_tclsh_file(std::path::Path::new(&tclsh), source)
+                .expect("run the control");
+            assert_eq!(
+                run.success(),
+                expected.is_empty(),
+                "tclsh{series}: {source}"
+            );
+        }
+    }
+}
+
+/// #3466: `subst -nocommands` runs no command of its template, but for one in
+/// an array index.
+#[test]
+fn w210_subst_without_commands_writes_nothing_3466() {
+    let cases: Vec<(String, Vec<(u64, u64)>)> = [
+        ("subst -nocommands {[set i 7]}", true),
+        ("subst -nocommands {{[set i 7]}}", true),
+        ("subst -novariables -nocommands {x {[set i 7]}}", true),
+        ("subst {[set i 7]}", false),
+        ("subst {x {[set i 7]}}", false),
+        ("subst -novariables {[set i 7]}", false),
+        (
+            "array set a {7 1}; subst -nocommands {$a([set i 7])}",
+            false,
+        ),
+    ]
+    .into_iter()
+    .map(|(call, unset)| {
+        let source = format!("proc p {{}} {{\n{call}\nputs $i\n}}\np\n");
+        (source, if unset { vec![(3, 6)] } else { Vec::new() })
+    })
+    .collect();
+    check_w210(&cases);
+    for (series, tclsh) in tclshs_from("8.4") {
+        for (source, expected) in &cases {
+            let run = common::run_tclsh_file(std::path::Path::new(&tclsh), source)
+                .expect("run the control");
+            assert_eq!(
+                run.success(),
+                expected.is_empty(),
+                "tclsh{series}: {source}"
+            );
+        }
+    }
+}
+
+/// #3467: a query in a top-level `catch` body is no read.
+#[test]
+fn w210_a_query_in_a_top_level_catch_is_no_read_3467() {
+    check_w210(&[
+        ("catch {info exists x} h\nputs $h\n", vec![]),
+        ("catch {info exists x}\n", vec![]),
+        ("catch {set y [info exists x]}\n", vec![]),
+        ("catch {array exists x}\n", vec![]),
+        ("catch {puts $x}\n", vec![(1, 1)]),
+        ("catch {info exists x; puts $x}\n", vec![(1, 1)]),
+        ("catch {info exists x; set x}\n", vec![(1, 1)]),
+    ]);
+}
+
+/// #3468: an imported `testConstraint` guards wherever it is called.
+#[test]
+fn w210_an_imported_test_constraint_in_a_block_guards_the_body_3468() {
+    let program = |import: &str, call: &str| {
+        format!(
+            "package require tcltest\n{import}\n{call}\n\
+             test a {{}} -constraints hasX -body {{ set x }} -result 1\n"
+        )
+    };
+    let every = "namespace import ::tcltest::*";
+    let named = "namespace import -force ::tcltest::test ::tcltest::testConstraint";
+    let mut cases = Vec::new();
+    for import in [every, named] {
+        for call in [
+            "testConstraint hasX [info exists x]",
+            "if {1} { testConstraint hasX [info exists x] }",
+            "foreach c {hasX} { testConstraint $c [info exists x] }",
+        ] {
+            cases.push((program(import, call), vec![]));
+        }
+        cases.push((
+            program(import, "if {1} { testConstraint hasX 1 }"),
+            vec![(4, 41)],
+        ));
+    }
+    check_w210(&cases);
+}
+
+/// #3275: the `on ok` handler runs wherever the body completes normally.
+#[test]
+fn w210_an_ok_handler_of_a_try_binds_3275() {
+    let cases = [
+        ("try {puts x} on ok {} {set a 1}", false),
+        ("try {puts x} on ok {a} {}", false),
+        (
+            "try {puts x} on error {} {return} on ok {} {set a 1}",
+            false,
+        ),
+        (
+            "try {puts x} on error {} {set a 2} on ok {} {set a 1}",
+            false,
+        ),
+        ("try {set q 1} on ok {} {set a 1} finally {puts z}", false),
+        ("try {puts x} on error {} - on ok {} {set a 1}", false),
+        ("try {puts x} on 0 {} {set a 1}", false),
+        ("try {break} on ok {} {set a 1} on break {} {}", true),
+        ("try {puts x} on error {} {set a 1}", true),
+        ("try {puts x} on ok {} {if {$c} {set a 1}}", true),
+    ]
+    .map(|(body, unset)| {
+        let source = format!("proc p {{c}} {{\n{body}\nputs $a\n}}\np 0\n");
+        (source, if unset { vec![(3, 6)] } else { Vec::new() })
+    });
+    check_w210_on(&["8.6", "9.0", "9.1"], &cases);
+    for (series, tclsh) in tclshs_from("8.6") {
+        for (source, expected) in &cases {
+            let run = common::run_tclsh_file(std::path::Path::new(&tclsh), source)
+                .expect("run the control");
+            assert_eq!(
+                run.success(),
+                expected.is_empty(),
+                "tclsh{series}: {source}"
+            );
+        }
+    }
+}
+
+/// #3083: an existence query at any depth of a condition is no read.
+#[test]
+fn w210_a_nested_query_in_a_condition_is_no_read_3083() {
+    let cases = [
+        ("if {[string length [info exists x]]} {}", false),
+        ("if {[llength [array names x]]} {}", false),
+        (
+            "while {[string length [list [info exists x]]] > 9} {}",
+            false,
+        ),
+        ("if {[string length [list [info exists x] $x]]} {}", true),
+        (
+            "if {[string length [list [info exists x] [set x]]]} {}",
+            true,
+        ),
+        ("if {[string length [info exists x]] && $x} {}", true),
+    ]
+    .map(|(body, reads)| (format!("proc p {{}} {{\n{body}\n}}\np\n"), reads));
+    for release in ["8.4", "8.6", "9.1"] {
+        for (source, reads) in &cases {
+            let found = w210_positions(source, &format!("tcl{release}"));
+            assert_eq!(!found.is_empty(), *reads, "tcl{release}: {source}");
+        }
+    }
+    for (series, tclsh) in tclshs_from("8.4") {
+        for (source, reads) in &cases {
+            let run = common::run_tclsh_file(std::path::Path::new(&tclsh), source)
+                .expect("run the control");
+            assert_eq!(run.success(), !reads, "tclsh{series}: {source}");
+        }
+    }
+}
+
+/// #3288: a test body's `unset` counts whichever spelling bound the variable.
+#[test]
+fn w210_a_test_that_unsets_a_qualified_global_3288() {
+    let read = "::tcltest::test t d -body {puts $x}";
+    let cases = [
+        ("set ::x 1\n::tcltest::test s d -body {unset x}", true),
+        ("set ::x 1\n::tcltest::test s d -body {unset ::x}", true),
+        (
+            "set ::x 1\n::tcltest::test s d -body {} -cleanup {unset x}",
+            true,
+        ),
+        (
+            "set ::x 1\n::tcltest::test s d -body {unset x}\nputs hi",
+            true,
+        ),
+        ("set ::x 1\n::tcltest::test s d -body {puts $x}", false),
+        (
+            "set ::x 1\n::tcltest::test s d -body {unset x; set x 2}",
+            false,
+        ),
+        (
+            "set ::x 1\n::tcltest::test s d -body {unset x}\nset ::x 2",
+            false,
+        ),
+        (
+            "set ::x 1\n::tcltest::test s d -body {unset x}\nset x 2",
+            false,
+        ),
+        (
+            "set ::x 1\n::tcltest::test s d -body {unset x}\n::tcltest::test u d -body {set x 2}",
+            false,
+        ),
+        (
+            "set ::x 1\n::tcltest::test s d -constraints never -body {unset x}",
+            false,
+        ),
+    ]
+    .map(|(before, unset)| {
+        let source = format!("package require tcltest\n{before}\n{read}\n");
+        (source, unset)
+    });
+    for release in ["8.4", "8.6", "9.1"] {
+        for (source, unset) in &cases {
+            let found = w210_positions(source, &format!("tcl{release}"));
+            assert_eq!(!found.is_empty(), *unset, "tcl{release}: {source}");
+        }
+    }
+    for (series, tclsh) in tclshs_from("8.4") {
+        for (source, unset) in &cases {
+            let run = common::run_tclsh_file(std::path::Path::new(&tclsh), source)
+                .expect("run the control");
+            let missing = String::from_utf8_lossy(&run.stdout).contains("can't read \"x\"");
+            assert_eq!(missing, *unset, "tclsh{series}: {source}");
+        }
+    }
+}
+
+/// Checks each program's W210 against whether tclsh finds `x` unset.
+fn check_missing_x(cases: &[(&str, bool)]) {
+    for release in ["8.4", "8.6", "9.1"] {
+        for (source, unset) in cases {
+            let found = w210_positions(source, &format!("tcl{release}"));
+            assert_eq!(!found.is_empty(), *unset, "tcl{release}: {source}");
+        }
+    }
+    for (series, tclsh) in tclshs_from("8.4") {
+        for (source, unset) in cases {
+            let run = common::run_tclsh_file(std::path::Path::new(&tclsh), source)
+                .expect("run the control");
+            let output = [run.stdout, run.stderr].concat();
+            let missing = String::from_utf8_lossy(&output).contains("can't read \"x\"");
+            assert_eq!(missing, *unset, "tclsh{series}: {source}");
+        }
+    }
+}
+
+/// #3118, #3469: a test body that ran on every path to a read may have bound
+/// the variable, whether plain code or a later test reads it.
+#[test]
+fn w210_a_test_binds_for_code_after_it_3118_3469() {
+    check_missing_x(&[
+        (
+            "package require tcltest\n::tcltest::test a {} -body {set x 1}\nputs $x\n",
+            false,
+        ),
+        (
+            "package require tcltest\n::tcltest::test a {} -body {set ::x 1}\nputs $x\n",
+            false,
+        ),
+        (
+            "package require tcltest\n::tcltest::test a {} -body {set x 1}\nif {1} {puts $x}\n",
+            false,
+        ),
+        (
+            "package require tcltest\nif {1} {::tcltest::test a {} -body {set x 1}}\n::tcltest::test b {} -body {puts $x}\n",
+            false,
+        ),
+        (
+            "package require tcltest\nputs $x\n::tcltest::test a {} -body {set x 1}\n",
+            true,
+        ),
+        (
+            "package require tcltest\n::tcltest::test a {} -body {set y 1}\nputs $x\n",
+            true,
+        ),
+        (
+            "package require tcltest\n::tcltest::test a {} -constraints never -body {set x 1}\nputs $x\n",
+            true,
+        ),
+        (
+            "package require tcltest\n::tcltest::test a {} -body {set x 1}\nunset x\nputs $x\n",
+            true,
+        ),
+        (
+            "package require tcltest\n::tcltest::test a {} -body {set x 1}\n::tcltest::test b {} -body {unset x}\nputs $x\n",
+            true,
+        ),
+        (
+            "package require tcltest\nif {0} {::tcltest::test a {} -body {set x 1}}\n::tcltest::test b {} -body {puts $x}\n",
+            true,
+        ),
+    ]);
+}
+
+/// #3274: a rename keeps what the command does with an unset name.
+#[test]
+fn w210_a_renamed_query_is_no_read_3274() {
+    check_missing_x(&[
+        (
+            "rename info add\nproc p {} {\n    add exists x\n}\np\n",
+            false,
+        ),
+        (
+            "rename info add\nproc p {} {\n    add exists x\n    puts $x\n}\np\n",
+            true,
+        ),
+        ("rename set put\nproc p {} {\n    put x\n}\np\n", true),
+    ]);
+}
+
+/// #3513: a command held in a variable may bind a name it is given before it
+/// runs the script beside it, as `$tree walk root n {…}` does.
+#[test]
+fn w210_a_computed_command_binds_the_name_it_is_given_3513() {
+    let silent = [
+        "$t walk root -type dfs n {puts [$t depth $n]}",
+        "$t walk root n {puts $n}",
+        "$q query tree withatt type terminal over n {puts [$t depth $n]}",
+        "$t each {k v} {puts [list $k $v]}",
+        "[tree] walk root n {puts $n}",
+        "$t each a {puts $a(1)}",
+    ];
+    let reported = [
+        "$t each m {puts $n}",
+        "$t each {puts $n}",
+        "$t each {list n $n}",
+        "$t each n $n {puts $n}",
+        "$t each n \"puts $n\"",
+        "$n each n {puts $n}",
+        "puts $n; $t each n {puts $n}",
+        "$t each n {puts $n}; puts $m",
+    ];
+    for release in RELEASES {
+        for (bodies, reports) in [(&silent[..], false), (&reported[..], true)] {
+            for body in bodies {
+                let source = format!("proc p {{t q}} {{\n    {body}\n}}\n");
+                let found = w210_positions(&source, &format!("tcl{release}"));
+                assert_eq!(!found.is_empty(), reports, "tcl{release}: {source}");
+            }
+        }
+    }
+}
+
+/// An `asn` decoder writes the variables it is given, so a later command that
+/// reads and writes one of them finds it set.
+#[test]
+fn w210_an_asn_decoder_sets_its_result() {
+    for (body, reported) in [
+        (
+            "::asn::asnGetBitString data bits\n    scan $bits %b bits",
+            false,
+        ),
+        ("::asn::asnPeekByte data tag\n    puts $tag", false),
+        ("::asn::asnGetNull data\n    puts $tag", true),
+    ] {
+        let source = format!("proc p {{data}} {{\n    {body}\n}}\n");
+        let found = w210_positions(&source, "tcl8.6");
+        assert_eq!(!found.is_empty(), reported, "{source}");
+    }
+    // It reads its data as well, so the store ahead of it is not dead.
+    let source = "proc p {k} {\n    set data [string trim $k]\n    \
+                  ::asn::asnGetByte data tag\n    puts $tag$data\n}\n";
+    assert_eq!(diagnostics_at(source, "tcl8.6", &["W220"]), []);
+}
+
+/// #3099: a computed command may bind a name it was given.
+#[test]
+fn w210_a_computed_command_binds_for_code_after_it_3099() {
+    check_missing_x(&[
+        ("proc p {} {set cmd set; $cmd x 1; puts $x}\np\n", false),
+        (
+            "proc p {} {set cmd set; if {1} {$cmd x 1}; puts $x}\np\n",
+            false,
+        ),
+        (
+            "proc p {} {set cmd set; [string index $cmd 0]et x 1; puts $x}\np\n",
+            false,
+        ),
+        ("proc p {} {set cmd set; $cmd y 1; puts $x}\np\n", true),
+        ("proc p {} {set cmd set; puts $x; $cmd x 1}\np\n", true),
+        (
+            "proc p {} {set cmd set; $cmd x 1; unset x; puts $x}\np\n",
+            true,
+        ),
+    ]);
+}
+
+/// #3514: a name passed to a package's command counts as set after the call,
+/// and only after it.
+#[test]
+fn w210_a_package_command_may_set_the_name_it_is_given_3514() {
+    for (body, reported) in [
+        ("cmdline::getopt argv {v} o val; puts $o$val", false),
+        // The call fails for its number of words, and `o` stays unset.
+        ("catch {cmdline::getopt argv {v} o}; puts $o", true),
+        ("catch {htmlparse::parse -incvar o $argv}; puts $o", false),
+        ("if {[cmdline::getopt argv {v} o]} {puts $o}", false),
+        ("puts $o; cmdline::getopt argv {v} o", true),
+        ("cmdline::getopt argv {v} val; puts $o", true),
+    ] {
+        let source = format!("proc p {{argv}} {{\n    {body}\n}}\n");
+        let found = w210_positions(&source, "tcl8.6");
+        assert_eq!(!found.is_empty(), reported, "{source}");
+    }
+}
+
+/// A computed word given to a package's command says nothing about a variable
+/// whose name the file also spells elsewhere, here as a parameter (#3675).
+#[test]
+fn a_computed_word_for_a_package_command_hides_no_unset_or_unused_variable() {
+    let source = "proc a {html total} {return $html$total}\n\
+                  proc p {html} {\n    htmlparse::parse -cmd list $html\n    puts $total\n}\n\
+                  proc q {html} {\n    set total 1\n    htmlparse::parse -cmd list $html\n}\n";
+    let mut found = diagnostics_at(source, "tcl8.6", &["W210", "W211"]);
+    found.retain(|(_, _, code)| code == "W210" || code == "W211");
+    let codes: Vec<_> = found.iter().map(|(_, _, code)| code.as_str()).collect();
+    assert_eq!(codes, ["W210", "W211"], "{found:?}");
+}
+
+/// An `unset` in a nested script after `dict with` or `dict update` takes the
+/// variable away again; a later dictionary command may set it once more.
+#[test]
+fn w210_an_unset_in_a_nested_script_follows_a_dictionary_command() {
+    let mut cases = Vec::new();
+    for writer in ["dict with d {}", "dict update d x x {}"] {
+        for unset in [
+            "catch {unset x}",
+            "if {[llength $d] > 1} {unset x}",
+            "try {unset x} finally {}",
+            "switch -- 1 {1 {unset x}}",
+            "foreach i {1} {unset x}",
+        ] {
+            let program = |body: &str| format!("proc p {{d}} {{\n    {body}\n}}\np {{x 1}}\n");
+            cases.push((
+                program(&format!("{writer}\n    {unset}\n    puts $x")),
+                true,
+            ));
+            let again =
+                format!("set e $d\n    {writer}\n    {unset}\n    dict with e {{}}\n    puts $x");
+            cases.push((program(&again), false));
+        }
+    }
+    for (source, unset) in &cases {
+        let found = w210_positions(source, "tcl8.6");
+        assert_eq!(!found.is_empty(), *unset, "{source}");
+    }
+    for (series, tclsh) in tclshs_from("8.6") {
+        for (source, unset) in &cases {
+            let run = common::run_tclsh_file(std::path::Path::new(&tclsh), source)
+                .expect("run the control");
+            let error = String::from_utf8_lossy(&run.stderr).into_owned();
+            let missing = error.contains("can't read \"x\"");
+            assert_eq!(missing, *unset, "tclsh{series}: {source}{error}");
+        }
+    }
+}
+
+/// #3724: a script known only at run time may set a variable read after its
+/// loop, unless an `unset` follows it on every path (#3574), but not one read
+/// before it.
+#[test]
+fn w210_a_script_run_in_a_loop_may_set_a_variable_3724() {
+    let mut cases = Vec::new();
+    for run in [
+        "set rc [catch $s msg]",
+        "append out [subst $t]",
+        "set r [if 1 $s]",
+        "set r [time $s]",
+        "set r [try $s]",
+    ] {
+        for (body, unset) in [
+            (format!("foreach i {{1 2}} {{\n{run}\n}}"), false),
+            (format!("if {{$c}} {{\n{run}\n}}"), false),
+            (
+                format!("foreach i {{1 2}} {{\n{run}\nunset -nocomplain x\n}}"),
+                true,
+            ),
+            (format!("foreach i {{1 2}} {{\nputs $x\n{run}\n}}"), true),
+        ] {
+            let source =
+                format!("proc p {{s t c}} {{\n{body}\nputs $x\n}}\np {{incr x}} {{[incr x]}} 1\n");
+            cases.push((source, unset));
+        }
+    }
+    for (source, unset) in &cases {
+        let found = w210_positions(source, "tcl8.6");
+        assert_eq!(!found.is_empty(), *unset, "{source}");
+    }
+    for (series, tclsh) in tclshs_from("8.6") {
+        for (source, unset) in &cases {
+            let run = common::run_tclsh_file(std::path::Path::new(&tclsh), source)
+                .expect("run the control");
+            let missing = String::from_utf8_lossy(&run.stderr).contains("can't read \"x\"");
+            assert_eq!(missing, *unset, "tclsh{series}: {source}");
+        }
+    }
+}
+
+/// So does one that a command by itself or a condition runs (#3724), and an
+/// `unset` that follows it on some path to the read takes the variable away.
+#[test]
+fn w210_a_script_run_by_a_statement_or_a_condition_may_set_a_variable_3724() {
+    let bodies = [
+        ("catch $s", false),
+        ("foreach i {1 2} {catch $s err}", false),
+        ("if {[catch $s err]} {puts bad}", false),
+        ("foreach i {1 2} {if {![catch $s]} {puts fine}}", false),
+        ("if {$c && [catch $s err]} {puts bad}", false),
+        ("if {0} {} elseif {[catch $s]} {puts bad}", false),
+        ("while {[catch $s]} {break}", false),
+        ("if {[subst $t] eq {}} {puts bad}", false),
+        ("foreach i {1 2} {unset -nocomplain x; catch $s}", false),
+        ("if {[catch $s]} {puts bad} else {unset x; set x 1}", false),
+        ("if {[catch $s]} {puts bad}; unset x", true),
+        ("if {[catch $s]} {puts bad} else {unset x}", true),
+        (
+            "set rc [catch $s]; if {$rc} {puts bad} else {unset x}",
+            true,
+        ),
+        ("foreach i {1 2} {catch $s; unset x}", true),
+        ("puts $x; foreach i {1 2} {catch $s}", true),
+        ("if {[catch {uplevel 1 $s}]} {puts bad}", true),
+        ("if {[catch {string length $s}]} {puts bad}", true),
+        ("catch [list set x $c]", false),
+        ("catch [list eval $s]", false),
+        ("catch [list package require $c]", true),
+        ("foreach i {1 2} {catch [list string length $s]}", true),
+        ("catch $s; set r [if 1 {set y $x}]", false),
+        ("catch $s; set r [if 1 {unset x; set y $x}]", true),
+        ("catch $s; set r [if 1 {unset x; set y 1}]", true),
+    ];
+    assert_x_read_unset(&bodies);
+}
+
+/// A command that writes a computed name (`eval $s`, `set $n 1`) silences a read
+/// only where it may have run before, and an `unset` after it that always runs
+/// brings the W210 back.
+#[test]
+fn w210_a_write_of_a_computed_name_silences_only_what_it_may_precede() {
+    assert_x_read_unset(&[
+        ("eval $s", false),
+        ("catch {eval $s}", false),
+        ("catch {eval $s; puts $x}", false),
+        ("set [lindex $s 1] 1", false),
+        ("set r [set [lindex $s 1] 1]$x", false),
+        ("unset -nocomplain x; set rc [catch {eval $s} m]", false),
+        ("set rc [catch {eval $s} m]; if {$c > 1} {unset x}", false),
+        (
+            "set rc [catch {eval $s} m]; catch {expr {1 / ($c - 1)}; unset x}",
+            false,
+        ),
+        (
+            "foreach i {1 2} {if {$i > 1} {puts $x}; unset -nocomplain x; catch {eval $s}}",
+            false,
+        ),
+        ("eval $s; unset -nocomplain x", true),
+        ("uplevel 0 $s; unset -nocomplain x", true),
+        ("catch {eval $s}; unset -nocomplain x", true),
+        ("set rc [catch {eval $s} m]; unset -nocomplain x", true),
+        ("if {[catch {eval $s}]} {puts bad}; unset x", true),
+        ("set [lindex $s 1] 1; unset x", true),
+        ("puts $x; eval $s", true),
+        ("puts $x; catch {eval $s}", true),
+        ("puts $x; set [lindex $s 1] 1", true),
+    ]);
+}
+
+/// An arm of a `switch` with patterns reads what a command substituted in it
+/// has set before, and nothing else.
+#[test]
+fn w210_a_switch_arm_reads_what_a_substitution_in_it_has_set() {
+    let arms = [
+        ("set rc [catch {error a} x]", false),
+        ("set rc [catch {error a} x]; if {$rc} {puts $x}", false),
+        ("puts $x; set rc [catch {error a} x]", true),
+        ("if {$c > 1} {set rc [catch {error a} x]}", true),
+        ("set rc [catch {error a} x]; puts [catch {unset x}]", true),
+        (
+            "foreach i {1 2} {puts $x; set rc [catch {error a} x]}",
+            true,
+        ),
+    ];
+    let bodies = arms.map(|(arm, unset)| {
+        let body = format!(
+            "switch -glob -- $c {{1* {{{arm}; puts $x; return}} default {{return}}}}\nset x 1"
+        );
+        (body, unset)
+    });
+    let bodies: Vec<_> = bodies
+        .iter()
+        .map(|(body, unset)| (body.as_str(), *unset))
+        .collect();
+    assert_x_read_unset(&bodies);
+}
+
+/// The name in `[set [pick a]]` is what the command returns, not its text.
+#[test]
+fn w210_a_name_a_command_computes_is_not_its_text() {
+    for (read, warned) in [
+        ("puts [set [pick a]]", false),
+        ("puts [set b[pick]]", false),
+        ("puts [set [pick a](m)]", false),
+        ("if {[set [pick a]]} {}", false),
+        ("puts [info exists [pick]]", false),
+        ("puts [set {[pick a]}]", true),
+        ("puts [set [set zz]]", true),
+    ] {
+        let source = format!("proc p {{}} {{\n{read}\n}}\n");
+        let found = w210_positions(&source, "tcl8.6");
+        assert_eq!(!found.is_empty(), warned, "{source}");
+    }
+}
+
+/// Check that the analyser reports `$x` as read before set after exactly those
+/// procedure bodies where tclsh fails to read it.
+fn assert_x_read_unset(bodies: &[(&str, bool)]) {
+    let cases = bodies.iter().map(|(body, unset)| {
+        let source = format!(
+            "proc p {{s t c}} {{\n{body}\nputs $x\n}}\np {{incr x}} {{[string range [incr x] 1 0]}} 1\n"
+        );
+        (source, *unset)
+    });
+    let cases: Vec<_> = cases.collect();
+    for (source, unset) in &cases {
+        let found = w210_positions(source, "tcl8.6");
+        assert_eq!(!found.is_empty(), *unset, "{source}");
+    }
+    for (series, tclsh) in tclshs_from("8.6") {
+        for (source, unset) in &cases {
+            let run = common::run_tclsh_file(std::path::Path::new(&tclsh), source)
+                .expect("run the control");
+            let missing = String::from_utf8_lossy(&run.stderr).contains("can't read \"x\"");
+            assert_eq!(missing, *unset, "tclsh{series}: {source}");
+        }
+    }
+}
+
+/// A `test` body after such a script reads what the script may have set, and an
+/// `unset` in it or in an earlier one still shows (#3724).
+#[test]
+fn w210_a_test_after_a_script_that_is_data_is_still_read_3724() {
+    for (script, unset) in [
+        ("test a-1 {} {puts $x} {}", false),
+        ("test a-1 {} {set x 1; unset x; puts $x} {}", true),
+        ("test a-1 {} {unset x} {}\ntest a-2 {} {puts $x} {}", true),
+        (
+            "test a-1 {} {unset x} {}\ncatch $s\ntest a-2 {} {puts $x} {}\nputs $x",
+            false,
+        ),
+        ("unset -nocomplain x\ntest a-1 {} {puts $x} {}", true),
+    ] {
+        for run in ["catch $s", "set r [catch $s]", "if {[catch $s]} {puts bad}"] {
+            let source = format!(
+                "package require tcltest\nnamespace import tcltest::*\nset s {{set x 1}}\n{run}\n{script}\n"
+            );
+            let found = w210_positions(&source, "tcl8.6");
+            assert_eq!(!found.is_empty(), unset, "{source}");
+        }
+    }
+    let after = "set s {set x 1}\ncatch $s\ntcltest::test a-1 {} {unset x} {}\nputs $x\n";
+    assert_eq!(w210_positions(after, "tcl8.6").len(), 1);
+}
+
+/// Where nothing before the write in a caught script of the global frame can
+/// fail, a nested `catch` included, the write happens (#3673), after an `unset`
+/// and in a loop over a literal list too (#3729).
+#[test]
+fn w210_a_nested_catch_does_not_stop_a_caught_global_script() {
+    let bodies = [
+        ("catch {open /no/such}; set a 1", false),
+        ("catch {error e} m; append a 1", false),
+        ("set zz [catch {error e}]; incr a 2", false),
+        ("catch {return}; lappend a 1", false),
+        ("catch {set a 1; error e}", false),
+        ("open /no/such; set a 1", true),
+        ("catch {open /no/such}; incr a x", true),
+        ("catch {open /no/such}; set a [open /no/such]", true),
+        ("catch {open /no/such}; error e; set a 1", true),
+        ("catch {error e; set a 1}", true),
+        ("catch {open /no/such}; set a 1; unset a", true),
+        ("catch {unset a}; set a 1", false),
+        ("catch {foreach i {1 2} {set a 1}}", false),
+        ("set a 1; catch {unset a}", true),
+        ("unset a; set a 1", true),
+        ("foreach i {} {set a 1}", true),
+        ("foreach i {1 2} {break; set a 1}", true),
+        ("foreach i {1 2} {continue; set a 1}", true),
+        ("foreach i {1 2} {if {$i} break; set a 1}", true),
+        ("foreach i {1 2} {catch {break}; set a 1}", false),
+        ("catch {return; set a 1}", true),
+        ("return; set a 1", true),
+    ];
+    for (body, unset) in bodies {
+        for host in ["namespace eval ::", "uplevel #0"] {
+            let source = format!("catch {{{host} {{{body}}}}}\nputs $a\n");
+            let found = w210_positions(&source, "tcl8.6");
+            assert_eq!(!found.is_empty(), unset, "{source}");
+            for (series, tclsh) in tclshs_from("8.6") {
+                let run = common::run_tclsh_file(std::path::Path::new(&tclsh), &source)
+                    .expect("run the control");
+                let missing = String::from_utf8_lossy(&run.stderr).contains("can't read");
+                assert_eq!(missing, unset, "tclsh{series}: {source}");
+            }
+        }
+    }
+}
+
+/// What `scan`, `binary scan` or `regexp` is given to write counts as set for
+/// the later commands of the same bracket, as it does for two statements.
+#[test]
+fn w210_a_later_command_of_one_bracket_reads_what_scan_was_given() {
+    let brackets = [
+        ("scan $c %c r; set r", false),
+        ("scan $c %c r; expr {$r + 1}", false),
+        ("scan $c %c r; format %x $r", false),
+        ("scan $c %c%c r s; list $r", false),
+        ("scan $c %c r; string length x; set r", false),
+        ("binary scan $c H* r; set r", false),
+        ("regexp {(.)} $c -> r; set r", false),
+        ("eval {scan $c %c r; set r}", false),
+        ("if {[regexp a $c r]} {puts z}; set r", false),
+        ("catch {scan $c %c r; error x}; set r", false),
+        ("scan $c %c r; unset r; scan $c %c r; set r", false),
+        ("catch {error x} m; set r", true),
+        ("string length $c; set r", true),
+        ("scan $c %c q; set r", true),
+        ("scan b x%c r; set r", true),
+        ("set r; scan $c %c r", true),
+        ("scan $c %c r; unset r; set r", true),
+        ("scan $c %c r; unset r; scan b x%c q; set r", true),
+        ("catch {error x; scan $c %c r}; set r", true),
+        ("if {$c eq {b}} {scan $c %c r}; set r", true),
+        (
+            "if {$c eq {b}} {} else {scan $c %c r; unset r}; set r",
+            true,
+        ),
+        ("if {![regexp b $c r]} {puts z; set r}", true),
+        ("if {[scan b$c x%c r] < 1} {puts z; set r}", true),
+        ("expr {[regexp b $c r] || $r eq {a}}", true),
+    ];
+    for (bracket, unset) in brackets {
+        let source = format!("proc p {{c}} {{\n    puts [{bracket}]\n}}\np a\n");
+        let found = w210_positions(&source, "tcl8.6");
+        assert_eq!(!found.is_empty(), unset, "{source}");
+        for (series, tclsh) in tclshs_from("8.6") {
+            let run = common::run_tclsh_file(std::path::Path::new(&tclsh), &source)
+                .expect("run the control");
+            let missing = String::from_utf8_lossy(&run.stderr).contains("can't read");
+            assert_eq!(missing, unset, "tclsh{series}: {source}");
+        }
+    }
+}
+
+/// Words are substituted from left to right, so a later word of the command
+/// reads what a bracket before it gave to `scan`; an earlier word does not.
+#[test]
+fn w210_a_later_word_reads_what_scan_was_given_in_a_bracket() {
+    let commands = [
+        ("puts \"[scan $c %c r] $r\"", false),
+        ("puts [scan $c %c r][set r]", false),
+        ("puts [list [scan $c %c r] $r]", false),
+        ("puts [list [scan $c %c r] [set r]]", false),
+        ("puts [list [scan $c %c r] x$r]", false),
+        ("puts [list [scan $c %c r] {*}$r]", false),
+        ("puts [list [regexp {(.)} $c -> r] $r]", false),
+        ("puts [list $r [scan $c %c r]]", true),
+        ("puts \"$r [scan $c %c r]\"", true),
+        ("puts [set r][scan $c %c r]", true),
+        ("puts [list [scan $c %c q] $r]", true),
+        ("puts [list [scan $c %c r] [unset r] $r]", true),
+        ("puts [list [scan b x%c r] $r]", true),
+        ("puts [switch [regexp b $c r] {0 {set r}}]", true),
+        ("puts [if [regexp b $c r] {set r} else {set r}]", true),
+    ];
+    for (command, unset) in commands {
+        let source = format!("proc p {{c}} {{\n    {command}\n}}\np a\n");
+        let found = w210_positions(&source, "tcl8.6");
+        assert_eq!(!found.is_empty(), unset, "{source}");
+        for (series, tclsh) in tclshs_from("8.6") {
+            let run = common::run_tclsh_file(std::path::Path::new(&tclsh), &source)
+                .expect("run the control");
+            let missing = String::from_utf8_lossy(&run.stderr).contains("can't read");
+            assert_eq!(missing, unset, "tclsh{series}: {source}");
+        }
+    }
+}
+
+/// What `regexp` was given in an earlier statement counts as set where a
+/// bracket reads it too, not only where `$r` does.
+#[test]
+fn w210_a_bracket_reads_what_an_earlier_regexp_was_given() {
+    let bodies = [
+        ("regexp {(.)} $c -> r; puts [set r]", false),
+        ("regexp {(.)} $c -> r; puts [string length [set r]]", false),
+        ("regexp {(.)} $c -> r; puts \"a[set r]\"", false),
+        (
+            "regexp {(.)(.)} ${c}b -> r s; puts [list [set r] [set s]]",
+            false,
+        ),
+        ("regexp {(.)} $c -> r; puts x; puts [set r]", false),
+        ("set z [regexp {(.)} $c -> r]; puts [set r]", false),
+        ("puts [set r]; regexp {(.)} $c -> r", true),
+        ("regexp {(.)} $c -> q; puts [set r]", true),
+        ("regexp {(.)} $c -> r; unset r; puts [set r]", true),
+        ("regexp b a r; puts [set r]", true),
+        ("if {$c eq {b}} {regexp {(.)} $c -> r}; puts [set r]", true),
+        ("puts [expr {[regexp b $c r] || $r eq {a}}]", true),
+        ("puts [expr {[regexp b $c r] || [set r] eq {a}}]", true),
+        ("if {[regexp b $c r] || [set r] eq {a}} {puts x}", true),
+    ];
+    for (body, unset) in bodies {
+        let source = format!("proc p {{c}} {{\n    {body}\n}}\np a\n");
+        let found = w210_positions(&source, "tcl8.6");
+        assert_eq!(!found.is_empty(), unset, "{source}");
+        for (series, tclsh) in tclshs_from("8.6") {
+            let run = common::run_tclsh_file(std::path::Path::new(&tclsh), &source)
+                .expect("run the control");
+            let missing = String::from_utf8_lossy(&run.stderr).contains("can't read");
+            assert_eq!(missing, unset, "tclsh{series}: {source}");
+        }
+    }
+}
+
+/// A script built by `list` has a known command wherever it stands: a loop's or
+/// a condition's own commands are no part of it.
+#[test]
+fn w210_a_script_built_by_list_counts_where_its_command_may_set_a_variable() {
+    let hosts = [
+        "if {[catch SCRIPT m]} {puts $m}",
+        "if {$c eq {}} {} elseif {[catch SCRIPT]} {puts e}",
+        "while {[catch SCRIPT]} {break}",
+        "if {[string length [if 1 SCRIPT]]} {puts y}",
+        "if {$c ne {}} SCRIPT",
+        "set n 0; while {[incr n] < 3} SCRIPT",
+        "for {set i 0} {$i < 1} {incr i} SCRIPT",
+        "for {set i 0} {$i < 2} SCRIPT {incr i}",
+    ];
+    let scripts = [
+        ("[list puts $c]", 1),
+        ("[list string length $c]", 1),
+        ("[list if 1 {puts $c}]", 1),
+        ("[list incr z]", 1),
+        ("[list set z(b) 1]", 1),
+        ("[list if 1 {incr z}]", 1),
+        ("[list eval {incr z}]", 1),
+        ("[list if 1 [list incr z]]", 1),
+        ("[list if 1 [list set b $c]]", 0),
+        ("[list helper z]", 1),
+        ("[list helper b]", 0),
+        ("[list other $c]", 1),
+        ("[list elsewhere $c z]", 1),
+        ("[list elsewhere $c b]", 0),
+        ("[list after 1 $c]", 1),
+        ("[list runner $c]", 0),
+        ("[list runner {set b 1}]", 0),
+        ("[list set b 1]", 0),
+        ("[list append b $c]", 0),
+        ("[list unset -nocomplain b]", 1),
+        ("[namespace code [list puts $c]]", 1),
+        ("[namespace code {set b 1}]", 1),
+        ("[list $c x]", 1),
+        ("[list {*}$c]", 0),
+        ("[list eval $c]", 0),
+        ("$c", 0),
+    ];
+    for host in hosts {
+        for (script, expected) in scripts {
+            let host = host.replace("SCRIPT", script);
+            let source = format!(
+                "proc helper {{name}} {{upvar 1 $name v; set v 1}}\n\
+                 proc other {{text}} {{puts $text}}\n\
+                 proc runner {{script}} {{uplevel 1 $script}}\n\
+                 proc q {{c}} {{\n    {host}\n    puts $b\n}}\n"
+            );
+            let found = diagnostics_at(&source, "tcl8.6", &["W210"]);
+            let count = found.iter().filter(|(_, _, code)| code == "W210").count();
+            assert_eq!(count, expected, "{source}");
+        }
+    }
+}
+
+/// At the top level, a script for the global frame sets the same variables.
+#[test]
+fn w210_a_built_script_for_a_frame_sets_the_globals_there() {
+    let scripts = [
+        ("[list namespace eval :: {set b 1}]", 0),
+        ("[list namespace eval :: [list set b 1]]", 0),
+        ("[list namespace eval :: set b 1]", 0),
+        ("[list uplevel #0 [list set b 1]]", 0),
+        ("[list namespace eval nn {set ::b 1}]", 0),
+        ("[namespace code {set b 1}]", 0),
+        ("[list namespace eval :: {incr z}]", 1),
+        ("[list uplevel #0 [list incr z]]", 1),
+        ("[namespace code {incr z}]", 1),
+    ];
+    let condition = "if {[catch SCRIPT m]} {puts $m}";
+    for host in ["catch SCRIPT", "if 1 SCRIPT", condition] {
+        for (script, expected) in scripts {
+            // A script for another frame in a condition may still set any name.
+            let expected = if host == condition { 0 } else { expected };
+            let host = host.replace("SCRIPT", script);
+            let source = format!("set z 0\n{host}\nputs $b\n");
+            let found = diagnostics_at(&source, "tcl8.6", &["W210"]);
+            let count = found.iter().filter(|(_, _, code)| code == "W210").count();
+            assert_eq!(count, expected, "{source}");
+        }
+    }
+}
+
+/// A `try` with a clause built by `list` keeps what its other clauses set, and
+/// `{*}[list set b 1]` sets `b`.
+#[test]
+fn w210_what_a_try_or_an_expanded_command_sets_in_any_case_is_set() {
+    let commands = [
+        ("try {set b 1} finally [list close $f]", 0),
+        ("try {set b 1} on error {} [list puts $f]", 0),
+        ("try {puts $f} finally [list set b 1]", 0),
+        ("try {set b 1} finally [list unset b]", 1),
+        ("try {set b 1; unset b} finally [list close $f]", 1),
+        ("try {if {$f} {set b 1}} finally [list close $f]", 1),
+        ("try {foreach b $f {}} finally [list close $f]", 1),
+        ("try {error x; set b 1} finally [list close $f]", 1),
+        (
+            "try {puts $f} on error {} {set b 1} finally [list close $f]",
+            1,
+        ),
+        ("if {$f} {try {set b 1} finally [list close $f]}", 1),
+        ("{*}[list set b $f]", 0),
+        ("{*}[list puts $f]", 1),
+        ("{*}[list unset b]", 1),
+        ("if {$f} {{*}[list set b 1]}", 1),
+    ];
+    for (command, expected) in commands {
+        let source = format!("proc p {{f}} {{\n    {command}\n    puts $b\n}}\n");
+        let found = diagnostics_at(&source, "tcl8.6", &["W210"]);
+        let count = found.iter().filter(|(_, _, code)| code == "W210").count();
+        assert_eq!(count, expected, "{source}");
+    }
+}
+
+/// A body that runs later in a frame of its own reads its parameters there, not
+/// a global (#3734). A method defined outside its type may read any variable
+/// that the type declares elsewhere.
+#[test]
+fn w210_the_body_of_a_macro_a_method_or_a_lambda_has_its_own_variables() {
+    let given = "puts $n$d$args";
+    let of_snit = "puts $n$d$args$self$selfns$win$type$options(-c)$mine";
+    let unset = "puts $n$d$args$zz";
+    let definitions = [
+        ("snit::macro m {n {d 1} args} {BODY}", given, 1),
+        ("lambda@ :: {n {d 1} args} {BODY}", given, 1),
+        ("::report::defstyle s {n {d 1} args} {BODY}", given, 1),
+        ("snit::method dog bark {n {d 1} args} {BODY}", of_snit, 0),
+        (
+            "snit::typemethod dog make {n {d 1} args} {BODY}",
+            of_snit,
+            0,
+        ),
+        ("lambda {n {d 1} args} {BODY}", given, 0),
+    ];
+    for (definition, set, warned) in definitions {
+        for (body, expected) in [(set, 0), (unset, warned)] {
+            let source = format!("{}\n", definition.replace("BODY", body));
+            let found = diagnostics_at(&source, "tcl8.6", &["W210"]);
+            let count = found.iter().filter(|(_, _, code)| code == "W210").count();
+            assert_eq!(count, expected, "{source}");
+        }
+    }
+}
+
+/// `list` builds the patterns and scripts of a `switch`, not a command.
+#[test]
+fn w210_a_pattern_list_that_is_data_may_set_a_variable() {
+    let switches = [
+        ("switch $c [list 1 $x default {list 3}]", 0),
+        ("switch $c [list 1 {set b 5}]", 0),
+        ("switch -- $c [list 1 $x 2 $c]", 0),
+        ("switch -exact -- $c [list 1 $x default {}]", 0),
+        ("switch $c $x", 0),
+        ("switch $c 1 $x", 0),
+        ("switch -glob -- $c [list 1 $x]", 0),
+        ("switch -- $c {1 {incr z} default {list 3}}", 1),
+    ];
+    let hosts = [
+        "SWITCH",
+        "catch {SWITCH}",
+        "if {$c} {SWITCH}",
+        "if {$c} {puts 1} else {SWITCH}",
+        "if {[string length [SWITCH]]} {puts 1}",
+        "if {[catch {SWITCH} m]} {puts $m}",
+        "while {[catch {SWITCH}]} {break}",
+        "foreach i {1 2} {SWITCH}",
+        "eval {SWITCH}",
+    ];
+    for host in hosts {
+        for (switch, expected) in switches {
+            let host = host.replace("SWITCH", switch);
+            let source = format!("proc q {{c x}} {{\n    {host}\n    puts $b\n}}\n");
+            let found = diagnostics_at(&source, "tcl8.6", &["W210"]);
+            let count = found.iter().filter(|(_, _, code)| code == "W210").count();
+            assert_eq!(count, expected, "{source}");
+        }
+    }
+}
+
+/// The same for one that a command joins, runs in a frame it selects, or takes
+/// as a clause after a computed subject; one that surely raises an error ends
+/// the code around it.
+#[test]
+fn w210_a_built_script_of_eval_namespace_or_switch_counts_for_its_names() {
+    for (host, global_too) in [
+        ("catch {eval SCRIPT}", true),
+        ("eval SCRIPT", true),
+        ("if {[catch {eval SCRIPT}]} {puts e}", false),
+        ("while {[catch {eval SCRIPT}]} {break}", false),
+        ("switch $c 0 SCRIPT 1 {}", true),
+        ("namespace eval :: SCRIPT", true),
+        ("namespace eval space SCRIPT", true),
+    ] {
+        for (script, in_proc, at_top) in [
+            ("[list puts $c]", 1, 1),
+            ("[list incr z]", 1, 1),
+            ("[list set ::b 1]", 0, 0),
+            // A computed command may set any global.
+            ("[list $c x]", 1, 0),
+            ("$c", 0, 0),
+        ] {
+            let body = format!("{}\nputs $b\n", host.replace("SCRIPT", script));
+            let local = !host.starts_with("namespace") && !script.contains("::");
+            let sources = [
+                local.then(|| (format!("proc q {{c}} {{\nset z 0\n{body}}}\n"), in_proc)),
+                global_too.then(|| (format!("set c [gets stdin]; set z 0\n{body}"), at_top)),
+            ];
+            for (source, expected) in sources.into_iter().flatten() {
+                let found = diagnostics_at(&source, "tcl8.6", &["W210"]);
+                let count = found.iter().filter(|(_, _, code)| code == "W210").count();
+                assert_eq!(count, expected, "{source}");
+            }
+        }
+    }
+    for source in [
+        "proc q {c} {eval [list error $c]; puts $b}",
+        "set c 1; namespace eval :: [list error $c]; puts $b",
+    ] {
+        assert!(
+            diagnostics_at(source, "tcl8.6", &["W210"]).is_empty(),
+            "{source}"
+        );
+    }
+}
+
+/// A read that no script known only at run time can precede, and one after an
+/// `unset` that follows the script, keep their warning, in a procedure and at
+/// the top level (#3724).
+#[test]
+fn w210_a_read_no_script_can_supply_is_reported_at_every_level() {
+    let bodies = [
+        ("puts $x; if {$c} $s", true),
+        ("puts $x; catch $s", true),
+        ("puts $x; while {$c} $s", true),
+        ("if {$c} $s; unset x; puts $x", true),
+        ("catch $s; unset -nocomplain x; puts $x", true),
+        ("catch $s; catch {unset x}; puts $x", true),
+        ("catch $s; catch {unset x} m; puts $x", true),
+        ("if {$c} $s; catch {unset -nocomplain x}; puts $x", true),
+        ("catch $s; catch {set x 2; unset x}; puts $x", true),
+        ("catch $s; catch {catch {unset x}}; puts $x", true),
+        ("foreach i {1 2} {catch $s; catch {unset x}; puts $x}", true),
+        ("catch {catch $s; unset x}; puts $x", true),
+        ("puts $x; set rc [catch {eval $s} m]", true),
+        ("catch {eval $s}; catch {unset x}; puts $x", true),
+        ("catch {eval $s}; unset x; puts $x", true),
+        ("catch {eval $s}; puts $x", false),
+        (
+            "catch $s; foreach i {1 2} {puts $x; unset x; catch $s}",
+            false,
+        ),
+        (
+            "catch $s; foreach i {1 2} {puts $x; unset x; catch {eval $s}}",
+            false,
+        ),
+        ("catch {catch $s}; puts $x", false),
+        (
+            "catch {eval $s}; catch {if {$c > 1} {unset x}}; puts $x",
+            false,
+        ),
+        (
+            "catch {eval $s}; catch {expr {1 / ($c - 1)}; unset x}; puts $x",
+            false,
+        ),
+        ("catch $s; puts $x", false),
+        ("if {$c} $s; puts $x", false),
+        ("catch {unset x}; catch $s; puts $x", false),
+        ("catch $s; catch {unset y}; puts $x", false),
+        ("catch $s; catch {unset x}; catch $s; puts $x", false),
+    ];
+    for (body, unset) in bodies {
+        for source in [
+            format!("set s {{set x 1}}\nset c 1\n{body}\n"),
+            format!("proc p {{s c}} {{\n{body}\n}}\np {{set x 1}} 1\n"),
+        ] {
+            let found = w210_positions(&source, "tcl8.6");
+            assert_eq!(!found.is_empty(), unset, "{source}");
+            for (series, tclsh) in tclshs_from("8.6") {
+                let run = common::run_tclsh_file(std::path::Path::new(&tclsh), &source)
+                    .expect("run the control");
+                let missing = String::from_utf8_lossy(&run.stderr).contains("can't read \"x\"");
+                assert_eq!(missing, unset, "tclsh{series}: {source}");
+            }
+        }
+    }
+}
+
+/// #3574: a script that runs later in a loop does not hide that an `unset` or
+/// a read inside `catch` finds no variable on the first pass.
+#[test]
+fn a_later_script_does_not_hide_a_caught_first_pass_3574() {
+    for (body, code) in [
+        ("catch {unset f}\nset r [switch $t $s]", Some("W213")),
+        ("catch {puts $f}\nset r [switch $t $s]", Some("W210")),
+        ("try {unset f} on error {} {}\ncatch $s", Some("W213")),
+        ("catch {set q 1; unset f}\nset r [if 1 $s]", Some("W213")),
+        ("catch {catch $s; unset f}", None),
+        ("set r [switch $t $s]\ncatch {unset f}", None),
+        ("set r [switch $t $s]\ncatch {puts $f}", None),
+    ] {
+        let source = format!(
+            "proc p {{s t}} {{\nforeach i {{1 2}} {{\n{body}\n}}\n}}\np {{a {{set f 1}}}} a\n"
+        );
+        let found: Vec<_> = diagnostics_at(&source, "tcl8.6", &["W210", "W213"])
+            .into_iter()
+            .map(|(_, _, code)| code)
+            .filter(|code| code == "W210" || code == "W213")
+            .collect();
+        assert_eq!(found, Vec::from_iter(code.map(str::to_owned)), "{source}");
+    }
+}
+
+/// #3228: a helper binds the name it is given where its other path raises, or
+/// where only a loop that makes no pass leaves it unset.
+#[test]
+fn w210_a_helper_binds_a_name_on_every_path_that_returns_3228() {
+    for (source, reported) in [
+        (
+            "proc h {c v x} {upvar $v o; if {$c} {set o $x} else {error bad}}\nproc u {} {h 1 g 5; return $g}\nu\n",
+            false,
+        ),
+        (
+            "proc parserange {range startvar endvar} {\n    upvar $startvar start $endvar end\n    set rangelist [split $range :]\n    switch -- [llength $rangelist] {\n        1 {set start $range; set end $range}\n        2 {foreach {start end} $rangelist break}\n        default {error \"bad range\"}\n    }\n}\nproc fetch {range} {\n    parserange $range start end\n    return \"$start:$end\"\n}\nputs [fetch 1:2]\n",
+            false,
+        ),
+        (
+            "proc h {v x} {upvar 1 $v s; foreach s $x break}\nproc p x {h a $x; return $a}\np 1\n",
+            false,
+        ),
+        (
+            "proc h {v x} {upvar 1 $v s; foreach q $x {set s $q}}\nproc p x {h a $x; return $a}\np 1\n",
+            false,
+        ),
+        (
+            "proc h {v x} {upvar 1 $v s; foreach q $x {foreach r $q {set s $r}}}\nproc p x {h a $x; return $a}\np 1\n",
+            false,
+        ),
+        (
+            "proc h {v x} {upvar 1 $v s; while {$x > 0} {incr x -1; set s $x}}\nproc p x {h a $x; return $a}\np 1\n",
+            false,
+        ),
+        (
+            "proc h {v x} {upvar 1 $v s; foreach q $x {if {$q} {set s $q}}}\nproc p x {h a $x; return $a}\np 0\n",
+            true,
+        ),
+        (
+            "proc h {v x} {upvar 1 $v s; foreach q $x {if {$q} break; set s $q}}\nproc p x {h a $x; return $a}\np 1\n",
+            true,
+        ),
+        (
+            "proc h {v x} {upvar 1 $v s; if {$x} {set s 1}}\nproc p x {h a $x; return $a}\np 0\n",
+            true,
+        ),
+        (
+            "proc h {v x} {upvar 1 $v s; if {$x} {return}; set s 1}\nproc p x {h a $x; return $a}\np 1\n",
+            true,
+        ),
+        (
+            "proc h {v x} {upvar 1 $v s; foreach q $x {set s 1}; unset s}\nproc p x {h a $x; return $a}\np 1\n",
+            true,
+        ),
+        (
+            "proc h {v x} {upvar 1 $v s; foreach q {} {set s 1}}\nproc p x {h a $x; return $a}\np 1\n",
+            true,
+        ),
+        (
+            "proc h {v x} {upvar 1 $v s; foreach q $x {regexp z $q s}}\nproc p x {h a $x; return $a}\np 1\n",
+            true,
+        ),
+        (
+            "proc h {v x} {upvar 1 $v s; switch $x {1 {set s 1} 2 {foreach s $x break} default {return}}}\nproc p x {h a $x; return $a}\np 3\n",
+            true,
+        ),
+        (
+            "proc g {v x} {upvar 1 $v s; if {$x} {set s 1}}\nproc h {v x} {upvar 1 $v s; g s $x}\nproc p x {h a $x; return $a}\np 0\n",
+            true,
+        ),
+    ] {
+        let found = w210_positions(source, "tcl8.6");
+        assert_eq!(!found.is_empty(), reported, "{source}");
+    }
+}
+
+/// #3148: a script in a quoted word is read as one in braces is, and what an
+/// `uplevel` helper sets inside a `catch` stays set after it.
+#[test]
+fn w210_a_quoted_script_or_a_caught_uplevel_sets_its_names_3148() {
+    let helpers = [
+        "uplevel 1 {set absent 1}",
+        "uplevel 1 \"set absent 1\"",
+        "eval \"set ::absent 1\"",
+        "uplevel #0 \"set absent 1\"",
+    ];
+    let calls = [
+        "Make",
+        "catch {Make}",
+        "catch {Make} r",
+        "if {1} {Make}",
+        "if {[clock seconds]} {Make} else {Make}",
+        "foreach q {1 2} {Make}",
+        "switch a {a {Make} default {Make}}",
+        "try {Make} finally {set q 1}",
+        "while 1 {Make; break}",
+    ];
+    for helper in helpers {
+        for call in calls {
+            let source = format!("proc Make {{}} {{{helper}}}\n{call}\nputs $absent\n");
+            let found = w210_positions(&source, "tcl8.6");
+            assert!(found.is_empty(), "{source}{found:?}");
+        }
+    }
+    for (body, reported) in [
+        ("eval \"set a 1\"", false),
+        ("if {1} {eval \"set a 1\"}", false),
+        ("catch {eval \"set a 1\"}", false),
+        ("eval \"set b 1\"", true),
+        ("eval \"unset -nocomplain a\"", true),
+        ("catch {error no; eval \"set a 1\"}", true),
+        ("uplevel 1 \"set a 1\"", true),
+        ("if {$c} {eval \"set a 1\"}", true),
+    ] {
+        let source = format!("proc p c {{\n{body}\nputs $a\n}}\np 0\n");
+        let found = w210_positions(&source, "tcl8.6");
+        assert_eq!(!found.is_empty(), reported, "{source}");
+    }
+}
+
+/// #3535: a failure or a jump that runs a `finally` clause does not go on to
+/// the code after the `try`, so only the clause itself reads what it left
+/// unset.
+#[test]
+fn w210_only_a_completed_try_reaches_the_code_after_finally_3535() {
+    for (body, reported) in [
+        ("try {puts x; set a 1} finally {puts z}", false),
+        (
+            "set f [open x]\ntry {set a [read $f]} finally {close $f}",
+            false,
+        ),
+        ("try {puts x} finally {set a 1}", false),
+        ("try {puts x} on ok {} {set a 1} finally {puts z}", false),
+        (
+            "try {puts x; set a 1} finally {if {$c} {puts z}; regexp x y a}",
+            false,
+        ),
+        ("try {if {$c} {return}; set a 1} finally {puts z}", false),
+        (
+            "try {try {puts x; set a 1} finally {puts z}} finally {puts w}",
+            false,
+        ),
+        (
+            "if {$c} {try {puts x; set a 1} finally {puts z}} else {set a 2}",
+            false,
+        ),
+        (
+            "while 1 {try {puts x; if {$c} break; set a 1} finally {puts z}; puts $a}\nset a 1",
+            false,
+        ),
+        ("try {puts x; set a 1} finally {puts $a}", true),
+        ("try {puts x; if {$c} {set a 1}} finally {puts z}", true),
+        (
+            "try {puts x; set a 1} on error {} {} finally {puts z}",
+            true,
+        ),
+        (
+            "catch {try {puts x; error e; set a 1} finally {puts z}}",
+            true,
+        ),
+        ("try {puts x; set a 1} finally {unset -nocomplain a}", true),
+        (
+            "while 1 {try {puts x; if {!$c} break; set a 1} finally {puts z}; break}",
+            true,
+        ),
+        (
+            "try {try {puts x; set a 1} finally {puts z}} on error {} {}",
+            true,
+        ),
+    ] {
+        for read in ["puts $a", "return $a"] {
+            let source = format!("proc p c {{\n{body}\n{read}\n}}\np 0\n");
+            let found = w210_positions(&source, "tcl8.6");
+            assert_eq!(!found.is_empty(), reported, "{source}");
+        }
+    }
+}
+
+/// #3126, #3152: words run left to right, so a read ahead of the write beside
+/// it is of an unset variable.
+#[test]
+fn w210_a_read_ahead_of_the_write_beside_it_is_reported_3126() {
+    for (body, reported) in [
+        ("expr {$x + [set x 1]}", true),
+        ("expr {[set x 1] + $x}", false),
+        ("set y [expr {$x + [set x 1]}]", true),
+        ("set y [set x 1]$x", false),
+        ("set y $x[set x 1]", true),
+        ("while {$x && [set x 1]} {}", true),
+        ("while {[set x 0] || $x} {}", false),
+        ("if {$x && [set x 1]} {}", true),
+        ("if {[set x 1] && $x} {}", false),
+        (
+            "if {[clock seconds]} {} elseif {$x ? [set x 1] : 2} {}",
+            true,
+        ),
+        ("foreach v [list $x [set x 1]] {}", true),
+        ("foreach v [list [set x 1] $x] {}", false),
+        ("switch $x[set x 1] {a {}}", true),
+        ("puts [list $x [gets stdin x]]", true),
+        ("puts [list [gets stdin x] $x]", false),
+        ("puts [list $x [regexp a a x]]", true),
+        ("puts [list $x [lassign 1 x]]", true),
+        ("puts [list $x [catch {} x]]", true),
+        ("puts [list [catch {} x] $x]", false),
+        ("foreach i {1 2} {puts [incr a($x)]; set x 1}", true),
+        ("foreach i {1 2} {puts [append a($x) 1]; set x 1}", true),
+        ("set k a; puts [list [incr c($k)] $x]", true),
+        ("set k a; puts [list [incr c($k)] $k $c(a)]", false),
+    ] {
+        let source = format!("proc p {{}} {{{body}}}\np\n");
+        let found = w210_positions(&source, "tcl8.6");
+        assert_eq!(!found.is_empty(), reported, "{source}{found:?}");
+    }
+}
+
+/// #3143: an array a script starts holds only the elements it gave it.
+#[test]
+fn w210_an_array_a_test_body_starts_has_no_other_element_3143() {
+    for (body, reported) in [
+        ("regexp {a} a m(1); puts $m(2)", true),
+        ("regexp {a} a m(1); puts $m(1)", false),
+        ("regexp {a} a m(1); set k 2; set m($k) 1; puts $m(2)", false),
+        ("array set m {2 b}; regexp {a} a m(1); puts $m(2)", false),
+    ] {
+        let source = format!(
+            "package require tcltest\nnamespace import ::tcltest::*\ntest t1 {{d}} -body {{{body}}}\n"
+        );
+        let found = w210_positions(&source, "tcl8.6");
+        assert_eq!(!found.is_empty(), reported, "{source}{found:?}");
+    }
+}
+
+/// #3270: a helper that takes a list of names sets those and no other.
+#[test]
+fn w210_a_helper_given_a_list_of_names_sets_those_3270() {
+    let helper = "proc h {l} {foreach n $l {upvar 1 $n v; set v 1}}\n";
+    for (body, reported) in [
+        ("h {a b}; puts $a$b", false),
+        ("h {a b}; puts $c", true),
+        ("h $l; puts $c", false),
+    ] {
+        let source = format!("{helper}proc q {{l}} {{{body}}}\nq {{a b}}\n");
+        let found = w210_positions(&source, "tcl8.6");
+        assert_eq!(!found.is_empty(), reported, "{source}{found:?}");
+    }
+}
+
+/// #3279, #3280, #3470: a caught script sets nothing past where it certainly
+/// leaves.
+#[test]
+fn w210_a_caught_script_that_leaves_first_sets_nothing_3279() {
+    let helpers = "proc bad {} {error no}\n\
+                   proc h n {upvar 1 $n v; set v 1}\n\
+                   proc late n {bad; upvar 1 $n v; set v 1}\n\
+                   proc worse {} {bad}\n\
+                   proc later n {worse; upvar 1 $n v; set v 1}\n\
+                   proc early n {upvar 1 $n v; set v 1; bad}\n";
+    for (script, reported) in [
+        ("while {1} {foreach i {1} {return}}; h a", true),
+        ("while {1} {foreach i {1} {break}; break}; h a", false),
+        ("try {while {1} {return}} on error {} {}; h a", true),
+        ("for {return} {1} {} {h a; break}", true),
+        (
+            "try {h a; error x} on error {} {return} finally {unset a}",
+            true,
+        ),
+        ("try {error x} on error {} {return} finally {h a}", false),
+        ("late a", true),
+        ("later a", true),
+        ("early a", false),
+        ("h a [error x]", true),
+        ("h a", false),
+    ] {
+        for run in [
+            format!("catch {{{script}}}\nputs $a\n"),
+            format!("proc p {{}} {{\ncatch {{{script}}}\nputs $a\n}}\np\n"),
+        ] {
+            let source = format!("{helpers}{run}");
+            let found = w210_positions(&source, "tcl8.6");
+            assert_eq!(!found.is_empty(), reported, "{source}{found:?}");
+        }
+    }
+}
+
+/// #3541: a script a computed command is given may set the name in a `switch`
+/// arm.
+#[test]
+fn w210_a_switch_arm_of_a_given_script_binds_3541() {
+    for (script, reported) in [
+        (
+            "switch -- $n {a {set v 1} default {set v 2}}; puts $v",
+            false,
+        ),
+        ("switch -- $n {a {puts 1} default {puts 2}}; puts $v", true),
+    ] {
+        let source = format!("proc p {{t}} {{\n    $t walk root n {{{script}}}\n}}\n");
+        let found = w210_positions(&source, "tcl8.6");
+        assert_eq!(!found.is_empty(), reported, "{source}{found:?}");
+    }
+}
+
+/// The right side of `&&`, `||` and `?:` sees what the left side did on the
+/// way to it, in a procedure and in a test body alike.
+#[test]
+fn w210_a_condition_passes_on_what_its_left_side_wrote_3126() {
+    for (body, reported) in [
+        ("if {[scan $c %d x] == 1 && $x} {puts $x}", false),
+        ("if {[scan $c %d%d x y] == 1 && $y} {}", true),
+        ("if {[scan $c %d x] != 1 || $x} {puts 1}", false),
+        ("if {[regexp a $c x] && $c && $x} {puts $x}", false),
+        ("puts [expr {[regexp a $c x] || $x eq {a}}]", true),
+        ("puts [expr {[regexp a $c x] ? $x : {}}]", false),
+        ("puts [expr {![regexp a $c x] ? $x : {}}]", true),
+        ("if {$c && [set x 1] && $x} {puts 1}", false),
+        ("if {$c && [set x 1] || $x} {puts 1}", true),
+        ("if {$c && ([set x 1] || $c) && $x} {puts 1}", false),
+        ("if {$c && ($c || [set x 1]) && $x} {puts 1}", true),
+        ("if {!($c && [set x 1])} {} elseif {$x} {}", false),
+        ("if {![catch {set x [foo]}] && $x} {puts 1}", false),
+        ("if {[catch {set x [foo]}] == 0 && $x} {puts 1}", false),
+        ("if {[catch {if {$c} {set x 1}}] == 0 && $x} {}", true),
+    ] {
+        for source in [
+            format!("proc p {{c}} {{{body}}}\n"),
+            format!("package require tcltest\nset c 1\n::tcltest::test t d -body {{{body}}}\n"),
+        ] {
+            let found = w210_positions(&source, "tcl8.6");
+            assert_eq!(!found.is_empty(), reported, "{source}{found:?}");
+        }
+    }
+}
+
+/// #3126: a condition that also writes says nothing of the names bound on
+/// every path to it. The forms are Tcllib's.
+#[test]
+fn w210_a_condition_that_writes_keeps_the_names_bound_before_it_3126() {
+    let test = "if {[file executable $x] && ![info exists var($x)]} {set var($x) .}";
+    for body in [
+        format!("set x 1; while {{[string equal a $x]}} {{set x 2}}; {test}"),
+        format!(
+            "foreach x $c {{while {{[string equal a $c]}} {{set x 2}}; {test}; if {{[catch {{exec $x}} d]}} {{continue}}}}"
+        ),
+        "foreach x $c {if {[string equal [set mask [foo $x]] {}]} {set y 1}}".to_string(),
+        "array set parts {}; set x {a(.)}; if {![regexp $x $c match parts(host)]} {error $c}"
+            .to_string(),
+        "set x [foo]; set f [open $x w]; puts $f 1; close $f; set r [catch {exec sh $x} res]"
+            .to_string(),
+        "dict for {x h} [foo] {if {[catch {open $x} fd]} {set o {}} else {set o [read $fd]}}"
+            .to_string(),
+        "if {$c && [binary scan $c S x] && [expr {$x & 0xFFE0}] == 65504} {puts 1}".to_string(),
+    ] {
+        let source = format!("proc p {{c}} {{{body}}}\n");
+        let found = w210_positions(&source, "tcl8.6");
+        assert!(found.is_empty(), "{source}{found:?}");
+    }
+    let source = format!("proc p {{c}} {{while {{[string equal a $c]}} {{set x 2}}; {test}}}\n");
+    assert!(!w210_positions(&source, "tcl8.6").is_empty(), "{source}");
+}
+
+/// #3413: a store silences only the handlers that may run after it.
+#[test]
+fn w210_a_handler_ahead_of_every_store_reads_nothing_3413() {
+    let handler = |head: &str, body: &str| format!("when {head} {{\n    {body}\n}}\n");
+    let accepted =
+        |priority: u32, body: &str| handler(&format!("CLIENT_ACCEPTED priority {priority}"), body);
+    let (read, store) = ("log local0. $v", "set v 1");
+    for (source, reported) in [
+        (
+            handler("CLIENT_ACCEPTED", "pool $v")
+                + &handler("HTTP_REQUEST", store)
+                + &handler("HTTP_RESPONSE", read),
+            vec![(2, 10)],
+        ),
+        (
+            accepted(100, read) + &accepted(200, store) + &accepted(300, read),
+            vec![(2, 17)],
+        ),
+        (
+            handler("HTTP_REQUEST", store) + &handler("HTTP_RESPONSE", read),
+            vec![],
+        ),
+    ] {
+        assert_eq!(w210_positions(&source, "f5-irules"), reported, "{source}");
+    }
+}
+
+/// #3397: a later event reads through a link, a computed name or a query.
+#[test]
+fn w211_a_read_that_does_not_name_the_variable_uses_the_store_3397() {
+    let program = |store: &str, read: &str| {
+        format!("when CLIENT_ACCEPTED {{\n    {store}\n}}\nwhen HTTP_REQUEST {{\n    {read}\n}}\n")
+    };
+    let unused = |source: &str| {
+        diagnostics_at(source, "f5-irules", &["W211"])
+            .iter()
+            .any(|(_, _, code)| code == "W211")
+    };
+    for (store, read) in [
+        ("set v a1", "upvar 0 v w; log local0. $w"),
+        ("set v a1", "set n v; log local0. [set $n]"),
+        ("set v a1", "log local0. [info vars]"),
+        ("set v(k) a1", "log local0. [array get v]"),
+        ("set v(k) a1", "log local0. [array names v]"),
+        ("set v(k) a1", "log local0. [array size v]"),
+        ("set v(k) a1", "log local0. [array exists v]"),
+    ] {
+        let source = program(store, read);
+        assert!(!unused(&source), "{source}");
+    }
+    let source = program("set v a1", "log local0. a");
+    assert!(unused(&source), "{source}");
+}
+
+/// A procedure whose name is computed is reported on as one with a name of its
+/// own: what the file's other procedures are told stays the same (#3568). `r`
+/// has the misspelling of Tcllib's `pki.tcl`.
+#[test]
+fn a_computed_definition_leaves_the_other_reports_alone_3568() {
+    let others = "proc p {} {\n    set prefix 1\n    puts x\n}\n\
+                  proc q {} {\n    set y 1\n    puts x\n    set y 2\n    puts $y\n}\n\
+                  proc r {l} {\n    set qualifers [list]\n    if {$l ne {}} {lappend qualifiers $l}\n    \
+                  puts x\n    return [list policy $qualifiers]\n}\n\
+                  proc s {} {\n    set a abc\n    puts x\n    incr a\n    return $a\n}\n";
+    for release in RELEASES {
+        let dialect = format!("tcl{release}");
+        for (computed, literal) in [
+            (
+                "foreach n {a b} {proc $n {} {return 1}}",
+                "foreach n {a b} {proc a {} {return 1}}",
+            ),
+            (
+                "proc def {n b} {uplevel 1 [list proc $n {} $b]}",
+                "proc def {n b} {uplevel 1 [list proc a {} $b]}",
+            ),
+            (
+                "proc def {n b} {proc $n {} $b}",
+                "proc def {n b} {proc a {} $b}",
+            ),
+        ] {
+            let reports = |definer: &str| {
+                let found = diagnostics_at(&format!("{definer}\n{others}"), &dialect, &[]);
+                found
+                    .into_iter()
+                    .filter(|(line, _, _)| *line > 1)
+                    .collect::<Vec<_>>()
+            };
+            let found = reports(computed);
+            for code in ["S100", "W210", "W211", "W220"] {
+                assert!(
+                    found.iter().any(|(_, _, reported)| reported == code),
+                    "{dialect}: {code}: {computed}: {found:?}"
+                );
+            }
+            assert_eq!(found, reports(literal), "{dialect}: {computed}");
+        }
+    }
+}
+
+/// A procedure whose name is computed does not cancel an `info exists` guard
+/// (#3644). A computed `rename` or alias, and a procedure named `info`, do.
+#[test]
+fn a_computed_definition_keeps_an_existence_guard_3644() {
+    let readers = |write: &str| {
+        "proc p {b} {\n    if {$b ne {}} {W}\n    if {[info exists m]} {puts $m}\n}\n\
+                   proc q {b} {\n    if {$b ne {}} {W}\n    if {![info exists m]} {return}\n    puts $m\n}\n\
+                   proc r {b} {\n    if {$b ne {}} {W}\n    puts $m\n}\n"
+        .replace('W', write)
+    };
+    for release in RELEASES {
+        let dialect = format!("tcl{release}");
+        for (definer, write, expected) in [
+            ("proc mk {n} {proc $n {} {}}", "set m 1", &[13][..]),
+            (
+                "proc mk {} {proc [namespace current]::g {} {}}",
+                "append m 1",
+                &[13],
+            ),
+            ("proc mk {n} {rename $n old}", "set m 1", &[4, 9, 13]),
+            (
+                "proc mk {n} {interp alias {} $n {} set}",
+                "set m 1",
+                &[4, 9, 13],
+            ),
+            // The call on line 8 runs that procedure, which reads no `m`.
+            ("proc info {args} {return 1}", "set m 1", &[4, 9, 13]),
+        ] {
+            let found = diagnostics_at(
+                &format!("{definer}\n{}", readers(write)),
+                &dialect,
+                &["W210"],
+            );
+            let lines: Vec<_> = found
+                .iter()
+                .filter(|(_, _, code)| code == "W210")
+                .map(|(line, _, _)| *line)
+                .collect();
+            assert_eq!(lines, expected, "{dialect}: {definer}: {found:?}");
+        }
+    }
+}
+
+/// A caught error gives `errorInfo` and `errorCode` a value (#3663). Each
+/// reported read stops with `no such variable` in Tcl 8.5 to 9.1, and none of
+/// the others does. Tcl 8.4 sets both at startup.
+#[test]
+fn a_caught_error_sets_the_error_variables_3663() {
+    let read = "puts $errorInfo";
+    let set = [
+        "catch {error boom} msg; puts $errorCode",
+        "if {[catch {error boom} msg]} {puts $errorInfo}",
+        "set failed [catch {expr {1/0}}]; puts $errorInfo",
+        "catch {catch {error a}}; puts $errorInfo",
+        "catch {catch {error a}; puts $errorInfo}",
+        "eval {catch {error a}}; puts $errorInfo",
+        "namespace eval n {catch {error a}}; puts $errorInfo",
+        "set s {error a}; catch $s; puts $errorInfo",
+        "proc p {} {catch {error a}}; proc q {} {p}; q; puts $errorInfo",
+        "foreach a {1 2} {catch {error a}; puts $errorInfo}",
+        "unset -nocomplain errorInfo; catch {error a}; puts $errorInfo",
+        "catch {string nosuch x}; puts $errorInfo",
+        "package require tcltest\n\
+         tcltest::test t {} {list [catch {expr 2/0}] $errorCode} {}",
+    ];
+    let absent = [
+        "puts $errorInfo; catch {error a}",
+        "catch {set y 1}; puts $errorInfo",
+        "catch {return -code error a}; puts $errorInfo",
+        "catch {string length a}; puts $errorInfo",
+        "catch {expr {1 + 1}}; puts $errorInfo",
+        "catch {error a}; unset errorInfo; puts $errorInfo",
+        "if 0 {catch {error a}}; puts $errorInfo",
+        "set a 0; if {$a} {catch {error a}}; puts $errorInfo",
+        "set a 0; if {$a && [catch {error a}]} {}; puts $errorInfo",
+        "proc p {} {catch {error a}}; puts $errorInfo",
+        "after 1 {catch {error a}}; puts $errorInfo",
+        "package require tcltest\n\
+         tcltest::test t {} -body {catch {set y 1}; puts $errorCode}",
+    ];
+    let count = |source: &str, dialect: &str| {
+        let found = diagnostics_at(source, dialect, &["W210"]);
+        found.iter().filter(|(_, _, code)| code == "W210").count()
+    };
+    for release in RELEASES {
+        let dialect = format!("tcl{release}");
+        for source in set {
+            assert_eq!(count(source, &dialect), 0, "{dialect}: {source}");
+        }
+        for source in absent {
+            let unset = source.contains("unset errorInfo");
+            let expected = usize::from(release != "8.4" || unset);
+            assert_eq!(count(source, &dialect), expected, "{dialect}: {source}");
+        }
+        if release != "8.4" && release != "8.5" {
+            for (script, expected) in [
+                (format!("try {{error a}} on error {{}} {{{read}}}"), 0),
+                (format!("try {{error a}} finally {{{read}}}"), 0),
+                (format!("try {{set y 1}} finally {{{read}}}"), 1),
+            ] {
+                assert_eq!(count(&script, &dialect), expected, "{dialect}: {script}");
+            }
+        }
+    }
+}
+
+/// A command without effects in a bracket of `test` leaves the test's scripts
+/// readable in the order they run (Tk's `winMsgbox.test`).
+#[test]
+fn a_bracket_without_effects_in_a_test_keeps_its_scripts_in_order_3663() {
+    let test = |name: &str, body: &str, result: &str| {
+        format!(
+            "test {name} d -constraints win -setup {{unset -nocomplain info}} \
+             -body {{{body}}} -result {result}\n"
+        )
+    };
+    let count = |tests: &str| {
+        let source = format!(
+            "package require tcltest\nnamespace import ::tcltest::*\nset w [gets stdin]\n{tests}"
+        );
+        let found = diagnostics_at(&source, "tcl8.6", &["W210"]);
+        found.iter().filter(|(_, _, code)| code == "W210").count()
+    };
+    let set = "array set info $w; puts $info(k)";
+    for result in [
+        "ok",
+        "[list ok [string repeat a 80]]",
+        "[string repeat a 80]",
+    ] {
+        let both = test("a", set, "x") + &test("b", set, result);
+        assert_eq!(count(&both), 0, "{result}");
+        for absent in ["puts $info(k)", "puts $info(k); array set info $w"] {
+            assert_eq!(count(&test("a", absent, result)), 1, "{result}: {absent}");
+        }
+    }
 }

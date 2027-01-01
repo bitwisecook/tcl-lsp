@@ -243,6 +243,26 @@ impl WordExpr {
         (source.provenance == Provenance::Source).then_some(source.span)
     }
 
+    /// The spelling of each `$name` this word substitutes itself, in order:
+    /// not those inside a `[…]`.
+    pub(crate) fn for_each_variable(&self, visit: &mut impl FnMut(&str)) {
+        match self {
+            Self::Variable { spelling, .. } => visit(spelling),
+            Self::Template { parts, .. } => {
+                for part in parts {
+                    if let WordPart::Variable { spelling, .. } = part {
+                        visit(spelling);
+                    }
+                }
+            }
+            Self::Expand { word, .. } => word.for_each_variable(visit),
+            Self::Literal { .. }
+            | Self::BracedLiteral { .. }
+            | Self::CommandSubstitution { .. }
+            | Self::Opaque { .. } => {}
+        }
+    }
+
     /// Recover the compatibility argv text used by existing consumers.
     #[must_use]
     pub fn legacy_text(&self) -> String {
@@ -434,6 +454,12 @@ pub enum SyntheticMarker {
     /// site widens. It sits *beside* the call it widens for, which is why
     /// naming the callee on it would make codegen run the callee twice.
     CallerFrameOpaque,
+    /// A callee that may write any global: it writes a name the source does
+    /// not show (`set $target 1`) or runs an unreadable script at the global
+    /// frame. The site widens as it does for [`Self::CallerFrameOpaque`], but
+    /// the callee reads no local of its caller. A caught script that may write
+    /// any name (`catch {return {*}$opts}`) has the same marker.
+    GlobalFrameOpaque,
     /// A call to code the module cannot see — a head the module cannot name
     /// (a literal it neither defines nor the registry ships, an alias to the
     /// unresolved-command handler, a binding the source-order timeline cannot
@@ -459,6 +485,23 @@ pub enum SyntheticMarker {
     /// The names are *may*-definitions of the statement, as the writes the arms
     /// of a `switch` make themselves are ([`crate::ssa::switch_may_defs`]).
     ArmWrites,
+    /// A link (`global`, `variable`, `upvar`) or a variable trace a statement
+    /// makes in this frame through a substitution or under another name,
+    /// stated as the command that makes it, with that command's words. What
+    /// the statement writes is stated beside it.
+    FrameLink,
+    /// The names a call passes to a package's command whose registry entry
+    /// does not say what it does with them
+    /// ([`tcl_registry::ResolvedInvocation::undescribed_operands`]). The
+    /// command may read or write each with `upvar`, so they are
+    /// may-definitions, as [`Self::ArmWrites`]'s are, and read-before-set
+    /// takes them as set.
+    PassedNames,
+    /// The links and variable traces the scripts of an opaque `catch` or `try`
+    /// make, which outlast the statement and are lowered nowhere else: each
+    /// name with the kinds of access that see it
+    /// ([`crate::var_observability::EscapeFlag`]).
+    ScriptLinks,
 }
 
 /// Where the statement whose words a [`SyntheticMarker::WordEffects`]
@@ -942,68 +985,94 @@ const MAX_FOR_EACH_STATEMENT_DEPTH: tcl_core_types::RecursionLimit =
 /// scan" contract (callers already tolerate this visitor skipping statements
 /// it cannot reach, e.g. inside opaque `Statement::Barrier`s).
 pub fn for_each_statement(script: &Script, visit: &mut impl FnMut(&Statement)) {
-    for_each_statement_inner(script, visit, 0);
+    for_each_statement_inner(script, &mut |_| (), visit, 0);
 }
 
-fn for_each_statement_inner(script: &Script, visit: &mut impl FnMut(&Statement), depth: u32) {
+fn for_each_statement_inner(
+    script: &Script,
+    enter: &mut impl FnMut(&Script),
+    visit: &mut impl FnMut(&Statement),
+    depth: u32,
+) {
+    enter(script);
     if MAX_FOR_EACH_STATEMENT_DEPTH.exceeded(depth) {
         return;
     }
     for stmt in &script.statements {
-        visit(stmt);
-        match stmt {
-            Statement::Block { body, .. }
-            | Statement::UpFrame { body, .. }
-            | Statement::While { body, .. }
-            | Statement::Catch { body, .. }
-            | Statement::Foreach { body, .. } => {
-                for_each_statement_inner(body, visit, depth + 1);
-            }
-            Statement::If {
-                clauses, else_body, ..
-            } => {
-                for c in clauses {
-                    for_each_statement_inner(&c.body, visit, depth + 1);
-                }
-                if let Some(b) = else_body {
-                    for_each_statement_inner(b, visit, depth + 1);
-                }
-            }
-            Statement::For {
-                init, next, body, ..
-            } => {
-                for_each_statement_inner(init, visit, depth + 1);
-                for_each_statement_inner(next, visit, depth + 1);
-                for_each_statement_inner(body, visit, depth + 1);
-            }
-            Statement::Try {
-                body,
-                handlers,
-                finally_body,
-                ..
-            } => {
-                for_each_statement_inner(body, visit, depth + 1);
-                for h in handlers {
-                    for_each_statement_inner(&h.body, visit, depth + 1);
-                }
-                if let Some(fb) = finally_body {
-                    for_each_statement_inner(fb, visit, depth + 1);
-                }
-            }
-            Statement::Switch {
-                arms, default_body, ..
-            } => {
-                for a in arms {
-                    if let Some(b) = &a.body {
-                        for_each_statement_inner(b, visit, depth + 1);
-                    }
-                }
-                if let Some(b) = default_body {
-                    for_each_statement_inner(b, visit, depth + 1);
-                }
-            }
-            _ => {}
+        for_each_statement_at(stmt, enter, visit, depth);
+    }
+}
+
+/// Visit every script nested in `stmt`, outer ones first.
+pub(crate) fn for_each_script_in(stmt: &Statement, enter: &mut impl FnMut(&Script)) {
+    for_each_statement_at(stmt, enter, &mut |_| (), 0);
+}
+
+/// `stmt` and every statement nested in it, as [`for_each_statement`] reads
+/// those of a script.
+pub(crate) fn for_each_statement_in(stmt: &Statement, visit: &mut impl FnMut(&Statement)) {
+    for_each_statement_at(stmt, &mut |_| (), visit, 0);
+}
+
+fn for_each_statement_at(
+    stmt: &Statement,
+    enter: &mut impl FnMut(&Script),
+    visit: &mut impl FnMut(&Statement),
+    depth: u32,
+) {
+    visit(stmt);
+    match stmt {
+        Statement::Block { body, .. }
+        | Statement::UpFrame { body, .. }
+        | Statement::While { body, .. }
+        | Statement::Catch { body, .. }
+        | Statement::Foreach { body, .. } => {
+            for_each_statement_inner(body, enter, visit, depth + 1);
         }
+        Statement::If {
+            clauses, else_body, ..
+        } => {
+            for c in clauses {
+                for_each_statement_inner(&c.body, enter, visit, depth + 1);
+            }
+            if let Some(b) = else_body {
+                for_each_statement_inner(b, enter, visit, depth + 1);
+            }
+        }
+        Statement::For {
+            init, next, body, ..
+        } => {
+            for_each_statement_inner(init, enter, visit, depth + 1);
+            for_each_statement_inner(next, enter, visit, depth + 1);
+            for_each_statement_inner(body, enter, visit, depth + 1);
+        }
+        Statement::Try {
+            body,
+            handlers,
+            finally_body,
+            ..
+        } => {
+            for_each_statement_inner(body, enter, visit, depth + 1);
+            for h in handlers {
+                for_each_statement_inner(&h.body, enter, visit, depth + 1);
+            }
+            if let Some(fb) = finally_body {
+                for_each_statement_inner(fb, enter, visit, depth + 1);
+            }
+        }
+        Statement::Switch {
+            arms, default_body, ..
+        } => {
+            for a in arms {
+                if let Some(b) = &a.body {
+                    for_each_statement_inner(b, enter, visit, depth + 1);
+                }
+            }
+            if let Some(b) = default_body {
+                for_each_statement_inner(b, enter, visit, depth + 1);
+            }
+        }
+        _ => {}
     }
 }
 
@@ -1049,6 +1118,9 @@ pub struct TryHandler {
     pub var_name: Option<String>,
     /// Variable bound to the options dict, if any.
     pub options_var: Option<String>,
+    /// The variable-list word when it substitutes (`on error $names …`): it
+    /// may bind any variable, and the two fields above are `None`.
+    pub vars_word: Option<String>,
     /// Handler body.
     pub body: Script,
     /// Source span of the handler body.
@@ -1058,6 +1130,16 @@ pub struct TryHandler {
     /// body (Tcl `try` semantics, mirroring `switch`). `body` is an
     /// empty script in that case — the `-` is *not* a command call.
     pub fallthrough: bool,
+}
+
+impl TryHandler {
+    /// The handler's own words that substitute, which Tcl evaluates before the
+    /// `try` runs its body: a computed `trap` selector and variable list.
+    pub(crate) fn substituted_words(&self) -> impl Iterator<Item = &str> {
+        let selector = (self.kind == HandlerMatch::ErrorCodePrefix && self.trap_pattern.is_none())
+            .then_some(self.match_arg.as_str());
+        selector.into_iter().chain(self.vars_word.as_deref())
+    }
 }
 
 /// A `switch` arm: pattern + body.
@@ -1095,6 +1177,9 @@ pub struct SwitchArm {
 pub struct ForeachIterator {
     /// Variable names assigned each iteration.
     pub vars: Vec<String>,
+    /// The variable-list word when it substitutes (`foreach $names …`): it may
+    /// bind any variable, and [`Self::vars`] is empty.
+    pub vars_word: Option<String>,
     /// Source text of the list argument.
     pub list_arg: String,
     /// Whether the *list* word was a brace-string literal
@@ -1475,6 +1560,10 @@ pub enum Statement {
         /// loop vars) while codegen barriers it to the `::tcl::array::for`
         /// ensemble invoke — see `lower_foreach_dispatch`.
         is_array_iteration: bool,
+        /// Whether this is `foreachLine var file body` (Tcl 9.0), whose word is
+        /// a file's name and not a list: the values are unknown and there may be
+        /// none. Codegen calls the command.
+        is_file_iteration: bool,
         /// Per-word source token metadata for the generic runtime fallback
         /// (the `dict for`/`map` barrier and the runtime `foreach`/`lmap`
         /// call), so braced var-lists / bodies are pushed verbatim and
@@ -1613,6 +1702,26 @@ impl Statement {
             tokens: Some(CommandTokens::marker(SyntheticMarker::UnseenCall)),
             foreach_groups: None,
         }
+    }
+
+    /// The array an `array for` reads. Its word names the array and substitutes
+    /// nothing, so no `$` scan sees the read.
+    #[must_use]
+    pub fn iterated_array(&self) -> Option<&str> {
+        let Self::Foreach {
+            iterators,
+            is_array_iteration: true,
+            ..
+        } = self
+        else {
+            return None;
+        };
+        let word = iterators.first()?;
+        Some(crate::naming::element_var_name_braced(
+            &word.list_arg,
+            word.list_braced,
+        ))
+        .filter(|name| !name.is_empty())
     }
 
     /// The definition point of what the `[…]` substitutions in a statement's
@@ -1927,6 +2036,9 @@ pub struct OoDefinitionEvidence {
     /// object's namespace current and create a command there that shadows a
     /// relative head in that object's method bodies (#2607).
     pub receiver_namespace_script_reachable: bool,
+    /// The loop jumps a command that a member forwards a method to may make:
+    /// that of `break` itself, or either for one the registry does not know.
+    pub forwarded_jumps: crate::cfg_builder::jumps::LoopJumps,
 }
 
 /// What a [`Module`]'s top level holds.
@@ -1983,6 +2095,27 @@ impl DeferredWrites {
     }
 }
 
+/// The variable traces that commands of the module's bodies install.
+///
+/// Lowering also finds traces in scripts the module only spells, such as
+/// `uplevel 1 [list trace add variable $v read cb]`. Those stop a rewrite, but
+/// they are too weak a sign to call the variables' values tainted.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct StatedVariableTraces {
+    /// The literal names, the leading `::` stripped.
+    pub names: std::collections::BTreeSet<String>,
+    /// A command traces a name computed at run time.
+    pub any: bool,
+}
+
+impl StatedVariableTraces {
+    /// Whether one of these traces may watch `name`.
+    #[must_use]
+    pub fn may_watch(&self, name: &str) -> bool {
+        self.any || self.names.contains(name)
+    }
+}
+
 /// The fact of a build with no module to scan: no callback writes anything.
 pub static NO_DEFERRED_WRITES: DeferredWrites = DeferredWrites {
     names: std::collections::BTreeSet::new(),
@@ -1990,6 +2123,19 @@ pub static NO_DEFERRED_WRITES: DeferredWrites = DeferredWrites {
     reads: std::collections::BTreeSet::new(),
     reads_any: false,
 };
+
+/// What a definition whose name is computed (`proc $name …`) is taken to
+/// define (#3385, #3568).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+pub enum ComputedDefinitions {
+    /// It may take over any command, so every later call may run code no
+    /// analysis sees. Rewrites and code generation have to allow for that.
+    #[default]
+    MayReplaceAny,
+    /// It has a name of its own, as reports take it to have. Text a callee
+    /// evaluates changes nothing for a report either (#3667).
+    HaveNewNames,
+}
 
 /// A top-level module: procedures + top-level script.
 ///
@@ -2021,6 +2167,8 @@ pub struct Module {
     /// Whether lowering deliberately preserved ordinary command dispatch for
     /// every invocation (trace/invalidation recovery compilation).
     pub plain_command_dispatch: bool,
+    /// What a definition whose name is computed (`proc $name …`) defines.
+    pub computed_definitions: ComputedDefinitions,
     /// How the emulated release evaluates the commands of [`Self::top_level`]
     /// itself; the bodies those commands evaluate it compiles all the same.
     pub top_level_evaluation: CommandEvaluation,
@@ -2154,8 +2302,13 @@ pub struct Module {
     /// `true` when a variable-trace install/remove call was seen with a
     /// non-literal variable-name target (`trace add variable $name ...`).
     /// Forces the propagation optimiser to treat *every* variable as
-    /// potentially traced.
+    /// potentially traced. Also set for a trace on a link to a variable of
+    /// another frame (`upvar 1 $n v; trace add variable v ...`).
     pub has_dynamic_variable_trace: bool,
+    /// The part of [`Self::traced_variables`] and
+    /// [`Self::has_dynamic_variable_trace`] that the module's own commands
+    /// state, see [`StatedVariableTraces`].
+    pub stated_variable_traces: StatedVariableTraces,
     /// The variables the scripts the module stores as callbacks write — see
     /// [`DeferredWrites`]. Populated after lowering, beside
     /// [`Self::traced_variables`].
@@ -2773,6 +2926,7 @@ mod tests {
             span: Span::new(0, 30),
             iterators: vec![ForeachIterator {
                 vars: vec!["k".into(), "v".into()],
+                vars_word: None,
                 list_arg: "$dict".into(),
                 list_braced: false,
             }],
@@ -2782,6 +2936,7 @@ mod tests {
             raw_args: Vec::new(),
             is_dict_iteration: true,
             is_array_iteration: false,
+            is_file_iteration: false,
             raw_tokens: None,
         };
         if let Statement::Foreach {
@@ -2830,6 +2985,7 @@ mod tests {
                 trap_pattern: None,
                 var_name: Some("e".into()),
                 options_var: None,
+                vars_word: None,
                 body: Script::new(),
                 body_span: Span::new(30, 40),
                 fallthrough: false,

@@ -72,11 +72,15 @@
 //! on both interpreters) has no declaring row of its own, because its name is
 //! not written anywhere.
 
+mod ensembles;
+mod imports;
 #[cfg(not(target_family = "wasm"))]
 pub mod persistence;
+mod program;
 #[cfg(not(target_family = "wasm"))]
 mod schema;
 
+use std::cell::LazyCell;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 
@@ -88,11 +92,16 @@ use crate::workspace_symbols::{
 use tcl_compiler::analyser::class_hierarchy::{build_tail_index, resolve_class_name};
 use tcl_compiler::analyser::namespace_exports::{self, ExportEvent, ExportSet};
 use tcl_compiler::analyser::{
-    AnalysisResult, ClassDef, MemberRetractionRecord, MemberSide, WorkspaceClassDefs,
+    AnalysisResult, ClassDef, MemberRetractionRecord, MemberSide, TestNameUse, WorkspaceClassDefs,
 };
 use tcl_compiler::ir::MethodKind;
+use tcl_compiler::signature_scan::types::EnsembleSubcommandProvenance;
 use tcl_lexer::Span;
 use tcl_registry::definer::DeclaredMemberVisibility;
+
+use ensembles::EnsembleIndex;
+pub use ensembles::{ExportRenameBreak, WorkspaceEnsemble, WorkspaceObjectCommand};
+pub use program::Program;
 
 /// The class-object side's member kind — [`MethodKind::ClassMethod`]'s
 /// spelling, which the analyser records on every class-side member and this
@@ -139,6 +148,9 @@ pub struct WorkspaceProc {
     /// `tcl_compiler::analyser::AnalysisResult::offset_is_inside_any_definition_body`
     /// already applies same-file in `resolve_called_proc`.
     pub nested: bool,
+    /// Whether its document declares the name more than once; this is the last
+    /// declaration.
+    pub redeclared: bool,
 }
 
 /// One class definition recorded in the workspace index.
@@ -161,9 +173,8 @@ pub struct WorkspaceClass {
     /// each entry carries its receiver kind and its
     /// **effective export state** at the end of this record's body, so
     /// cross-file dispatch can honour `TclOO` visibility instead of treating
-    /// every name as callable.  Spans aren't stored — the server
-    /// re-analyses each family member's document to collect the precise
-    /// decl / call sites.
+    /// every name as callable.  The server re-analyses each family member's
+    /// document to collect the precise decl / call sites.
     pub methods: Vec<WorkspaceMethod>,
     /// Methods this record explicitly `export`s **on the instance side** (an
     /// `oo::define` extension stub can flip visibility on a class defined
@@ -519,6 +530,11 @@ pub struct WorkspaceInvocation {
     /// either way.
     pub ensemble_dispatch:
         Option<tcl_compiler::signature_scan::types::EnsembleSubcommandProvenance>,
+    /// Every name the head could mean when this site is the first argument of
+    /// a call its own document cannot explain, and empty otherwise. Such a
+    /// site is a call of whatever an ensemble of the workspace dispatches
+    /// [`Self::name`] to, and of nothing when there is no such ensemble.
+    pub dispatch_heads: Vec<String>,
     /// Span of the innermost proc/class **body** containing this call site,
     /// within [`Self::uri`]; `None` when the call sits at load level.
     ///
@@ -643,6 +659,37 @@ pub struct WorkspaceNamespaceRef {
     pub span: Span,
     /// `true` for a declaring `namespace eval` name word.
     pub declares: bool,
+}
+
+/// An object that one document leaves in a variable or under a command name
+/// where another document of the program finds it.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub struct WorkspaceSharedObject {
+    /// Document that creates the object.
+    pub uri: String,
+    /// The namespace of the variable, `None` when `name` is a command.
+    pub variable_in: Option<String>,
+    /// The variable's simple name or the command's qualified name.
+    pub name: String,
+    /// The qualified name of the object's class.
+    pub class: String,
+}
+
+impl WorkspaceSharedObject {
+    /// The name without its namespace.
+    #[must_use]
+    pub fn simple_name(&self) -> &str {
+        tcl_syntax::naming::key_holder_and_tail(&self.name).1
+    }
+}
+
+/// A word that names a test, a constraint or a match mode, in one document.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WorkspaceTestName {
+    /// Document the word is in.
+    pub uri: String,
+    /// What it names, and where.
+    pub name: TestNameUse,
 }
 
 /// Whether a word carries a substitution marker, so its run-time text is not
@@ -1061,6 +1108,8 @@ pub struct WorkspaceNamespaceExport {
     pub range: Span,
     /// `true` for a `namespace export -clear` tombstone.
     pub clears: bool,
+    /// Span of the innermost proc or class body containing the event.
+    pub enclosing_body: Option<Span>,
 }
 
 impl WorkspaceNamespaceExport {
@@ -1141,6 +1190,7 @@ struct DocumentRecords {
     variable_refs: Vec<WorkspaceVariableRef>,
     variable_aliases: Vec<WorkspaceVariableAlias>,
     namespace_refs: Vec<WorkspaceNamespaceRef>,
+    test_names: Vec<WorkspaceTestName>,
     invocations: Vec<WorkspaceInvocation>,
     sources: Vec<WorkspaceSource>,
     /// Raw path-constant facts, straight from
@@ -1158,6 +1208,9 @@ struct DocumentRecords {
     command_links: Vec<WorkspaceCommandLink>,
     glob_imports: Vec<WorkspaceGlobImport>,
     namespace_exports: Vec<WorkspaceNamespaceExport>,
+    ensembles: Vec<WorkspaceEnsemble>,
+    shared_objects: Vec<WorkspaceSharedObject>,
+    object_commands: Vec<WorkspaceObjectCommand>,
     namespace_forgets: Vec<WorkspaceNamespaceForget>,
     command_deletions: Vec<WorkspaceCommandDeletion>,
     command_retirements: Vec<WorkspaceCommandRetirement>,
@@ -1314,6 +1367,8 @@ struct SettlementDependencies {
     command_links: Vec<WorkspaceCommandLink>,
     glob_imports: Vec<WorkspaceGlobImport>,
     namespace_exports: Vec<WorkspaceNamespaceExport>,
+    ensembles: Vec<WorkspaceEnsemble>,
+    object_commands: Vec<WorkspaceObjectCommand>,
     namespace_forgets: Vec<WorkspaceNamespaceForget>,
     command_deletions: Vec<WorkspaceCommandDeletion>,
     command_retirements: Vec<WorkspaceCommandRetirement>,
@@ -1348,6 +1403,8 @@ impl DocumentRecords {
             command_links: self.command_links.clone(),
             glob_imports: self.glob_imports.clone(),
             namespace_exports: self.namespace_exports.clone(),
+            ensembles: self.ensembles.clone(),
+            object_commands: self.object_commands.clone(),
             namespace_forgets: self.namespace_forgets.clone(),
             command_deletions: self.command_deletions.clone(),
             command_retirements: self.command_retirements.clone(),
@@ -1372,6 +1429,7 @@ impl DocumentRecords {
             variable_refs,
             variable_aliases,
             namespace_refs,
+            test_names,
             invocations,
             sources,
             contributes_auto_path,
@@ -1383,6 +1441,9 @@ impl DocumentRecords {
             command_links,
             glob_imports,
             namespace_exports,
+            ensembles,
+            object_commands,
+            shared_objects,
             namespace_forgets,
             command_deletions,
             command_retirements,
@@ -1397,6 +1458,7 @@ impl DocumentRecords {
         variable_refs.clear();
         variable_aliases.clear();
         namespace_refs.clear();
+        test_names.clear();
         invocations.clear();
         sources.clear();
         package_requires.clear();
@@ -1406,6 +1468,9 @@ impl DocumentRecords {
         command_links.clear();
         glob_imports.clear();
         namespace_exports.clear();
+        ensembles.clear();
+        object_commands.clear();
+        shared_objects.clear();
         namespace_forgets.clear();
         command_deletions.clear();
         command_retirements.clear();
@@ -1520,6 +1585,38 @@ impl DocumentRecords {
         }
     }
 
+    fn index_invocations(&mut self, uri: &str, analysis: &AnalysisResult) {
+        let bodies = WorkspaceIndex::enclosing_body_spans(
+            analysis,
+            &analysis
+                .command_invocations
+                .iter()
+                .map(|inv| inv.range.start())
+                .collect::<Vec<_>>(),
+        );
+        // A call that this document alone decides settles nowhere else.
+        let decided = crate::definition::calls_decided_here(analysis);
+        for (inv, enclosing_body) in analysis.command_invocations.iter().zip(bodies) {
+            let settles = !decided.contains(&inv.range.start());
+            self.invocations.push(WorkspaceInvocation {
+                uri: uri.to_owned(),
+                name: inv.name.clone(),
+                resolution_candidates: if settles {
+                    inv.resolution_candidates.clone()
+                } else {
+                    Vec::new()
+                },
+                resolved_user_definition: resolved_user_definition(inv).filter(|_| settles),
+                range: inv.range,
+                indirect: inv.indirect,
+                rename_safe: inv.rename_safe,
+                ensemble_dispatch: inv.ensemble_dispatch,
+                dispatch_heads: Vec::new(),
+                enclosing_body,
+            });
+        }
+    }
+
     /// Lift one document's analysis into this record set.
     ///
     /// The caller ([`WorkspaceIndex::add_document`]) has already cleared the
@@ -1542,6 +1639,9 @@ impl DocumentRecords {
                 arity: proc_def.arity(),
                 name_span: proc_def.name_span,
                 nested: analysis.offset_is_inside_any_definition_body(proc_def.name_span.start()),
+                redeclared: analysis
+                    .superseded_procs
+                    .contains_key(&proc_def.qualified_name),
             });
         }
         self.index_classes(uri, analysis);
@@ -1556,27 +1656,14 @@ impl DocumentRecords {
         }
         self.index_variables(uri, analysis);
         self.index_namespace_refs(uri, analysis);
-        let bodies = WorkspaceIndex::enclosing_body_spans(
-            analysis,
-            &analysis
-                .command_invocations
-                .iter()
-                .map(|inv| inv.range.start())
-                .collect::<Vec<_>>(),
-        );
-        for (inv, enclosing_body) in analysis.command_invocations.iter().zip(bodies) {
-            self.invocations.push(WorkspaceInvocation {
+        self.test_names
+            .extend(analysis.test_names.iter().map(|name| WorkspaceTestName {
                 uri: uri.to_owned(),
-                name: inv.name.clone(),
-                resolution_candidates: inv.resolution_candidates.clone(),
-                resolved_user_definition: resolved_user_definition(inv),
-                range: inv.range,
-                indirect: inv.indirect,
-                rename_safe: inv.rename_safe,
-                ensemble_dispatch: inv.ensemble_dispatch,
-                enclosing_body,
-            });
-        }
+                name: name.clone(),
+            }));
+        self.index_invocations(uri, analysis);
+        self.index_ensembles(uri, analysis);
+        self.index_shared_objects(uri, analysis);
         self.contributes_auto_path |= !analysis.auto_path_entries.is_empty();
         self.index_sources(uri, analysis);
         for pr in &analysis.package_requires {
@@ -1627,6 +1714,7 @@ impl DocumentRecords {
                 at: exp.range.start(),
                 range: exp.range,
                 clears: exp.clears,
+                enclosing_body: analysis.innermost_definition_body_span(exp.range.start()),
             });
         }
         self.index_import_lifecycle(uri, analysis);
@@ -1703,10 +1791,48 @@ impl DocumentRecords {
                     .class_command_fallback
                     .constructs_named_instance(),
                 constructor_spans: class_def.constructors.iter().map(|c| c.name_span).collect(),
-                record: Arc::new(class_def.clone()),
+                record: Arc::new(analysis.class_with_object_state(class_def)),
                 object_methods: class_object_method_names(analysis, &class_def.qualified_name),
             });
         }
+    }
+
+    fn index_shared_objects(&mut self, uri: &str, analysis: &AnalysisResult) {
+        let row = |variable_in, name: &str, class: &str| WorkspaceSharedObject {
+            uri: uri.to_owned(),
+            variable_in,
+            name: name.to_owned(),
+            class: class.to_owned(),
+        };
+        let facts = &analysis.object_handle_facts;
+        let mut rows: Vec<WorkspaceSharedObject> = facts
+            .namespace_variables()
+            .map(|(namespace, name, class)| row(Some(namespace.to_owned()), name, class))
+            .collect();
+        rows.extend(
+            analysis
+                .instance_command_bindings
+                .iter()
+                .map(|object| row(None, &object.qualified_name, &object.class_q)),
+        );
+        // `oo::copy $a name` has no such binding.
+        rows.extend(
+            analysis
+                .created_instance_commands
+                .iter()
+                .filter_map(|name| Some((name, analysis.instance_classes.get(name)?)))
+                .map(|(name, class)| row(None, &tcl_syntax::naming::qualify("::", name), class))
+                .filter(|object| {
+                    !analysis.instance_command_bindings.iter().any(|binding| {
+                        binding.class_q == object.class
+                            && tcl_syntax::naming::key_holder_and_tail(&binding.qualified_name).1
+                                == object.simple_name()
+                    })
+                }),
+        );
+        rows.sort_unstable();
+        rows.dedup();
+        self.shared_objects.extend(rows);
     }
 
     /// Lift a document's `namespace forget` events and command **destructions**
@@ -1744,6 +1870,35 @@ impl DocumentRecords {
                 qualified_name,
                 at: *at,
             });
+        }
+        // Deleting a namespace also deletes every import of its commands.
+        for (namespace, at) in &analysis.deleted_namespaces {
+            let mut names: Vec<&String> = analysis
+                .proc_declaration_sites
+                .iter()
+                .map(|(name, span)| (name, span.start()))
+                .chain(
+                    analysis
+                        .all_classes
+                        .iter()
+                        .map(|(name, class)| (name, class.name_span.start())),
+                )
+                .filter(|&(name, declared)| {
+                    let (holder, _) = tcl_syntax::naming::key_holder_and_tail(name);
+                    declared < *at
+                        && tcl_compiler::realm::namespace_tree_contains(namespace, holder)
+                })
+                .map(|(name, _)| name)
+                .collect();
+            names.sort_unstable();
+            names.dedup();
+            for name in names {
+                self.command_deletions.push(WorkspaceCommandDeletion {
+                    uri: uri.to_owned(),
+                    qualified_name: tcl_syntax::naming::normalise_qualified_name(name),
+                    at: *at,
+                });
+            }
         }
     }
 
@@ -1909,6 +2064,17 @@ impl DocumentRecords {
             };
             let nested = analysis.offset_is_inside_any_definition_body(at);
             let captured = captured_rename_source(analysis, old, at);
+            if let Some(forgotten) = captured
+                .lives_with
+                .as_deref()
+                .and_then(|source| renamed_import_forgotten(analysis, new, source, at))
+            {
+                self.command_retirements.push(WorkspaceCommandRetirement {
+                    uri: uri.to_owned(),
+                    qualified_name: normalise_qualified_name(new),
+                    at: forgotten,
+                });
+            }
             self.command_links.push(WorkspaceCommandLink {
                 uri: uri.to_owned(),
                 linked_qname: normalise_qualified_name(new),
@@ -1934,6 +2100,35 @@ impl DocumentRecords {
             }
         }
     }
+}
+
+/// Where a load-level `namespace forget ::src::name` after `renamed_at` takes
+/// away `new`, an import of `source` that was renamed: a qualified pattern
+/// matches the command an import runs, not the name it now has. A simple
+/// pattern matches the name, so it leaves `new` alone (tclsh 8.4.20 to 9.1.0).
+fn renamed_import_forgotten(
+    analysis: &AnalysisResult,
+    new: &str,
+    source: &str,
+    renamed_at: u32,
+) -> Option<u32> {
+    use tcl_syntax::naming::key_holder_and_tail;
+
+    let (holder, _) = key_holder_and_tail(new);
+    let (source_ns, tail) = key_holder_and_tail(source);
+    analysis
+        .namespace_forgets
+        .iter()
+        .filter(|forget| {
+            forget.ns.trim_start_matches("::") == holder.trim_start_matches("::")
+                && forget.source_ns.as_deref().is_some_and(|ns| {
+                    ns.trim_start_matches("::") == source_ns.trim_start_matches("::")
+                })
+                && tcl_syntax::glob::string_match(&forget.pattern, tail)
+        })
+        .map(|forget| forget.range.start())
+        .filter(|&at| at > renamed_at && !analysis.offset_is_inside_any_definition_body(at))
+        .min()
 }
 
 /// Whether the analyser recorded the `rename old …` at `at` as retiring `old`.
@@ -2212,10 +2407,19 @@ pub struct WorkspaceIndex {
     /// [`WorkspaceIndex::run_order`].
     run_order: Derived<crate::source_graph::RunOrder>,
     source_order: Derived<SourceOrder>,
+    load_graph: Derived<program::LoadGraph>,
+    /// See [`WorkspaceIndex::imports_of`].
+    imports: Derived<program::ImportAnswer>,
     /// Per-document **imported** path constants — values source-graph
     /// ancestors establish before the document runs — see
     /// [`WorkspaceIndex::imported_constants`].
     imported_constants: Derived<HashMap<String, HashMap<String, String>>>,
+    /// See [`WorkspaceIndex::program_hierarchy`].
+    program_hierarchy: Derived<tcl_compiler::analyser::class_hierarchy::ClassHierarchy>,
+    /// See [`WorkspaceIndex::object_procedures`].
+    object_procedures: Derived<ProceduresByName>,
+    /// See [`WorkspaceIndex::answered_manufacturers`].
+    answered_manufacturers: Derived<AnsweredManufacturers>,
 }
 
 /// The host's `source`-path → document-URI resolver: `(sourcing document's
@@ -2263,23 +2467,23 @@ pub type ConstantFolder = fn(
 /// dropped by the mutation hook that bumps it.
 ///
 /// The workspace-indexing contract's rule 5 in one type, so the reset/build
-/// boilerplate is written once rather than per view. Excluded
-/// from equality and dropped on clone — the same discipline
-/// `tcl_compiler::analyser::HierarchyCache` uses for the class hierarchy it
-/// derives from `all_classes`. `Arc` because a caller may hold the view while
-/// the index it came from is dropped or re-derived.
+/// boilerplate is written once rather than per view. Excluded from equality.
+/// A clone shares the view until one of the two changes: a request works on a
+/// copy of the live index, and what it builds serves the next request too.
+/// `Arc` because a caller may hold the view while the index it came from is
+/// dropped or re-derived.
 #[derive(Debug)]
-struct Derived<T>(std::sync::OnceLock<Arc<T>>);
+struct Derived<T>(Arc<std::sync::OnceLock<Arc<T>>>);
 
 impl<T> Default for Derived<T> {
     fn default() -> Self {
-        Self(std::sync::OnceLock::new())
+        Self(Arc::default())
     }
 }
 
 impl<T> Clone for Derived<T> {
     fn clone(&self) -> Self {
-        Self::default()
+        Self(Arc::clone(&self.0))
     }
 }
 
@@ -2307,6 +2511,9 @@ impl<T> Derived<T> {
 /// invalidate a stored `(slot, index)` pair also bumps the generation and
 /// drops the [`Derived`] view holding it.
 type DocumentSettledTargets = Vec<(String, usize)>;
+
+/// The slot of the document and the place in its list, for each name.
+type ProceduresByName = HashMap<String, Vec<(usize, usize)>>;
 
 /// The workspace-wide reverse index used by find-references and code lenses:
 /// every invocation's settled target, grouped by that target's `::`-stripped
@@ -2409,10 +2616,20 @@ fn class_side_intercepts(class: &WorkspaceClass) -> bool {
     !class.record.class_filters.is_empty() || !class.record.class_object_relations.is_empty()
 }
 
+/// Each class's declarations of one method, as `(uri, kind, name span)`.
+type DeclarationSites<'a> = std::collections::HashMap<&'a str, Vec<(&'a str, &'a str, Span)>>;
+
+fn share_a_site(sites: &DeclarationSites<'_>, a: &str, b: &str) -> bool {
+    let (Some(here), Some(there)) = (sites.get(a), sites.get(b)) else {
+        return false;
+    };
+    here.iter().any(|site| there.contains(site))
+}
+
 /// The sorted names of the `oo::objdefine` methods `analysis` files under
 /// `class_q` or one of its relative spellings, for
 /// [`WorkspaceClass::object_methods`].
-fn class_object_method_names(analysis: &AnalysisResult, class_q: &str) -> Vec<String> {
+pub(crate) fn class_object_method_names(analysis: &AnalysisResult, class_q: &str) -> Vec<String> {
     let spellings = std::iter::once(class_q).chain(
         class_q
             .match_indices("::")
@@ -2751,6 +2968,8 @@ impl WorkspaceIndex {
         self.constant_folder = Some(fold);
         self.run_order = Derived::default();
         self.source_order = Derived::default();
+        self.load_graph = Derived::default();
+        self.imports = Derived::default();
         self.imported_constants = Derived::default();
         // The export snapshot captures the order, so it goes with it.
         self.export_snapshot = Derived::default();
@@ -2762,6 +2981,8 @@ impl WorkspaceIndex {
         self.source_entry_path = Some(path);
         self.run_order = Derived::default();
         self.source_order = Derived::default();
+        self.load_graph = Derived::default();
+        self.imports = Derived::default();
         self.imported_constants = Derived::default();
         self.export_snapshot = Derived::default();
     }
@@ -3117,6 +3338,10 @@ impl WorkspaceIndex {
     /// document contribution.
     fn invalidate(&mut self, resolution_inputs_changed: bool, changed_slot: usize) {
         self.generation = self.generation.wrapping_add(1);
+        self.program_hierarchy = Derived::default();
+        self.object_procedures = Derived::default();
+        self.answered_manufacturers = Derived::default();
+        self.imports = Derived::default();
         if resolution_inputs_changed {
             self.command_names = Derived::default();
             self.live_links = Derived::default();
@@ -3125,6 +3350,7 @@ impl WorkspaceIndex {
             self.export_snapshot = Derived::default();
             self.run_order = Derived::default();
             self.source_order = Derived::default();
+            self.load_graph = Derived::default();
             self.imported_constants = Derived::default();
             for settled in &self.settled_invocations {
                 settled.invalidate_all();
@@ -3299,7 +3525,7 @@ impl WorkspaceIndex {
     /// each other.
     pub fn add_document(&mut self, uri: &str, analysis: &AnalysisResult) {
         let revision = self.allocate_document_revision();
-        let slot = self.slot_for(uri);
+        let (slot, _) = self.slot_for(uri);
         // `add_document` intentionally accumulates multiple source-site views
         // for one URI.  That is a resolution-input change unless this is an
         // empty analysis, so favour the conservative full invalidation here;
@@ -3326,11 +3552,11 @@ impl WorkspaceIndex {
     /// without deleting a newer writer's records for the same URI.
     pub fn replace_document_with_revision(&mut self, uri: &str, analysis: &AnalysisResult) -> u64 {
         let revision = self.allocate_document_revision();
-        let slot = self.slot_for(uri);
+        let (slot, is_new) = self.slot_for(uri);
         let old = self.docs[slot].settlement_dependencies();
         self.clear_slot(slot).index_document(uri, analysis);
         self.document_revisions[slot] = revision;
-        let changed = old != self.docs[slot].settlement_dependencies();
+        let changed = is_new || old != self.docs[slot].settlement_dependencies();
         self.invalidate(changed, slot);
         revision
     }
@@ -3339,9 +3565,9 @@ impl WorkspaceIndex {
     /// in-process revision even when the seed was restored.
     pub fn replace_disk_seed(&mut self, uri: &str, seed: &DiskIndexSeed) {
         let revision = self.allocate_document_revision();
-        let slot = self.slot_for(uri);
-        let changed =
-            self.docs[slot].settlement_dependencies() != seed.records.settlement_dependencies();
+        let (slot, is_new) = self.slot_for(uri);
+        let changed = is_new
+            || self.docs[slot].settlement_dependencies() != seed.records.settlement_dependencies();
         self.docs[slot] = Arc::clone(&seed.records);
         self.document_revisions[slot] = revision;
         self.invalidate(changed, slot);
@@ -3349,7 +3575,7 @@ impl WorkspaceIndex {
 
     /// Append records for another source-site view of the same document.
     pub fn add_disk_seed(&mut self, uri: &str, seed: DiskIndexSeed) {
-        let slot = self.slot_for(uri);
+        let (slot, _) = self.slot_for(uri);
         let revision = self.allocate_document_revision();
         let current = Arc::make_mut(&mut self.docs[slot]);
         let DocumentRecords {
@@ -3360,6 +3586,7 @@ impl WorkspaceIndex {
             variable_refs,
             variable_aliases,
             namespace_refs,
+            test_names,
             invocations,
             sources,
             contributes_auto_path,
@@ -3371,6 +3598,9 @@ impl WorkspaceIndex {
             command_links,
             glob_imports,
             namespace_exports,
+            ensembles,
+            object_commands,
+            shared_objects,
             namespace_forgets,
             command_deletions,
             command_retirements,
@@ -3385,6 +3615,7 @@ impl WorkspaceIndex {
         current.variable_refs.extend(variable_refs);
         current.variable_aliases.extend(variable_aliases);
         current.namespace_refs.extend(namespace_refs);
+        current.test_names.extend(test_names);
         current.invocations.extend(invocations);
         current.sources.extend(sources);
         current
@@ -3397,6 +3628,9 @@ impl WorkspaceIndex {
         current.command_links.extend(command_links);
         current.glob_imports.extend(glob_imports);
         current.namespace_exports.extend(namespace_exports);
+        current.ensembles.extend(ensembles);
+        current.object_commands.extend(object_commands);
+        current.shared_objects.extend(shared_objects);
         current.namespace_forgets.extend(namespace_forgets);
         current.command_deletions.extend(command_deletions);
         current.command_retirements.extend(command_retirements);
@@ -3405,14 +3639,16 @@ impl WorkspaceIndex {
     }
 
     /// `uri`'s slot, allocating one — the most recently freed, else a fresh
-    /// one — if it has none.
+    /// one — if it has none. Also whether it had none: the views that hold an
+    /// entry for each slot, or know the names of the files, are then outdated,
+    /// even if the document defines nothing.
     ///
     /// The free list is LIFO so that the server's remove-then-add re-index
     /// hands the document straight back the slot it just gave up, keeping its
     /// position (and its tables' allocations) across a publish.
-    fn slot_for(&mut self, uri: &str) -> usize {
+    fn slot_for(&mut self, uri: &str) -> (usize, bool) {
         if let Some(&slot) = self.slots.get(uri) {
-            return slot;
+            return (slot, false);
         }
         let slot = if let Some(free) = self.free_slots.pop() {
             free
@@ -3422,7 +3658,7 @@ impl WorkspaceIndex {
             self.docs.len() - 1
         };
         self.slots.insert(uri.to_owned(), slot);
-        slot
+        (slot, true)
     }
 
     /// Allocate a token which no earlier document revision in this index has
@@ -3850,6 +4086,37 @@ impl WorkspaceIndex {
     #[must_use]
     pub fn foreign_class_defs(&self, uri: &str) -> Option<WorkspaceClassDefs> {
         self.foreign_class_lookup().defs_for(uri)
+    }
+
+    /// Whether a class of the workspace, or its own object, has a member of this
+    /// name.
+    #[must_use]
+    pub fn names_a_member(&self, name: &str) -> bool {
+        self.classes().any(|class| {
+            class.defines_method(name)
+                || class.arrives_method(name)
+                || class.object_methods.iter().any(|method| method == name)
+        })
+    }
+
+    /// Every class of the workspace with its superclasses, mixins and members,
+    /// joined from the files that write them.
+    #[must_use]
+    pub fn program_hierarchy(
+        &self,
+    ) -> Arc<tcl_compiler::analyser::class_hierarchy::ClassHierarchy> {
+        self.program_hierarchy.get_or_build(|| {
+            let mut records = WorkspaceClassDefs::new();
+            for class in self.live_classes() {
+                let known = records.entry(class.qualified_name.clone()).or_default();
+                if !known.contains(&class.record) {
+                    known.push(Arc::clone(&class.record));
+                }
+            }
+            let mut classes = std::collections::HashMap::new();
+            tcl_compiler::analyser::program_objects::join_classes(&mut classes, &records);
+            tcl_compiler::analyser::class_hierarchy::build_class_hierarchy(classes)
+        })
     }
 
     /// The class tables [`ForeignClassLookup::defs_for`] reads, built once.
@@ -4665,6 +4932,31 @@ impl WorkspaceIndex {
             .collect()
     }
 
+    /// Whether one source declaration gives both classes their `method` — a
+    /// class created once per `foreach` element repeats each of its methods.
+    #[must_use]
+    pub fn shares_method_declaration(&self, a: &str, b: &str, method: &str) -> bool {
+        share_a_site(&self.method_declaration_sites(method), a, b)
+    }
+
+    /// Where each class declares `method`, by qualified name.
+    fn method_declaration_sites(&self, method: &str) -> DeclarationSites<'_> {
+        let mut sites = DeclarationSites::new();
+        for class in self.classes() {
+            for m in class
+                .methods
+                .iter()
+                .filter(|m| m.name == method && !m.name_span.is_empty())
+            {
+                sites
+                    .entry(class.qualified_name.as_str())
+                    .or_default()
+                    .push((class.uri.as_str(), m.kind.as_str(), m.name_span));
+            }
+        }
+        sites
+    }
+
     /// The qualified names of the override family of `(seed_class, method)`:
     /// every indexed class that directly defines `method` and sits in the
     /// same subtype-connected component as `seed_class` (or the ancestor that
@@ -4692,7 +4984,10 @@ impl WorkspaceIndex {
             }
             false
         };
-        let connected = |a: &str, b: &str| a == b || is_ancestor(a, b) || is_ancestor(b, a);
+        let declared_at = self.method_declaration_sites(method);
+        let connected = |a: &str, b: &str| {
+            a == b || is_ancestor(a, b) || is_ancestor(b, a) || share_a_site(&declared_at, a, b)
+        };
         // A member that *arrived* through a cross-file `renamemethod` counts
         // as defined for family purposes: the class really has it, the
         // declaring record just spells it under the source name.
@@ -4834,6 +5129,57 @@ impl WorkspaceIndex {
             .filter(|c| c.uri != exclude_uri)
             .filter(|c| c.qualified_name.trim_start_matches("::") == target)
             .collect()
+    }
+
+    /// `symbols` with every other identity their declarations carry.
+    ///
+    /// A file sourced into several namespaces is indexed once per view, so one
+    /// written declaration can define several commands. Renaming one of them
+    /// rewrites that declaration and so renames them all. Those commands have
+    /// the same last name: a declaration that a loop variable names defines
+    /// commands that each keep a name of their own. `names_each_apart` tells
+    /// such a declaration, by its document and name span, where the names it
+    /// makes happen to end alike (`foreach n {a::work b::work} {proc $n …}`).
+    #[must_use]
+    pub fn identities_sharing_declarations(
+        &self,
+        mut symbols: Vec<String>,
+        names_each_apart: impl Fn(&str, Span) -> bool,
+    ) -> Vec<String> {
+        let mut at_site: HashMap<(&str, Span), Vec<&str>> = HashMap::new();
+        let mut sites: HashMap<&str, Vec<(&str, Span)>> = HashMap::new();
+        let declarations = self
+            .procs()
+            .map(|p| (p.uri.as_str(), p.name_span, p.qualified_name.as_str()))
+            .chain(
+                self.classes()
+                    .map(|c| (c.uri.as_str(), c.name_span, c.qualified_name.as_str())),
+            );
+        for (uri, span, name) in declarations {
+            let name = name.trim_start_matches("::");
+            at_site.entry((uri, span)).or_default().push(name);
+            sites.entry(name).or_default().push((uri, span));
+        }
+        let mut next = 0;
+        let same_tail = |a: &str, b: &str| a.rsplit("::").next() == b.rsplit("::").next();
+        while let Some(symbol) = symbols.get(next) {
+            let shared: Vec<&str> = sites
+                .get(symbol.trim_start_matches("::"))
+                .into_iter()
+                .flatten()
+                .filter(|(uri, span)| !names_each_apart(uri, *span))
+                .flat_map(|site| &at_site[site])
+                .copied()
+                .filter(|name| same_tail(name, symbol))
+                .collect();
+            for name in shared {
+                if !symbols.iter().any(|s| s.trim_start_matches("::") == name) {
+                    symbols.push(format!("::{name}"));
+                }
+            }
+            next += 1;
+        }
+        symbols
     }
 
     /// Every indexed invocation site.
@@ -5052,6 +5398,36 @@ impl WorkspaceIndex {
             .collect()
     }
 
+    /// The words that name a test, a constraint or a match mode, by document.
+    #[must_use]
+    pub fn test_names_by_document(&self) -> HashMap<&str, Vec<&TestNameUse>> {
+        let mut names: HashMap<&str, Vec<&TestNameUse>> = HashMap::new();
+        for row in self.docs.iter().flat_map(|doc| doc.test_names.iter()) {
+            names.entry(&row.uri).or_default().push(&row.name);
+        }
+        names
+    }
+
+    /// The words that name a constraint or a match mode in the files linked to
+    /// `uri` by `source`, without those of `uri` itself.
+    #[must_use]
+    pub fn linked_test_names(&self, uri: &str) -> Vec<crate::test_symbol::NameInFile<'_>> {
+        let order = self.source_order();
+        let linked = order.component(uri).unwrap_or_default();
+        let mut names: Vec<_> = self
+            .docs
+            .iter()
+            .flat_map(|doc| doc.test_names.iter())
+            .filter(|row| crate::test_symbol::is_shared(row.name.kind))
+            .filter(|row| row.uri != uri && linked.contains(&row.uri))
+            .map(|row| (row.uri.as_str(), &row.name))
+            .collect();
+        // A file has its rows once for each namespace it is loaded in.
+        names.sort_by_key(|(uri, name)| (*uri, name.span.start(), name.span.end()));
+        names.dedup();
+        names
+    }
+
     /// Non-declaring occurrences of the namespace `qualified_name`, excluding
     /// any in `exclude_uri` — the reference-side twin of
     /// [`Self::namespace_declarations_qualified`].
@@ -5092,12 +5468,13 @@ impl WorkspaceIndex {
     /// hierarchy).
     #[must_use]
     pub fn document_uris(&self) -> Vec<String> {
-        let mut uris: Vec<String> = self
-            .procs()
-            .map(|p| p.uri.clone())
-            .chain(self.classes().map(|c| c.uri.clone()))
-            .chain(self.invocations().map(|i| i.uri.clone()))
-            .collect();
+        let first = |doc: &DocumentRecords| {
+            let proc = doc.procs.first().map(|p| &p.uri);
+            let class = || doc.classes.first().map(|c| &c.uri);
+            let call = || doc.invocations.first().map(|i| &i.uri);
+            proc.or_else(class).or_else(call).cloned()
+        };
+        let mut uris: Vec<String> = self.docs.iter().filter_map(|doc| first(doc)).collect();
         uris.sort();
         uris.dedup();
         uris
@@ -5152,9 +5529,8 @@ impl WorkspaceIndex {
     /// in a namespace that `namespace import`ed `::mod::helper` counts as a
     /// reference to `::mod::helper`, and a call through an alias counts as a
     /// reference to the aliased command.  Used by find-references, which shows
-    /// every use; **not** by rename, which must not text-rewrite a call that
-    /// names the local imported / aliased command (the token follows the
-    /// source rename at runtime, it is not edited).
+    /// every use; rename reads [`Self::calls_through_imports`] instead, since a
+    /// call through an alias keeps the alias's name.
     #[must_use]
     pub fn linked_invocations_of<'a>(
         &'a self,
@@ -5223,6 +5599,7 @@ impl WorkspaceIndex {
             let defined = self.defined_command_names(follow_links);
             let links = follow_links.then(|| self.command_link_map());
             let wci = WildcardImportIndex::build(self);
+            let ensembles = EnsembleIndex::build(self);
             for slot in slots {
                 if let Some(previous) = state.by_document[slot].take() {
                     for (old_target, idx) in previous {
@@ -5239,7 +5616,7 @@ impl WorkspaceIndex {
                 let mut contribution = Vec::new();
                 for (idx, inv) in self.docs[slot].invocations.iter().enumerate() {
                     if let Some(resolved) =
-                        self.settle_invocation(inv, &defined, links.as_deref(), &wci)
+                        self.settle_invocation(inv, &defined, links.as_deref(), &wci, &ensembles)
                     {
                         state
                             .by_target
@@ -5273,7 +5650,20 @@ impl WorkspaceIndex {
         defined: &HashSet<String>,
         links: Option<&std::collections::HashMap<String, String>>,
         wci: &WildcardImportIndex<'_>,
+        ensembles: &EnsembleIndex<'_>,
     ) -> Option<String> {
+        if !inv.dispatch_heads.is_empty() {
+            let entry = ensembles.settle(inv)?;
+            // A `-map` key keeps its spelling when its target is renamed, so
+            // only the view references read may link the two.
+            if links.is_none() && entry.provenance == EnsembleSubcommandProvenance::Map {
+                return None;
+            }
+            let target = entry.target.trim_start_matches("::");
+            return Some(
+                links.map_or_else(|| target.to_owned(), |m| Self::follow_links(m, target)),
+            );
+        }
         let call = CallSite {
             uri: &inv.uri,
             at: inv.range.start(),
@@ -5299,9 +5689,15 @@ impl WorkspaceIndex {
             && let Some(winner) = inv
                 .resolution_candidates
                 .iter()
-                .find(|c| defined.contains(c.trim_start_matches("::")))
+                .map(|c| c.trim_start_matches("::"))
+                .find_map(|c| {
+                    if defined.contains(c) {
+                        return Some(c);
+                    }
+                    links?;
+                    self.link_retired_after(c, call)
+                })
         {
-            let winner = winner.trim_start_matches("::");
             return Some(
                 links.map_or_else(|| winner.to_owned(), |m| Self::follow_links(m, winner)),
             );
@@ -5317,6 +5713,34 @@ impl WorkspaceIndex {
         links?;
         self.resolve_wildcard_import_indexed(&inv.name, &inv.resolution_candidates, call, wci)
             .map(|resolved| resolved.trim_start_matches("::").to_owned())
+    }
+
+    /// The target of an alias or `rename` onto `name` that `call`'s own
+    /// document made before the call and took away only after it: `interp
+    /// alias {} a {} target; a; rename a {}` runs `target` once (#3100).
+    fn link_retired_after<'a>(&'a self, name: &str, call: CallSite<'_>) -> Option<&'a str> {
+        let doc = &self.docs[*self.slots.get(call.uri)?];
+        if call.enclosing_body.is_some() {
+            return None;
+        }
+        let named = |qualified: &str| qualified.trim_start_matches("::") == name;
+        let link = doc
+            .command_links
+            .iter()
+            .filter(|link| {
+                named(&link.linked_qname)
+                    && link.import_gate.is_none()
+                    && !link.nested
+                    && link.at < call.at
+            })
+            .max_by_key(|link| link.at)?;
+        let mut retired = doc
+            .command_retirements
+            .iter()
+            .filter(|retirement| named(&retirement.qualified_name) && retirement.at > link.at)
+            .peekable();
+        (retired.peek().is_some() && retired.all(|retirement| retirement.at > call.at))
+            .then(|| link.target_qname.trim_start_matches("::"))
     }
 
     /// The command name-link map (`::`-stripped `linked → immediate target`)
@@ -5365,6 +5789,40 @@ impl WorkspaceIndex {
         format!("::{settled}")
     }
 
+    /// Whether a call with these `candidates` reaches its command through one of
+    /// `names`: it names one of them, or a link that leads to one.
+    #[must_use]
+    pub fn reaches_through(&self, candidates: &[String], names: &[String]) -> bool {
+        let defined = self.defined_command_names(true);
+        let links = self.command_link_map();
+        let Some(called) = candidates
+            .iter()
+            .map(|name| name.trim_start_matches("::"))
+            .find(|name| defined.contains(*name))
+        else {
+            return false;
+        };
+        let mut seen = HashSet::new();
+        std::iter::successors(Some(called), |name| links.get(*name).map(String::as_str))
+            .take_while(|name| seen.insert(*name))
+            .any(|name| {
+                names
+                    .iter()
+                    .any(|moved| moved.trim_start_matches("::") == name)
+            })
+    }
+
+    /// The one document that defines the procedure `qualified_name`, when it
+    /// declares it more than once.
+    #[must_use]
+    pub fn document_redeclaring(&self, qualified_name: &str) -> Option<&str> {
+        let definitions = self.proc_definitions_qualified(qualified_name, "");
+        let [def] = definitions[..] else {
+            return None;
+        };
+        def.redeclared.then_some(def.uri.as_str())
+    }
+
     /// The declaration spans that *name* the command `qualified_name` in an
     /// `interp alias` / `rename` / `namespace import` — the alias `TARGET`
     /// word, the `rename` `OLD` word, the import pattern.  Each is a reference
@@ -5406,81 +5864,6 @@ impl WorkspaceIndex {
                 ))
             })
             .collect()
-    }
-
-    /// Live exact imports of this command. Explicit aliases and `rename`
-    /// links keep their own names and do not participate in this query.
-    #[must_use]
-    pub fn exact_imports_of(&self, qualified: &str) -> Vec<&WorkspaceCommandLink> {
-        let target = qualified.trim_start_matches("::");
-        self.live_command_links()
-            .into_iter()
-            .filter(|link| {
-                link.import_gate.is_some() && link.target_qname.trim_start_matches("::") == target
-            })
-            .collect()
-    }
-
-    /// Whether changing the tail of this import would overwrite a command.
-    #[must_use]
-    pub fn import_name_conflicts(&self, link: &WorkspaceCommandLink, new_name: &str) -> bool {
-        let destination =
-            tcl_syntax::naming::qualify(importing_namespace_of(&link.linked_qname), new_name);
-        self.workspace_command_exists(&destination)
-            || self
-                .registry_for(&link.uri)
-                .is_some_and(|registry| registry.declares_command_at(&destination))
-    }
-
-    /// Resolve calls to the package symbol and mark the ones proven to use
-    /// one of its exact imports.
-    #[must_use]
-    pub fn calls_with_exact_import(
-        &self,
-        qualified: &str,
-        imports: &[&WorkspaceCommandLink],
-    ) -> Vec<(&WorkspaceInvocation, bool)> {
-        let lifecycle = WildcardImportIndex::build(self);
-        self.linked_invocations_of(qualified, "")
-            .into_iter()
-            .map(|call| {
-                let reaches = imports.iter().any(|link| {
-                    link.import_gate.as_ref().is_some_and(|gate| {
-                        link.uri == call.uri
-                            && (gate.enclosing_body.is_none()
-                                || gate.enclosing_body == call.enclosing_body)
-                            && call.resolution_candidates.iter().any(|candidate| {
-                                candidate.trim_start_matches("::")
-                                    == link.linked_qname.trim_start_matches("::")
-                            })
-                            && lifecycle.alias_live_at(
-                                importing_namespace_of(&link.linked_qname),
-                                &gate.source_ns,
-                                &gate.name,
-                                gate.site(&link.uri),
-                                CallSite {
-                                    uri: &call.uri,
-                                    at: call.range.start(),
-                                    enclosing_body: call.enclosing_body,
-                                },
-                            )
-                    })
-                });
-                (call, reaches)
-            })
-            .collect()
-    }
-
-    /// Export patterns capable of exposing this command's current name.
-    pub fn exports_of<'a>(
-        &'a self,
-        qualified: &'a str,
-    ) -> impl Iterator<Item = &'a WorkspaceNamespaceExport> {
-        let (namespace, name) = tcl_syntax::naming::key_holder_and_tail(qualified);
-        self.namespace_exports().filter(move |export| {
-            export.ns.trim_start_matches("::") == namespace.trim_start_matches("::")
-                && export.matches(name)
-        })
     }
 
     /// The fully-qualified names of every indexed class — the workspace class
@@ -5528,6 +5911,31 @@ impl WorkspaceIndex {
             .collect()
     }
 
+    /// The procedures that may return an object, by qualified name: their
+    /// document calls a class.
+    fn object_procedures(&self) -> Arc<ProceduresByName> {
+        self.object_procedures.get_or_build(|| {
+            let classes = self.all_class_qnames();
+            let is_class = |name: &String| {
+                classes.contains(name) || classes.contains(name.trim_start_matches("::"))
+            };
+            let mut found = ProceduresByName::new();
+            for (slot, doc) in self.docs.iter().enumerate() {
+                let mut calls = doc.invocations.iter();
+                if !calls.any(|call| call.resolution_candidates.iter().any(is_class)) {
+                    continue;
+                }
+                for (at, proc) in doc.procs.iter().enumerate() {
+                    let (name, start) = (&proc.qualified_name, proc.name_span.start());
+                    if self.definition_name_is_live(&proc.uri, name, start) {
+                        found.entry(name.clone()).or_default().push((slot, at));
+                    }
+                }
+            }
+            found
+        })
+    }
+
     /// Whether the command `qualified_name` (leading `::` ignored) resolves
     /// anywhere in the workspace — either a real proc/class definition, or a
     /// name an `interp alias` / `rename` / `namespace import` introduces.  The
@@ -5538,6 +5946,16 @@ impl WorkspaceIndex {
     pub fn workspace_command_exists(&self, qualified_name: &str) -> bool {
         self.defined_command_names(true)
             .contains(qualified_name.trim_start_matches("::"))
+    }
+
+    /// Whether a procedure or a class is declared under `qualified_name`
+    /// (leading `::` ignored), one that a script deletes again included.
+    #[must_use]
+    pub fn declares_command(&self, qualified_name: &str) -> bool {
+        let target = qualified_name.trim_start_matches("::");
+        let named = |name: &str| name.trim_start_matches("::") == target;
+        self.procs().any(|proc| named(&proc.qualified_name))
+            || self.classes().any(|class| named(&class.qualified_name))
     }
 
     /// Whether a method on class `class_q`'s own object may answer `word`
@@ -5562,6 +5980,8 @@ impl WorkspaceIndex {
         classes.iter().any(|class| {
             class_side_intercepts(class)
                 || class.object_methods.iter().any(|name| name == word)
+                || class.record.class_forwards.iter().any(|name| name == word)
+                || class.record.class_unexports.contains(word)
                 || self.metaclass_intercepts(edges, class)
         }) || answers(class_q, MemberSide::ClassObject)
             || edges
@@ -5664,6 +6084,16 @@ impl WorkspaceIndex {
             }
         }
         out
+    }
+
+    /// [`Self::classes_answering_manufacturers`] for the manufacturers of the
+    /// registry.
+    #[must_use]
+    pub fn answered_manufacturers(&self) -> Arc<AnsweredManufacturers> {
+        self.answered_manufacturers.get_or_build(|| {
+            let registry = tcl_registry::default_registry();
+            self.classes_answering_manufacturers(|word| registry.is_manufacturer_method(word))
+        })
     }
 
     /// The `::`-stripped names [`Self::workspace_command_exists`] answers for,
@@ -5884,7 +6314,7 @@ impl WorkspaceIndex {
             let hop = self.import_hop(&current, word, call, wci)?;
             let target = tcl_syntax::naming::qualify(&hop, word);
             if self.workspace_command_exists(&target) {
-                return Some(target);
+                return Some(self.resolve_command_target(&target));
             }
             current = hop;
         }
@@ -6591,11 +7021,9 @@ impl<'a> WildcardImportIndex<'a> {
 /// [`tcl_compiler::analyser::namespace_exports::ExportEvent`]s — the one place
 /// `WorkspaceNamespaceExport` is turned into one.
 ///
-/// No enclosing-body span: the index stores none per export row, so this
-/// tier ranks a `-clear` against a pattern by position alone. The
-/// same-document fold places each export in its proc body, so a top-level
-/// `-clear` written below a body does not revoke what the body exports; this
-/// tier still lets it.
+/// Each event keeps its enclosing body, so the fold orders it as the
+/// same-document one does: a top-level `-clear` written below a proc does not
+/// revoke what that proc's body exports.
 fn export_events<'e: 'p, 'p>(
     exports: impl Iterator<Item = &'e WorkspaceNamespaceExport>,
 ) -> impl Iterator<Item = ExportEvent<'e, RunPoint<'p>>> {
@@ -6605,7 +7033,7 @@ fn export_events<'e: 'p, 'p>(
         at: RunPoint {
             uri: e.uri.as_str(),
             at: e.at,
-            enclosing_body: None,
+            enclosing_body: e.enclosing_body,
         },
     })
 }
@@ -6804,18 +7232,65 @@ impl ForeignClassLookup<'_> {
     /// so the analyser can join them; `None` when there is none.
     #[must_use]
     pub fn defs_for(&self, uri: &str) -> Option<WorkspaceClassDefs> {
-        let doc = &self.index.docs[*self.index.slots.get(uri)?];
+        let mut out = WorkspaceClassDefs::new();
+        for (qname, records, evident) in self.classes_met_by(uri, &[]) {
+            let foreign: Vec<Arc<ClassDef>> = records
+                .iter()
+                .filter(|c| c.uri != uri)
+                .map(|c| {
+                    if evident || c.via_define {
+                        Arc::clone(&c.record)
+                    } else {
+                        Arc::new(without_verdicts(&c.record))
+                    }
+                })
+                .collect();
+            if !foreign.is_empty() {
+                out.insert(qname, foreign);
+            }
+        }
+        (!out.is_empty()).then_some(out)
+    }
+
+    /// The records behind [`Self::defs_for`], with those of the classes `also`
+    /// names, in the order of their names.
+    #[must_use]
+    pub fn foreign_records(&self, uri: &str, also: &[String]) -> Vec<&WorkspaceClass> {
+        let mut classes = self.classes_met_by(uri, also);
+        classes.sort_unstable_by(|a, b| a.0.cmp(&b.0));
+        classes
+            .into_iter()
+            .flat_map(|(_, records, _)| records)
+            .filter(|class| class.uri != uri)
+            .collect()
+    }
+
+    /// Each class that `uri` can meet: its name, its records, and whether they
+    /// surely are of the program of `uri`.
+    fn classes_met_by(
+        &self,
+        uri: &str,
+        also: &[String],
+    ) -> Vec<(String, Vec<&WorkspaceClass>, bool)> {
+        let Some(&slot) = self.index.slots.get(uri) else {
+            return Vec::new();
+        };
+        let doc = &self.index.docs[slot];
+        let program = LazyCell::new(|| self.index.program_of(uri));
         let mut wanted: BTreeSet<String> = doc
             .invocations
             .iter()
             .flat_map(|inv| inv.resolution_candidates.iter())
+            .chain(also)
             .filter(|cand| self.by_name.contains_key(cand.as_str()))
             .cloned()
             .chain(doc.classes.iter().map(|c| c.qualified_name.clone()))
             .collect();
         let mut queue: Vec<String> = wanted.iter().cloned().collect();
+        let mut found = Vec::new();
         while let Some(qname) = queue.pop() {
-            for c in self.by_name.get(qname.as_str()).into_iter().flatten() {
+            let (records, evident) = self.records_for(uri, &qname, &program);
+            for c in &records {
                 for written in c.superclasses.iter().chain(&c.mixins) {
                     let resolved = resolve_class_name(
                         written,
@@ -6830,19 +7305,107 @@ impl ForeignClassLookup<'_> {
                     }
                 }
             }
+            found.push((qname, records, evident));
         }
-        let mut out = WorkspaceClassDefs::new();
-        for qname in &wanted {
-            for c in self.by_name.get(qname.as_str()).into_iter().flatten() {
-                if c.uri != uri {
-                    out.entry(qname.clone())
-                        .or_default()
-                        .push(Arc::clone(&c.record));
-                }
-            }
-        }
-        (!out.is_empty()).then_some(out)
+        found
     }
+
+    /// The objects that the documents linked to `uri` by `source` leave where
+    /// `uri` finds them, when `is_used` accepts them.
+    #[must_use]
+    pub fn objects_shared_with(
+        &self,
+        uri: &str,
+        is_used: impl Fn(&WorkspaceSharedObject) -> bool,
+    ) -> Vec<&WorkspaceSharedObject> {
+        let order = self.index.source_order();
+        let mut objects: Vec<_> = order
+            .component(uri)
+            .unwrap_or_default()
+            .iter()
+            .filter(|linked| *linked != uri)
+            .filter_map(|linked| self.index.slots.get(linked))
+            .flat_map(|&slot| &self.index.docs[slot].shared_objects)
+            .filter(|object| is_used(object))
+            .collect();
+        // A file has its rows once for each namespace it is loaded in.
+        objects.sort_unstable();
+        objects.dedup();
+        objects
+    }
+
+    /// The procedures of other documents that a call in `uri` may name and
+    /// that may return an object: their document calls a class.
+    #[must_use]
+    pub fn object_procedures_called_by(&self, uri: &str) -> Vec<&WorkspaceProc> {
+        let Some(&slot) = self.index.slots.get(uri) else {
+            return Vec::new();
+        };
+        let called: HashSet<&str> = self.index.docs[slot]
+            .invocations
+            .iter()
+            .flat_map(|inv| inv.resolution_candidates.iter().map(String::as_str))
+            .collect();
+        let known = self.index.object_procedures();
+        let mut found: Vec<(usize, usize)> = called
+            .into_iter()
+            .filter_map(|name| known.get(name))
+            .flatten()
+            .copied()
+            .filter(|(holder, _)| *holder != slot)
+            .collect();
+        found.sort_unstable();
+        found
+            .into_iter()
+            .map(|(holder, at)| &self.index.docs[holder].procs[at])
+            .collect()
+    }
+
+    /// The records of `qname` that `uri` can meet, and whether a creation
+    /// among them is evidence for an error there (#3628). A creation in the
+    /// document or its program displaces the ones other programs hold; an
+    /// `oo::define` elsewhere always counts, since it only adds members.
+    fn records_for(
+        &self,
+        uri: &str,
+        qname: &str,
+        program: &LazyCell<Option<Program>, impl FnOnce() -> Option<Program>>,
+    ) -> (Vec<&WorkspaceClass>, bool) {
+        let mut records: Vec<&WorkspaceClass> = self
+            .by_name
+            .get(qname)
+            .into_iter()
+            .flatten()
+            .copied()
+            .collect();
+        if !records.iter().any(|c| c.uri != uri && !c.via_define) {
+            return (records, true);
+        }
+        let Some(program) = &**program else {
+            return (records, true);
+        };
+        let runs_here = |c: &WorkspaceClass| self.index.in_program(program, &c.uri);
+        if records.iter().any(|c| !c.via_define && runs_here(c)) {
+            records.retain(|c| c.via_define || runs_here(c));
+            return (records, true);
+        }
+        (records, program.is_unstated())
+    }
+}
+
+/// `record` as a class that may not be the one a call meets: its members are
+/// known names, but no missing member or argument count is an error.
+fn without_verdicts(record: &ClassDef) -> ClassDef {
+    let mut open = record.clone();
+    open.member_set_incomplete = true;
+    for member in open
+        .methods
+        .values_mut()
+        .chain(open.class_methods.values_mut())
+    {
+        member.params_computed = true;
+    }
+    open
 }
 
 #[cfg(test)]
@@ -6884,6 +7447,18 @@ mod tests {
             ["::Base", "::Store"]
         );
         assert!(index.foreign_class_defs("file:///lib.tcl").is_none());
+    }
+
+    #[test]
+    fn commands_a_loop_names_are_not_one_identity() {
+        let doc = analyse("foreach n {p1 p2} {\n    proc $n {} {return hit}\n}\n");
+        let index = WorkspaceIndex::from_documents([("file:///a.tcl", &doc)]);
+        assert_eq!(index.procs().count(), 2);
+        let symbols = vec!["::p1".to_owned()];
+        assert_eq!(
+            index.identities_sharing_declarations(symbols.clone(), |_, _| false),
+            symbols
+        );
     }
 
     #[test]
@@ -8550,6 +9125,101 @@ mod tests {
         assert_eq!(index.resolve_command_target("::saved"), "::saved");
         let refs = index.linked_invocations_of("::src::helper", "file:///lib.tcl");
         assert!(!refs.iter().any(|r| r.name == "saved"), "{refs:?}");
+    }
+
+    /// tclsh 8.4.20 to 9.1.0: a qualified `namespace forget` finds a renamed
+    /// import by the command it runs, a simple one by its present name.
+    #[test]
+    fn a_renamed_import_dies_with_a_qualified_forget_3100() {
+        for (forget, live) in [
+            ("::src::helper", false),
+            ("::src::h*", false),
+            ("helper", true),
+        ] {
+            let lib = analyse(&format!(
+                "namespace eval src {{proc helper {{}} {{}}; namespace export helper}}\n\
+                 namespace eval dst {{namespace import ::src::helper; rename helper saved\n\
+                 namespace forget {forget}}}\n"
+            ));
+            let app = analyse("::dst::saved\n");
+            let index = WorkspaceIndex::from_documents([
+                ("file:///lib.tcl", &lib),
+                ("file:///app.tcl", &app),
+            ]);
+            let refs = index.linked_invocations_of("::src::helper", "file:///lib.tcl");
+            assert_eq!(
+                refs.iter().any(|r| r.name == "::dst::saved"),
+                live,
+                "{forget}: {refs:?}"
+            );
+        }
+    }
+
+    /// tclsh 8.4.20 to 9.1.0: deleting a namespace takes the imports of its
+    /// commands away too, so the last call runs the builtin.
+    #[test]
+    fn an_import_dies_with_its_source_namespace_3101() {
+        for (delete, live) in [("", true), ("namespace delete lib\n", false)] {
+            for import in ["::lib::format", "::lib::*"] {
+                let src = format!(
+                    "namespace eval lib {{proc format args {{}}; namespace export format}}\n\
+                     namespace eval n {{namespace import {import}}}\n{delete}\
+                     namespace eval n {{format %b 5}}\n"
+                );
+                let lib = analyse(&src);
+                let index = WorkspaceIndex::from_documents([("file:///lib.tcl", &lib)]);
+                let call = u32::try_from(src.rfind("format").unwrap()).unwrap();
+                assert_eq!(
+                    index
+                        .linked_invocations_of("::lib::format", "file:///other.tcl")
+                        .iter()
+                        .any(|r| r.range.start() == call),
+                    live,
+                    "{src}"
+                );
+            }
+        }
+    }
+
+    /// tclsh 8.6.17 to 9.1.0: `m` in `n` is the object, not the global `m`.
+    #[test]
+    fn a_created_object_settles_its_own_calls_3101() {
+        let lib = analyse("proc o {} {}\nrename o m\n");
+        let src = "namespace eval n {oo::object create m; m destroy}\nm\n";
+        let app = analyse(src);
+        let index =
+            WorkspaceIndex::from_documents([("file:///lib.tcl", &lib), ("file:///app.tcl", &app)]);
+        let lines = |target: &str| -> Vec<usize> {
+            index
+                .linked_invocations_of(target, "file:///lib.tcl")
+                .iter()
+                .filter(|r| r.uri == "file:///app.tcl")
+                .map(|r| src[..r.range.start() as usize].matches('\n').count())
+                .collect()
+        };
+        assert_eq!(lines("::o"), [1]);
+    }
+
+    /// tclsh 8.4.20 to 9.1.0: the alias runs `target` until its deletion.
+    #[test]
+    fn a_call_before_its_alias_retires_still_settles_3100() {
+        let lib = analyse("proc target {} {}\n");
+        for retire in ["rename a {}", "rename a b", "interp alias {} a {}"] {
+            let src = format!("a\ninterp alias {{}} a {{}} target\na\n{retire}\na\n");
+            let app = analyse(&src);
+            let index = WorkspaceIndex::from_documents([
+                ("file:///lib.tcl", &lib),
+                ("file:///app.tcl", &app),
+            ]);
+            let lines: Vec<usize> = index
+                .linked_invocations_of("::target", "file:///lib.tcl")
+                .iter()
+                .filter(|r| r.name == "a")
+                .map(|r| src[..r.range.start() as usize].matches('\n').count())
+                .filter(|&line| line != 3)
+                .collect();
+            assert_eq!(lines, [2], "{retire}");
+        }
     }
 
     #[test]

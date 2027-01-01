@@ -63,6 +63,7 @@ use tcl_core_types::DiagCode;
 use tcl_lexer::Span;
 
 use super::helpers::expr_simplify::{NumericCtx, try_unwrap_expr_in_expr};
+use super::helpers::literals::variable_name_word;
 use super::{Optimisation, PassContext};
 
 /// `expr`'s value on the shared expression route under `ctx`'s target and
@@ -83,7 +84,7 @@ fn fold_on_the_route(ctx: &PassContext<'_>, expr: &ExprNode) -> Option<String> {
 pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
     use super::helpers::expr_simplify::operand_types;
     let procedures = &cu.ir_module.procedures;
-    let top_numeric = operand_types(&cu.top_level);
+    let top_numeric = operand_types(cu, &cu.top_level, ctx.dialect);
     walk_script(
         ctx,
         &cu.ir_module.top_level,
@@ -92,7 +93,8 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
         0,
     );
     for (qname, proc) in &cu.ir_module.procedures {
-        let numeric = cu.procedures.get(qname).map(operand_types);
+        let unit = cu.procedures.get(qname);
+        let numeric = unit.map(|unit| operand_types(cu, unit, ctx.dialect));
         walk_script(ctx, &proc.body, numeric.as_ref(), procedures, 0);
     }
 }
@@ -128,9 +130,14 @@ fn walk_statement(
             try_rewrite_expr(ctx, *span, expr, procedures);
         }
         Statement::AssignExpr {
-            span, name, expr, ..
+            span,
+            name,
+            name_braced,
+            expr,
+            ..
         } => {
-            try_rewrite_assign_expr(ctx, *span, name, expr, numeric, procedures);
+            let name = variable_name_word(name, *name_braced);
+            try_rewrite_assign_expr(ctx, *span, &name, expr, numeric, procedures);
         }
         // `return [expr {…}]` gets the same partial simplification as
         // `set v [expr {…}]`: `return [expr {$r ** 2}]` can become
@@ -229,7 +236,7 @@ fn try_rewrite_assign_expr(
     };
     use super::helpers::spans::full_rewrite_span;
 
-    if matches!(expr, ExprNode::Raw { .. }) {
+    if matches!(expr, ExprNode::Raw { .. }) || ctx.keeps_the_expression_at(span) {
         return;
     }
     // Skip expressions containing command substitutions — those
@@ -254,7 +261,7 @@ fn try_rewrite_assign_expr(
     if !expr_uses_shadowed_mathfunc(expr, procedures)
         && let Some(folded) = fold_on_the_route(ctx, expr)
     {
-        let original = crate::expr_ast::render_expr(expr);
+        let original = crate::expr_ast::render_result_expr(expr);
         if folded != original.trim() {
             // Safe-word check: the folded value must inline as a
             // bare argument to `set`. Numbers and safe identifiers
@@ -284,7 +291,7 @@ fn try_rewrite_assign_expr(
     // simpler forms (`$x + 0` → `$x`) while strength-reduction
     // produces same-complexity rewrites (`$x ** 2` → `$x * $x`).
     // Running instcombine first keeps the categorisation stable.
-    let rendered_expr = crate::expr_ast::render_expr(expr);
+    let rendered_expr = crate::expr_ast::render_result_expr(expr);
     let (simplified, inst_changed) =
         instcombine_expr_typed(&rendered_expr, false, numeric, ctx.dialect);
     if inst_changed {
@@ -339,11 +346,12 @@ fn try_rewrite_return_expr(
     if matches!(expr, ExprNode::Raw { .. })
         || expr_has_command_subst(expr)
         || !ctx.command_mutations.trusts("expr")
+        || ctx.keeps_the_expression_at(span)
     {
         return;
     }
 
-    let rendered = crate::expr_ast::render_expr(expr);
+    let rendered = crate::expr_ast::render_result_expr(expr);
     let (simplified, inst_changed) = instcombine_expr_typed(&rendered, false, numeric, ctx.dialect);
     if inst_changed {
         ctx.report(Optimisation::new(
@@ -365,16 +373,18 @@ fn try_rewrite_return_expr(
     }
 }
 
+/// Whether `expr {text}` is `text`: `expr {010}` is `8` or `10`.
+fn spells_its_value(text: &str) -> bool {
+    text.parse::<i64>()
+        .is_ok_and(|value| value.to_string() == text)
+}
+
 /// The `return`-shaped twin of [`collapse_assign_expr_wrapper`]: a
-/// safe-to-inline literal drops the `[expr {…}]` wrapper so a cascading
+/// literal that spells its own value drops the `[expr {…}]` wrapper so a cascading
 /// pass need not re-fold a trivial `expr {K}`; anything else keeps it.
 fn collapse_return_expr_wrapper(simplified: &str) -> String {
     let trimmed = simplified.trim();
-    let looks_literal = !trimmed.is_empty()
-        && !trimmed.contains([
-            ' ', '\t', '\n', '\r', '$', '[', ']', '{', '}', '"', '\\', '\0', ';',
-        ]);
-    if looks_literal {
+    if spells_its_value(trimmed) {
         return format!("return {trimmed}");
     }
     format!("return [expr {{{simplified}}}]")
@@ -382,17 +392,13 @@ fn collapse_return_expr_wrapper(simplified: &str) -> String {
 
 /// Build the replacement for ``set name [expr {…}]`` after a
 /// simplifier produced `simplified`. When `simplified` is a
-/// safe-to-inline integer literal (or bare identifier), emit the
+/// integer literal that spells its own value, emit the
 /// unwrapped ``set name SIMPLIFIED`` form so cascading passes
 /// don't have to re-fold the trivial ``expr {K}``. Otherwise
 /// preserve the ``expr { … }`` wrapper.
 fn collapse_assign_expr_wrapper(name: &str, simplified: &str) -> String {
     let trimmed = simplified.trim();
-    let looks_literal = !trimmed.is_empty()
-        && !trimmed.contains([
-            ' ', '\t', '\n', '\r', '$', '[', ']', '{', '}', '"', '\\', '\0', ';',
-        ]);
-    if looks_literal {
+    if spells_its_value(trimmed) {
         return format!("set {name} {trimmed}");
     }
     format!("set {name} [expr {{{simplified}}}]")
@@ -444,7 +450,7 @@ fn try_rewrite_expr(
         // command so we look at the `ExprNode::Command`-free
         // fallback — render the parsed expression back to text and
         // use that as the baseline.
-        let original = crate::expr_ast::render_expr(expr);
+        let original = crate::expr_ast::render_result_expr(expr);
         if folded == original.trim() {
             return;
         }

@@ -71,7 +71,7 @@ use crate::sccp::{SccpResult, cfg_order};
 use crate::side_effects::classify_side_effects;
 use crate::unseen_effects::Policy;
 
-use super::helpers::spans::{full_rewrite_span, line_delete_span};
+use super::helpers::spans::{comment_above, full_rewrite_span, line_delete_span};
 use super::{Optimisation, PassContext};
 
 /// True when `text` (a Tcl word body) contains a command substitution
@@ -136,10 +136,17 @@ fn word_has_observable_side_effect(text: &str, effect: EffectCtx<'_>, depth: u32
         return true;
     };
     let sm = tcl_lexer::SourceMap::new(text);
-    let Ok(tokens) = tcl_lexer::Lexer::with_config(text, purity.config).tokenise_all() else {
+    let lexer = crate::word_subst::substituted_text_lexer(text, purity.config);
+    let Ok(tokens) = lexer.tokenise_all() else {
         return true; // unparseable → conservative
     };
     for tok in &tokens {
+        if tok.kind == tcl_lexer::TokenType::Var
+            && let Some(index) = crate::word_subst::var_index(text, *tok, purity.config)
+            && word_has_observable_side_effect(&text[index], effect, depth + 1)
+        {
+            return true;
+        }
         if tok.kind != tcl_lexer::TokenType::Cmd {
             continue;
         }
@@ -251,6 +258,7 @@ fn expr_has_observable_side_effect(node: &ExprNode, effect: EffectCtx<'_>, depth
         // review).
         ExprNode::String { text, .. } => crate::word_subst::quoted_operand_body(text)
             .is_some_and(|body| word_has_observable_side_effect(body, effect, 0)),
+        ExprNode::Var { text, .. } => word_has_observable_side_effect(text, effect, 0),
         _ => false,
     }
 }
@@ -385,7 +393,7 @@ impl<'a> Defined<'a> {
                 .map_or(Self::Nothing, |summary| {
                     Self::Callees(&summary.defined_callees)
                 }),
-            FunctionUnitIdentity::TopLevel | FunctionUnitIdentity::Other => Self::Nothing,
+            FunctionUnitIdentity::TopLevel | FunctionUnitIdentity::Other(_) => Self::Nothing,
         }
     }
 
@@ -733,6 +741,45 @@ impl<'a> RaiseProof<'a> {
     }
 }
 
+/// The spans of `fu`'s stores that raise nothing where they stand. A store
+/// that may raise cannot move to a path that may not run (#3386).
+pub(super) fn stores_that_cannot_raise(
+    ctx: &PassContext<'_>,
+    fu: &FunctionUnit,
+    identity: FunctionUnitIdentity<'_>,
+) -> HashSet<tcl_lexer::Span> {
+    let proof = RaiseProof::new(ctx, fu, identity, None);
+    let mut safe = HashSet::new();
+    let mut may_raise = HashSet::new();
+    for (&block, ssa_block) in &fu.ssa.blocks {
+        for (idx, stmt) in ssa_block.statements.iter().enumerate() {
+            let (Statement::AssignConst { name, .. }
+            | Statement::AssignValue { name, .. }
+            | Statement::AssignExpr { name, .. }) = &stmt.statement
+            else {
+                continue;
+            };
+            let proved = stmt
+                .defs
+                .iter()
+                .find(|&(&symbol, _)| fu.ssa.var_name(symbol) == name)
+                .is_some_and(|(_, &version)| {
+                    let def = (name.clone(), version);
+                    proof.value_cannot_raise(block, idx, &stmt.statement, &def)
+                });
+            let span = stmt.statement.span();
+            if proved {
+                safe.insert(span);
+            } else {
+                may_raise.insert(span);
+            }
+        }
+    }
+    // A body lowered more than once has a statement for each copy.
+    safe.retain(|span| !may_raise.contains(span));
+    safe
+}
+
 /// Whether a word runs a command substitution: an unescaped `[`. A bracket
 /// inside a braced part of the word is text, which a false positive only
 /// treats as a command and so keeps a store.
@@ -924,7 +971,7 @@ fn run_methods(
             enclosing_class,
             config: tcl_lexer::LexerConfig::for_profile(ctx.dialect),
         };
-        let identity = FunctionUnitIdentity::Other;
+        let identity = FunctionUnitIdentity::Other(fu.name.as_str());
         let result_spans = ir_method.map_or_default(|method| result_spans_of(&method.body, true));
         let baseline = emit_dead_stores_and_unused(
             ctx,
@@ -957,7 +1004,9 @@ fn result_spans_of(script: &crate::ir::Script, returned: bool) -> Vec<tcl_lexer:
     let mut spans: Vec<_> = last(script).filter(|_| returned).into_iter().collect();
     crate::ir::for_each_statement(script, &mut |statement| {
         if let Statement::Try { body, handlers, .. } = statement
-            && handlers.iter().any(|handler| handler.var_name.is_some())
+            && handlers
+                .iter()
+                .any(|handler| handler.var_name.is_some() || handler.vars_word.is_some())
         {
             spans.extend(last(body));
         }
@@ -1202,6 +1251,36 @@ struct DseEntry {
     statement_index: i32,
 }
 
+/// The names whose definitions the text of `fu` keeps live.
+fn names_kept_live_by_text(ctx: &PassContext<'_>, fu: &FunctionUnit) -> HashSet<String> {
+    // The `def_use` builder does not scan Return-value reads or
+    // embedded string-interpolation reads; do a supplementary
+    // textual pass over the CFG to collect every var name that
+    // appears in any source slice. Any def of a name referenced
+    // textually is kept live — conservative but correct.
+    let mut names = collect_textual_var_references(
+        ctx.source,
+        &fu.cfg,
+        fu.base_offset,
+        ctx.braced_var(),
+        ctx.var_syntax(),
+    );
+    // A read-modify-write command's target buried in a substitution
+    // (`lappend r [incr i $j]` reads `i`) keeps a feeding `set i 0` alive.
+    if let Some(registry) = ctx.registry {
+        names.extend(collect_rmw_hidden_reads(fu, registry));
+    }
+    names
+}
+
+/// The statement `index` of `block`, unless a followed script brought it: no
+/// text of the document holds such a store, so it stays, and what it reads
+/// with it.
+fn statement_of_document(block: &crate::cfg::Block, index: usize) -> Option<&crate::ir::Statement> {
+    let statement = block.statements.get(index)?;
+    (!crate::carried::is_carried(statement.span())).then_some(statement)
+}
+
 /// Emit O109 (dead store) + O126 (unused variable) for each
 /// dead SSA def in `fu.def_use`. Returns the set of SSA value
 /// keys that were reported — the ADCE pass uses it as the
@@ -1232,6 +1311,10 @@ fn emit_dead_stores_and_unused(
     if ctx.ir_module.is_some_and(|m| m.has_dynamic_variable_trace) {
         return HashSet::new();
     }
+    // An execution trace may watch the storing command itself (#3456).
+    if ctx.command_mutations.assignment_may_be_traced() {
+        return HashSet::new();
+    }
     let module_traced = ctx.ir_module.map(|m| &m.traced_variables);
     let unreachable = unreachable_blocks(&fu.cfg, &fu.sccp);
     let raise_proof = RaiseProof::new(ctx, fu, identity, execution_namespace);
@@ -1239,23 +1322,7 @@ fn emit_dead_stores_and_unused(
     // upvar callee — not dead/unused even when the name-level SSA sees
     // no read (the callee reads/writes it through the alias).
     let call_by_name = crate::interprocedural::collect_call_by_name_reads(&fu.cfg, proc_index);
-    // The `def_use` builder does not scan Return-value reads or
-    // embedded string-interpolation reads; do a supplementary
-    // textual pass over the CFG to collect every var name that
-    // appears in any source slice. Any def of a name referenced
-    // textually is kept live — conservative but correct.
-    let mut textually_referenced = collect_textual_var_references(
-        ctx.source,
-        &fu.cfg,
-        fu.base_offset,
-        ctx.braced_var(),
-        ctx.var_syntax(),
-    );
-    // A read-modify-write command's target buried in a substitution
-    // (`lappend r [incr i $j]` reads `i`) keeps a feeding `set i 0` alive.
-    if let Some(registry) = ctx.registry {
-        textually_referenced.extend(collect_rmw_hidden_reads(fu, registry));
-    }
+    let textually_referenced = names_kept_live_by_text(ctx, fu);
 
     // The place model: array-element writes the name-level
     // SSA mis-folds (`set a(k) 1` "overwritten" by `set a(j) 2`) but that a read
@@ -1268,6 +1335,7 @@ fn emit_dead_stores_and_unused(
 
     // Collect one DseEntry per dead chain then sort + emit.
     let mut entries: Vec<DseEntry> = Vec::new();
+    let mut unread: Vec<(String, tcl_lexer::Span)> = Vec::new();
 
     for chain in fu.def_use.chains.values() {
         if has_running_use(fu, chain) || chain.definition.kind != DefKind::Statement {
@@ -1286,7 +1354,7 @@ fn emit_dead_stores_and_unused(
         let Ok(idx) = usize::try_from(chain.definition.statement_index) else {
             continue;
         };
-        let Some(stmt) = block.statements.get(idx) else {
+        let Some(stmt) = statement_of_document(block, idx) else {
             continue;
         };
         // The final command's result is the script's.
@@ -1350,6 +1418,12 @@ fn emit_dead_stores_and_unused(
         else {
             continue;
         };
+        if left_to_another_irule(ctx, fu, chain) {
+            if code == DiagCode::O126 && !ctx.other_irules.is_known() {
+                unread.push((var_base.to_owned(), fu.abs_span(stmt.span())));
+            }
+            continue;
+        }
         entries.push(DseEntry {
             // CFG statement span is relative to the unit's `base_offset`.
             span: fu.abs_span(stmt.span()),
@@ -1361,7 +1435,64 @@ fn emit_dead_stores_and_unused(
         });
     }
 
+    for (var, span) in unread {
+        note_unused(ctx, &var, span);
+    }
     emit_dse_entries(ctx, fu, entries)
+}
+
+/// Whether an event handler may end with the value of `chain` still in the
+/// variable, for another iRule of the virtual server to read.
+fn left_to_another_irule(
+    ctx: &PassContext<'_>,
+    fu: &FunctionUnit,
+    chain: &crate::def_use::DefUseChain,
+) -> bool {
+    let var = &chain.key.0;
+    if !ctx.other_irules.may_read_after(&fu.name, var) {
+        return false;
+    }
+    let (Some(start), Ok(index)) = (
+        fu.cfg.block_id(&chain.definition.block),
+        usize::try_from(chain.definition.statement_index),
+    ) else {
+        return true;
+    };
+    let replaces = |stmt: &Statement| match stmt {
+        Statement::AssignConst { name, .. }
+        | Statement::AssignValue { name, .. }
+        | Statement::AssignExpr { name, .. } => name == var,
+        _ => false,
+    };
+    let mut seen = HashSet::new();
+    let mut work = vec![(start, index + 1)];
+    while let Some((id, from)) = work.pop() {
+        let Some(block) = fu.cfg.blocks.get(&id) else {
+            return true;
+        };
+        if block.statements.iter().skip(from).any(replaces) {
+            continue;
+        }
+        let next = block.successors();
+        if next.is_empty() {
+            return true;
+        }
+        work.extend(
+            next.into_iter()
+                .filter(|&id| seen.insert(id))
+                .map(|id| (id, 0)),
+        );
+    }
+    false
+}
+
+/// Put a comment above an assignment that nothing in this iRule reads.
+fn note_unused(ctx: &mut PassContext<'_>, var: &str, stmt: tcl_lexer::Span) {
+    let note =
+        format!("'{var}' may be unused, but this can't be determined without access to all iRules");
+    if let Some((span, text)) = comment_above(ctx.source, stmt, &format!("# O126: {note}")) {
+        ctx.report(Optimisation::new(DiagCode::O126, note, span, text));
+    }
 }
 
 /// Whether `chain` has a use that can run. A use is a read of the value, save
@@ -1554,7 +1685,14 @@ fn emit_adce(
     execution_namespace: Option<&crate::ir::ExecutionNamespace>,
     result_spans: &[tcl_lexer::Span],
 ) {
-    let (consumer_stmt_keys, keep_forever) = build_adce_consumers(fu, result_spans);
+    let (consumer_stmt_keys, mut keep_forever) = build_adce_consumers(fu, result_spans);
+    keep_forever.extend(
+        fu.def_use
+            .chains
+            .values()
+            .filter(|chain| left_to_another_irule(ctx, fu, chain))
+            .map(|chain| chain.key.clone()),
+    );
     let stmt_to_defs = build_stmt_to_defs(fu);
     let raise_proof = RaiseProof::new(ctx, fu, identity, execution_namespace);
     let removed = run_adce_fixpoint(
@@ -1677,7 +1815,7 @@ fn run_adce_fixpoint(
             let Some(block) = fu.cfg.blocks.get(&def_block) else {
                 continue;
             };
-            let Some(stmt) = block.statements.get(idx) else {
+            let Some(stmt) = statement_of_document(block, idx) else {
                 continue;
             };
             // O108 purity gate: a transitively-dead assignment can only be
@@ -1943,7 +2081,9 @@ pub(crate) fn collect_textual_var_references(
     let span_iter = cfg.blocks.values().flat_map(|b| {
         let stmts = b.statements.iter().map(crate::ir::Statement::span);
         let term = b.terminator.as_ref().and_then(crate::cfg::Terminator::span);
-        stmts.chain(term)
+        stmts
+            .chain(term)
+            .filter(|span| !crate::carried::is_carried(*span))
     });
     let Some((lo, hi)) = span_iter.fold(None, |acc: Option<(u32, u32)>, span| {
         let s = span.start();
@@ -2420,8 +2560,7 @@ mod tests {
     /// nested cell update in a statement's words, or in a `return` word, are
     /// uses of the version they read — on the statement itself or on its
     /// word effects, the definition point the lowering pairs with it — so
-    /// they leave the scan; a braced `expr` body in an `incr` amount,
-    /// which nothing records, stays.
+    /// they leave the scan, as a braced `expr` body in an `incr` amount does.
     #[test]
     fn hidden_reads_are_what_the_ssa_does_not_record() {
         let reg = registry();
@@ -2447,7 +2586,7 @@ mod tests {
             ("proc p {} {set n 1; return [incr n]}", vec![]),
             (
                 "proc p {w} {set i 0; incr i [expr {$w}]; return $i}",
-                vec!["w"],
+                vec![],
             ),
         ] {
             let cu = CompilationUnit::build_for(src, &reg, false);

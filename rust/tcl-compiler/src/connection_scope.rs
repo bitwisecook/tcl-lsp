@@ -85,12 +85,32 @@ pub struct ConnectionScope {
     /// diagnostics on the producer side.
     pub cross_event_defs: HashSet<String>,
     /// Variables used-before-def in one handler AND defined in
-    /// another that fires no later.  Suppresses W210 on the consumer side.
+    /// another that fires no later.
     pub cross_event_imports: HashSet<String>,
+    /// [`Self::cross_event_imports`] by the qualified name of the handler that
+    /// reads them.  Suppresses W210 in that handler.
+    pub handler_imports: HashMap<String, HashSet<String>>,
     /// ``static::`` vars defined in a non-RULE_INIT event and
     /// used cross-event — feeds the **IRULE4005** racy-static
     /// emitter.
     pub racy_static_defs: HashSet<String>,
+}
+
+/// The names `writer` defines that `reader` uses, each with the name it uses:
+/// `array get v` reads what `set v(k) 1` wrote, and `$v(k)` what `array set v`
+/// did (#3397).
+fn reads_of_defs<'a>(
+    writer: &'a EventVarSummary,
+    reader: &'a EventVarSummary,
+) -> impl Iterator<Item = (&'a String, &'a String)> {
+    let array = |name: &'a str| split_element_ref(name).map(|(array, _)| array);
+    writer.defs.iter().flat_map(move |def| {
+        let uses = reader.uses_before_def.iter();
+        uses.filter(move |used| {
+            used == &def || array(def) == Some(used.as_str()) || array(used) == Some(def.as_str())
+        })
+        .map(move |used| (def, used))
+    })
 }
 
 /// Build a [`ConnectionScope`] from compiled ``when``
@@ -129,9 +149,15 @@ pub fn build_connection_scope<S: std::hash::BuildHasher>(
         // A timer's script finds the last value any event stored.
         cross_defs.extend(scripts.timers);
         handler.uses_before_def.extend(scripts.entry);
+        if reads_unlisted_names(fu) {
+            let connection = written.iter().filter(|name| !name.starts_with("static::"));
+            handler.uses_before_def.extend(connection.cloned());
+        }
     }
 
     let mut cross_imports: HashSet<String> = HashSet::new();
+    let mut handler_imports: HashMap<String, HashSet<String>> = HashMap::new();
+    let names: Vec<&String> = when_procedures.keys().collect();
     let mut racy_statics: HashSet<String> = HashSet::new();
     for (i, writer) in handlers.iter().enumerate() {
         for (j, reader) in handlers.iter().enumerate() {
@@ -144,13 +170,15 @@ pub fn build_connection_scope<S: std::hash::BuildHasher>(
             };
             let later_run = registry.may_run_again(read);
             let unscoped = set != read && registry.variable_scope_note(set, read).is_none();
-            for var in writer.defs.intersection(&reader.uses_before_def) {
+            for (var, used) in reads_of_defs(writer, reader) {
                 let is_static = var.starts_with("static::");
                 if first_run || later_run || is_static {
                     cross_defs.insert(var.clone());
                 }
                 if first_run {
-                    cross_imports.insert(var.clone());
+                    cross_imports.insert(used.clone());
+                    let imports = handler_imports.entry(names[j].clone()).or_default();
+                    imports.insert(used.clone());
                 }
                 if is_static && unscoped && set != "RULE_INIT" {
                     racy_statics.insert(var.clone());
@@ -178,6 +206,7 @@ pub fn build_connection_scope<S: std::hash::BuildHasher>(
         summaries,
         cross_event_defs: cross_defs,
         cross_event_imports: cross_imports,
+        handler_imports,
         racy_static_defs: racy_statics,
     }
 }
@@ -306,6 +335,21 @@ fn entry_reads(fu: &FunctionUnit) -> HashSet<String> {
     names
 }
 
+/// Whether the event may read a variable no list of its reads names: through a
+/// computed name, a script or an unplaced `upvar` in a callee, or code the
+/// module cannot see.
+fn reads_unlisted_names(fu: &FunctionUnit) -> bool {
+    fu.dynamic_names.reads
+        || fu.cfg.alias_observations.has_opaque_scope_alias
+        || !fu.unseen_effects.sites().is_empty()
+        || fu
+            .cfg
+            .blocks
+            .values()
+            .flat_map(|block| &block.statements)
+            .any(crate::ssa::may_read_any_name)
+}
+
 fn returns_braced_word(fu: &FunctionUnit, block: &str) -> bool {
     fu.cfg
         .block_id(block)
@@ -429,6 +473,8 @@ fn extract_event_summary(event: &str, fu: &FunctionUnit) -> EventVarSummary {
     }
 
     uses_v0.extend(entry_reads(fu));
+    // A callee's `upvar` may read these (`call show v`, #3393).
+    uses_v0.extend(fu.cfg.alias_observations.names.iter().cloned());
 
     EventVarSummary {
         event: event.to_string(),

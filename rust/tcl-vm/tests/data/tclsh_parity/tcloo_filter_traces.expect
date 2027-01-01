@@ -1,0 +1,392 @@
+==== 8.4 file ====
+no TclOO
+==== 8.4 stdin ====
+no TclOO
+==== 8.5 file ====
+no TclOO
+==== 8.5 stdin ====
+no TclOO
+==== 8.6 file ====
+wrong # args: should be "next arg ?arg ...?"
+    while executing
+"next {*}$args "
+    (class "::EF" method "f" line 1)
+    invoked from within
+"my eval "
+    (class "::EF" method "e0" line 1)
+    invoked from within
+"next {*}$args "
+    (class "::EF" method "f" line 1)
+    invoked from within
+"ef $s"
+
+x
+    while executing
+"error x"
+    (class "::EF" method "e1" line 1)
+    invoked from within
+"next {*}$args "
+    (class "::EF" method "f" line 1)
+    invoked from within
+"ef $s"
+
+x
+    while executing
+"error x"
+    (class "::EF" method "e1" line 1)
+    invoked from within
+"next {*}$args "
+    (class "::EF" method "f" line 1)
+    invoked from within
+"my e1"
+    (class "::EF" method "e2" line 1)
+    invoked from within
+"next {*}$args "
+    (class "::EF" method "f" line 1)
+    invoked from within
+"ef $s"
+
+wrong # args: should be "my eval arg ?arg ...?"
+    while executing
+"my eval "
+    (class "::EG" method "e0" line 1)
+    invoked from within
+"eg $s"
+
+x
+    while executing
+"error x"
+    (class "::EG" method "e1" line 1)
+    invoked from within
+"eg $s"
+
+x
+    while executing
+"error x"
+    (class "::EG" method "e1" line 1)
+    invoked from within
+"my e1"
+    (class "::EG" method "e2" line 1)
+    invoked from within
+"eg $s"
+
+==== 8.6 stdin ====
+wrong # args: should be "next arg ?arg ...?"
+    while executing
+"next {*}$args "
+    (class "::EF" method "f" line 1)
+    invoked from within
+"my eval "
+    (class "::EF" method "e0" line 1)
+    invoked from within
+"next {*}$args "
+    (class "::EF" method "f" line 1)
+    invoked from within
+"ef $s"
+
+x
+    while executing
+"error x"
+    (class "::EF" method "e1" line 1)
+    invoked from within
+"next {*}$args "
+    (class "::EF" method "f" line 1)
+    invoked from within
+"ef $s"
+
+x
+    while executing
+"error x"
+    (class "::EF" method "e1" line 1)
+    invoked from within
+"next {*}$args "
+    (class "::EF" method "f" line 1)
+    invoked from within
+"my e1"
+    (class "::EF" method "e2" line 1)
+    invoked from within
+"next {*}$args "
+    (class "::EF" method "f" line 1)
+    invoked from within
+"ef $s"
+
+wrong # args: should be "my eval arg ?arg ...?"
+    while executing
+"my eval "
+    (class "::EG" method "e0" line 1)
+    invoked from within
+"eg $s"
+
+x
+    while executing
+"error x"
+    (class "::EG" method "e1" line 1)
+    invoked from within
+"eg $s"
+
+x
+    while executing
+"error x"
+    (class "::EG" method "e1" line 1)
+    invoked from within
+"my e1"
+    (class "::EG" method "e2" line 1)
+    invoked from within
+"eg $s"
+
+==== 9.0 file ====
+wrong # args: should be "next arg ?arg ...?"
+    while executing
+"next {*}$args "
+    (class "::EF" method "f" line 1)
+    invoked from within
+"my eval "
+    (class "::EF" method "e0" line 1)
+    invoked from within
+"next {*}$args "
+    (class "::EF" method "f" line 1)
+    invoked from within
+"ef $s"
+
+x
+    while executing
+"error x"
+    (class "::EF" method "e1" line 1)
+    invoked from within
+"next {*}$args "
+    (class "::EF" method "f" line 1)
+    invoked from within
+"ef $s"
+
+x
+    while executing
+"error x"
+    (class "::EF" method "e1" line 1)
+    invoked from within
+"next {*}$args "
+    (class "::EF" method "f" line 1)
+    invoked from within
+"my e1"
+    (class "::EF" method "e2" line 1)
+    invoked from within
+"next {*}$args "
+    (class "::EF" method "f" line 1)
+    invoked from within
+"ef $s"
+
+wrong # args: should be "my eval arg ?arg ...?"
+    while executing
+"my eval "
+    (class "::EG" method "e0" line 1)
+    invoked from within
+"eg $s"
+
+x
+    while executing
+"error x"
+    (class "::EG" method "e1" line 1)
+    invoked from within
+"eg $s"
+
+x
+    while executing
+"error x"
+    (class "::EG" method "e1" line 1)
+    invoked from within
+"my e1"
+    (class "::EG" method "e2" line 1)
+    invoked from within
+"eg $s"
+
+==== 9.0 stdin ====
+wrong # args: should be "next arg ?arg ...?"
+    while executing
+"next {*}$args "
+    (class "::EF" method "f" line 1)
+    invoked from within
+"my eval "
+    (class "::EF" method "e0" line 1)
+    invoked from within
+"next {*}$args "
+    (class "::EF" method "f" line 1)
+    invoked from within
+"ef $s"
+
+x
+    while executing
+"error x"
+    (class "::EF" method "e1" line 1)
+    invoked from within
+"next {*}$args "
+    (class "::EF" method "f" line 1)
+    invoked from within
+"ef $s"
+
+x
+    while executing
+"error x"
+    (class "::EF" method "e1" line 1)
+    invoked from within
+"next {*}$args "
+    (class "::EF" method "f" line 1)
+    invoked from within
+"my e1"
+    (class "::EF" method "e2" line 1)
+    invoked from within
+"next {*}$args "
+    (class "::EF" method "f" line 1)
+    invoked from within
+"ef $s"
+
+wrong # args: should be "my eval arg ?arg ...?"
+    while executing
+"my eval "
+    (class "::EG" method "e0" line 1)
+    invoked from within
+"eg $s"
+
+x
+    while executing
+"error x"
+    (class "::EG" method "e1" line 1)
+    invoked from within
+"eg $s"
+
+x
+    while executing
+"error x"
+    (class "::EG" method "e1" line 1)
+    invoked from within
+"my e1"
+    (class "::EG" method "e2" line 1)
+    invoked from within
+"eg $s"
+
+==== 9.1 file ====
+wrong # args: should be "next arg ?arg ...?"
+    while executing
+"next {*}$args "
+    (class "::EF" method "f" line 1)
+    invoked from within
+"my eval "
+    (class "::EF" method "e0" line 1)
+    invoked from within
+"next {*}$args "
+    (class "::EF" method "f" line 1)
+    invoked from within
+"ef $s"
+
+x
+    while executing
+"error x"
+    (class "::EF" method "e1" line 1)
+    invoked from within
+"next {*}$args "
+    (class "::EF" method "f" line 1)
+    invoked from within
+"ef $s"
+
+x
+    while executing
+"error x"
+    (class "::EF" method "e1" line 1)
+    invoked from within
+"next {*}$args "
+    (class "::EF" method "f" line 1)
+    invoked from within
+"my e1"
+    (class "::EF" method "e2" line 1)
+    invoked from within
+"next {*}$args "
+    (class "::EF" method "f" line 1)
+    invoked from within
+"ef $s"
+
+wrong # args: should be "my eval arg ?arg ...?"
+    while executing
+"my eval "
+    (class "::EG" method "e0" line 1)
+    invoked from within
+"eg $s"
+
+x
+    while executing
+"error x"
+    (class "::EG" method "e1" line 1)
+    invoked from within
+"eg $s"
+
+x
+    while executing
+"error x"
+    (class "::EG" method "e1" line 1)
+    invoked from within
+"my e1"
+    (class "::EG" method "e2" line 1)
+    invoked from within
+"eg $s"
+
+==== 9.1 stdin ====
+wrong # args: should be "next arg ?arg ...?"
+    while executing
+"next {*}$args "
+    (class "::EF" method "f" line 1)
+    invoked from within
+"my eval "
+    (class "::EF" method "e0" line 1)
+    invoked from within
+"next {*}$args "
+    (class "::EF" method "f" line 1)
+    invoked from within
+"ef $s"
+
+x
+    while executing
+"error x"
+    (class "::EF" method "e1" line 1)
+    invoked from within
+"next {*}$args "
+    (class "::EF" method "f" line 1)
+    invoked from within
+"ef $s"
+
+x
+    while executing
+"error x"
+    (class "::EF" method "e1" line 1)
+    invoked from within
+"next {*}$args "
+    (class "::EF" method "f" line 1)
+    invoked from within
+"my e1"
+    (class "::EF" method "e2" line 1)
+    invoked from within
+"next {*}$args "
+    (class "::EF" method "f" line 1)
+    invoked from within
+"ef $s"
+
+wrong # args: should be "my eval arg ?arg ...?"
+    while executing
+"my eval "
+    (class "::EG" method "e0" line 1)
+    invoked from within
+"eg $s"
+
+x
+    while executing
+"error x"
+    (class "::EG" method "e1" line 1)
+    invoked from within
+"eg $s"
+
+x
+    while executing
+"error x"
+    (class "::EG" method "e1" line 1)
+    invoked from within
+"my e1"
+    (class "::EG" method "e2" line 1)
+    invoked from within
+"eg $s"
+

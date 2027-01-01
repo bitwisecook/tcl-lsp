@@ -33,7 +33,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use crate::abbrev::{Keyword, KeywordTable, PrefixMatching};
 use crate::arg_role::{AppendedArity, ArgRole};
 use crate::arity::Arity;
-use crate::body_kind::BodyKind;
+use crate::body_kind::{BodyInterpreter, BodyKind};
 use crate::definer::DefinitionBodyGrammar;
 use crate::events::{
     DataCollectionAction, DataCollectionOperation, DataCollectionProtocol, EventHandlerPriority,
@@ -539,6 +539,12 @@ pub struct CommandRegistry {
     effective_semantics: OnceLock<Arc<EffectiveRegistrySemantics>>,
     /// Last-registered specs that can classify constructor invocations.
     construction_specs: OnceLock<Vec<&'static CommandSpec>>,
+    /// The specs behind [`Self::object_command_method`].
+    object_surface_specs: OnceLock<Vec<&'static CommandSpec>>,
+    /// See [`Self::rebinding_commands`].
+    rebinding_commands: OnceLock<Vec<(&'static str, &'static CommandSpec)>>,
+    /// See [`Self::variable_tracers`].
+    variable_tracers: OnceLock<Vec<&'static CommandSpec>>,
     availability_windows: tcl_dialect::model::AvailabilityWindows,
     /// The workspace pack overlay this registry was built with
     /// ([`crate::registry_for_profile_with_overlay`]), when it was one.
@@ -613,6 +619,8 @@ pub struct EffectiveRegistrySemantics {
     binding_names: BTreeSet<String>,
     unresolved_command_handlers: BTreeSet<String>,
     autoloaded_library_commands: BTreeSet<String>,
+    procedure_invokers: BTreeSet<String>,
+    namespace_exports: BTreeSet<String>,
     /// The namespaces and ensemble implementation namespaces a fresh
     /// interpreter holds, seeded together so the two agree.
     topology: NamespaceTopology,
@@ -687,7 +695,16 @@ impl NamespaceTopology {
         commands: &FxHashMap<&'static str, EffectiveCommandSemantics>,
         query: Option<&SurfaceQuery<'_>>,
     ) {
-        use crate::private_tcl_namespaces::{NESTED_CORE_ENSEMBLES, PRIVATE_TCL_NAMESPACES};
+        use crate::private_tcl_namespaces::{
+            NESTED_CORE_ENSEMBLES, OTHER_CORE_NAMESPACES, PRIVATE_TCL_NAMESPACES,
+        };
+        if commands.contains_key("namespace") {
+            for (namespace, surface) in OTHER_CORE_NAMESPACES {
+                if surface_admits(surface, query) {
+                    self.add_namespace(namespace);
+                }
+            }
+        }
         for private in PRIVATE_TCL_NAMESPACES {
             if !commands.contains_key(private.namespace) {
                 continue;
@@ -731,6 +748,21 @@ impl EffectiveRegistrySemantics {
     #[must_use]
     pub const fn autoloaded_library_commands(&self) -> &BTreeSet<String> {
         &self.autoloaded_library_commands
+    }
+
+    /// Rooted spellings of the commands that run the procedure their first
+    /// argument names ([`Traits::INVOKES_USER_PROC`]).
+    #[must_use]
+    pub const fn procedure_invokers(&self) -> &BTreeSet<String> {
+        &self.procedure_invokers
+    }
+
+    /// Rooted spellings of the commands their namespace exports
+    /// ([`CommandSpec::is_namespace_exported`]), which `namespace import`
+    /// binds.
+    #[must_use]
+    pub const fn namespace_exports(&self) -> &BTreeSet<String> {
+        &self.namespace_exports
     }
 
     /// Canonical namespaces other than `::` that exist before a script runs:
@@ -1170,6 +1202,43 @@ pub(crate) fn sort_role_table(roles: &mut Vec<(usize, ArgRole)>) {
     roles.dedup();
 }
 
+/// Whether an option of `options` gives its value `role`.
+fn options_may_have_role(options: &[crate::hover::OptionSpec], role: ArgRole) -> bool {
+    options
+        .iter()
+        .any(|option| option.value_role() == Some(role) || option.value_also_role() == Some(role))
+}
+
+/// Whether `spec`'s own layouts, its subcommands' aside, can assign `role`.
+fn spec_may_have_arg_role(spec: &CommandSpec, role: ArgRole) -> bool {
+    spec.arg_role_resolver_roles.contains(&role)
+        || spec.arg_roles.iter().any(|(_, found)| *found == role)
+        || spec
+            .clause_grammar
+            .is_some_and(|grammar| grammar.may_assign(role))
+        || spec.repeated_args.iter().any(|layout| layout.role == role)
+        || role == ArgRole::CommandPrefix
+            && (!spec.command_prefixes.is_empty() || spec.command_prefix_resolver.is_some())
+        || options_may_have_role(spec.options, role)
+        || spec.command_forms.iter().any(|form| {
+            form.arg_roles.iter().any(|(_, found)| *found == role)
+                || options_may_have_role(form.options, role)
+        })
+}
+
+/// Whether a layout of `sub` can assign `role`.
+fn subcommand_may_have_arg_role(sub: &crate::spec::SubCommand, role: ArgRole) -> bool {
+    sub.arg_role_resolver_roles.contains(&role)
+        || sub.arg_roles.iter().any(|(_, found)| *found == role)
+        || sub
+            .clause_grammar
+            .is_some_and(|grammar| grammar.may_assign(role))
+        || sub.repeated_args.iter().any(|layout| layout.role == role)
+        || role == ArgRole::CommandPrefix
+            && (!sub.command_prefixes.is_empty() || sub.command_prefix_resolver.is_some())
+        || options_may_have_role(sub.options, role)
+}
+
 /// The `(position, role)` pairs one call to `spec` carries, for every role
 /// `wanted` admits — post-head coordinates, the selecting word first, in
 /// [`sort_role_table`]'s order: the one rule behind
@@ -1366,7 +1435,12 @@ pub(crate) fn layout_is_proven_in(
         return true;
     }
     let (options, option_args, prefix_matching, reserved_trailing_words) = match sub {
-        Some(sub) => (sub_options(sub), args.slice_from(1), sub.prefix_matching, 0),
+        Some(sub) => (
+            sub_options(sub),
+            args.slice_from(1),
+            sub.prefix_matching,
+            sub.reserved_trailing_words,
+        ),
         None => (
             spec_options(),
             args,
@@ -1497,6 +1571,29 @@ macro_rules! shared_group {
 }
 
 shared_group!(tcl_specs, crate::commands::tcl::tcl_command_specs);
+
+/// The shipped spec of the core Tcl command `name`, the one
+/// [`CommandRegistry::get`] finds, without assembling a registry.
+pub(crate) fn core_spec(name: &str) -> Option<&'static CommandSpec> {
+    tcl_specs().iter().rev().find(|spec| spec.name == name)
+}
+
+/// Whether the plain Tcl `release` has the subcommand `sub` of the core
+/// command `spec`. An engine asks this while it runs a script, so it reads the
+/// release's profile and leaves the document contexts, which place every
+/// Tcllib module, unassembled.
+pub(crate) fn release_has_subcommand(
+    release: tcl_dialect::TclVersion,
+    spec: &CommandSpec,
+    sub: &SubCommand,
+) -> bool {
+    sub.surface.or(spec.surface).is_none_or(|gate| {
+        let profile = tcl_dialect::DialectProfile::find(release.dialect_profile_name())
+            .expect("every Tcl release has a catalogue profile");
+        surface_admits(gate, Some(&profile.surface_query()))
+    })
+}
+
 shared_group!(stdlib_specs, crate::commands::stdlib::stdlib_command_specs);
 shared_group!(tcllib_specs, crate::commands::tcllib::tcllib_command_specs);
 shared_group!(
@@ -1645,6 +1742,24 @@ fn point_number_syntax(
     }
 }
 
+/// The operation that two ensemble words select (`info object class`), each
+/// a unique prefix, as `Tcl_GetIndexFromObj` resolves them.
+fn second_level_operation<'a>(
+    spec: &'a CommandSpec,
+    sub_word: &str,
+    op_word: &str,
+) -> Option<&'a crate::spec::SubSubCommand> {
+    let operations = spec.resolve_subcommand(sub_word)?.sub_subcommands;
+    if let Some(exact) = operations.iter().find(|op| op.name == op_word) {
+        return Some(exact);
+    }
+    let mut prefixed = operations
+        .iter()
+        .filter(|op| !op_word.is_empty() && op.name.starts_with(op_word));
+    let first = prefixed.next()?;
+    prefixed.next().is_none().then_some(first)
+}
+
 impl CommandRegistry {
     /// Build the default registry with core Tcl + stdlib + tcllib commands.
     #[must_use]
@@ -1660,6 +1775,9 @@ impl CommandRegistry {
             document_grammar: None,
             effective_semantics: OnceLock::new(),
             construction_specs: OnceLock::new(),
+            object_surface_specs: OnceLock::new(),
+            rebinding_commands: OnceLock::new(),
+            variable_tracers: OnceLock::new(),
             availability_windows: tcl_dialect::model::AvailabilityWindows::default(),
             overlay: None,
             pack_origins: FxHashMap::default(),
@@ -2002,6 +2120,9 @@ impl CommandRegistry {
             document_grammar: overlaid.document_grammar,
             effective_semantics: OnceLock::new(),
             construction_specs: OnceLock::new(),
+            object_surface_specs: OnceLock::new(),
+            rebinding_commands: OnceLock::new(),
+            variable_tracers: OnceLock::new(),
             availability_windows: tcl_dialect::model::AvailabilityWindows::default(),
             overlay: overlaid.overlay,
             pack_origins: overlaid.pack_origins.clone(),
@@ -2126,6 +2247,19 @@ impl CommandRegistry {
                 .any(|(name, _)| *name == package)
     }
 
+    /// Whether requiring `package` only confirms what the interpreter already
+    /// holds: an ambient package, the core itself, or one compiled into this
+    /// dialect's release (`TclOO` from 8.6). Such a require loads nothing.
+    #[must_use]
+    pub fn interpreter_provides_package(&self, package: &str) -> bool {
+        package == "Tcl"
+            || self.is_ambient_package(package)
+            || self
+                .profile
+                .and_then(tcl_dialect::DialectProfile::runtime_version)
+                .is_some_and(|version| version.interpreter_provides_package(package))
+    }
+
     /// The version floor a pack declared for `package` as ambient, if any.
     ///
     /// The **highest** declared version wins when several packs name the same
@@ -2235,6 +2369,25 @@ impl CommandRegistry {
     pub fn is_lazily_readable(&self, name: &str, dialect: Option<SurfaceQuery<'_>>) -> bool {
         self.special_var(name)
             .is_some_and(|spec| surface_admits(spec.lazily_readable, dialect.as_ref()))
+    }
+
+    /// Whether the runtime writes the special variable `name` of this
+    /// registry's profile while a script runs
+    /// ([`crate::special_vars::SpecialVarSpec::runtime_written`]).
+    #[must_use]
+    pub fn is_runtime_written(&self, name: &str) -> bool {
+        let dialect = crate::special_vars::surface_query_for_profile(self.profile());
+        self.special_var_in_dialect(name, Some(dialect))
+            .is_some_and(|spec| spec.runtime_written)
+    }
+
+    /// Whether a command that fails gives the special variable `name` a value,
+    /// caught or not ([`crate::special_vars::SpecialVarSpec::records_errors`]).
+    #[must_use]
+    pub fn records_errors(&self, name: &str) -> bool {
+        let dialect = crate::special_vars::surface_query_for_profile(self.profile());
+        self.special_var_in_dialect(name, Some(dialect))
+            .is_some_and(crate::special_vars::SpecialVarSpec::records_errors)
     }
 
     /// Whether the runtime observes a write to `name` in `dialect` — the
@@ -2448,7 +2601,12 @@ impl CommandRegistry {
     ) -> bool {
         let (visible, declared) = self.lookup_for_surface(name, dialect);
         if declared || visible.is_some() {
-            return visible.is_some();
+            // A command the library loads on first use is not built in, nor is
+            // Tcllib's stand-in for a command of a later release.
+            return visible.is_some_and(|spec| {
+                !spec.traits.contains(Traits::AUTOLOADED_LIBRARY_PROC)
+                    && (spec.tcllib_package.is_none() || !self.has_core_spec(name))
+            });
         }
         let Some((ensemble, member, member_surface)) =
             crate::commands::tcl::release_gated_runtime_member(name)
@@ -2461,6 +2619,16 @@ impl CommandRegistry {
         self.get_for_surface(ensemble, dialect)
             .and_then(|spec| spec.resolve_subcommand_for_dialect(member, dialect))
             .is_some_and(|sub| sub.name == member)
+    }
+
+    /// Whether Tcl itself has `name` in any release.
+    fn has_core_spec(&self, name: &str) -> bool {
+        let bare = name.strip_prefix("::").unwrap_or(name);
+        let mut specs = [name, bare]
+            .into_iter()
+            .filter_map(|name| self.by_name.get(name))
+            .flatten();
+        specs.any(|spec| spec.tcllib_package.is_none())
     }
 
     /// Resolve the visible spec and distinguish a hidden declaration from an unknown name.
@@ -2635,18 +2803,112 @@ impl CommandRegistry {
         let [sub_word, op_word, _object] = args else {
             return None;
         };
-        let sub = spec.resolve_subcommand(sub_word)?;
-        let exact = sub.sub_subcommands.iter().find(|op| op.name == *op_word);
-        let op = exact.or_else(|| {
-            let mut prefixed = sub
-                .sub_subcommands
-                .iter()
-                .filter(|op| !op_word.is_empty() && op.name.starts_with(op_word));
-            let first = prefixed.next()?;
-            prefixed.next().is_none().then_some(first)
-        })?;
-        op.returns_object_class
+        second_level_operation(spec, sub_word, op_word)?
+            .returns_object_class
             .then_some(ClassObjectReceiver::ClassOfObject { object_arg: 2 })
+    }
+
+    /// Whether a call of `cmd` runs a method of the current object's class:
+    /// `myclass m` ([`OoContextFact::ClassOfObject`]).
+    #[must_use]
+    pub fn dispatches_on_class_of_object(&self, cmd: &str) -> bool {
+        self.spec_for_this_registry(cmd).is_some_and(|spec| {
+            spec.oo_context_facts
+                .iter()
+                .any(|(word, fact)| word.is_empty() && *fact == OoContextFact::ClassOfObject)
+        })
+    }
+
+    /// Whose method the fourth argument of `cmd args…` names, when the call
+    /// asks about one method: `info class definition CLS m`. The object word
+    /// is argument 2 and the method word argument 3.
+    #[must_use]
+    pub fn introspected_method(
+        &self,
+        cmd: &str,
+        args: &[&str],
+    ) -> Option<crate::spec::MethodSubject> {
+        let [sub_word, op_word, _object, _method, ..] = args else {
+            return None;
+        };
+        second_level_operation(self.spec_for_this_registry(cmd)?, sub_word, op_word)?
+            .names_method_of
+    }
+
+    /// Whether the call `cmd args…` answers the names of members
+    /// (`info class methods CLS`).
+    #[must_use]
+    pub fn lists_member_names(&self, cmd: &str, args: &[&str]) -> bool {
+        let [sub_word, op_word, ..] = args else {
+            return false;
+        };
+        self.spec_for_this_registry(cmd)
+            .and_then(|spec| second_level_operation(spec, sub_word, op_word))
+            .is_some_and(|operation| operation.lists_member_names)
+    }
+
+    /// The fixed set of words that the third argument of `cmd args…` comes
+    /// from: the categories of `info object isa`. Empty for any other call.
+    #[must_use]
+    pub fn operation_values(&self, cmd: &str, args: &[&str]) -> &'static [crate::hover::ArgValue] {
+        let [sub_word, op_word, ..] = args else {
+            return &[];
+        };
+        self.spec_for_this_registry(cmd)
+            .filter(|spec| spec.name == "info")
+            .and_then(|spec| {
+                let ensemble = spec.resolve_subcommand(sub_word)?;
+                let operation = second_level_operation(spec, sub_word, op_word)?;
+                Some(crate::commands::tcl::info_operation_values(
+                    ensemble.name,
+                    operation.name,
+                ))
+            })
+            .unwrap_or_default()
+    }
+
+    /// Whether the command only shows its text to a reader, as `puts` and
+    /// `log::debug` do.
+    #[must_use]
+    pub fn only_shows_text(&self, name: &str) -> bool {
+        let log = crate::commands::tcllib::log_text::TEXT_COMMANDS;
+        log.contains(&name.trim_start_matches("::"))
+            || self.spec_for_this_registry(name).is_some_and(|spec| {
+                spec.taint_output_sink.is_some() && spec.taint_output_sink_subcommands.is_empty()
+            })
+    }
+
+    /// Whether the argument at `index` of `name` describes what the command
+    /// defines, as the second argument of `tcltest::test` does. A file whose
+    /// import can't be seen writes the bare name.
+    #[must_use]
+    pub fn describes_a_symbol(&self, name: &str, index: usize) -> bool {
+        let describes = |spec: &CommandSpec| {
+            spec.defines_symbol
+                .and_then(|symbol| symbol.detail_arg)
+                .is_some_and(|detail| {
+                    usize::from(detail) == index
+                        && !spec.command_prefixes.iter().any(|(at, _)| *at == detail)
+                })
+        };
+        let name = name.trim_start_matches("::");
+        match self.spec_for_this_registry(name) {
+            Some(spec) => describes(spec),
+            None => self.by_name.iter().any(|(known, specs)| {
+                tcl_syntax::naming::key_tail(known) == name
+                    && specs
+                        .iter()
+                        .any(|spec| spec.is_namespace_exported && describes(spec))
+            }),
+        }
+    }
+
+    /// Whether `op_word` is the operation of the call `cmd sub_word op_word…`
+    /// (`methods` of `info class methods`).
+    #[must_use]
+    pub fn is_operation_word(&self, cmd: &str, sub_word: &str, op_word: &str) -> bool {
+        self.spec_for_this_registry(cmd)
+            .is_some_and(|spec| second_level_operation(spec, sub_word, op_word).is_some())
     }
 
     /// Whether `head`'s **bare** spelling resolves only from inside a
@@ -2707,15 +2969,29 @@ impl CommandRegistry {
     /// accidental duplicate is treated conservatively as no unique answer.
     #[must_use]
     pub fn object_command_method(&self, word: &str) -> Option<&SubCommand> {
-        let mut matches = self.by_name.values().filter_map(|specs| {
-            let spec = specs.last()?;
-            spec.traits
-                .contains(Traits::OBJECT_COMMAND_SURFACE)
-                .then_some(spec)?
-                .resolve_subcommand(word)
+        let specs = self.object_surface_specs.get_or_init(|| {
+            self.by_name
+                .values()
+                .filter_map(|specs| specs.last().copied())
+                .filter(|spec| spec.traits.contains(Traits::OBJECT_COMMAND_SURFACE))
+                .collect()
         });
+        let mut matches = specs
+            .iter()
+            .filter_map(|spec| spec.resolve_subcommand(word));
         let method = matches.next()?;
         matches.next().is_none().then_some(method)
+    }
+
+    /// The methods of the universal object-command surface that delete their
+    /// receiver.
+    pub fn object_command_destructors(&self) -> impl Iterator<Item = &SubCommand> {
+        self.by_name
+            .values()
+            .filter_map(|specs| specs.last())
+            .filter(|spec| spec.traits.contains(Traits::OBJECT_COMMAND_SURFACE))
+            .flat_map(|spec| spec.subcommands.iter())
+            .filter(|method| method.destructive)
     }
 
     /// Whether `word` is a destructive operation on the universal object
@@ -2848,6 +3124,41 @@ impl CommandRegistry {
                     .and_then(|grammar| grammar.bare_word_construction_hint)
                     .is_some_and(|recognises| recognises(word))
             })
+    }
+
+    /// Every command with a declared effect on the command table or on a
+    /// namespace, its own or a subcommand's.
+    pub fn rebinding_commands(&self) -> &[(&'static str, &'static CommandSpec)] {
+        self.rebinding_commands.get_or_init(|| {
+            self.by_name
+                .keys()
+                .filter_map(|&name| Some((name, self.get(name)?)))
+                .filter(|(_, spec)| {
+                    spec.states_table_effect()
+                        || spec
+                            .subcommands
+                            .iter()
+                            .any(crate::SubCommand::states_table_effect)
+                })
+                .collect()
+        })
+    }
+
+    /// What the `TclOO` definition word `keyword` does on `side`, in a
+    /// sentence for hover and completion. The words after `oo::define C` and
+    /// `oo::objdefine $o` are the same commands that a definition body runs.
+    #[must_use]
+    pub fn definition_word_help(
+        &self,
+        keyword: &str,
+        side: crate::definer::TclOoDefinitionSide,
+    ) -> Option<&'static str> {
+        self.get(side.namespace())?
+            .arg_values_at(1)
+            .iter()
+            .find(|value| value.value == keyword)
+            .map(|value| value.detail)
+            .filter(|detail| !detail.is_empty())
     }
 
     fn construction_specs(&self) -> &[&'static CommandSpec] {
@@ -3033,6 +3344,49 @@ impl CommandRegistry {
         self.by_name.keys().copied()
     }
 
+    /// Whether the variable `cell`, a qualified name, is the array a test
+    /// package keeps its constraints in.
+    #[must_use]
+    pub fn is_constraint_array(&self, cell: &str) -> bool {
+        let Some((namespace, array)) = cell.trim_start_matches("::").rsplit_once("::") else {
+            return false;
+        };
+        self.by_name
+            .keys()
+            .filter(|name| {
+                name.rsplit_once("::")
+                    .is_some_and(|(package, _)| package == namespace)
+            })
+            .filter_map(|name| self.get(name)?.test_call)
+            .any(|call| call.constraint_array == array)
+    }
+
+    /// Whether an import can give a command one of `names`.
+    #[must_use]
+    pub fn has_importable(&self, names: &std::collections::HashSet<&str>) -> bool {
+        self.command_names().any(|command| {
+            (command.rsplit_once("::")).is_some_and(|(_, name)| names.contains(name))
+        })
+    }
+
+    /// The commands that `namespace import SOURCE::PATTERN` gives a bare name
+    /// that has no command yet, as `(bare name, command)`. `source` may have a
+    /// leading `::`.
+    pub fn importable_commands<'a>(
+        &'a self,
+        source: &'a str,
+        pattern: &'a str,
+    ) -> impl Iterator<Item = (&'a str, &'a str)> {
+        let source = source.trim_start_matches("::");
+        self.command_names().filter_map(move |command| {
+            let (namespace, name) = command.rsplit_once("::")?;
+            (namespace.trim_start_matches("::") == source
+                && tcl_syntax::glob::string_match(pattern, name)
+                && self.specs(name).is_empty())
+            .then_some((name, command))
+        })
+    }
+
     /// The one-pass semantic projection of this exact registry generation.
     ///
     /// Repeated calls return the same `Arc`. Any later authored insertion or
@@ -3047,6 +3401,8 @@ impl CommandRegistry {
             let mut binding_names = BTreeSet::new();
             let mut unresolved_command_handlers = BTreeSet::new();
             let mut autoloaded_library_commands = BTreeSet::new();
+            let mut procedure_invokers = BTreeSet::new();
+            let mut namespace_exports = BTreeSet::new();
             let mut topology = NamespaceTopology::default();
             for (&name, specs) in &self.by_name {
                 let canonical = tcl_syntax::naming::normalise_qualified_name(name);
@@ -3073,6 +3429,12 @@ impl CommandRegistry {
                 let canonical = tcl_syntax::naming::normalise_qualified_name(name);
                 if spec.traits.contains(Traits::AUTOLOADED_LIBRARY_PROC) {
                     autoloaded_library_commands.insert(canonical.clone());
+                }
+                if spec.traits.contains(Traits::INVOKES_USER_PROC) {
+                    procedure_invokers.insert(canonical.clone());
+                }
+                if spec.is_namespace_exported {
+                    namespace_exports.insert(canonical.clone());
                 }
                 if shipped {
                     topology.add_namespace(tcl_syntax::naming::key_holder_and_tail(&canonical).0);
@@ -3103,11 +3465,15 @@ impl CommandRegistry {
             binding_names.hash(&mut hasher);
             unresolved_command_handlers.hash(&mut hasher);
             autoloaded_library_commands.hash(&mut hasher);
+            procedure_invokers.hash(&mut hasher);
+            namespace_exports.hash(&mut hasher);
             Arc::new(EffectiveRegistrySemantics {
                 commands,
                 binding_names,
                 unresolved_command_handlers,
                 autoloaded_library_commands,
+                procedure_invokers,
+                namespace_exports,
                 topology,
                 binding_fingerprint: hasher.finish(),
             })
@@ -3155,7 +3521,26 @@ impl CommandRegistry {
     fn invalidate_effective_semantics(&mut self) {
         self.effective_semantics = OnceLock::new();
         self.construction_specs = OnceLock::new();
+        self.object_surface_specs = OnceLock::new();
+        self.rebinding_commands = OnceLock::new();
+        self.variable_tracers = OnceLock::new();
         self.generation = next_registry_generation();
+    }
+
+    /// Whether the bare `name` is `command`, imported by a file that the
+    /// document loads ([`crate::overlay_with_imports`]).
+    #[must_use]
+    pub fn is_loaded_import(&self, name: &str, command: &str) -> bool {
+        self.overlay_generation()
+            .is_some_and(|overlay| crate::cache::overlay_imports(overlay, name, Some(command)))
+    }
+
+    /// Whether a file that the document loads imports a command as the bare
+    /// `name`.
+    #[must_use]
+    pub fn has_loaded_import(&self, name: &str) -> bool {
+        self.overlay_generation()
+            .is_some_and(|overlay| crate::cache::overlay_imports(overlay, name, None))
     }
 
     /// Record the workspace pack overlay this registry carries; `0` is none.
@@ -3849,6 +4234,23 @@ impl CommandRegistry {
             .collect()
     }
 
+    /// Every command with a subcommand whose traits include `t`.
+    #[must_use]
+    pub fn commands_with_subcommand_trait(&self, t: Traits) -> Vec<&'static CommandSpec> {
+        self.by_name
+            .values()
+            .filter_map(|specs| specs.last().copied())
+            .filter(|spec| spec.subcommands.iter().any(|sub| sub.traits.contains(t)))
+            .collect()
+    }
+
+    /// Every command with a subcommand that installs a variable trace. Each
+    /// lowering asks, so the walk over the registry happens once.
+    pub fn variable_tracers(&self) -> &[&'static CommandSpec] {
+        self.variable_tracers
+            .get_or_init(|| self.commands_with_subcommand_trait(Traits::ESTABLISHES_VARIABLE_TRACE))
+    }
+
     /// Every instance method some registered metaclass **generates** from a
     /// class's declared `property` members — the union of
     /// [`DefinitionBodyGrammar::property_accessor_methods`] over the
@@ -3969,6 +4371,22 @@ impl CommandRegistry {
         out.sort_unstable_by_key(|(name, _)| *name);
         out.dedup_by_key(|(name, _)| *name);
         out
+    }
+
+    /// The members that are commands inside the definitions of the `available`
+    /// definers ([`crate::definer::DefinerFamily::members_are_commands`]).
+    #[must_use]
+    pub fn definition_commands(
+        &self,
+        available: impl Fn(&str) -> bool,
+    ) -> std::collections::HashSet<&'static str> {
+        self.by_name
+            .iter()
+            .filter(|(name, _)| available(name))
+            .filter_map(|(_, specs)| specs.last()?.definition_body)
+            .filter(|grammar| grammar.family.members_are_commands())
+            .flat_map(|grammar| grammar.members.iter().map(|member| member.keyword))
+            .collect()
     }
 
     /// Whether `name` **writes or modifies** the variable named by its
@@ -4631,6 +5049,23 @@ impl CommandRegistry {
         Some((*case, case.invocation(args, &options, effective_dialect)?))
     }
 
+    /// Whether `name args…` is a case list whose clauses the text doesn't
+    /// show: one computed word, or a shape its command rejects.
+    /// `is_literal(index)` says whether an argument is its own value.
+    #[must_use]
+    pub fn case_clauses_are_computed(
+        &self,
+        name: &str,
+        args: &[&str],
+        is_literal: impl Fn(usize) -> bool,
+    ) -> bool {
+        if self.get(name).is_none_or(|spec| spec.case_list.is_none()) {
+            return false;
+        }
+        self.case_invocation(name, args, self.own_surface_query())
+            .is_none_or(|(_, it)| it.clause_list_index.is_some_and(|index| !is_literal(index)))
+    }
+
     /// Argument positions written before a case list's selected action runs.
     #[must_use]
     pub fn case_action_bindings(&self, name: &str, args: &[&str]) -> Option<Vec<usize>> {
@@ -4759,17 +5194,17 @@ impl CommandRegistry {
         // cannot select a value-dependent subcommand, but a flat command such
         // as `error $message` retains its registry-owned exact completion.
         let resolved = self.resolve_call(name, literal_args.as_deref().unwrap_or(&[]), dialect)?;
-        let positional_len = argument_len.saturating_sub(usize::from(resolved.sub.is_some()));
-        if !resolved
-            .arity()
-            .accepts(u16::try_from(positional_len).unwrap_or(u16::MAX))
-        {
+        match resolved.admits_argument_count(args, argument_len, dialect) {
+            Some(true) => {}
             // Tcl validates command arity before executing its declared
             // effect.  A known call with an exact invalid shape is therefore
             // an exact, catchable TCL_ERROR, not an unknown normal path.
-            return Some(ExactInvocationCompletion::Tcl(
-                crate::completion::CompletionCode::Error,
-            ));
+            Some(false) => {
+                return Some(ExactInvocationCompletion::Tcl(
+                    crate::completion::CompletionCode::Error,
+                ));
+            }
+            None => return None,
         }
         if resolved.lowering_hook == Some(LoweringHookId::Return) {
             return match self.return_completion(args) {
@@ -5262,14 +5697,15 @@ impl CommandRegistry {
     /// barrier-creating ([`Traits::CREATES_BARRIER`]) traits.  Like
     /// [`Self::is_byte_compiled`], checks every spec registered under the
     /// name.  Drives the inline-proc code action's safety decline and the
-    /// negative half of [`Self::is_splice_safe`].
+    /// negative half of [`Self::is_splice_safe`].  `::variable` is
+    /// `variable`, as in [`Self::get`].
     #[must_use]
     pub fn is_frame_sensitive(&self, name: &str) -> bool {
-        self.by_name.get(name).is_some_and(|specs| {
-            specs
-                .iter()
-                .any(|s| s.traits.intersects(FRAME_SENSITIVE_TRAITS))
-        })
+        let sensitive = |spec: &CommandSpec| spec.traits.intersects(FRAME_SENSITIVE_TRAITS);
+        match self.by_name.get(name) {
+            Some(specs) => specs.iter().any(|spec| sensitive(spec)),
+            None => self.get(name).is_some_and(sensitive),
+        }
     }
 
     /// Which substitutions `name` performs over its own argument text for a
@@ -5534,6 +5970,32 @@ impl CommandRegistry {
         out
     }
 
+    /// Whether a call to `name` takes its argument `index`, written in braces,
+    /// as text: nothing in it is substituted, neither by Tcl nor by the
+    /// command, now or later. False for a command not known here, and for one
+    /// that hands its words to code (`my`, `coroutine`).
+    #[must_use]
+    pub fn takes_braced_word_as_text(&self, name: &str, args: &[&str], index: usize) -> bool {
+        const RUNS_WORDS: Traits = Traits::EVALUATES_CODE
+            .union(Traits::DYNAMIC_EVAL_BODY)
+            .union(Traits::PERFORMS_SUBSTITUTION)
+            .union(Traits::DEFERS_BODY)
+            .union(Traits::INVOKES_TRAILING_WORDS)
+            .union(Traits::INVOKES_USER_PROC)
+            .union(Traits::TCLOO_SELF_DISPATCH)
+            .union(Traits::TCLOO_NEXT_CHAIN);
+        self.get(name).is_some_and(|spec| spec.case_list.is_none())
+            && !self.call_traits(name, args).intersects(RUNS_WORDS)
+            && self
+                .arg_role_assignments(name, args, ArgRole::carries_script)
+                .iter()
+                .all(|&(position, _)| position != index)
+            && self
+                .command_prefixes(name, args)
+                .iter()
+                .all(|&(position, _)| position != index)
+    }
+
     /// Resolve argument-role positions from source-aware invocation words.
     ///
     /// `None` means Tcl expansion, a computed subcommand, or an option-driven
@@ -5795,29 +6257,53 @@ impl CommandRegistry {
         let Some(spec) = self.get(name) else {
             return false;
         };
-        let options_have = |options: &[crate::hover::OptionSpec]| {
-            options.iter().any(|option| {
-                option.value_role() == Some(role) || option.value_also_role() == Some(role)
-            })
-        };
-        spec.arg_role_resolver_roles.contains(&role)
-            || spec.arg_roles.iter().any(|(_, found)| *found == role)
+        spec_may_have_arg_role(spec, role)
             || spec
-                .clause_grammar
-                .is_some_and(|grammar| grammar.may_assign(role))
-            || spec.repeated_args.iter().any(|layout| layout.role == role)
-            || options_have(spec.options)
-            || spec.command_forms.iter().any(|form| {
-                form.arg_roles.iter().any(|(_, found)| *found == role) || options_have(form.options)
+                .subcommands
+                .iter()
+                .any(|sub| subcommand_may_have_arg_role(sub, role))
+    }
+
+    /// Whether some call of `name` runs a script, a template or an expression
+    /// it is given in the caller's frame, for a consumer that cannot tell
+    /// which word holds it (`if {*}$words`). `subcommand` is the first
+    /// argument where it is known.
+    #[must_use]
+    pub fn may_evaluate_in_caller_frame(&self, name: &str, subcommand: Option<&str>) -> bool {
+        use crate::frame_effect::FrameArgLayout;
+        let Some(spec) = self.get(name) else {
+            return false;
+        };
+        let assembles = Traits::PERFORMS_SUBSTITUTION | Traits::EXPR_CONCATENATES_ARGS;
+        if spec.case_list.is_some()
+            || spec.traits.intersects(assembles)
+            || spec.frame_effect.is_some_and(|effect| {
+                matches!(
+                    effect.layout,
+                    FrameArgLayout::ScriptInCurrentFrame | FrameArgLayout::ScriptInSelectedFrame
+                )
             })
-            || spec.subcommands.iter().any(|sub| {
-                sub.arg_role_resolver_roles.contains(&role)
-                    || sub.arg_roles.iter().any(|(_, found)| *found == role)
-                    || sub
-                        .clause_grammar
-                        .is_some_and(|grammar| grammar.may_assign(role))
-                    || sub.repeated_args.iter().any(|layout| layout.role == role)
-                    || options_have(sub.options)
+        {
+            return true;
+        }
+        let evaluated = |body_kind, may_have: &dyn Fn(ArgRole) -> bool| {
+            may_have(ArgRole::Expr)
+                || (body_kind == crate::body_kind::BodyKind::Plain && may_have(ArgRole::Body))
+        };
+        if evaluated(spec.body_kind, &|role| spec_may_have_arg_role(spec, role)) {
+            return true;
+        }
+        // A subcommand that isn't known here is as any unknown command.
+        let selected = subcommand.map(|word| spec.resolve_subcommand(word));
+        spec.subcommands
+            .iter()
+            .filter(|sub| {
+                selected.is_none_or(|found| found.is_some_and(|found| found.name == sub.name))
+            })
+            .any(|sub| {
+                evaluated(sub.body_kind, &|role| {
+                    subcommand_may_have_arg_role(sub, role)
+                })
             })
     }
 
@@ -6212,6 +6698,16 @@ impl CommandRegistry {
             .collect()
     }
 
+    /// The interpreter that runs the scripts of this call.
+    #[must_use]
+    pub fn body_interpreter(&self, name: &str, args: &[&str]) -> BodyInterpreter {
+        self.get(name).map_or_default(|spec| {
+            args.first()
+                .and_then(|first| spec.resolve_subcommand(first))
+                .map_or(spec.body_interpreter, |sub| sub.body_interpreter)
+        })
+    }
+
     /// [`Self::arg_indices_for_role`]`(name, args, `[`ArgRole::Body`]`)`,
     /// filtered to the indices whose [`BodyKind`] is
     /// [`Plain`](BodyKind::Plain) — a body that runs in the caller's own
@@ -6556,7 +7052,8 @@ impl CommandRegistry {
                 scan_start: 1,
                 subcommand: Some(sub.name),
                 options: sub.options,
-                reserved_trailing_words: 0,
+                reserved_trailing_words: sub
+                    .reserved_trailing_words_at(self.own_surface_query().or(dialect)),
             });
         }
 
@@ -6694,10 +7191,24 @@ impl CommandRegistry {
     /// (`proc name args body`).
     #[must_use]
     pub fn procedure_definition_words(&self, head: &str, args: &[&str]) -> Option<ProcedureWords> {
-        let spec = self.get(head)?;
-        if !spec.traits.contains(Traits::DEFINES_PROCEDURE) {
-            return None;
-        }
+        self.get(head)?
+            .traits
+            .contains(Traits::DEFINES_PROCEDURE)
+            .then(|| self.definition_words(head, args))?
+    }
+
+    /// Where those words sit in a definition whose body runs later, in a frame
+    /// of its own that its parameters are bound in: a procedure's, or a
+    /// `snit::macro name arglist body`'s, which defines no procedure.
+    #[must_use]
+    pub fn framed_definition_words(&self, head: &str, args: &[&str]) -> Option<ProcedureWords> {
+        let framed = Traits::DEFERS_BODY.union(Traits::BODY_RUNS_IN_OWN_FRAME);
+        let traits = self.get(head)?.traits;
+        (traits.contains(Traits::DEFINES_PROCEDURE) || traits.contains(framed))
+            .then(|| self.definition_words(head, args))?
+    }
+
+    fn definition_words(&self, head: &str, args: &[&str]) -> Option<ProcedureWords> {
         let assignments = self.arg_role_assignments(head, args, |role| {
             matches!(
                 role,
@@ -6780,6 +7291,17 @@ pub struct ResolvedTerminator {
     /// `0` for every subcommand-scoped match (no subcommand currently
     /// needs the reservation) and for any form without one declared.
     pub reserved_trailing_words: usize,
+}
+
+impl ResolvedTerminator {
+    /// Whether the command takes the terminator in the queried release:
+    /// `vwait` takes options, and so `--`, only from Tcl 9.0.
+    #[must_use]
+    pub fn is_supported(&self, dialect: SurfaceQuery<'_>) -> bool {
+        self.options
+            .iter()
+            .any(|option| option.name == "--" && option.supports_dialect(Some(dialect), None))
+    }
 }
 
 /// One format-string word of a concrete call — the answer
@@ -6895,6 +7417,99 @@ impl ResolvedCall<'_> {
             return s.arity;
         }
         self.spec.arity
+    }
+
+    /// Whether this call's word count is one the command takes. The arity
+    /// describes the words after the leading options, so those and their
+    /// values are not counted (`switch -- a a {…} default {…}`).
+    ///
+    /// `None` when the count is wrong as written but a word whose value is
+    /// not known may itself be an option, which would make it right.
+    fn admits_argument_count(
+        &self,
+        args: crate::invocation_words::InvocationArguments<'_>,
+        argument_len: usize,
+        dialect: Option<SurfaceQuery<'_>>,
+    ) -> Option<bool> {
+        let accepts =
+            |arity: Arity, count: usize| arity.accepts(u16::try_from(count).unwrap_or(u16::MAX));
+        if self.sub.is_none()
+            && let Some(resolve_arity) = self.spec.raw_arity_resolver()
+        {
+            let Some(point) = dialect else {
+                return accepts(self.arity(), argument_len).then_some(true);
+            };
+            return Some(accepts(resolve_arity(args, point), argument_len));
+        }
+        let args = args.slice_from(usize::from(self.sub.is_some()));
+        let (surface, prefix_matching, placement, option_word_cap) = self.sub.map_or(
+            (
+                self.spec.surface,
+                self.spec.prefix_matching,
+                self.spec.option_placement,
+                None,
+            ),
+            |sub| {
+                (
+                    sub.surface.or(self.spec.surface),
+                    sub.prefix_matching,
+                    sub.option_placement,
+                    sub.max_leading_option_words,
+                )
+            },
+        );
+        let options: Vec<&crate::hover::OptionSpec> = self
+            .sub
+            .map_or(self.spec.options, |sub| sub.options)
+            .iter()
+            .chain(self.form.map_or(&[][..], |form| form.options))
+            .filter(|option| option.supports_dialect(dialect, surface))
+            .collect();
+        let words: Vec<&str> = (0..args.len())
+            .map(|index| args.literal_at(index).unwrap_or_default())
+            .collect();
+        let reserved = match (self.sub, self.spec.case_list) {
+            (None, Some(case)) => case.option_scan_reserved_trailing_words(
+                &words,
+                dialect,
+                self.spec.reserved_trailing_words,
+            ),
+            (None, None) => self.spec.reserved_trailing_words,
+            (Some(sub), _) => sub.reserved_trailing_words_at(dialect),
+        };
+        let scanned = &words[..words.len().saturating_sub(reserved)];
+        let mut start = 0;
+        let mut unread = false;
+        while !options.is_empty() && start < scanned.len() {
+            if args.literal_at(start).is_none() {
+                unread = args.get(start)
+                    != Some(crate::invocation_words::InvocationWord::DynamicNonOption);
+                break;
+            }
+            let Some(option) = crate::patterns::resolve_available_option_prefix_with(
+                &options,
+                scanned[start],
+                prefix_matching,
+            ) else {
+                break;
+            };
+            start += 1 + option.value_word_count(&words, start);
+            if option.name == "--" {
+                break;
+            }
+        }
+        let start = option_word_cap.map_or(start, |cap| start.min(usize::from(cap)));
+        // A form is chosen by the words as written.
+        if accepts(self.arity(), args.len().saturating_sub(start))
+            || self
+                .form
+                .is_some_and(|form| accepts(form.arity, args.len()))
+        {
+            return Some(true);
+        }
+        let later_options =
+            placement == crate::spec::OptionPlacement::Anywhere && !options.is_empty();
+        (!unread && !later_options).then_some(false)
     }
 
     /// Effective [`VarWriteTyping`] for this resolved call: the matched
@@ -7125,6 +7740,18 @@ impl std::fmt::Debug for CommandRegistry {
             .field(
                 "construction_specs_cached",
                 &self.construction_specs.get().is_some(),
+            )
+            .field(
+                "object_surface_specs_cached",
+                &self.object_surface_specs.get().is_some(),
+            )
+            .field(
+                "rebinding_commands_cached",
+                &self.rebinding_commands.get().is_some(),
+            )
+            .field(
+                "variable_tracers_cached",
+                &self.variable_tracers.get().is_some(),
             )
             .field("availability_windows", &self.availability_windows)
             .field("overlay", &self.overlay)
@@ -7797,6 +8424,31 @@ mod tests {
     }
 
     use super::*;
+
+    #[test]
+    fn a_command_added_later_is_among_the_variable_tracers() {
+        const SUBCOMMANDS: &[crate::SubCommand] = &[crate::SubCommand {
+            name: "watch",
+            traits: Traits::ESTABLISHES_VARIABLE_TRACE,
+            ..crate::SubCommand::DEFAULT
+        }];
+        let names = |reg: &CommandRegistry| -> Vec<&'static str> {
+            reg.variable_tracers()
+                .iter()
+                .map(|spec| spec.name)
+                .collect()
+        };
+        let mut reg = CommandRegistry::build_default();
+        assert_eq!(names(&reg), ["trace"]);
+        reg.insert(CommandSpec {
+            name: "observer",
+            subcommands: SUBCOMMANDS,
+            ..CommandSpec::DEFAULT
+        });
+        let mut found = names(&reg);
+        found.sort_unstable();
+        assert_eq!(found, ["observer", "trace"]);
+    }
 
     #[test]
     fn get_for_dialect_picks_the_most_specific_visible_spec() {
@@ -8671,6 +9323,45 @@ mod tests {
             .is_some(),
             "both registry-declared availability axes admit the method"
         );
+    }
+
+    /// The two unassembled answers are the ones each release's own context
+    /// gives, for every core command that has subcommands.
+    #[test]
+    fn a_plain_release_needs_no_context_for_its_subcommands() {
+        let mut asked = 0;
+        for release in tcl_dialect::TclVersion::ALL {
+            let context = crate::model::static_context_for(release.dialect_profile_name());
+            let profile = tcl_dialect::DialectProfile::find(release.dialect_profile_name())
+                .expect("a catalogue profile");
+            for spec in tcl_specs()
+                .iter()
+                .filter(|spec| !spec.subcommands.is_empty())
+            {
+                let found = core_spec(spec.name).expect("a shipped spec");
+                assert!(
+                    std::ptr::eq(found, context.commands().get(spec.name).expect("a command")),
+                    "{} in {release:?}",
+                    spec.name
+                );
+                let (plain, point) =
+                    crate::model::runtime_context::plain_command(profile, spec.name)
+                        .expect("a plain release");
+                assert!(std::ptr::eq(plain, found), "{}", spec.name);
+                assert_eq!(point.core, context.context().authoring_query().core);
+                for sub in found.subcommands {
+                    asked += 1;
+                    assert_eq!(
+                        release_has_subcommand(release, found, sub),
+                        context.context().subcommand_available(found, sub),
+                        "{} {} in {release:?}",
+                        spec.name,
+                        sub.name
+                    );
+                }
+            }
+        }
+        assert!(asked > 1000, "{asked}");
     }
 
     #[test]
@@ -9892,6 +10583,19 @@ mod tests {
         let mut out = Vec::new();
         push_option_value_roles(&mut out, options, args, 0, &|wanted| wanted == role);
         out.into_iter().map(|(index, _)| index).collect()
+    }
+
+    #[test]
+    fn a_command_prefix_position_counts_as_a_possible_role() {
+        let reg = CommandRegistry::build_default();
+        for (command, takes_one) in [
+            ("tcltest::customMatch", true),
+            ("trace", true),
+            ("string", false),
+        ] {
+            let found = reg.may_have_arg_role(command, ArgRole::CommandPrefix);
+            assert_eq!(found, takes_one, "{command}");
+        }
     }
 
     #[test]
@@ -11280,6 +11984,29 @@ mod tests {
         }
     }
 
+    /// The memo behind `object_command_method` must not outlive the command
+    /// table it was read from.
+    #[test]
+    fn object_command_methods_follow_an_inserted_surface() {
+        let mut registry = CommandRegistry::build_default();
+        assert!(registry.is_destructive_object_method("destroy"));
+        let surface = registry
+            .by_name
+            .values()
+            .filter_map(|specs| specs.last())
+            .find(|spec| spec.traits.contains(Traits::OBJECT_COMMAND_SURFACE))
+            .copied()
+            .expect("an object-command surface");
+        registry.insert(CommandSpec {
+            name: "::another::surface",
+            ..surface.clone()
+        });
+        assert!(
+            registry.object_command_method("destroy").is_none(),
+            "two surfaces declare it, so the word names neither"
+        );
+    }
+
     #[test]
     fn commands_with_trait_query() {
         let reg = CommandRegistry::build_default();
@@ -12362,6 +13089,34 @@ mod tests {
         );
     }
 
+    #[test]
+    fn a_braced_word_is_text_or_code_by_its_place() {
+        let reg = CommandRegistry::build_default();
+        let is_text =
+            |words: &[&str], index| reg.takes_braced_word_as_text(words[0], &words[1..], index);
+        for (words, index) in [
+            (&["string", "tolower", "[a]"][..], 1),
+            (&["tcltest::makeFile", "[a]", "f"], 0),
+            (&["lsort", "[a] b"], 0),
+            (&["foreach", "v", "[a]", "b"], 1),
+        ] {
+            assert!(is_text(words, index), "{words:?}");
+        }
+        for (words, index) in [
+            (&["foreach", "v", "[a]", "b"][..], 2),
+            (&["expr", "[a]"], 0),
+            (&["subst", "[a]"], 0),
+            (&["eval", "string", "[a]"], 1),
+            (&["switch", "a", "a [b]"], 1),
+            (&["lsort", "-command", "[a]", "b"], 1),
+            (&["coroutine", "c", "eval", "[a]"], 2),
+            (&["my", "run", "[a]"], 1),
+            (&["no_such_command", "[a]"], 0),
+        ] {
+            assert!(!is_text(words, index), "{words:?}");
+        }
+    }
+
     /// `Structural` bodies (`proc`, `oo::class create`, `uplevel`,
     /// `namespace eval`) never come back from `plain_body_arg_indices` —
     /// they run in a definition / different-frame context, so a dispatch
@@ -12423,6 +13178,18 @@ mod tests {
                 body: 2,
             })
         );
+    }
+
+    #[test]
+    fn definition_commands_come_from_the_available_definers() {
+        let registry = crate::model::ingress::static_context_for("tcl9.0").commands();
+        let commands = registry.definition_commands(|name| name == "oo::define");
+        assert!(commands.contains("method") && commands.contains("superclass"));
+        assert!(!commands.contains("puts"));
+        assert!(registry.definition_commands(|_| false).is_empty());
+        // snit runs a definition in an interpreter of its own.
+        let snit = registry.definition_commands(|name| name.starts_with("snit::"));
+        assert!(snit.is_empty());
     }
 
     #[test]
@@ -14328,6 +15095,64 @@ mod tests {
             !off.variables && off.commands,
             "only the named kind is disabled"
         );
+    }
+
+    /// The arity describes the words after the options (#3255).
+    #[test]
+    fn exact_completion_counts_the_words_after_the_options() {
+        use crate::completion::CompletionCode;
+        use crate::invocation_words::{InvocationArguments, InvocationWord};
+
+        let error = Some(ExactInvocationCompletion::Tcl(CompletionCode::Error));
+        for dialect in ["tcl8.4", "tcl8.6", "tcl9.0"] {
+            let reg = crate::model::ingress::static_context_for(dialect).commands();
+            let of = |head: &str, args: &[&str]| {
+                reg.exact_invocation_completion(head, args, reg.own_surface_query())
+            };
+            for valid in [
+                &["--", "a", "a", "x", "default", "y"][..],
+                &["-exact", "--", "a", "a", "x"],
+                &["-glob", "a", "a x"],
+                &["a", "a", "x", "default", "y"],
+            ] {
+                assert_ne!(of("switch", valid), error, "{dialect}: switch {valid:?}");
+            }
+            for wrong in [
+                &["--", "a", "a", "x", "default"][..],
+                &["-exact", "a", "a", "x", "b"],
+                &["a", "a", "x", "b"],
+            ] {
+                assert_eq!(of("switch", wrong), error, "{dialect}: switch {wrong:?}");
+            }
+            assert_eq!(of("regsub", &["-all", "a", "b"]), error, "{dialect}");
+            assert_ne!(of("regsub", &["-all", "a", "b", "c"]), error, "{dialect}");
+            // The last word is the list, whatever it looks like.
+            assert_ne!(of("lsort", &["-integer"]), error, "{dialect}");
+            assert_ne!(
+                of("puts", &["-nonewline", "stdout", "x"]),
+                error,
+                "{dialect}"
+            );
+
+            // `$mode a x b` is wrong as written and right when `$mode` is an
+            // option; a word that cannot start with `-` leaves no doubt.
+            let rest = ["a", "x", "b"].map(InvocationWord::Literal);
+            for (first, expected) in [
+                (InvocationWord::Dynamic, None),
+                (InvocationWord::DynamicNonOption, error),
+            ] {
+                let words: Vec<_> = std::iter::once(first).chain(rest).collect();
+                assert_eq!(
+                    reg.exact_invocation_completion_words(
+                        "switch",
+                        InvocationArguments::structured(&words),
+                        reg.own_surface_query(),
+                    ),
+                    expected,
+                    "{dialect}: {first:?}"
+                );
+            }
+        }
     }
 
     #[test]

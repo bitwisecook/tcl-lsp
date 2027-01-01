@@ -70,8 +70,9 @@ impl Host for CaptureHost {
         self.native.env()
     }
 
+    /// The locale each reference `tclsh` ran under.
     fn system_encoding(&self) -> tcl_platform::SystemEncoding {
-        self.native.system_encoding()
+        tcl_platform::SystemEncoding::Utf8
     }
 
     fn filesystem(&self) -> Option<&dyn Filesystem> {
@@ -97,6 +98,15 @@ enum Entry {
     Stdin,
 }
 
+impl Entry {
+    fn name(self) -> &'static str {
+        match self {
+            Self::File => "file",
+            Self::Stdin => "stdin",
+        }
+    }
+}
+
 fn data_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../rust/tcl-vm/tests/data/tclsh_parity")
 }
@@ -105,29 +115,35 @@ fn data_dir() -> PathBuf {
 fn expected(name: &str, release: TclVersion, entry: Entry) -> String {
     let text = std::fs::read_to_string(data_dir().join(format!("{name}.expect")))
         .expect("expectation file");
-    let entry = match entry {
-        Entry::File => "file",
-        Entry::Stdin => "stdin",
-    };
-    let header = format!("==== {} {entry} ====\n", release.version_string());
+    let header = format!("==== {} {} ====\n", release.version_string(), entry.name());
     let start = text.find(&header).expect("section") + header.len();
-    let end = text[start..]
+    // The header's own newline ends an empty section.
+    let end = text[start - 1..]
         .find("\n==== ")
-        .map_or(text.len(), |at| start + at + 1);
+        .map_or(text.len(), |at| start + at);
     text[start..end].to_owned()
 }
 
-/// The vectors the runtime runs: every script in the data directory but
-/// those named in `runtime.skip` there, one per line.
+/// Whether a line of `runtime.skip` names `name`, for every run or for those
+/// of the release or entry it also gives (`name 8.4 stdin`).
+fn skipped(skip: &str, name: &str, release: TclVersion, entry: Entry) -> bool {
+    skip.lines().any(|line| {
+        let mut words = line.split_whitespace();
+        words.next() == Some(name)
+            && words.all(|word| word == release.version_string() || word == entry.name())
+    })
+}
+
+/// Every script in the data directory.
 fn vectors() -> Vec<(String, String)> {
-    let skip = std::fs::read_to_string(data_dir().join("runtime.skip")).unwrap_or_default();
     let mut names: Vec<String> = std::fs::read_dir(data_dir())
         .expect("data directory")
         .filter_map(|entry| {
             let name = entry.ok()?.file_name().into_string().ok()?;
             name.strip_suffix(".tcl").map(str::to_owned)
         })
-        .filter(|name| !skip.lines().any(|line| line.trim() == name))
+        // These use Unix modes, links and `/tmp`.
+        .filter(|name| cfg!(unix) || !name.starts_with("disk_"))
         .collect();
     names.sort();
     names
@@ -162,7 +178,7 @@ fn runtime_output(script: &str, release: TclVersion, entry: Entry) -> String {
     let tail = match entry {
         Entry::File => {
             let completion = interp.eval_script_file_completion(script.as_bytes(), b"parity.tcl");
-            if completion.code == CompletionCode::Ok {
+            if completion.code == CompletionCode::Ok || interp.take_exit().is_some() {
                 String::new()
             } else {
                 format!("{}\n", error_info(&completion.options))
@@ -188,9 +204,13 @@ fn runtime_output(script: &str, release: TclVersion, entry: Entry) -> String {
 
 #[test]
 fn the_runtime_reads_each_script_as_each_tclsh_does() {
+    let skip = std::fs::read_to_string(data_dir().join("runtime.skip")).expect("skip list");
     for (name, script) in vectors() {
         for release in RELEASES {
             for entry in [Entry::File, Entry::Stdin] {
+                if skipped(&skip, &name, release, entry) {
+                    continue;
+                }
                 assert_eq!(
                     runtime_output(&script, release, entry),
                     expected(&name, release, entry),

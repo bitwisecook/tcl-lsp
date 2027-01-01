@@ -197,6 +197,12 @@ dependencies = [
  "flate2",
  "glomar",
  "glomar-pgp",
+ "p256",
+ "p384",
+ "p521",
+ "pkcs1",
+ "pkcs8",
+ "sec1",
  "sha2",
  "tar",
  "thiserror 2.0.21",
@@ -340,6 +346,18 @@ dependencies = [
  "cookie",
  "form_urlencoded",
  "scraper",
+]
+
+[[package]]
+name = "bigip-estate"
+version = "0.1.0"
+dependencies = [
+ "bigip-object",
+ "ipnet",
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -930,6 +948,7 @@ dependencies = [
  "bigip-call",
  "bigip-conf",
  "bigip-conf-tree",
+ "bigip-estate",
  "bigip-object",
  "csv",
  "indexmap",
@@ -1296,6 +1315,9 @@ name = "ipnet"
 version = "2.12.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "007d6e6b91097094791302ccc6cd0588e0700ddac5c6829035bcd71eff4dc433"
+dependencies = [
+ "serde",
+]
 
 [[package]]
 name = "itoa"
@@ -1661,6 +1683,19 @@ dependencies = [
  "primefield",
  "primeorder",
  "sha2",
+]
+
+[[package]]
+name = "p521"
+version = "0.14.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8e6634cd83c1e13e476d1ffefb06c9c070ec60c3f556cd6f5191fe495759dc08"
+dependencies = [
+ "base16ct",
+ "ecdsa",
+ "elliptic-curve",
+ "primefield",
+ "primeorder",
 ]
 
 [[package]]
@@ -2662,6 +2697,9 @@ dependencies = [
 [[package]]
 name = "tcl-dialect"
 version = "0.1.0"
+dependencies = [
+ "tcl-core-types",
+]
 
 [[package]]
 name = "tcl-engine-api"
@@ -2788,6 +2826,7 @@ dependencies = [
  "tcl-lsp-db",
  "tcl-registry",
  "tcl-spectcl",
+ "tcl-test-runner",
  "tcl-version",
  "tokio",
  "tower",
@@ -2925,6 +2964,19 @@ dependencies = [
  "num-traits",
  "tcl-dialect",
  "tcl-lexer",
+]
+
+[[package]]
+name = "tcl-test-runner"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "tcl-compiler",
+ "tcl-dialect",
+ "tcl-lexer",
+ "tcl-registry",
+ "tcl-syntax",
 ]
 
 [[package]]

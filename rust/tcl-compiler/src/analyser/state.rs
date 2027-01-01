@@ -30,6 +30,10 @@ use tcl_lexer::Span;
 
 use super::types::AnalysisResult;
 
+/// Prefix of the name given to the target of an `oo::define $cls …` that
+/// folds to no class.
+pub(in crate::analyser) const DYNAMIC_CLASS_MARKER: &str = "@dynclass@";
+
 /// One instance-creation site captured for the post-graft replay.
 #[derive(Debug, Clone, PartialEq)]
 pub(super) struct PendingInstanceCreation {
@@ -60,9 +64,26 @@ pub(super) struct PrefixWalkCommands {
     /// each may or may not be bound, so neither it nor a fallback past it
     /// resolves.
     pub(super) maybe: std::collections::HashSet<String>,
+    /// The namespaces a statement the walk has passed created, with their
+    /// ancestors. A deletion makes the whole walk [`Self::opaque`].
+    pub(super) namespaces: std::collections::HashSet<String>,
 }
 
 impl PrefixWalkCommands {
+    /// Record that `namespace`, fully qualified, exists from here on.
+    pub(super) fn create_namespace(&mut self, namespace: &str) {
+        let mut name = namespace;
+        while !name.is_empty() {
+            self.namespaces.insert(name.to_owned());
+            name = name.rsplit_once("::").map_or("", |(parent, _)| parent);
+        }
+    }
+
+    /// Whether `namespace` exists on every path to this point of the walk.
+    pub(super) fn namespace_exists(&self, namespace: &str) -> bool {
+        !self.opaque && self.namespaces.contains(namespace)
+    }
+
     pub(super) fn invalidate(&mut self, name: Option<String>) {
         if let Some(name) = name {
             self.maybe.insert(name);
@@ -181,37 +202,6 @@ pub(super) struct PendingInstanceClassSite {
     /// single known user class — the assigned variable (`set obj [...]`)
     /// or created instance-command name.
     pub target_name: String,
-}
-
-/// One `<ensemble> <subcommand> …` call site the shell pass could not
-/// resolve yet, held until every deferred proc/method
-/// body has been walked.
-///
-/// The whole-file DFS walks a proc body at its *definition* point, so a
-/// `namespace ensemble create -map` written inside `proc ::app::widget::Setup`
-/// is on the books long before a top-level `::app::widget show` further down
-/// the file. The per-item shell pass defers that body, so the identical call
-/// site is walked while `ensemble_subcommand_targets` is still empty and the
-/// subcommand reference is silently never recorded — go-to-definition
-/// (an on-demand lookup against the *finished* analysis) answered, but
-/// find-references / rename / code-lens / call-hierarchy (which enumerate
-/// recorded invocations) could not. Deferring the miss and replaying it in
-/// [`Analyser::flush_pending_ensemble_subcommand_invocations`] restores the
-/// whole-file result exactly.
-#[derive(Debug, Clone, PartialEq)]
-pub(super) struct PendingEnsembleSubcommand {
-    /// The ensemble's own resolved command name — the
-    /// [`super::types::AnalysisResult::ensemble_subcommand_targets`] key the
-    /// walk would have looked up, computed exactly as the immediate path
-    /// computes it so the replay cannot resolve differently.
-    pub ensemble: String,
-    /// The static subcommand word.
-    pub sub: String,
-    /// The subcommand word's span — the reference this records.
-    pub span: Span,
-    /// Arguments *after* the consumed subcommand word (`None` when any is
-    /// `{*}`-expanded), the same convention the immediate path uses.
-    pub argc: Option<usize>,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -424,6 +414,8 @@ pub(super) enum InterpreterExecution {
     /// This step runs, but its completion can stop the enclosing protected script.
     Protected,
     Possible,
+    /// Stored now and run later, by the event loop, a trace or an alias.
+    Deferred,
     Skipped,
 }
 
@@ -431,6 +423,7 @@ impl InterpreterExecution {
     pub(super) const fn within(self, parent: Self) -> Self {
         match (self, parent) {
             (Self::Skipped, _) | (_, Self::Skipped) => Self::Skipped,
+            (Self::Deferred, _) | (_, Self::Deferred) => Self::Deferred,
             (Self::Possible, _) | (_, Self::Possible) => Self::Possible,
             (Self::Protected, _) | (_, Self::Protected) => Self::Protected,
             (Self::Definite, Self::Definite) => Self::Definite,
@@ -449,6 +442,23 @@ impl InterpreterExecution {
     }
 }
 
+/// A child's deletion in a branch the load may not run.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct BranchDeletion {
+    /// The deletion epoch before the branch.
+    pub(super) epoch_before: u32,
+    /// Where the branch last deleted the child.
+    pub(super) offset: u32,
+}
+
+/// What [`super::Analyser::leave_body`] restores.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct EnclosingBody {
+    pub(super) execution: InterpreterExecution,
+    pub(super) branch: InterpreterExecution,
+    pub(super) depth: usize,
+}
+
 /// A conditional or deferred creation that may supply a later eval.
 #[derive(Debug, Clone, Copy)]
 pub(super) struct PossibleInterpCreation {
@@ -456,7 +466,65 @@ pub(super) struct PossibleInterpCreation {
     pub(super) load_deletion_epoch: u32,
 }
 
-/// One `interp eval` into a literal child the walk had not seen created.
+/// What an [`InterpEvent`] does to the child it names.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum InterpEventKind {
+    Create(InterpreterExecution),
+    /// A deletion its script surely reaches: no child is left whether or not
+    /// it finds one.
+    Delete,
+    /// A question about whether the child, or one at or under it, exists.
+    Query,
+}
+
+/// One creation or deletion of a named child, or question about one, in
+/// source order.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct InterpEvent {
+    pub(super) key: String,
+    pub(super) offset: u32,
+    /// The end of the command's last word.
+    pub(super) end: u32,
+    pub(super) in_body: bool,
+    pub(super) kind: InterpEventKind,
+}
+
+impl InterpEvent {
+    /// Whether this deletion removes the child at `key`, itself or with the
+    /// ancestor it names.
+    pub(super) fn deletes(&self, key: &str) -> bool {
+        self.kind == InterpEventKind::Delete
+            && key
+                .strip_prefix(self.key.as_str())
+                .is_some_and(|rest| rest.is_empty() || rest.starts_with(' '))
+    }
+
+    /// Whether this question's answer tells whether the child at `key` exists.
+    pub(super) fn asks_about(&self, key: &str) -> bool {
+        let at_or_under = |path: &str, root: &str| {
+            root.is_empty()
+                || path
+                    .strip_prefix(root)
+                    .is_some_and(|rest| rest.is_empty() || rest.starts_with(' '))
+        };
+        self.kind == InterpEventKind::Query
+            && (at_or_under(key, &self.key) || at_or_under(&self.key, key))
+    }
+
+    /// How surely this event creates the child at `key`, where it may.
+    pub(super) fn creates(&self, key: &str) -> Option<InterpreterExecution> {
+        match self.kind {
+            InterpEventKind::Create(execution)
+                if self.key == key && execution != InterpreterExecution::Skipped =>
+            {
+                Some(execution)
+            }
+            _ => None,
+        }
+    }
+}
+
+/// One `interp eval` into a literal child.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PendingInterpEval {
     /// Qualified interpreter key the eval names.
@@ -470,9 +538,16 @@ pub struct PendingInterpEval {
     pub evaluated_arguments_at: u32,
     /// Definite load-time deletions for this path before the eval executes.
     pub load_deletion_epoch: u32,
+    /// Where a branch around the eval has surely deleted the child.
+    pub deleted_in_branch: Option<u32>,
     /// The eval sits in a procedure or method body, so it runs at call
     /// time and any creation in the document may precede it.
     pub in_body: bool,
+    /// The walk had seen the child created, so only a deletion in a
+    /// procedure body can have removed it.
+    pub live: bool,
+    /// The eval sits in a script stored for later.
+    pub deferred: bool,
 }
 
 /// Diagnostic sites queued during a walk or graft. Each phase drains
@@ -485,10 +560,11 @@ pub(super) struct DeferredDiagnostics {
     /// ([`Analyser::resolve_loop_terminations`]); what no unit decides is
     /// reported by [`Analyser::flush_loop_terminations`] as its text says.
     pub(super) loop_candidates: Vec<super::bounds_checks::LoopTerminationCandidate>,
-    /// `interp eval` sites into a literal child the walk had not seen
-    /// created. [`Analyser::flush_w140_diagnostics`] decides them once every
+    /// `interp eval` sites into a literal child. [`Analyser::flush_w140_diagnostics`] decides them once every
     /// creation and call in the document is known.
     pub(super) pending_w140: Vec<PendingInterpEval>,
+    /// The creations and deletions those sites are decided against.
+    pub(super) interp_events: Vec<InterpEvent>,
     /// Deferred W304 (missing `--` option terminator) diagnostics whose
     /// severity/message depend on resolving a `$var` against the **most recent
     /// literal `set` in the whole file** ([`last_literal_set_value_for_var`],
@@ -511,6 +587,7 @@ impl DeferredDiagnostics {
     pub(super) fn append(&mut self, other: Self) {
         self.loop_candidates.extend(other.loop_candidates);
         self.pending_w140.extend(other.pending_w140);
+        self.interp_events.extend(other.interp_events);
         self.pending_w304.extend(other.pending_w304);
     }
 }
@@ -831,6 +908,9 @@ pub struct Analyser {
     /// ([`Self::resolve_loop_terminations`]): set from the compilation unit
     /// the pass reads.
     pub(super) loop_unseen_writes: super::bounds_checks::ModuleUnseenWrites,
+    /// The variables that the module's `namespace eval` bodies set, from the
+    /// same compilation unit.
+    pub(super) namespace_variables: super::diagnostics::NamespaceVariables,
     /// Proven W147 option conflicts whose `OptionRelation` is version-gated
     /// — decided post-walk by [`Self::flush_gated_option_conflicts`], which
     /// promotes the ones the resolved floor actually has onto
@@ -849,6 +929,10 @@ pub struct Analyser {
     /// that predict that error inside one are the test's subject, so the
     /// post-pass [`Self::demote_expected_failures`] reports them as hints.
     pub(super) expected_failure_spans: Vec<tcl_lexer::Span>,
+    /// The scripts of test-definition commands.
+    pub(super) test_script_spans: Vec<tcl_lexer::Span>,
+    /// Scripts whose errors a command turns into its result.
+    pub(super) caught_script_spans: Vec<tcl_lexer::Span>,
     /// Bare calls to *ensembles* whose parent arity is versioned — whether a
     /// subcommand is required at all can flip across releases, so the E001
     /// verdict is deferred to [`Self::flush_gated_bare_ensembles`] for the
@@ -879,6 +963,9 @@ pub struct Analyser {
     /// `package require`s by [`Self::expand_implied_package_requires`].
     /// Empty — the default — leaves every answer as before.
     pub package_provides: Vec<(String, Vec<String>)>,
+    /// The encoding the user declared for the document
+    /// ([`Self::with_source_encoding`]).
+    pub source_encoding: Option<tcl_dialect::DeclaredEncoding>,
     /// The `# tcl-lsp: package NAME provides …` edges declared in this walk's
     /// source —
     /// the same `(package, packages it also loads)` edges
@@ -927,6 +1014,9 @@ pub struct Analyser {
     /// — they run unconditionally, so a deletion inside one is still
     /// straight-line.
     pub control_flow_body_depth: u32,
+    /// A `rename` with a relative `OLD` ran in a named namespace, so which
+    /// command it took depends on the commands known there.
+    pub(super) rename_source_is_relative: bool,
     /// Depth of enclosing branch-selected bodies whose selector reads a debug
     /// flag — a `static::` variable, or a name assigned by an event that runs
     /// less often than once per request.
@@ -949,6 +1039,9 @@ pub struct Analyser {
     /// (reset) at the top of `process_command`, so recursion *below* the
     /// built command — a literal body among its words — behaves normally.
     pub presubstituted_args: bool,
+    /// The heads of the calls walked with the options from their one word as
+    /// words of their own ([`crate::packed_options`]).
+    pub(super) unpacked_heads: std::collections::HashSet<u32>,
     /// Whether **E207** (nesting depth exceeds the analysis limit — see
     /// `commands::MAX_BODY_DEPTH`) has already been emitted for this walk.
     /// The depth cap trips once per nested body past the limit — on
@@ -1117,32 +1210,6 @@ pub struct Analyser {
     /// their tail names become valid commands.
     pub ensemble_namespaces: HashSet<String>,
 
-    /// Source offset of the **latest** `namespace ensemble` list token that
-    /// (re)filed each [`super::types::AnalysisResult::ensemble_subcommand_targets`]
-    /// key.  Analyser-side book-keeping for the per-item path only: the
-    /// snapshot attached to a deferred body includes an ensemble exactly
-    /// when its recording precedes the body in source order — the same
-    /// visibility the whole-file DFS gives a body walked at its definition
-    /// point.  Never merged into the result.
-    pub(super) ensemble_record_offsets: HashMap<String, u32>,
-    /// `(namespace, ensemble key)` for every ensemble created **without**
-    /// `-map` / `-subcommands`, whose subcommands are therefore the
-    /// namespace's exported commands (#2611).  Re-derived into
-    /// [`super::types::AnalysisResult::ensemble_subcommand_targets`] whenever
-    /// the namespace gains a proc or an export pattern — see
-    /// `ensemble_exports.rs`.  Never merged into the result.
-    pub(super) export_ensembles: Vec<(String, String)>,
-    /// Start offsets of the literal `namespace export` words already recorded
-    /// as references by `ensemble_exports.rs`, so a later refresh of the same
-    /// namespace does not record one twice.
-    pub(super) export_word_references: HashSet<u32>,
-    /// `<ensemble> <subcommand> …` call sites the **shell pass** met before
-    /// the ensemble that maps them was known, replayed against the finished
-    /// map by [`Self::flush_pending_ensemble_subcommand_invocations`].
-    /// Only the shell pass fills this: the whole-file
-    /// DFS and the isolated body pass both resolve at walk time against a
-    /// map that already holds everything their own walk order could see.
-    pub(super) pending_ensemble_subcommands: Vec<PendingEnsembleSubcommand>,
     /// `namespace ensemble create|configure ... -map {sub target ...}`
     /// subcommand-to-target maps, keyed by the ensemble's own qualified
     /// command name (`-command NAME`, or the enclosing namespace's own
@@ -1185,6 +1252,8 @@ pub struct Analyser {
     /// An `interp hide` of the main interpreter has been walked, so a
     /// command name may no longer be visible there (#3110).
     pub(super) main_interp_hides: bool,
+    /// The commands a `rename` onto a taken name was refused for (#3204).
+    pub(super) refused_renames: std::collections::HashSet<String>,
     /// Creations of each named child in a procedure, method or conditional
     /// script, with their positions in the load-time deletion history.
     pub(super) possible_interp_creates: HashMap<String, Vec<PossibleInterpCreation>>,
@@ -1193,7 +1262,17 @@ pub struct Analyser {
     pub(super) interp_load_deletion_epochs: HashMap<String, u32>,
     /// Every named child the document creates, wherever the creation sits.
     pub(super) created_interp_keys: HashSet<String>,
+    /// An `interp create` without a path ran, so a child `interpN` may exist.
+    pub(super) unnamed_interp_created: bool,
+    /// How surely the innermost branch being walked reaches the command, or the
+    /// load outside any ([`Self::execution`] gives the whole answer).
     pub(super) interpreter_execution: InterpreterExecution,
+    /// How surely the load enters that branch.
+    pub(super) branch_execution: InterpreterExecution,
+    /// For each branch around the command, the children it has deleted.
+    pub(super) interp_branches: Vec<HashMap<String, BranchDeletion>>,
+    /// The number of deletion epochs started.
+    pub(super) interp_load_deletions: u32,
     /// Per-interpreter **deletion epochs** (temporal identity): `interp
     /// delete` bumps the path's epoch, so a later
     /// re-creation of the same path is a *fresh* domain — its evaluation
@@ -1438,17 +1517,17 @@ pub struct Analyser {
     /// method-arity check (#2613).  `None` — the default, and every
     /// single-file analysis — leaves such an instance unchecked.
     pub workspace_class_defs: Option<std::sync::Arc<super::types::WorkspaceClassDefs>>,
+    /// What the other files say about the program's objects, for the analysis
+    /// that [`Self::analyse_in_program`] makes.
+    pub(super) program_objects: Option<std::sync::Arc<crate::object_types::ProgramObjects>>,
+    /// The classes of [`Self::program_objects`] whose own object may answer a
+    /// constructor word, found on the first question.
+    pub(super) program_answering: std::sync::OnceLock<std::collections::HashSet<String>>,
     /// When `true` (the per-item shell walk), `handle_proc_command` / OO method
     /// walks record their body for separate analysis (`deferred_bodies`) instead
     /// of recursing into it immediately.  Set only for the shell pass; the
     /// per-body passes run with it `false` so nested defs walk in place.
     pub defer_proc_bodies: bool,
-    /// Set by the per-item shell walk when it meets a definer only the
-    /// workspace's packs declare — a command whose overlaid spec carries a
-    /// definition-body grammar the un-overlaid store the shell reads lacks —
-    /// so [`Self::analyse_per_item_with`] takes the full path
-    /// ([`super::per_item::PerItemFallback::PackDefiner`]).
-    pub(super) pack_definer_seen: bool,
     /// When `true`, [`Self::define_var`] runs in **structural rebind** mode:
     /// it skips the W215 unreachable-name check *and* the
     /// `record_qualified_var_ref` occurrence record.  Set only while the
@@ -1505,6 +1584,8 @@ pub struct Analyser {
     /// def — one of the divergences the per-item path must reproduce.  `None` on
     /// the whole-file `analyse` path (reads resolve against the populated scope).
     pub(super) capture_global_reads: Option<Vec<(String, tcl_lexer::Span)>>,
+    /// Reads that found no binding, for [`Self::attach_early_var_reads`].
+    pub(super) early_var_reads: Vec<super::scope::EarlyVarRead>,
     /// The write-side twin of [`Self::capture_global_reads`].  When `Some`,
     /// an isolated proc-body analysis (the per-item path) records every
     /// variable the body defines **directly in the global scope** — a body
@@ -1570,6 +1651,11 @@ pub struct Analyser {
     /// DFS had at that walk point.  `None` on the whole-file path
     /// (instances resolve inline).
     pub(super) pending_instances: Option<Vec<PendingInstanceCreation>>,
+    /// Sorted offsets of calls that may create commands the walk did not
+    /// name; filled by [`Self::retire_destroyed_objects`].
+    pub(super) unseen_creation_sites: Vec<u32>,
+    /// `NAME destroy` calls awaiting [`Self::retire_destroyed_objects`].
+    pub(super) object_teardowns: Vec<super::object_teardown::ObjectTeardown>,
     /// Constructor bindings from the walk or per-item replay, keyed by
     /// source offset so the diagnostic tail can assign synthetic body scopes.
     pub(super) positioned_variable_constructors: std::collections::BTreeMap<u32, (String, String)>,
@@ -1773,7 +1859,9 @@ impl Analyser {
     /// grammar, never the default's. [`Self::file_lexer_config`] is the
     /// whole-file form.
     pub(super) fn lexer_config(&self) -> tcl_lexer::LexerConfig {
-        tcl_lexer::LexerConfig::from_grammar(self.grammar()).reading_as(Some(self.profile))
+        tcl_lexer::LexerConfig::from_grammar(self.grammar())
+            .reading_as(Some(self.profile))
+            .declaring(self.source_encoding)
     }
 
     /// This document dialect's word-value rules: how a braced word's
@@ -1832,7 +1920,9 @@ impl Analyser {
     /// business: Tcl 9's `source` strips a leading U+FEFF, Tcl 8.x's does not
     /// and genuinely fails on such a file.
     pub(super) fn file_lexer_config(&self) -> tcl_lexer::LexerConfig {
-        tcl_lexer::LexerConfig::for_file_grammar(self.grammar()).reading_as(Some(self.profile))
+        tcl_lexer::LexerConfig::for_file_grammar(self.grammar())
+            .reading_as(Some(self.profile))
+            .declaring(self.source_encoding)
     }
 
     pub(super) fn refresh_line_index(&mut self, source: &str) {
@@ -2032,13 +2122,17 @@ impl Analyser {
             interval_index_sites: HashSet::new(),
             deferred_diagnostics: DeferredDiagnostics::default(),
             loop_unseen_writes: super::bounds_checks::ModuleUnseenWrites::default(),
+            namespace_variables: super::diagnostics::NamespaceVariables::default(),
             pending_option_conflicts: Vec::new(),
             pending_gated_arity: Vec::new(),
             expected_failure_spans: Vec::new(),
+            test_script_spans: Vec::new(),
+            caught_script_spans: Vec::new(),
             pending_gated_bare_ensemble: Vec::new(),
             library_versions: tcl_dialect::LibraryVersionOverrides::default(),
             declared_targets: Vec::new(),
             package_provides: Vec::new(),
+            source_encoding: None,
             directive_provides: Vec::new(),
             range_context: None,
             range_numeral_grammars: Vec::new(),
@@ -2047,9 +2141,11 @@ impl Analyser {
             builtin_dialect: None,
             conditional_depth: 0,
             control_flow_body_depth: 0,
+            rename_source_is_relative: false,
             irules_debug_gate_depth: 0,
             body_depth: 0,
             presubstituted_args: false,
+            unpacked_heads: std::collections::HashSet::new(),
             e207_emitted: false,
             body_scope_stack: Vec::new(),
             command_aliases: HashMap::new(),
@@ -2076,10 +2172,6 @@ impl Analyser {
             ensemble_namespaces: HashSet::new(),
             ensemble_command_maps: HashMap::new(),
             load_time_ensemble_maps: HashMap::new(),
-            ensemble_record_offsets: HashMap::new(),
-            export_ensembles: Vec::new(),
-            export_word_references: HashSet::new(),
-            pending_ensemble_subcommands: Vec::new(),
             objdefined_vars: HashSet::new(),
             objdefine_bindings: HashMap::new(),
             objdefine_abort_candidates: Vec::new(),
@@ -2087,10 +2179,15 @@ impl Analyser {
             interpreters: HashMap::new(),
             dynamic_interp_ops: false,
             main_interp_hides: false,
+            refused_renames: std::collections::HashSet::new(),
             possible_interp_creates: HashMap::new(),
             interp_load_deletion_epochs: HashMap::new(),
             created_interp_keys: HashSet::new(),
+            unnamed_interp_created: false,
             interpreter_execution: InterpreterExecution::Definite,
+            branch_execution: InterpreterExecution::Definite,
+            interp_branches: Vec::new(),
+            interp_load_deletions: 0,
             interp_epochs: HashMap::new(),
             interp_path_stack: Vec::new(),
             safe_interp_stack: Vec::new(),
@@ -2116,18 +2213,22 @@ impl Analyser {
             workspace_class_factories: None,
             workspace_subclass_methods: None,
             workspace_class_defs: None,
+            program_objects: None,
+            program_answering: std::sync::OnceLock::new(),
             defer_proc_bodies: false,
-            pack_definer_seen: false,
             structural_rebind: false,
             deferred_bodies: Vec::new(),
             minted_synthetic_names: std::collections::HashSet::new(),
             cu_override: None,
             capture_global_reads: None,
+            early_var_reads: Vec::new(),
             capture_global_defs: None,
             pending_disabled_commands: Vec::new(),
             pending_w143: Vec::new(),
             pending_var_literal_checks: Vec::new(),
             pending_instances: None,
+            object_teardowns: Vec::new(),
+            unseen_creation_sites: Vec::new(),
             positioned_variable_constructors: std::collections::BTreeMap::new(),
             subcommand_instance_creations: Vec::new(),
             deferred_instance_replays: Vec::new(),
@@ -2268,6 +2369,18 @@ impl Analyser {
     #[must_use]
     pub fn with_package_provides(mut self, provides: Vec<(String, Vec<String>)>) -> Self {
         self.package_provides = provides;
+        self
+    }
+
+    /// The encoding the user declared for this document, which `source` was
+    /// decoded with: a non-ASCII literal then holds the same value under
+    /// every release (#2129).
+    #[must_use]
+    pub const fn with_source_encoding(
+        mut self,
+        declared: Option<tcl_dialect::DeclaredEncoding>,
+    ) -> Self {
+        self.source_encoding = declared;
         self
     }
 
@@ -2776,6 +2889,18 @@ impl Analyser {
         self.original_event_bodies = self.event_body_spans(&segments, &self.head_identities);
         if let Some(command) = segments.last() {
             self.capture_unfinished_event(command);
+            if self.capture_event_substitutions
+                && !self.profile.is_irules()
+                && self.seed_namespace_key.is_none()
+            {
+                super::scope::capture_open_root_substitution(
+                    source,
+                    command,
+                    self.registry.as_deref().expect("registry just stashed"),
+                    file_config,
+                    &mut self.result.event_substitution_commands,
+                );
+            }
         }
         segments
     }
@@ -3350,12 +3475,21 @@ impl Analyser {
             .with_pack_overlay(self.pack_overlay)
             .with_shared_extra_commands(Arc::clone(&self.extra_commands))
             .with_package_provides(self.package_provides.clone())
+            .with_source_encoding(self.source_encoding)
             // The host's workspace views must survive the hand-off, or a
             // document whose per-item walk met an error code (#2613's `$s
             // put` E002) loses every cross-file class it was given.
             .with_workspace_class_factories(self.workspace_class_factories.clone())
             .with_workspace_subclass_methods(self.workspace_subclass_methods.clone())
-            .with_workspace_class_defs(self.workspace_class_defs.clone());
+            .with_workspace_class_defs(self.workspace_class_defs.clone())
+            .with_workspace_bare_word_classes(self.workspace_bare_word_classes.clone())
+            .with_bigip_version(self.library_versions.bigip_version.clone())
+            .with_declared_targets(self.declared_targets.clone())
+            .with_irule_module(self.irule_module)
+            .with_file_path(self.file_path.clone());
+        // The host's unit carries its cross-file call evidence.
+        fresh.cu_override.clone_from(&self.cu_override);
+        fresh.program_objects.clone_from(&self.program_objects);
         fresh.capture_event_substitutions = self.capture_event_substitutions;
         fresh.analyse(new_text, dialect)
     }
@@ -3537,6 +3671,13 @@ impl Analyser {
                 offsets.retain(|&off| !self.result.offset_is_inside_any_definition_body(off));
                 (!offsets.is_empty()).then_some((name, offsets))
             })
+            .collect();
+        self.result.deleted_namespaces = self
+            .head_identities
+            .deleted_namespaces()
+            .iter()
+            .filter(|&&(_, off)| !self.result.offset_is_inside_any_definition_body(off))
+            .cloned()
             .collect();
     }
 
@@ -3729,6 +3870,9 @@ impl Analyser {
         self.flush_gated_arity_calls();
         self.flush_gated_bare_ensembles();
         self.flush_arity_diagnostics();
+        self.flush_definition_aborts();
+        self.emit_w159_nothing_to_call_next();
+        self.emit_tcloo_load_errors();
         self.flush_ctor_arity_diagnostics();
         self.flush_next_arity_diagnostics();
         self.emit_missing_package_require_diagnostics(&diag_registry);
@@ -3757,44 +3901,56 @@ impl Analyser {
 
     /// Report each diagnostic that predicts a runtime error inside a script
     /// its test declares will raise as a hint: `test x {} -body {set}
-    /// -returnCodes error` exists to provoke that very arity error.
+    /// -returnCodes error` exists to provoke that very arity error, and so
+    /// does `test x {} -body {catch {set} msg}`.
     fn demote_expected_failures(&mut self) {
-        if self.expected_failure_spans.is_empty() {
+        let within = |spans: &[tcl_lexer::Span], span: tcl_lexer::Span| {
+            spans
+                .iter()
+                .any(|s| s.start() <= span.start() && span.end() <= s.end())
+        };
+        let mut caught = std::mem::take(&mut self.caught_script_spans);
+        caught.retain(|&span| within(&self.test_script_spans, span));
+        if self.expected_failure_spans.is_empty() && caught.is_empty() {
             return;
         }
-        let spans = &self.expected_failure_spans;
+        let expected = &self.expected_failure_spans;
         for diag in &mut self.result.diagnostics {
-            if diag.code.predicts_runtime_error()
-                && diag.severity != super::types::Severity::Hint
-                && spans
-                    .iter()
-                    .any(|s| s.start() <= diag.span.start() && diag.span.end() <= s.end())
+            if !diag.code.predicts_runtime_error() || diag.severity == super::types::Severity::Hint
             {
-                diag.severity = super::types::Severity::Hint;
-                diag.message
-                    .push_str(" (expected: the enclosing test accepts an error from this script)");
+                continue;
             }
+            let reason = if within(expected, diag.span) {
+                " (expected: the enclosing test accepts an error from this script)"
+            } else if within(&caught, diag.span) {
+                " (expected: the enclosing test catches errors from this script)"
+            } else {
+                continue;
+            };
+            diag.severity = super::types::Severity::Hint;
+            diag.message.push_str(reason);
         }
     }
 
     fn finalise_index_records(&mut self) {
-        // Replay the `<ensemble> <subcommand>` call sites the shell pass met
-        // before the deferred body that declares the ensemble was walked
-        // — before `finalise_invocation_resolutions`, so
-        // the replayed invocations go through exactly the same settlement
-        // the walk-time ones do. A no-op on every other entry point.
-        self.flush_pending_ensemble_subcommand_invocations();
+        // Before `finalise_invocation_resolutions`, which settles the
+        // references this records like any other.
+        self.settle_ensemble_dispatches();
         // Settle every invocation's `resolved_qualified_name` with Tcl's
         // existence-checked two-step rule now that the walk has recorded
         // every definition in the file (a local candidate defined later in
         // the file still wins; an absent one falls back to global).
+        self.retire_destroyed_objects();
         self.finalise_invocation_resolutions();
+        self.publish_open_ensemble_dispatches();
         self.publish_load_level_destructions();
         // Attach every namespace-qualified occurrence to the cell it names,
         // now that the whole file's `namespace eval` bodies have been walked
         // — a qualified read can precede its declaring `namespace eval`
         // textually and still resolve at run time.
         self.attach_qualified_var_references();
+        self.attach_early_var_reads();
+        self.early_var_reads.clear();
     }
 
     /// Canonicalise the order of the walk-populated, order-sensitive result
@@ -3827,6 +3983,15 @@ impl Analyser {
         self.result
             .package_provides
             .sort_by_key(|r| (r.range.start(), r.range.end()));
+        self.result
+            .test_cases
+            .sort_by_key(|case| (case.span.start(), case.span.end()));
+        self.result
+            .test_names
+            .sort_by_key(|name| (name.span.start(), name.span.end()));
+        self.result
+            .all_defined_symbols
+            .sort_by_key(|symbol| (symbol.name_span.start(), symbol.name_span.end()));
         self.result
             .source_targets
             .sort_by_key(|r| (r.range.start(), r.range.end()));
@@ -3954,8 +4119,13 @@ impl Analyser {
         self.possible_interp_creates.clear();
         self.interp_load_deletion_epochs.clear();
         self.created_interp_keys.clear();
+        self.unnamed_interp_created = false;
         self.deferred_diagnostics.pending_w140.clear();
+        self.deferred_diagnostics.interp_events.clear();
         self.interpreter_execution = InterpreterExecution::Definite;
+        self.branch_execution = InterpreterExecution::Definite;
+        self.interp_branches.clear();
+        self.interp_load_deletions = 0;
         self.load_time_ensemble_maps.clear();
         self.context = None;
         self.environment = None;
@@ -3966,9 +4136,12 @@ impl Analyser {
         self.seed_namespace_key = None;
         self.seed_scope_path.clear();
         self.expected_failure_spans.clear();
+        self.test_script_spans.clear();
+        self.caught_script_spans.clear();
         self.recovery_known_commands.clear();
         self.minted_synthetic_names.clear();
         self.pending_instances = None;
+        self.object_teardowns.clear();
         self.positioned_variable_constructors.clear();
         self.subcommand_instance_creations.clear();
         self.namespace_path_writes.clear();
@@ -3982,6 +4155,7 @@ impl Analyser {
         self.interval_index_sites.clear();
         self.deferred_diagnostics.loop_candidates.clear();
         self.loop_unseen_writes = super::bounds_checks::ModuleUnseenWrites::default();
+        self.namespace_variables.clear();
         self.pending_bareword_dispatch_sites = None;
         self.cached_line_index = tcl_lexer::LineIndex::new("");
         self.cached_line_index_source_len = 0;
@@ -6230,6 +6404,24 @@ mod tests {
         );
     }
 
+    /// Oracle (tclsh 8.6, 9.0): `catch {error oops} result` would replace the
+    /// value that the last command prints.
+    #[test]
+    fn w302_fix_takes_a_name_the_document_does_not_use() {
+        assert_eq!(
+            apply_w302_fix(
+                "set result keep\ncatch {error oops}\nputs $result\n",
+                1,
+                "tcl9.0"
+            ),
+            "set result keep\ncatch {error oops} result_2 options\nputs $result\n"
+        );
+        assert_eq!(
+            apply_w302_fix("set results 1\ncatch {error oops}\n", 0, "tcl9.0"),
+            "set results 1\ncatch {error oops} result\n"
+        );
+    }
+
     #[test]
     fn w302_fix_handles_a_multiline_body() {
         let src = "catch {\n    error oops\n}\n";
@@ -6649,6 +6841,28 @@ mod tests {
 
     fn span_text(src: &str, span: tcl_lexer::Span) -> &str {
         &src[span.start() as usize..span.end() as usize]
+    }
+
+    #[test]
+    fn a_procedure_named_if_takes_its_own_words_3007() {
+        for (src, lines) in [
+            ("proc if args {}\nif a b c d e\n", &[][..]),
+            ("if a\nproc if args {}\nif a\n", &[0]),
+            (
+                "proc p {} {\nif a\nproc if args {}\nif a\neval {if a b c d}\n}\nif a\n",
+                &[1, 6],
+            ),
+            (
+                "namespace eval n {\nproc if args {}\nif a\n::if a\n}\nif a\n",
+                &[3, 5],
+            ),
+        ] {
+            let found: Vec<usize> = e004_diags(src)
+                .iter()
+                .map(|d| src[..d.span.start() as usize].matches('\n').count())
+                .collect();
+            assert_eq!(found, lines, "{src}");
+        }
     }
 
     // -- TP: genuinely malformed shapes, with the precise message and a
@@ -7213,6 +7427,25 @@ mod tests {
         // substitution at any level.
         let diags = w101_diags("eval puts hello\n");
         assert!(diags.is_empty(), "got {diags:?}");
+    }
+
+    /// Oracle, all tclsh 8.4 to 9.1: with `a b` in `x`, `eval "puts [list $x]"`
+    /// prints `a b`, and `eval [list puts [list $x]]` prints `{a b}`.
+    #[test]
+    fn analyse_w101_fix_only_for_a_command_that_list_builds() {
+        for (source, fixed) in [
+            ("eval \"puts $x\"", true),
+            ("eval \"puts [clock seconds]$x\"", true),
+            ("eval \"puts [list $x]\"", false),
+            ("eval \"puts $args\"", false),
+            ("eval \"cmd [lrange $x 1 end]\"", false),
+            ("eval \"set a $x; set b 2\"", false),
+            ("eval \"$c $x\"", false),
+        ] {
+            let diags = w101_diags(source);
+            assert_eq!(diags.len(), 1, "{source}");
+            assert_eq!(!diags[0].fixes.is_empty(), fixed, "{source}");
+        }
     }
 
     #[test]

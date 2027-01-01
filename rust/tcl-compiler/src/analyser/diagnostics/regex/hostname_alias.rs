@@ -171,7 +171,7 @@ fn emit_function(
         (origins
             .values()
             .any(|origin| matches!(origin, Origin::Host(_)))
-            && !function.dynamic_barrier_blocks_value_motion()
+            && function.dynamic_names.is_clear()
             && !cu.ir_module.has_dynamic_variable_trace)
             .then(|| {
                 let mut escaping =
@@ -402,8 +402,10 @@ impl ConditionWrites {
 
         match step {
             ExpressionStep::Operand { node, .. } => return Some(node),
-            ExpressionStep::MathCall { .. } => {}
-            ExpressionStep::Fork => self.ternaries.push(TernaryWrites {
+            ExpressionStep::MathCall { .. }
+            | ExpressionStep::Rhs { .. }
+            | ExpressionStep::ShortCircuit { .. } => {}
+            ExpressionStep::Fork { .. } => self.ternaries.push(TernaryWrites {
                 incoming: self.reaching.clone(),
                 true_arm: None,
             }),

@@ -52,7 +52,8 @@ use crate::cfg::{Function as CfgFunction, Terminator};
 use crate::cfg_builder::global_write_info::GlobalWriteInfo;
 use crate::cfg_builder::upvar_info::{FrameReach, SpelledCallerWrites, UpvarInfo};
 use crate::command_binding::{ModuleCommandMutations, ProcBindingTrustProjection};
-use crate::ir::{Statement, SyntheticMarker};
+use crate::expr_ast::expr_text;
+use crate::ir::{Script, Statement, SyntheticMarker};
 use crate::sccp::{
     BuiltinFoldInputs, CallerPlaces, ExistenceEntry, FoldTrust, ModuleLevel, ModuleRun, SccpResult,
     SolveInputs, TraceInputs,
@@ -107,7 +108,9 @@ impl TransferSummaries {
             .map(|(role, param)| match role {
                 ParamRole::Value => format!("{param}: value"),
                 ParamRole::Unused => format!("{param}: unused"),
-                ParamRole::Name { level, outcomes } => {
+                ParamRole::Name {
+                    level, outcomes, ..
+                } => {
                     format!(
                         "{param}: names a place {}, {}",
                         level_text(*level),
@@ -186,6 +189,9 @@ pub(crate) enum ParamRole {
         level: FrameLevel,
         /// What the body does to the place's existence.
         outcomes: Vec<ExistenceOutcome>,
+        /// Whether only a loop that runs no pass leaves the place unbound
+        /// ([`binds_where_loops_run`]).
+        loops_bind: bool,
     },
     /// Never read.
     Unused,
@@ -280,6 +286,10 @@ pub(crate) struct ModuleProcedures<'a> {
     reruns: RefCell<HashMap<RerunKey, Option<Rc<Rerun>>>>,
     /// The re-runs under way, innermost last.
     active: RefCell<Vec<RerunKey>>,
+    /// The procedures whose recursion passed the depth bound under the
+    /// outermost re-run: its other calls of them would take as long to fail,
+    /// each starting more.
+    endless: RefCell<HashSet<String>>,
     /// How many re-runs were made.
     spent: Cell<u32>,
 }
@@ -356,22 +366,6 @@ impl<'a> ModuleProcedures<'a> {
         self.mutations
     }
 
-    /// Whole-module builtin trust for ordered local alias reads in a
-    /// retained root-namespace procedure.
-    pub(crate) fn ordered_alias_mutations(
-        &self,
-        procedure: &str,
-    ) -> Option<&ModuleCommandMutations> {
-        (self
-            .procedures
-            .get(procedure)
-            .is_some_and(|p| p.execution_namespace == "::")
-            && !self.mutations.has_dynamic_mutation()
-            && !self.mutations.changes_command_resolution()
-            && !self.alias_write_may_be_traced())
-        .then_some(self.mutations)
-    }
-
     pub(crate) const fn alias_write_may_be_traced(&self) -> bool {
         self.mutations.alias_write_may_be_traced()
     }
@@ -409,6 +403,7 @@ impl<'a> ModuleProcedures<'a> {
             ssa: RefCell::new(HashMap::new()),
             reruns: RefCell::new(HashMap::new()),
             active: RefCell::new(Vec::new()),
+            endless: RefCell::new(HashSet::new()),
             spent: Cell::new(0),
         };
         if inputs.analysis_context.tier == tcl_registry::value_transfer::AnalysisTier::Deep {
@@ -444,6 +439,7 @@ impl<'a> ModuleProcedures<'a> {
             ssa: RefCell::new(HashMap::new()),
             reruns: RefCell::new(HashMap::new()),
             active: RefCell::new(Vec::new()),
+            endless: RefCell::new(HashSet::new()),
             spent: Cell::new(0),
         }
     }
@@ -477,6 +473,34 @@ impl<'a> ModuleProcedures<'a> {
                 }
             };
         stands.then_some(qname)
+    }
+
+    /// [`Self::resolve`], of a `head` a `proc` is known to have taken over
+    /// where it is called, whatever else the module imports. A `rename test {}`
+    /// before it leaves the name with this procedure alone.
+    pub(crate) fn resolve_taken_over(&self, head: &str, function: &str) -> Option<String> {
+        let qname = super::resolve_internal_call_with(head, function, |qname| {
+            self.procedures.contains_key(qname)
+        })?;
+        let several = self.mutations.moves_binding(&qname)
+            && self.mutations.denotes_several_unregistered(&qname);
+        let uncertain = self.redefined.contains(&qname)
+            || self.projection.has_dynamic_binding_transition()
+            || several;
+        (!uncertain).then_some(qname)
+    }
+
+    /// [`Self::resolve`], where a definition of a computed name is taken to be of
+    /// a new one, as every report takes it
+    /// ([`crate::ir::ComputedDefinitions::HaveNewNames`]).
+    fn resolve_named(&self, head: &str, function: &str) -> Option<String> {
+        let qname = super::resolve_internal_call_with(head, function, |qname| {
+            self.procedures.contains_key(qname)
+        })?;
+        (!self.redefined.contains(&qname)
+            && !self.projection.names(&qname)
+            && self.mutations.observed_proc_binding(&qname))
+        .then_some(qname)
     }
 
     /// Whether the value solver may use this retained callee's body for a
@@ -582,7 +606,10 @@ impl<'a> ModuleProcedures<'a> {
         };
         let mut places: Vec<(String, ExistenceStep)> = Vec::new();
         for (index, role) in roles.iter().enumerate() {
-            let ParamRole::Name { level, outcomes } = role else {
+            let ParamRole::Name {
+                level, outcomes, ..
+            } = role
+            else {
                 continue;
             };
             if *level != FrameLevel::Relative(1) {
@@ -603,6 +630,48 @@ impl<'a> ModuleProcedures<'a> {
             places.push((word.to_owned(), step_of(outcomes)));
         }
         Some(CallTransfer::Places(places))
+    }
+
+    /// The words of a call that name a place `callee`, which always fails, has
+    /// not touched by then.
+    pub(crate) fn places_left_alone(&self, callee: &str, words: &[Option<&str>]) -> Vec<String> {
+        self.summaries
+            .borrow()
+            .get(callee)
+            .filter(|summary| summary.completion == CompletionCodeDomain::Exact(ERROR_ONLY))
+            .into_iter()
+            .flat_map(|summary| summary.params.iter().zip(words))
+            .filter(|(role, _)| {
+                matches!(role, ParamRole::Name { outcomes, .. }
+                    if outcomes[..] == [ExistenceOutcome::Preserve])
+            })
+            .filter_map(|(_, word)| word.map(str::to_owned))
+            .collect()
+    }
+
+    /// The words of a call to `callee` that name a place only a loop without a
+    /// pass leaves unbound ([`ParamRole::Name`]).
+    pub(crate) fn places_loops_bind<'w>(
+        &self,
+        callee: &str,
+        words: &[Option<&'w str>],
+    ) -> Vec<&'w str> {
+        self.summaries
+            .borrow()
+            .get(callee)
+            .into_iter()
+            .flat_map(|summary| summary.params.iter().zip(words))
+            .filter(|(role, _)| {
+                matches!(
+                    role,
+                    ParamRole::Name {
+                        loops_bind: true,
+                        ..
+                    }
+                )
+            })
+            .filter_map(|(_, word)| *word)
+            .collect()
     }
 
     /// The existence step a call to `callee` takes on each outer place it
@@ -648,6 +717,315 @@ impl<'a> ModuleProcedures<'a> {
         self.procedures
             .get(qname)
             .map(|declared| declared.params.as_slice())
+    }
+
+    /// Which of the `count` arguments `caller` gives the procedure `head` names
+    /// it never looks at, or only makes the body of a definition or stores;
+    /// `taken_over` says a `proc` is known to have taken the name over there.
+    pub(crate) fn unread_arguments(
+        &self,
+        head: &str,
+        caller: &str,
+        count: usize,
+        taken_over: bool,
+    ) -> Option<Vec<bool>> {
+        let procedure = if taken_over {
+            self.resolve_taken_over(head, caller)?
+        } else if let Some(procedure) = self.resolve_named(head, caller) {
+            procedure
+        } else {
+            return self.unread_by_unknown(head, count);
+        };
+        self.unread_by(&procedure, count)
+    }
+
+    /// Which arguments the module's own `unknown` never looks at in a call of
+    /// `head`, a name that neither the registry nor the module gives a command.
+    fn unread_by_unknown(&self, head: &str, count: usize) -> Option<Vec<bool>> {
+        let tail = |name: &str| name.rsplit("::").next().map(str::to_owned);
+        if self.registry.get(head).is_some()
+            || self.procedures.keys().any(|name| tail(name) == tail(head))
+        {
+            return None;
+        }
+        let unread = self.unread_by("::unknown", count + 1)?;
+        Some(unread.into_iter().skip(1).collect())
+    }
+
+    /// Which of a call's `count` arguments `callee` never looks at, or only
+    /// makes the body of a definition or stores, where it takes that many. A body may
+    /// ask for them without naming them, so the callee needs a summary or a body
+    /// that plainly does not.
+    fn unread_by(&self, callee: &str, count: usize) -> Option<Vec<bool>> {
+        let formals = self.formals(callee)?;
+        if !accepts(&formals, count) {
+            return None;
+        }
+        if !self.summaries.borrow().contains_key(callee)
+            && !self.asks_for_no_arguments(callee)
+            && self.variables_kept_by(callee).is_none()
+        {
+            return None;
+        }
+        let declared = self.procedures.get(callee)?;
+        let roles = value_roles(declared);
+        let variadic = crate::signature_scan::arity::is_variadic(&formals);
+        (0..count)
+            .map(|index| {
+                let formal = if variadic {
+                    index.min(formals.len() - 1)
+                } else {
+                    index
+                };
+                let unused = *roles.get(formal)? == ParamRole::Unused;
+                Some(unused || self.only_defines_or_stores(callee, &declared.params[formal]))
+            })
+            .collect()
+    }
+
+    /// Whether every mention of `param` in `callee` is the body of a definition,
+    /// which runs in a frame of its own, or a value it stores and nothing seen
+    /// evaluates (#3593).
+    fn only_defines_or_stores(&self, callee: &str, param: &str) -> bool {
+        let Some(body) = self
+            .procedures
+            .get(callee)
+            .and_then(|declared| declared.body_source.as_deref())
+        else {
+            return false;
+        };
+        let Some(cfg) = self.cfg.procedures.get(callee) else {
+            return false;
+        };
+        let read = [format!("${param}"), format!("${{{param}}}")];
+        let (mut defined, mut stored) = (0, 0);
+        for statement in cfg.blocks.values().flat_map(|block| &block.statements) {
+            stored += self.stored_words(callee, statement, &read);
+            if let Statement::Call { args, .. } | Statement::Barrier { args, .. } = statement {
+                defined += self
+                    .bodies_of_definition(callee, statement)
+                    .into_iter()
+                    .filter(|index| args.get(*index).is_some_and(|word| read.contains(word)))
+                    .count();
+            }
+        }
+        defined + stored > 0
+            && defined + stored == mention_count(body, param)
+            && (stored == 0
+                || self.variables_kept_by(callee).is_some_and(|names| {
+                    names.iter().all(|name| self.never_evaluated(callee, name))
+                }))
+    }
+
+    /// How many words of `statement` are one of `read` and only become part of a
+    /// variable's value.
+    fn stored_words(&self, callee: &str, statement: &Statement, read: &[String]) -> usize {
+        match statement {
+            Statement::AssignValue { value, .. } => usize::from(read.contains(value)),
+            Statement::Call { args, .. } if !self.written_by(statement).is_empty() => {
+                let head = statement.canonical_command_or_source();
+                let words: Vec<&str> = args.iter().map(String::as_str).collect();
+                if self.redefines(callee, head)
+                    || !self
+                        .registry
+                        .arg_indices_for_role(head, &words, tcl_registry::ArgRole::Body)
+                        .is_empty()
+                {
+                    return 0;
+                }
+                args.iter().filter(|word| read.contains(word)).count()
+            }
+            _ => 0,
+        }
+    }
+
+    /// The names of the variables a call of a command the registry has writes.
+    fn written_by<'s>(&self, statement: &'s Statement) -> Vec<&'s str> {
+        let Statement::Call { args, defs, .. } = statement else {
+            return Vec::new();
+        };
+        let head = statement.canonical_command_or_source();
+        if self.registry.get(head).is_none() || !defs.is_empty() {
+            return defs.iter().map(String::as_str).collect();
+        }
+        let words: Vec<&str> = args.iter().map(String::as_str).collect();
+        self.registry
+            .arg_indices_for_role(head, &words, tcl_registry::ArgRole::VarWrite)
+            .into_iter()
+            .filter_map(|index| args.get(index).map(String::as_str))
+            .collect()
+    }
+
+    /// The variables `qname` writes, where it does nothing but link, write and
+    /// loop over variables and define procedures: it evaluates and returns nothing
+    /// it holds.
+    fn variables_kept_by(&self, qname: &str) -> Option<Vec<&'a str>> {
+        let quiet = tcl_registry::Traits::LOOP_LIST_HEADER | tcl_registry::Traits::PURE;
+        let body = self.procedures.get(qname)?.body_source.as_deref()?;
+        if body.contains('[') {
+            return None;
+        }
+        let mut written = Vec::new();
+        let cfg = self.cfg.procedures.get(qname)?;
+        let answers = cfg.blocks.values().any(|block| {
+            matches!(&block.terminator, Some(Terminator::Return { value: Some(value), .. }) if value.contains('$'))
+        });
+        if answers {
+            return None;
+        }
+        for statement in cfg.blocks.values().flat_map(|block| &block.statements) {
+            match statement {
+                _ if statement.synthetic_marker().is_some() || self.links_variables(statement) => {}
+                Statement::AssignValue { name, .. } => written.push(name.as_str()),
+                Statement::Call { args, .. } => {
+                    let head = statement.canonical_command_or_source();
+                    let words: Vec<&str> = args.iter().map(String::as_str).collect();
+                    let names = self.written_by(statement);
+                    let known = self.registry.get(head).is_some()
+                        && self.registry.frame_effect(head).is_none()
+                        && !self.redefines(qname, head);
+                    let quiet = self
+                        .registry
+                        .invocation_traits(head, &words, self.registry.own_surface_query())
+                        .intersects(quiet);
+                    if !known || (!quiet && names.is_empty()) {
+                        return None;
+                    }
+                    if !quiet {
+                        written.extend(names);
+                    }
+                }
+                Statement::Barrier { .. }
+                    if !self.bodies_of_definition(qname, statement).is_empty() => {}
+                Statement::AssignConst { .. } | Statement::Incr { .. } => {}
+                _ => return None,
+            }
+        }
+        Some(written)
+    }
+
+    /// Whether no code of the module that mentions the variable `name` may
+    /// evaluate a script or copy the value, `writer`'s own aside.
+    fn never_evaluated(&self, writer: &str, name: &str) -> bool {
+        let base = name.split('(').next().unwrap_or(name);
+        let base = base.rsplit("::").next().unwrap_or(base);
+        if base.is_empty() || base.contains(['$', '[']) {
+            return false;
+        }
+        let in_procedures = self.procedures.iter().all(|(qname, declared)| {
+            let body = declared.body_source.as_deref();
+            qname == writer
+                || body.is_some_and(|body| !names_variable(body, base))
+                || self
+                    .variables_kept_by(qname)
+                    .is_some_and(|names| names.is_empty())
+        });
+        let top = &self.cfg.top_level;
+        in_procedures
+            && !top.blocks.values().any(|block| {
+                let tested = match &block.terminator {
+                    Some(Terminator::Branch { condition, .. }) => {
+                        names_variable(&expr_text(condition), base)
+                    }
+                    _ => false,
+                };
+                tested || block.statements.iter().any(|it| self.uses(it, base))
+            })
+    }
+
+    /// Whether the top-level `statement` mentions `name` other than to link or
+    /// set it, or in a definition, whose body is looked at on its own.
+    fn uses(&self, statement: &Statement, name: &str) -> bool {
+        match statement {
+            Statement::AssignConst { .. } | Statement::Incr { .. } => false,
+            Statement::AssignValue { value, .. } => names_variable(value, name),
+            Statement::AssignExpr { expr, .. } | Statement::ExprEval { expr, .. } => {
+                names_variable(&expr_text(expr), name)
+            }
+            Statement::Call { args, .. } | Statement::Barrier { args, .. } => {
+                let top = crate::cfg::TOP_LEVEL_NAME;
+                let known = |name: &String| self.resolve_any(name, top).is_some();
+                let defines = args.first().is_some_and(known)
+                    && !self.bodies_of_definition(top, statement).is_empty();
+                !self.links_variables(statement)
+                    && !defines
+                    && args.iter().any(|word| names_variable(word, name))
+            }
+            _ => true,
+        }
+    }
+
+    /// Whether `statement` only links variables of another scope, none of them
+    /// a caller's.
+    fn links_variables(&self, statement: &Statement) -> bool {
+        let (Statement::Call { args, .. } | Statement::Barrier { args, .. }) = statement else {
+            return false;
+        };
+        let head = statement.canonical_command_or_source();
+        !self.mutations.moves_binding(head)
+            && self.registry.frame_effect(head).is_none()
+            && crate::var_scoping::is_scope_alias_call(self.registry, head, args)
+    }
+
+    /// Whether the module gives `head`, called in `caller`, another meaning.
+    fn redefines(&self, caller: &str, head: &str) -> bool {
+        self.mutations.moves_binding(head)
+            || super::resolve_internal_call_with(head, caller, |it| {
+                self.procedures.contains_key(it)
+            })
+            .is_some()
+    }
+
+    /// The body words of `statement` in `callee` where it defines a procedure, whose body
+    /// runs later and in a frame of its own.
+    fn bodies_of_definition(&self, callee: &str, statement: &Statement) -> Vec<usize> {
+        let (Statement::Call { args, .. } | Statement::Barrier { args, .. }) = statement else {
+            return Vec::new();
+        };
+        let head = statement.canonical_command_or_source();
+        let words: Vec<&str> = args.iter().map(String::as_str).collect();
+        let own_frame =
+            tcl_registry::Traits::DEFERS_BODY | tcl_registry::Traits::BODY_RUNS_IN_OWN_FRAME;
+        if self.redefines(callee, head)
+            || !self
+                .registry
+                .invocation_traits(head, &words, self.registry.own_surface_query())
+                .contains(own_frame)
+        {
+            return Vec::new();
+        }
+        self.registry
+            .arg_indices_for_role(head, &words, tcl_registry::ArgRole::Body)
+            .into_iter()
+            .collect()
+    }
+
+    /// Whether `callee` only runs builtins that read no frame, none of them in
+    /// a substitution. An import the module cannot see leaves such a procedure
+    /// without a summary.
+    fn asks_for_no_arguments(&self, callee: &str) -> bool {
+        let plain = |statement: &Statement| match statement {
+            Statement::Call { args, .. } => {
+                let head = statement.canonical_command_or_source();
+                let words: Vec<&str> = args.iter().map(String::as_str).collect();
+                self.registry.get(head).is_some()
+                    && self.registry.frame_effect(head).is_none()
+                    && !self
+                        .registry
+                        .invocation_traits(head, &words, self.registry.own_surface_query())
+                        .contains(tcl_registry::Traits::CURRENT_FRAME_INTROSPECTION)
+            }
+            Statement::Barrier { .. } => !self.bodies_of_definition(callee, statement).is_empty(),
+            _ => true,
+        };
+        self.procedures
+            .get(callee)
+            .and_then(|declared| declared.body_source.as_deref())
+            .is_some_and(|body| !body.contains('['))
+            && self.cfg.procedures.get(callee).is_some_and(|cfg| {
+                let mut statements = cfg.blocks.values().flat_map(|block| &block.statements);
+                statements.all(plain)
+            })
     }
 
     /// `callee`'s `Name` links: each such parameter's index and the local
@@ -725,10 +1103,17 @@ impl<'a> ModuleProcedures<'a> {
         if let Some(made) = self.reruns.borrow().get(&key) {
             return made.clone();
         }
-        if self.active.borrow().contains(&key)
-            || self.active.borrow().len() >= MAX_RERUN_DEPTH
-            || self.spent.get() >= MAX_RERUNS
-        {
+        let recursive = self.active.borrow().iter().any(|run| run.0 == callee);
+        if recursive && self.endless.borrow().contains(callee) {
+            return None;
+        }
+        if self.active.borrow().len() >= MAX_RERUN_DEPTH {
+            if recursive {
+                self.endless.borrow_mut().insert(callee.to_owned());
+            }
+            return None;
+        }
+        if self.active.borrow().contains(&key) || self.spent.get() >= MAX_RERUNS {
             return None;
         }
         self.spent.set(self.spent.get() + 1);
@@ -737,6 +1122,9 @@ impl<'a> ModuleProcedures<'a> {
             .solve_rerun(callee, (params, places), stance)
             .map(Rc::new);
         self.active.borrow_mut().pop();
+        if self.active.borrow().is_empty() {
+            self.endless.borrow_mut().clear();
+        }
         self.reruns.borrow_mut().insert(key, made.clone());
         made
     }
@@ -795,6 +1183,7 @@ impl<'a> ModuleProcedures<'a> {
                     dynamic_trace: trace.has_dynamic_variable_trace || trace.deferred_writes.any,
                     config: self.config,
                     caller_places: Some(&caller_places),
+                    host_places: None,
                 }),
             },
             folds: Some(BuiltinFoldInputs {
@@ -1165,7 +1554,11 @@ impl<'a> ModuleProcedures<'a> {
                     SyntheticMarker::UnseenCall
                     | SyntheticMarker::GlobalFrameScript
                     | SyntheticMarker::CallerFrameOpaque
-                    | SyntheticMarker::ArmWrites,
+                    | SyntheticMarker::GlobalFrameOpaque
+                    | SyntheticMarker::ArmWrites
+                    | SyntheticMarker::FrameLink
+                    | SyntheticMarker::PassedNames
+                    | SyntheticMarker::ScriptLinks,
                 ) => return None,
                 Some(_) => {}
                 None => {
@@ -1309,8 +1702,13 @@ impl<'a> ModuleProcedures<'a> {
             } else if let Some(roles) = roles[index].take() {
                 (roles, self.completion_of(calls, qname))
             } else {
+                let outcomes: &[_] = if self.fails_untouched(qname, inputs) {
+                    &[ExistenceOutcome::Preserve]
+                } else {
+                    &ANY_OUTCOME
+                };
                 (
-                    linked_roles(declared, inputs, &[ExistenceOutcome::Preserve]),
+                    linked_roles(declared, inputs, outcomes),
                     CompletionCodeDomain::Exact(ERROR_ONLY),
                 )
             };
@@ -1518,13 +1916,47 @@ impl<'a> ModuleProcedures<'a> {
             .collect()
     }
 
+    /// Whether a statement of `body` itself raises, or calls a procedure that
+    /// always does: what [`Self::roles`] asks before it runs a body that links
+    /// no name.
+    fn may_always_fail(&self, qname: &str, body: &Script, inputs: &ModuleInputs<'_>) -> bool {
+        body.statements.iter().any(|statement| {
+            let (Statement::Call {
+                command, tokens, ..
+            }
+            | Statement::Barrier {
+                command, tokens, ..
+            }) = statement
+            else {
+                return false;
+            };
+            if let Some(callee) = self.resolve(command, qname, FoldTrust::ObservedBindings) {
+                return self.summaries.borrow().get(&callee).is_some_and(|summary| {
+                    summary.completion == CompletionCodeDomain::Exact(ERROR_ONLY)
+                });
+            }
+            let words: Vec<_> = tokens
+                .iter()
+                .flat_map(|tokens| tokens.word_exprs.iter().skip(1))
+                .map(crate::registry_invocation::invocation_word)
+                .collect();
+            let words = tcl_registry::InvocationArguments::structured(&words);
+            let head = statement.canonical_command_or_source();
+            matches!(
+                inputs.registry.exact_invocation_completion_words(head, words, None),
+                Some(tcl_registry::registry::ExactInvocationCompletion::Tcl(code))
+                    if code == tcl_registry::completion::CompletionCode::Error
+            )
+        })
+    }
+
     /// `qname`'s parameter roles under the summaries in hand: `None` when no
     /// normal exit of its body is reached.
     fn roles(&self, qname: &str, inputs: &ModuleInputs<'_>) -> Option<Vec<ParamRole>> {
         let declared = inputs.ir.procedures.get(qname)?;
         let cfg = inputs.cfg.procedures.get(qname)?;
         let links = links_of(declared, inputs);
-        if links.is_empty() {
+        if links.is_empty() && !self.may_always_fail(qname, &declared.body, inputs) {
             return Some(value_roles(declared));
         }
         let ssa = crate::ssa::build_ssa_for_entry(
@@ -1559,7 +1991,12 @@ impl<'a> ModuleProcedures<'a> {
         let mut roles = value_roles(declared);
         for (slot, (index, local)) in links.iter().enumerate() {
             let param = &declared.params[*index];
-            let outcomes = if linked_cleanly(cfg, &ssa, local, param, inputs.registry) {
+            if linked_again(cfg, local, inputs.registry) {
+                return None;
+            }
+            let outcomes = if ssa.var_symbol(local).is_none() {
+                vec![ExistenceOutcome::Preserve]
+            } else if linked_cleanly(cfg, &ssa, local, param, inputs.registry) {
                 let [bound, unbound] = facts
                     .each_ref()
                     .map(|facts| facts.as_ref().map(|facts| facts[slot]));
@@ -1567,12 +2004,67 @@ impl<'a> ModuleProcedures<'a> {
             } else {
                 ANY_OUTCOME.to_vec()
             };
+            let loops_bind = matches!(outcomes[..], [ExistenceOutcome::MayBind(_)])
+                && binds_where_loops_run(
+                    (cfg, &ssa),
+                    &runs[1],
+                    local,
+                    (inputs.registry, self.word_rules),
+                );
             roles[*index] = ParamRole::Name {
                 level: FrameLevel::Relative(1),
                 outcomes,
+                loops_bind,
             };
         }
         Some(roles)
+    }
+
+    /// Whether `qname`, whose body reaches no normal exit, fails before a
+    /// statement may write or unset the places its parameters name.
+    fn fails_untouched(&self, qname: &str, inputs: &ModuleInputs<'_>) -> bool {
+        let (Some(declared), Some(cfg)) = (
+            inputs.ir.procedures.get(qname),
+            inputs.cfg.procedures.get(qname),
+        ) else {
+            return false;
+        };
+        let ssa = crate::ssa::build_ssa_for_entry(
+            cfg,
+            inputs.registry,
+            inputs.config,
+            Some(&declared.params),
+        );
+        let owned: HashSet<String> = links_of(declared, inputs)
+            .into_iter()
+            .map(|(_, local)| local)
+            .collect();
+        [Existence::Bound(BindingKind::Either), Existence::Unbound]
+            .into_iter()
+            .all(|entry| {
+                let run = self.summary_run(qname, (cfg, &ssa), &owned, entry, inputs);
+                let raises = |block| {
+                    let in_block = run.completion.raises.iter().filter(|&&(at, _)| at == block);
+                    in_block
+                        .map(|&(_, index)| index)
+                        .min()
+                        .unwrap_or(usize::MAX)
+                };
+                run.executable_blocks.iter().all(|&block| {
+                    ssa.blocks.get(&block).is_none_or(|body| {
+                        body.statements
+                            .iter()
+                            .take(raises(block).saturating_add(1))
+                            .all(|entry| {
+                                owned.iter().all(|local| {
+                                    ssa.var_symbol(local)
+                                        .is_none_or(|symbol| !entry.defs.contains_key(&symbol))
+                                        || links_local(&entry.statement, local, inputs.registry)
+                                })
+                            })
+                    })
+                })
+            })
     }
 
     /// One run of `qname`'s body for its summary, with its linked locals
@@ -1587,6 +2079,12 @@ impl<'a> ModuleProcedures<'a> {
     ) -> SccpResult {
         let declared = &inputs.ir.procedures[qname];
         let places = CallerPlaces::each(owned, entry);
+        // A callback of unknown writes runs only where a command runs code the
+        // module cannot see, and the run reads each such command as that.
+        let named_writes = crate::ir::DeferredWrites {
+            any: false,
+            ..inputs.trace.deferred_writes.clone()
+        };
         let trace = inputs.trace;
         crate::sccp::sccp_in_module(&SolveInputs {
             cfg,
@@ -1599,16 +2097,17 @@ impl<'a> ModuleProcedures<'a> {
                 registry: inputs.registry,
                 traced_variables: trace.traced_variables,
                 has_dynamic_variable_trace: trace.has_dynamic_variable_trace,
-                deferred_writes: trace.deferred_writes,
+                deferred_writes: &named_writes,
                 analysis_context: Some(inputs.analysis_context),
                 existence: Some(ExistenceEntry {
                     params: &declared.params,
                     object_state: None,
                     initial_global: false,
                     connection_scoped: None,
-                    dynamic_trace: trace.has_dynamic_variable_trace || trace.deferred_writes.any,
+                    dynamic_trace: trace.has_dynamic_variable_trace,
                     config: inputs.config,
                     caller_places: Some(&places),
+                    host_places: None,
                 }),
             },
             folds: Some(BuiltinFoldInputs {
@@ -1933,6 +2432,7 @@ fn frame_is_closed(frame: &UpvarInfo, params: &[String]) -> bool {
         && !frame.caller_frame_opaque_writes
         && frame.caller_frame_spelled_writes == SpelledCallerWrites::None
         && !frame.caller_frame_opaque_reads
+        && !frame.runs_computed_command()
         && frame.frame_reach == FrameReach::NoFurtherThanTheCaller
         && frame.literal_targets.is_empty()
         && frame.args_tail_upvar.is_empty()
@@ -2020,6 +2520,7 @@ fn linked_roles(
                 ParamRole::Name {
                     level: FrameLevel::Relative(1),
                     outcomes: outcomes.to_vec(),
+                    loops_bind: false,
                 }
             } else {
                 role
@@ -2030,7 +2531,22 @@ fn linked_roles(
 
 /// Whether `text` mentions `name` as a whole word.
 fn mentions(text: &str, name: &str) -> bool {
+    mention_count(text, name) > 0
+}
+
+/// How often `text` mentions `name` as a whole word.
+fn mention_count(text: &str, name: &str) -> usize {
     let word = |c: char| c.is_alphanumeric() || c == '_' || c == ':';
+    text.match_indices(name)
+        .filter(|(at, _)| {
+            !text[..*at].ends_with(word) && !text[at + name.len()..].starts_with(word)
+        })
+        .count()
+}
+
+/// Whether `text` mentions a variable `name`, of whatever namespace.
+fn names_variable(text: &str, name: &str) -> bool {
+    let word = |c: char| c.is_alphanumeric() || c == '_';
     text.match_indices(name)
         .any(|(at, _)| !text[..at].ends_with(word) && !text[at + name.len()..].starts_with(word))
 }
@@ -2055,14 +2571,16 @@ fn normal_exits(cfg: &CfgFunction, result: &SccpResult) -> Vec<crate::cfg::Block
 
 /// The fact `local` holds where a run's normal exits leave it, joined;
 /// `None` where no exit was reached or the fact waits on a callee that has
-/// not completed.
+/// not completed. A local that nothing after its link mentions holds nothing.
 fn exit_fact(
     ssa: &SsaFunction,
     result: &SccpResult,
     exits: &[crate::cfg::BlockId],
     local: &str,
 ) -> Option<Existence> {
-    let symbol = ssa.var_symbol(local)?;
+    let Some(symbol) = ssa.var_symbol(local) else {
+        return Some(Existence::MayBound);
+    };
     let fact = exits
         .iter()
         .filter_map(|block| {
@@ -2074,6 +2592,98 @@ fn exit_fact(
         })
         .fold(Existence::Pending, Existence::join);
     (fact != Existence::Pending).then_some(fact)
+}
+
+/// Whether every path of `run` to a normal exit binds `local`, taking each loop
+/// to run at least once: `foreach {a b} $pair break` binds `a` unless `$pair`
+/// is empty. Read-before-set gives a loop of the function itself the same
+/// benefit of the doubt.
+fn binds_where_loops_run(
+    (cfg, ssa): (&CfgFunction, &SsaFunction),
+    run: &SccpResult,
+    local: &str,
+    (registry, rules): (&CommandRegistry, WordValueRules),
+) -> bool {
+    let Some(symbol) = ssa.var_symbol(local) else {
+        return false;
+    };
+    let binds = |block: &crate::cfg::BlockId| {
+        ssa.blocks.get(block).is_some_and(|entries| {
+            entries.statements.iter().any(|entry| {
+                let header = matches!(
+                    entry.statement,
+                    Statement::Call {
+                        foreach_groups: Some(_),
+                        ..
+                    }
+                ) && !crate::loops::foreach_makes_no_pass(cfg, *block, rules);
+                !links_local(&entry.statement, local, registry)
+                    && entry.defs.get(&symbol).is_some_and(|&version| {
+                        header
+                            || matches!(
+                                run.existence.get(&(symbol, version)),
+                                Some(Existence::Bound(_))
+                            )
+                    })
+            })
+        })
+    };
+    // The blocks a run reaches from `from` without binding the local.
+    let unbound_from =
+        |from: Vec<crate::cfg::BlockId>,
+         skips: &HashSet<(crate::cfg::BlockId, crate::cfg::BlockId)>| {
+            let mut seen: HashSet<crate::cfg::BlockId> = HashSet::new();
+            let mut pending = from;
+            while let Some(block) = pending.pop() {
+                if binds(&block) || !seen.insert(block) {
+                    continue;
+                }
+                pending.extend(
+                    run.executable_edges
+                        .iter()
+                        .filter(|edge| edge.0 == block && !skips.contains(edge))
+                        .map(|edge| edge.1),
+                );
+            }
+            seen
+        };
+    // A loop whose every pass binds the local is left with it bound. One inside
+    // another settles first, whichever the forest lists first.
+    let loops = crate::loops::build_loop_forest(cfg, ssa, &run.executable_blocks).loops;
+    let mut skips: HashSet<(crate::cfg::BlockId, crate::cfg::BlockId)> = HashSet::new();
+    loop {
+        let settled = skips.len();
+        for natural in &loops {
+            let Some(header) = cfg
+                .block_id(&natural.header)
+                .filter(|header| !crate::loops::foreach_makes_no_pass(cfg, *header, rules))
+            else {
+                continue;
+            };
+            let blocks: HashSet<_> = natural
+                .blocks
+                .iter()
+                .filter_map(|name| cfg.block_id(name))
+                .collect();
+            let (body, exits): (Vec<_>, Vec<_>) = run
+                .executable_edges
+                .iter()
+                .copied()
+                .filter(|edge| edge.0 == header)
+                .partition(|edge| blocks.contains(&edge.1));
+            let passes: Vec<crate::cfg::BlockId> = body.iter().map(|edge| edge.1).collect();
+            if !passes.is_empty() && !unbound_from(passes, &skips).contains(&header) {
+                skips.extend(exits);
+            }
+        }
+        if skips.len() == settled {
+            break;
+        }
+    }
+    let missed = unbound_from(vec![cfg.entry], &skips);
+    !normal_exits(cfg, run)
+        .iter()
+        .any(|exit| missed.contains(exit))
 }
 
 /// Whether a block a run reached defines `local`, by a statement or a φ.
@@ -2141,7 +2751,7 @@ fn linked_cleanly(
 }
 
 /// The variable aliases one statement declares.
-fn alias_facts(
+pub(crate) fn alias_facts(
     statement: &Statement,
     registry: &CommandRegistry,
 ) -> Vec<tcl_registry::VariableCellAliasTransition> {
@@ -2195,6 +2805,30 @@ fn links_local(statement: &Statement, local: &str, registry: &CommandRegistry) -
             .literal()
             .is_some_and(|name| crate::naming::normalise_var_name(name) == local)
     })
+}
+
+/// Whether a body gives `local` a second name of its own (`upvar 0 x z`), so
+/// that a write of the other one reaches it too.
+fn linked_again(cfg: &CfgFunction, local: &str, registry: &CommandRegistry) -> bool {
+    use tcl_registry::{CallerFrameSelection, VariableAliasTarget};
+    let statements = cfg.blocks.values().flat_map(|block| &block.statements);
+    statements
+        .flat_map(|statement| alias_facts(statement, registry))
+        .any(|alias| match &alias.target {
+            VariableAliasTarget::CallerSelectedFrame {
+                frame: CallerFrameSelection::Explicit(level),
+                variable,
+            } => {
+                let own = level
+                    .literal()
+                    .and_then(|level| FrameLevel::parse_in(level, registry))
+                    == Some(FrameLevel::Relative(0));
+                own && variable
+                    .literal()
+                    .is_none_or(|name| crate::naming::normalise_var_name(name) == local)
+            }
+            _ => false,
+        })
 }
 
 /// The outcomes a body applies to a linked place, from where the two runs
@@ -2386,6 +3020,7 @@ mod tests {
         ParamRole::Name {
             level: FrameLevel::Relative(1),
             outcomes: outcomes.to_vec(),
+            loops_bind: false,
         }
     }
 
@@ -2730,6 +3365,46 @@ mod tests {
         assert_eq!(
             step_of(&ANY_OUTCOME).apply(Existence::Bound(BindingKind::Scalar)),
             Existence::MayBound
+        );
+    }
+
+    /// A procedure that calls itself more than once and never ends is run down
+    /// to the depth bound once, not once for each way to get there. One that
+    /// ends keeps its result, also after a call of it that was too deep.
+    #[test]
+    fn a_recursion_without_an_end_is_followed_once() {
+        let registry = CommandRegistry::build_default();
+        let source = "proc grow {x} {grow a$x; grow b$x; grow c$x}\n\
+            proc tree {n} {if {$n < 1} {return 1}; set l [tree [expr {$n - 1}]]; \
+            set r [tree [expr {$n - 1}]]; return [expr {$l + $r}]}\n";
+        let unit = CompilationUnit::build_for(source, &registry, false);
+        let module = ModuleProcedures::of_unit(&unit, &registry);
+        let stance = RerunStance {
+            policy: crate::tcl_expr_eval::FoldPolicy::from_registry(&registry),
+            folds: BuiltinFoldInputs {
+                registry: &registry,
+                mutations: &unit.command_mutations,
+                dialect: None,
+                defining_class: None,
+                registry_engine: false,
+                trust: FoldTrust::ObservedBindings,
+                proven_pure_parameters: false,
+            },
+        };
+        let rerun = |callee: &str, argument: &str| {
+            let params = [Some(ExactValue::from_literal(argument))];
+            let run = module.rerun(callee, (&params, &[]), stance);
+            run.and_then(|run| run.result.clone())
+        };
+
+        rerun("::grow", "x");
+        let spent = usize::try_from(module.spent.get()).expect("a small count");
+        assert_eq!(spent, MAX_RERUN_DEPTH);
+
+        assert_eq!(rerun("::tree", "100"), None);
+        assert_eq!(
+            rerun("::tree", "5").as_ref().map(ExactValue::as_str),
+            Some(Ok("32"))
         );
     }
 

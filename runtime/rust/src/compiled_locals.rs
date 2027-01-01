@@ -125,7 +125,7 @@ fn literal_elements(text: &[u8]) -> Option<Vec<Vec<u8>>> {
 }
 
 /// Whether `name` is qualified by a namespace.
-fn is_qualified(name: &[u8]) -> bool {
+pub(crate) fn is_qualified(name: &[u8]) -> bool {
     name.windows(2).any(|pair| pair == b"::")
 }
 

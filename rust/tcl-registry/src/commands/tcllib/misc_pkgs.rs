@@ -129,8 +129,8 @@ const REST_CMDS: &[Row] = &[
 const SASL_CMDS: &[Row] = &[
     (
         "SASL::new",
-        Arity::at_least(1),
-        &["SASL::new option value"],
+        Arity::any(),
+        &["SASL::new ?option value ...?"],
         "Contruct a new SASL context.",
     ),
     (
@@ -153,8 +153,8 @@ const SASL_CMDS: &[Row] = &[
     ),
     (
         "SASL::reset",
-        Arity::exact(1),
-        &["SASL::reset context"],
+        Arity::new(1, 2),
+        &["SASL::reset context ?step?"],
         "Re-initialize the SASL context.",
     ),
     (
@@ -165,8 +165,8 @@ const SASL_CMDS: &[Row] = &[
     ),
     (
         "SASL::mechanisms",
-        Arity::at_least(0),
-        &["SASL::mechanisms"],
+        Arity::new(0, 2),
+        &["SASL::mechanisms ?type? ?minimum?"],
         "Returns a list of all the available SASL mechanisms.",
     ),
     (
@@ -223,8 +223,8 @@ const TIME_CMDS: &[Row] = &[
     ),
     (
         "time::reset",
-        Arity::at_least(2),
-        &["time::reset token"],
+        Arity::new(1, 2),
+        &["time::reset token ?why?"],
         "Reset or cancel the query optionally specfying the reason to record for the error command.",
     ),
     (
@@ -245,39 +245,39 @@ const TIME_CMDS: &[Row] = &[
 const JAVASCRIPT_CMDS: &[Row] = &[
     (
         "javascript::makeSelectorWidget",
-        Arity::at_least(1),
+        Arity::new(8, 10),
         &[
-            "javascript::makeSelectorWidget {id leftLabel leftValueList rightLabel rightValueList rightNameList}",
+            "javascript::makeSelectorWidget id leftLabel leftValueList leftNameList rightLabel rightValueList rightNameList ?length? ?minWidth?",
         ],
         "Construct HTML code to create a dual-multi-selection megawidget.",
     ),
     (
         "javascript::makeSubmitButton",
-        Arity::exact(1),
+        Arity::exact(2),
         &["javascript::makeSubmitButton {name value}"],
         "Create an HTML submit button that resets a hidden field for each registered multi-selection box.",
     ),
     (
         "javascript::makeProtectedSubmitButton",
-        Arity::exact(1),
+        Arity::exact(3),
         &["javascript::makeProtectedSubmitButton {name value msg}"],
         "Create an HTML submit button that prompts the user with a continue/cancel shutdown warning before the form is.",
     ),
     (
         "javascript::makeMasterButton",
-        Arity::exact(1),
+        Arity::exact(4),
         &["javascript::makeMasterButton {master value slavePattern boolean}"],
         "Create an HTML button that sets its slave checkboxs to the boolean value.",
     ),
     (
         "javascript::makeParentCheckbox",
-        Arity::exact(1),
+        Arity::exact(2),
         &["javascript::makeParentCheckbox {parentName childName}"],
         "Create an HTML checkbox and tie its value to that of its child checkbox.",
     ),
     (
         "javascript::makeChildCheckbox",
-        Arity::exact(1),
+        Arity::exact(2),
         &["javascript::makeChildCheckbox {parentName childName}"],
         "Create an HTML checkbox and tie its value to that of its parent checkbox.",
     ),
@@ -293,8 +293,8 @@ const NMEA_CMDS: &[Row] = &[
     ),
     (
         "nmea::open_port",
-        Arity::at_least(1),
-        &["nmea::open_port port speed"],
+        Arity::new(1, 2),
+        &["nmea::open_port port ?speed?"],
         "Open the specified COM port and read NMEA sentences when available.",
     ),
     (
@@ -335,8 +335,8 @@ const NMEA_CMDS: &[Row] = &[
     ),
     (
         "nmea::log",
-        Arity::at_least(0),
-        &["nmea::log file"],
+        Arity::new(0, 1),
+        &["nmea::log ?file?"],
         "Starts or stops input logging.",
     ),
     (
@@ -347,14 +347,14 @@ const NMEA_CMDS: &[Row] = &[
     ),
     (
         "nmea::write",
-        Arity::exact(2),
-        &["nmea::write sentence data"],
+        Arity::at_least(1),
+        &["nmea::write sentence ?data ...?"],
         "If there is a currently open port, this command will write the specified sentence and data to the port in proper.",
     ),
     (
         "nmea::event",
-        Arity::at_least(1),
-        &["nmea::event setence command"],
+        Arity::new(1, 2),
+        &["nmea::event setence ?command?"],
         "Registers a handler proc for a given NMEA sentence.",
     ),
 ];

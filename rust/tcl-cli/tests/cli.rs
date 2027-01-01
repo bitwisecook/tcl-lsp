@@ -908,6 +908,78 @@ fn diag_knows_the_procedure_a_factory_call_materialises() {
     assert_eq!(unknown, [(6, 7), (8, 13)]);
 }
 
+/// A factory with a literal body, one that computes several names, and a
+/// second factory call over the same name (#2143). The unknown calls, and only
+/// those, raise `invalid command name` in tclsh 8.4 to 9.1.
+#[test]
+fn diag_knows_the_procedures_any_literal_factory_call_makes() {
+    let scratch = Scratch::new("factory-made-procs");
+    let make = "proc Make {name} {proc $name {x} {return $x}}\n";
+    let cases = [
+        (format!("{make}Make port\nputs [port hi]\n"), vec![]),
+        (
+            "proc Make {name default} {\n  proc $name {} [subst -nocommands {return $default}]\n}\n\
+             Make port 1\nputs [port]\nMake port 2\nputs [port]\n"
+                .to_owned(),
+            vec![],
+        ),
+        (
+            "proc Make {n} {\n  proc get_$n {} {return 1}\n  proc set_$n {v} {return $v}\n}\n\
+             Make a\nputs [get_a][set_a 2]\nputs [get_b]\n"
+                .to_owned(),
+            vec![7],
+        ),
+        (
+            format!("proc user {{}} {{return [port hi]}}\n{make}Make port\nputs [user]\n"),
+            vec![],
+        ),
+        (format!("{make}if 0 {{Make port}}\nputs [port 1]\n"), vec![3]),
+        (format!("{make}set l {{port q}}\ncatch {{Make {{*}}$l}}\nputs [port 1]\n"), vec![4]),
+        (
+            "proc Make {name} {\n  if {$name eq {port}} return\n  proc $name {x} {return $x}\n}\n\
+             Make port\nputs [port 1]\n"
+                .to_owned(),
+            vec![6],
+        ),
+        (
+            format!("{make}proc Make {{name}} {{}}\nMake port\nputs [port 1]\n"),
+            vec![4],
+        ),
+        (
+            "proc Make {name} {proc $name {} [return ignored]}\nMake port\nputs [port]\n".to_owned(),
+            vec![3],
+        ),
+        (
+            "proc Stop {} {error stop}\nproc Make {name} {proc $name {} [Stop]}\n\
+             catch {Make port}\nMake port\nputs [port]\n"
+                .to_owned(),
+            vec![5],
+        ),
+        (
+            "proc Body {} {return {return hi}}\nproc Make {name} {proc $name {} [Body]}\n\
+             Make port\nputs [port]\n"
+                .to_owned(),
+            vec![],
+        ),
+        (
+            "proc Make {name text} {proc $name {} [list return $text]}\nMake port hi\n\
+             puts [port]\n"
+                .to_owned(),
+            vec![],
+        ),
+    ];
+    for (index, (source, unknown)) in cases.iter().enumerate() {
+        let file = format!("made{index}.tcl");
+        scratch.write(&file, source);
+        let rows: Vec<u64> = diag_rows_in(&scratch, &[&file])
+            .into_iter()
+            .filter(|(_, code, _, _)| code == "W123")
+            .map(|(_, _, line, _)| line)
+            .collect();
+        assert_eq!(&rows, unknown, "{source}");
+    }
+}
+
 #[test]
 fn diag_resolves_literal_regex_arguments_and_flags() {
     let scratch = Scratch::new("regex-compile-diagnostics");
@@ -1434,6 +1506,146 @@ fn diag_shares_procs_across_inputs_and_sourced_files() {
     );
 }
 
+/// A helper that imports tcltest makes the bodies of the caller's tests
+/// scripts: tclsh 8.6.18 and 9.0.5 fail both tests with `wrong # args`.
+#[test]
+fn diag_reads_test_bodies_when_a_helper_loads_tcltest() {
+    let scratch = Scratch::new("helper-tcltest");
+    scratch.write(
+        "tools.tcl",
+        "package require tcltest\nnamespace import ::tcltest::*\n\
+         proc need v {package require other $v; namespace import -force ::other::*}\n",
+    );
+    let tests = "test a-1 {} {lindex} {}\ntest a-2 {} -body {\n    lindex\n}\n";
+    scratch.write("a.test", &format!("source tools.tcl\n{tests}"));
+    assert_eq!(
+        diag_rows_in(&scratch, &["a.test"]),
+        vec![row("a.test", "E002", 2, 14), row("a.test", "E002", 4, 5)]
+    );
+    // As in Tcl's `io.test` and `chanio.test`: the namespace of the tests
+    // imports tcltest too, if it is not there yet.
+    let guard = "if {\"::tcltest\" ni [namespace children]} {\n    \
+                 package require tcltest\n    namespace import -force ::tcltest::*\n}\n";
+    for (before, first) in [("", 7), (guard, 11)] {
+        scratch.write(
+            "inner.test",
+            &format!("{before}namespace eval io {{\n{guard}source tools.tcl\n{tests}}}\n"),
+        );
+        assert_eq!(
+            diag_rows_in(&scratch, &["inner.test"]),
+            vec![
+                row("inner.test", "E002", first, 14),
+                row("inner.test", "E002", first + 2, 5)
+            ],
+            "{before}"
+        );
+    }
+    // The project's own `test` is not tcltest's.
+    scratch.write(
+        "own.test",
+        "source tools.tcl\nproc test args {}\ntest a-1 {} {lindex} {}\n",
+    );
+    assert_eq!(diag_rows_in(&scratch, &["own.test"]), vec![]);
+}
+
+/// A `package require` may define any command, so a test body gets no W123 with
+/// one in the helper either. Outside the tests W123 stays, and a call in a test
+/// is still checked against another file's procedure.
+#[test]
+fn diag_knows_that_a_test_helper_loads_packages() {
+    let scratch = Scratch::new("helper-packages");
+    scratch.write(
+        "tools.tcl",
+        "package require tcltest\nnamespace import ::tcltest::*\nproc one {a} {}\n",
+    );
+    scratch.write(
+        "a.test",
+        "source tools.tcl\n\
+         mistyped 1\n\
+         test a-1 {} -setup {\n    matrix m\n} -body {\n    m add\n    one\n    one 1 2\n\
+         } -cleanup {m destroy}\n\
+         test a-2 {} {\n    test a-3 {} {m add} {}\n    m add\n} [absent]\n\
+         test a-4 {} -body {\n    lindex\n    string length a b\n}\n",
+    );
+    assert_eq!(
+        diag_rows_in(&scratch, &["a.test"]),
+        vec![
+            row("a.test", "E002", 7, 5),
+            row("a.test", "E002", 15, 5),
+            row("a.test", "E003", 8, 5),
+            row("a.test", "E003", 16, 21),
+            row("a.test", "W123", 2, 1),
+            row("a.test", "W123", 13, 4),
+        ]
+    );
+    // A read of an unset variable is still found in a test body.
+    scratch.write(
+        "w.test",
+        "source tools.tcl\ntest a-1 {} -body {\n    set v 1; unset v\n    set r $v\n}\n",
+    );
+    assert_eq!(
+        diag_rows_in(&scratch, &["w.test"]),
+        vec![row("w.test", "W210", 4, 11)]
+    );
+    // Without tcltest the helper's packages say nothing about this file.
+    scratch.write("tools.tcl", "package require http\n");
+    scratch.write("b.tcl", "source tools.tcl\nmistyped 1\n");
+    assert_eq!(
+        diag_rows_in(&scratch, &["b.tcl"]),
+        vec![row("b.tcl", "W123", 2, 1)]
+    );
+}
+
+/// A call in a test body counts when a procedure of another file is judged:
+/// `mode` gets 1 and 2, so its condition isn't always true.
+#[test]
+fn diag_counts_calls_in_the_test_bodies_of_another_input() {
+    let scratch = Scratch::new("test-body-calls");
+    scratch.write(
+        "lib.tcl",
+        "proc mode {level} {\n    if {$level == 1} {\n        return one\n    }\n    \
+         return other\n}\nputs [mode 1]\n",
+    );
+    let imports = "package require tcltest\nnamespace import ::tcltest::*\n";
+    let test = "source lib.tcl\ntest a-1 {} {mode 2} other\n";
+    scratch.write("tools.tcl", imports);
+    scratch.write("helper.test", &format!("source tools.tcl\n{test}"));
+    scratch.write("direct.test", &format!("{imports}{test}"));
+    for file in ["helper.test", "direct.test"] {
+        assert_eq!(diag_rows_in(&scratch, &["lib.tcl", file]), vec![], "{file}");
+    }
+}
+
+/// #3628: an input that never runs with the others doesn't judge their
+/// calls. `tclsh shape.tcl` (8.6.18 / 9.0.5) prints `<1>`: `wrap` is the
+/// imported one, whatever `html.tcl` defines.
+#[test]
+fn diag_ignores_the_signatures_of_an_unrelated_input() {
+    let scratch = Scratch::new("issue3628");
+    scratch.write(
+        "shape.tcl",
+        "namespace eval ::shape::types {}\n\
+         proc ::shape::wrap {v} {return <$v>}\n\
+         proc ::shape::add {ns} {namespace eval $ns {namespace import ::shape::wrap}}\n\
+         namespace eval ::shape {namespace export wrap}\n\
+         source types.tcl\n\
+         ::shape::add ::shape::types\n\
+         puts [::shape::types::make 1]\n",
+    );
+    scratch.write(
+        "types.tcl",
+        "proc ::shape::types::make {v} {return [wrap $v]}\n",
+    );
+    scratch.write(
+        "html.tcl",
+        "proc wrap {content gi} {return \"<$gi>$content</$gi>\"}\n",
+    );
+    assert_eq!(
+        diag_rows_in(&scratch, &["shape.tcl", "types.tcl", "html.tcl"]),
+        vec![]
+    );
+}
+
 #[cfg(unix)]
 #[test]
 fn diag_uses_the_current_absolute_source_for_dead_store_checks() {
@@ -1578,10 +1790,10 @@ fn diag_drops_w002_for_a_proc_another_input_defines() {
 }
 
 fn computed_source_call_rows(scratch: &Scratch) -> Vec<(String, String, u64, u64)> {
-    // W300 is the separate security check for a substituted source argument.
+    // W300 and T100 are the separate security checks of a source argument.
     diag_rows_in(scratch, &["main.tcl"])
         .into_iter()
-        .filter(|(_, code, _, _)| code != "W300")
+        .filter(|(_, code, _, _)| code != "W300" && code != "T100")
         .collect()
 }
 
@@ -2323,6 +2535,122 @@ fn diag_accepts_tcllib_virtchannel_class_constructors() {
             .collect();
         assert!(wrong.is_empty(), "{dialect}: {messages:?}");
     }
+}
+
+/// A callback the document does not define may write any variable, but not
+/// before the command that stores it has read its own words (#2453).
+#[test]
+fn diag_reads_a_proven_option_before_an_unread_callback_is_stored() {
+    let option = "set o [string range -recordcommandxx 0 13]\n";
+    let parse = "::bibtex::parse -command handle $o rec\n";
+    let conflicts = |body: &str| {
+        let source = format!("package require bibtex\n{body}");
+        diag_messages(&["diag", "--json", "--dialect", "tcl8.6", "--source", &source])
+            .iter()
+            .filter(|m| m.starts_with("W147") || m.starts_with("W152"))
+            .count()
+    };
+    let written = conflicts("::bibtex::parse -command handle -recordcommand rec\n");
+    assert!(written > 0);
+    assert_eq!(conflicts(&format!("{option}{parse}")), written);
+    // Each body holds the value until a command that may run the callback.
+    let option = "set o -recordcommand\n";
+    for held in [
+        format!("proc f {{}} {{\n{option}{parse}}}\n"),
+        format!("namespace eval n {{\n{option}{parse}}}\n"),
+        format!("oo::class create C {{method f {{}} {{\n{option}{parse}}}}}\n"),
+        format!("proc f x {{\n{option}if {{$x}} {{puts a}}\nputs [string length b]\n{parse}}}\n"),
+        format!("proc arm {{}} {{after 1 other}}\n{option}puts hi\n{parse}"),
+    ] {
+        assert_eq!(conflicts(&held), written, "{held}");
+    }
+    // The callback, a loop's earlier turn or a called body may have changed it.
+    for unknown in [
+        format!("namespace eval n {{\n{option}after 1 other\nupdate\n{parse}}}\n"),
+        format!("proc arm {{}} {{after 1 other; update}}\n{option}set x [arm]\n{parse}"),
+        format!(
+            "proc arm {{}} {{after 1 other; update}}\n{option}if {{[arm] eq {{}}}} {{\n{parse}}}\n"
+        ),
+        format!(
+            "proc arm {{}} {{after 1 other; update}}\n{option}::bibtex::parse -command [arm] $o rec\n"
+        ),
+        format!("trace add execution puts enter $h\n{option}puts hi\n{parse}"),
+        format!("{option}after 100 other\nupdate\n{parse}"),
+        format!("{option}while {{[incr n] < 3}} {{\n{parse}update\n}}\n"),
+        format!("proc arm {{}} {{after 1 other; update}}\n{option}arm\n{parse}"),
+    ] {
+        assert_eq!(conflicts(&unknown), 0, "{unknown}");
+    }
+}
+
+/// tclsh 8.6.18 / 9.0.5: `unknown method "frobnicate": must be create, destroy
+/// or new`; `events` has `constructor {}` and rejects extra words, `core` and
+/// `transform` ignore them; a method added with `oo::define` keeps its own
+/// arity (#3138).
+#[test]
+fn diag_checks_tcllib_virtchannel_class_calls() {
+    let wrong = format!(
+        "{TCLLIB_PROVIDER_REQUIRES}\
+         ::tcl::chan::core frobnicate a b\n\
+         ::tcl::transform::core cre X\n\
+         ::tcl::chan::events create ::E1 extra\n\
+         ::tcl::chan::events new extra\n"
+    );
+    let extended = format!(
+        "{TCLLIB_PROVIDER_REQUIRES}\
+         oo::define ::tcl::chan::core method extra {{}} {{return 1}}\n\
+         set o [::tcl::chan::core new]\n\
+         $o extra 1 2\n\
+         $o initialize a b\n"
+    );
+    for dialect in ["tcl8.6", "tcl9.0"] {
+        let errors = |source: &str| {
+            let mut found: Vec<String> =
+                diag_messages(&["diag", "--json", "--dialect", dialect, "--source", source])
+                    .into_iter()
+                    .filter(|m| {
+                        m.starts_with("E0") || m.starts_with("W001") || m.starts_with("W308")
+                    })
+                    .map(|m| m[..4].to_owned())
+                    .collect();
+            found.sort();
+            found
+        };
+        assert_eq!(
+            errors(&wrong),
+            ["E003", "E003", "W001", "W001"],
+            "{dialect}"
+        );
+        assert_eq!(errors(&extended), ["E003"], "{dialect}");
+    }
+}
+
+/// tclsh 8.6.18 / 9.0.5 run each call: a class object extended in place
+/// answers to more than its registry table lists (#3138).
+#[test]
+fn diag_accepts_methods_added_to_a_virtchannel_class_object() {
+    let source = format!(
+        "{TCLLIB_PROVIDER_REQUIRES}\
+         oo::objdefine ::tcl::chan::core method made {{}} {{return 1}}\n\
+         ::tcl::chan::core made\n\
+         oo::define ::tcl::chan::events self method built {{}} {{return 1}}\n\
+         ::tcl::chan::events built\n\
+         foreach c {{::tcl::transform::core}} {{oo::objdefine $c method put {{}} {{}}}}\n\
+         ::tcl::transform::core put\n\
+         ::tcl::chan::core create ::Named extra\n"
+    );
+    let messages = diag_messages(&["diag", "--json", "--dialect", "tcl9.0", "--source", &source]);
+    assert_eq!(messages, Vec::<String>::new());
+}
+
+/// `tcl::chan::cat` takes any number of channels, none included; tcllib 2.0
+/// `cat.tcl` declares `args` (#3140).
+#[test]
+fn diag_accepts_tcl_chan_cat_without_channels() {
+    let source =
+        "package require tcl::chan::cat\nputs [tcl::chan::cat]\nputs [tcl::chan::cat a b]\n";
+    let messages = diag_messages(&["diag", "--json", "--dialect", "tcl9.0", "--source", source]);
+    assert_eq!(messages, Vec::<String>::new());
 }
 
 #[test]
@@ -3232,6 +3560,23 @@ fn opt_keeps_a_proc_whose_nested_ensemble_implementation_was_replaced() {
         "binary encode base64 abc",
     );
     assert!(out.contains("puts ok\n"), "{out}");
+}
+
+/// #3014: `binary encode` came with Tcl 8.6, so before it a procedure that calls
+/// it raises and has no constant result.
+#[test]
+fn opt_keeps_a_proc_that_calls_a_subcommand_its_release_lacks() {
+    let source = "proc f {} {binary encode base64 abc; return ok}\nputs [f]\n";
+    for (dialect, call) in [
+        ("tcl8.4", "puts [f]\n"),
+        ("tcl8.5", "puts [f]\n"),
+        ("tcl8.6", "puts ok\n"),
+        ("tcl9.1", "puts ok\n"),
+    ] {
+        let out = String::from_utf8(run_tcl(&["opt", "--dialect", dialect, "--source", source]))
+            .expect("utf-8 output");
+        assert!(out.contains(call), "{dialect}: {out}");
+    }
 }
 
 /// Run `tcl diag --json` over one `.sslictcl` document written to a scratch
@@ -5238,7 +5583,7 @@ const SAME_FRAME_ALIAS_CASES: [(&str, Option<(u64, u64)>); 79] = [
     ),
     (
         "proc p {} {\n    upvar 0 x y\n    set y [gets stdin]\n    set x {puts clean}\n    eval $y\n}\np\n",
-        Some((5, 10)),
+        None,
     ),
     (
         "proc p {} {\n    set x {puts clean}\n    upvar 0 x y\n    eval $x\n    set y [gets stdin]\n}\np\n",
@@ -5330,7 +5675,7 @@ const SAME_FRAME_ALIAS_CASES: [(&str, Option<(u64, u64)>); 79] = [
     ),
     (
         "proc p {} {\n    set x [gets stdin]\n    upvar 0 x a\n    set a {puts clean}\n    eval $x\n}\np\n",
-        Some((5, 10)),
+        None,
     ),
     (
         "proc p {} {\n    upvar 0 x y\n    set x clean\n    set y [gets stdin]\n    if {1} {set x {puts clean}}\n    eval $x\n}\np\n",
@@ -5530,14 +5875,250 @@ const SAME_FRAME_ALIAS_CASES: [(&str, Option<(u64, u64)>); 79] = [
     ),
 ];
 
+/// Programs and the line of their T100, if any, for
+/// [`diag_reports_t100_only_where_the_input_runs`].
+const TAINT_REACH_CASES: [(&str, Option<u64>); 39] = [
+    (
+        "proc p {} {\n    set x {puts clean}\n    upvar 0 x y\n    foreach i {} {set y [gets stdin]}\n    eval $x\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    set x {puts clean}\n    upvar 0 x y\n    set c 0; if {$c} {set y [gets stdin]}\n    eval $x\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    set x {puts clean}\n    upvar 0 x y\n    for {set i 0} {$i < 0} {incr i} {set y [gets stdin]}\n    eval $x\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    set x {puts clean}\n    upvar 0 x y\n    set n 3; if {$n > 5} {set y [gets stdin]}\n    eval $x\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    set x {puts clean}\n    set c 0; if {$c} {set x [gets stdin]}\n    eval $x\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    set x {puts clean}\n    foreach i {} {set x [gets stdin]}\n    eval $x\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    set x {puts clean}\n    for {set i 0} {$i < 0} {incr i} {set x [gets stdin]}\n    eval $x\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    set x {puts clean}\n    if {0} {set x [gets stdin]}\n    while {0} {set x [gets stdin]}\n    eval $x\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {c} {\n    set x {puts clean}\n    if {$c} {set x [gets stdin]}\n    eval $x\n}\np 0\n",
+        Some(4),
+    ),
+    (
+        "proc p {} {\n    set x {puts clean}\n    upvar 0 x y\n    foreach i {1} {set y [gets stdin]}\n    eval $x\n}\np\n",
+        Some(5),
+    ),
+    (
+        "proc p {} {\n    array set a {k {puts clean}}\n    upvar 0 a b\n    set b(k) [gets stdin]\n    eval $a(k)\n}\np\n",
+        Some(5),
+    ),
+    (
+        "proc p {} {\n    array set a {k {puts clean}}\n    upvar 0 a(k) b\n    set b [gets stdin]\n    eval $a(k)\n}\np\n",
+        Some(5),
+    ),
+    (
+        "proc p {} {\n    upvar 0 a b\n    set a(k) [gets stdin]\n    eval $b(k)\n}\np\n",
+        Some(4),
+    ),
+    (
+        "proc p {} {\n    array set a {k {puts clean}}\n    upvar 0 a b\n    set b(j) hello\n    eval $a(k)\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    upvar 0 a(k) b\n    set a(k) [gets stdin]\n    eval $b\n}\np\n",
+        Some(4),
+    ),
+    (
+        "proc p {} {\n    array set a {k {puts clean}}\n    upvar 0 a(j) b\n    set b [gets stdin]\n    eval $a(k)\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    set x {puts clean}\n    foreach i {1 2} {\n        eval $x\n        set x [gets stdin]\n    }\n}\np\n",
+        Some(4),
+    ),
+    (
+        "proc p {} {\n    set x {puts clean}\n    for {set i 0} {$i < 2} {set x [gets stdin]; incr i} {eval $x}\n}\np\n",
+        Some(3),
+    ),
+    (
+        "proc p {} {\n    set x {puts clean}\n    set i 0\n    while {[incr i] < 3} {\n        eval $x\n        set x [gets stdin]\n    }\n}\np\n",
+        Some(5),
+    ),
+    (
+        "set x {puts clean}\nforeach i {1 2} {\n    eval $x\n    set x [gets stdin]\n}\n",
+        Some(3),
+    ),
+    (
+        "proc upvar args {}\nproc p {} {\n    set x [list puts clean]\n    upvar 0 x y\n    set y [gets stdin]\n    eval $x\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    set x [list puts clean]\n    set z [list puts clean]\n    upvar 0 x a\n    set ignored [catch {error stop; upvar 0 z a}]\n    set a [gets stdin]\n    eval $z\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    set x [gets stdin]\n    set y [list puts clean]\n    upvar 0 x a\n    eval \"[upvar 0 y a]$a\"\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {t} {\n    set x [gets stdin]\n    upvar 0 $t a\n    eval $a\n}\np x\n",
+        Some(4),
+    ),
+    (
+        "proc upvar args {return {}}\nproc p {} {\n    set x [list puts clean]\n    set ignored [upvar 0 x a]\n    set a [gets stdin]\n    eval $x\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {k} {\n    upvar 0 a b\n    set a(k) {puts clean}\n    set b($k) [gets stdin]\n    eval $a($k)\n}\np k\n",
+        Some(5),
+    ),
+    (
+        "proc p {k} {\n    set a(k) {puts clean}\n    upvar 0 a(k) b\n    set b [gets stdin]\n    eval $a($k)\n}\np k\n",
+        Some(5),
+    ),
+    (
+        "proc p {k} {\n    set a(k) {puts clean}\n    upvar 0 a(k) b\n    set a($k) [gets stdin]\n    eval $b\n}\np k\n",
+        Some(5),
+    ),
+    (
+        "proc p {k} {\n    upvar 0 a($k) b\n    set a(k) [gets stdin]\n    eval $b\n}\np k\n",
+        Some(4),
+    ),
+    (
+        "proc p {} {\n    global a\n    set a(k) [gets stdin]\n    eval $::a(k)\n}\np\n",
+        Some(4),
+    ),
+    (
+        "set a(k) {puts clean}\nset ::a(k) [gets stdin]\neval $a(k)\n",
+        Some(3),
+    ),
+    (
+        "namespace eval nq {}\nset ::nq::x {puts clean}\nset nq::x [gets stdin]\neval $::nq::x\n",
+        Some(4),
+    ),
+    (
+        "set x {puts clean}\nset :::x [gets stdin]\neval $x\n",
+        Some(3),
+    ),
+    (
+        "namespace eval nq {variable x {puts clean}}\nupvar 0 ::nq::x y\nset y [gets stdin]\neval $nq::x\n",
+        Some(4),
+    ),
+    (
+        "proc q {s} {eval $s}\nproc p {} {\n    set x {puts clean}\n    upvar 0 x y\n    set y [gets stdin]\n    q $x\n}\np\n",
+        Some(1),
+    ),
+    (
+        "proc p {} {\n    upvar 0 a b\n    upvar 0 a(k) z\n    set b(k) [gets stdin]\n    eval $z\n}\np\n",
+        Some(5),
+    ),
+    (
+        "proc p {} {\n    upvar 0 y z\n    upvar 0 x y\n    set x [gets stdin]\n    eval $z\n}\np\n",
+        Some(5),
+    ),
+    (
+        "proc p {} {\n    set a(k) [gets stdin]\n    set x $a(k)\n    eval $x\n}\np\n",
+        Some(4),
+    ),
+    (
+        "proc p {} {\n    set a(k) [gets stdin]\n    set a(j) {puts clean}\n    set x $a(j)\n    eval $x\n}\np\n",
+        None,
+    ),
+];
+
+/// T100 fires where the input reaches the sink, and only there: past branches
+/// and loops that never run (#3156), across a loop's next iteration (#3094),
+/// through links of arrays, elements and qualified names (#3158), and past a
+/// link that a user's `upvar` makes nothing of, that never runs, or that a
+/// later word follows (#3095). tclsh 8.4.20 to 9.1.0 run the input in each
+/// warned case and print `clean` in each quiet one.
+#[test]
+fn diag_reports_t100_only_where_the_input_runs() {
+    for dialect in ["tcl8.4", "tcl8.6", "tcl9.1"] {
+        for (source, expected) in TAINT_REACH_CASES {
+            assert_eq!(
+                diag_lines(dialect, source, "T100"),
+                expected.into_iter().collect(),
+                "{dialect} {source:?}"
+            );
+        }
+    }
+}
+
+/// `global` in the frame of a `namespace eval` links nothing. 8.x then reads
+/// and writes the global of that name; 9.0 makes a namespace variable (#3157).
+#[test]
+fn diag_follows_global_in_a_namespace_frame_by_release() {
+    let source = "set ::x {puts clean}\nnamespace eval nq {\n    global x\n    set x [gets stdin]\n    eval $::x\n}\n";
+    for (dialect, expected) in [
+        ("tcl8.4", Some(5)),
+        ("tcl8.6", Some(5)),
+        ("tcl9.0", None),
+        ("tcl9.1", None),
+    ] {
+        assert_eq!(
+            diag_lines(dialect, source, "T100"),
+            expected.into_iter().collect(),
+            "{dialect}"
+        );
+    }
+}
+
+/// A caller may read a namespace variable a procedure writes, by whichever
+/// name (#3221). A dead local store keeps its hint.
+#[test]
+fn diag_keeps_a_qualified_store_live() {
+    for body in [
+        "set a::b 3; return",
+        "set ::a::b 3; return",
+        "set a::b 3; set a::b 4",
+        "set a::b(k) 3; return",
+    ] {
+        let source = format!("namespace eval a {{}}\nproc p {{}} {{{body}}}\np\n");
+        assert!(diag_lines("tcl8.6", &source, "W220").is_empty(), "{body}");
+    }
+    for body in [
+        "set a(x::y) 3; set a(x::y) 4; puts $a(x::y)",
+        "set b 3; set b 4; puts $b",
+    ] {
+        let source = format!("proc p {{}} {{{body}}}\np\n");
+        assert_eq!(diag_lines("tcl8.6", &source, "W220").len(), 1, "{body}");
+    }
+}
+
+/// The lines of `source` that `tcl diag` reports `code` on.
+fn diag_lines(dialect: &str, source: &str, code: &str) -> std::collections::BTreeSet<u64> {
+    diag_positioned_rows(&run_tcl_allow_failure(&[
+        "diag",
+        "--json",
+        "--dialect",
+        dialect,
+        "--source",
+        source,
+    ]))
+    .iter()
+    .filter(|(_, found, _, _)| found == code)
+    .map(|(_, _, line, _)| *line)
+    .collect()
+}
+
 /// A read of a cell another spelling of the same frame wrote carries that
 /// write's taint (#2823): an `upvar 0` alias, a `global` link and its `::`
 /// spelling, the root-frame `x` and `::x`, and two `upvar`s of one caller
 /// cell. A read before the write and a read of an unrelated cell stay clean.
-/// The read's own SSA value always joins, so the warning never drops one
-/// `rust` gives: a clean overwrite through another spelling (two cases)
-/// still warns, as it did before. tclsh 8.4.20 to 9.1.0 run the input in
-/// every other warned case and print `clean` in each quiet one.
+/// A clean overwrite through another spelling clears the taint (#3095).
+/// tclsh 8.4.20 to 9.1.0 run the input in every warned case and print `clean`
+/// in each quiet one.
 #[test]
 fn diag_follows_taint_through_a_same_frame_alias() {
     for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
@@ -5758,6 +6339,8 @@ fn irules_a_store_for_the_next_request_is_kept_3390() {
         ),
         when("HTTP_REQUEST", seen) + &when("HTTP_RESPONSE", "set v 1"),
         when("HTTP_REQUEST", "if {[catch {pool $v}]} { reject }") + &when("LB_SELECTED", "set v a"),
+        // Another iRule on the virtual server may read it (#3453).
+        when("CLIENT_ACCEPTED", &format!("{seen}; set v 1")),
     ] {
         let out = irules_opt(&source);
         assert!(!out.contains("# O"), "{source}: {out}");
@@ -5767,7 +6350,6 @@ fn irules_a_store_for_the_next_request_is_kept_3390() {
         );
     }
     for source in [
-        when("CLIENT_ACCEPTED", &format!("{seen}; set v 1")),
         when("HTTP_REQUEST", "set v 1; set v 2; log local0. $v"),
         when("HTTP_REQUEST", "log local0. hi") + &when("HTTP_RESPONSE", "set v 1"),
     ] {
@@ -5776,6 +6358,30 @@ fn irules_a_store_for_the_next_request_is_kept_3390() {
             out.contains("# O109") || out.contains("# O126"),
             "{source}: {out}"
         );
+    }
+}
+
+/// The body that `after` keeps in a `when` shares the connection's variables,
+/// so it may read what the handler, or another one, sets (#3734).
+#[test]
+fn irules_a_body_kept_by_after_reads_what_a_handler_sets_3734() {
+    let when = |event: &str, body: &str| format!("when {event} {{\n    {body}\n}}\n");
+    let warns = |source: &str| irules_diag_codes(source).iter().any(|code| code == "W210");
+    for kept in [
+        "after 9 { log local0. $v }",
+        "after 9 -periodic { log local0. $v }",
+        "catch {after 9 { log local0. $v }}",
+        "if {[HTTP::path] eq {/}} { after 9 { log local0. $v } }",
+    ] {
+        for source in [
+            when("HTTP_REQUEST", &format!("set v a; {kept}; set v b")),
+            when("HTTP_REQUEST", &format!("{kept}; set v b")),
+            when("CLIENT_ACCEPTED", "set v a") + &when("HTTP_REQUEST", kept),
+        ] {
+            assert!(!warns(&source), "{source}");
+        }
+        let never_set = when("CLIENT_ACCEPTED", "set w a") + &when("HTTP_REQUEST", kept);
+        assert!(warns(&never_set), "{never_set}");
     }
 }
 
@@ -5980,6 +6586,55 @@ fn irules_opt_keeps_a_proc_called_from_any_evaluated_word_3167() {
     }
 }
 
+/// #3452: a `call` whose procedure name is computed may run any proc of the
+/// iRule. A name that is only its text keeps that proc alone.
+#[test]
+fn irules_opt_keeps_the_procs_a_computed_name_may_run_3452() {
+    let unused = |rest: &str| {
+        let source = format!(
+            "proc r-1 {{n}} {{ log local0. $n }}\nproc s {{n}} {{ log local0. $n }}\n{rest}\n"
+        );
+        let args = ["opt", "--dialect", "f5-irules", "--source", &source];
+        let out = String::from_utf8(run_tcl(&args)).expect("utf-8 output");
+        ["r-1", "s"]
+            .into_iter()
+            .filter(|name| out.contains(&format!("O124  Proc '{name}'")))
+            .collect::<Vec<_>>()
+    };
+    for body in [
+        "if {[HTTP::uri] eq \"/a\"} { set q r-1 } else { set q s }; call $q d",
+        "set q r-1; call $q d",
+        "set q [string range [HTTP::uri] 1 end]; call $q d",
+        "set q r-1; call ::$q d",
+        "call [HTTP::host] d",
+        "log local0. [call [HTTP::host] d]",
+        "set q [HTTP::host]; if {[call $q d] eq 1} { log local0. x }",
+        "set q [HTTP::host]; if {[HTTP::path] eq \"/\"} { call $q d }",
+        "set q [HTTP::host]; catch { call $q d }",
+        "set q [HTTP::host]; set x [catch { call $q d }]; log local0. $x",
+        "set q [HTTP::host]; foreach x {1 2} { call $q $x }",
+        "set q [HTTP::host]; switch [HTTP::path] { /a { call $q d } }",
+        "set c call; $c r-1 d",
+        "log local0. [$c r-1 d]",
+    ] {
+        let rest = format!("when HTTP_REQUEST {{\n    {body}\n}}");
+        assert_eq!(unused(&rest), [""; 0], "{rest}");
+    }
+    let through = "proc go {q} { call $q d }\nwhen HTTP_REQUEST { call go s }";
+    assert_eq!(unused(through), [""; 0], "{through}");
+    let uncalled = "proc go {q} { call $q d }\nwhen HTTP_REQUEST { call s d }";
+    assert_eq!(unused(uncalled), ["r-1"], "{uncalled}");
+    for (body, expected) in [
+        ("call r-1 d", vec!["s"]),
+        ("call {r-1} d", vec!["s"]),
+        ("log local0. [call \"r-1\" $d]", vec!["s"]),
+        ("call lib::r d", vec!["r-1", "s"]),
+    ] {
+        let rest = format!("when HTTP_REQUEST {{\n    {body}\n}}");
+        assert_eq!(unused(&rest), expected, "{rest}");
+    }
+}
+
 /// #2996: `tcl opt` must keep a store that a quoted `if` script reads, under
 /// each release's bare-name rule. tclsh 8.4.20-9.1.0 print `3` for the
 /// colon-run program, and 8.4.20 prints `3تغير` for the Arabic one (its name
@@ -6052,4 +6707,170 @@ fn diag_interval_w230_reads_only_substituted_words_in_order_2954() {
             "{dialect} control"
         );
     }
+}
+
+/// A call that may leave the loop keeps a store alive, but a read after it is
+/// not reported as unset (#3371).
+#[test]
+fn a_possible_jump_reports_no_unset_variable() {
+    let set_up = "proc rd {ch} {set c [catch {gets $ch} l]; return -code $c $l}\n";
+    for body in [
+        "foreach x {a b} {set line [rd $f]; lappend r $line}; return $line$r",
+        "while 1 {set line [rd $f]; if {$line eq {}} break}; return $line",
+        "for {set i 0} {$i < 3} {incr i} {set line [rd $f]}; return $line",
+        "foreach x $f {set line [rd $f]}; if {$line < 3} {set line 4}; return $line",
+        "foreach x $f {lappend r [uplevel 1 $x]}; return $r",
+        "for {set i 0} {$i < $f} {incr i} {set r $i; uplevel 1 $f}; return $r",
+        "foreach x $f {foreach y $x {set r [uplevel 1 $y]}}; return $r",
+        "foreach i {1 2} {set n 1; try {try {set r [break]} finally {set m $n}} finally {puts $m}}",
+    ] {
+        let source = format!("{set_up}proc main {{f}} {{{body}}}\n");
+        let found = run_tcl_allow_failure(&["diag", "--source", &source]);
+        let found = String::from_utf8_lossy(&found);
+        assert!(!found.contains("W210"), "{source}\n{found}");
+    }
+    // A pass that may not store still leaves the variable unset.
+    let source = "proc main {f} {foreach x $f {if {$x} {set r [uplevel 1 $x]}}; return $r}\n";
+    let found = run_tcl_allow_failure(&["diag", "--source", source]);
+    let found = String::from_utf8_lossy(&found);
+    assert!(found.contains("W210"), "{source}\n{found}");
+}
+
+/// `-dict` takes the place of the name and value words of `set_property` and
+/// `add_hw_probe_enum`, and of the objects of `apply_bd_automation` (UG835).
+/// The calls are the guide's own (#3546).
+#[test]
+fn a_vivado_dict_option_replaces_positional_words_3546() {
+    let missing = |call: &str| {
+        let out = run_tcl_allow_failure(&[
+            "diag",
+            "--json",
+            "--dialect",
+            "xilinx-eda-tcl",
+            "--source",
+            call,
+        ]);
+        String::from_utf8_lossy(&out).contains("\"E002\"")
+    };
+    for call in [
+        "set_property -dict \"POST_CRC enable POST_CRC_ACTION correct_and_continue\" [current_design]",
+        "set_property -dict {PACKAGE_PIN W5 IOSTANDARD LVCMOS33} [get_ports clk]",
+        "set_property -quiet -dict {PACKAGE_PIN W5} [get_ports clk]",
+        "set_property internal_vref {0.75} [get_iobanks 0]",
+        "add_hw_probe_enum -dict {ZERO eq5'h00 RED eq5'h12} [get_hw_probes op1]",
+        "add_hw_probe_enum -no_gui_update -dict {ZERO eq5'h00} [get_hw_probes op1]",
+        "apply_bd_automation -rule xilinx.com:bd_rule:board -dict {/net1 {WIDTH 32}}",
+    ] {
+        assert!(!missing(call), "{call}");
+    }
+    for call in [
+        "set_property -dict {PACKAGE_PIN W5}",
+        "set_property PACKAGE_PIN [get_ports clk]",
+        "set_property -quiet PACKAGE_PIN W5",
+        "add_hw_probe_enum -dict {ZERO eq5'h00}",
+        "add_hw_probe_enum ZERO [get_hw_probes op1]",
+        "apply_bd_automation -rule xilinx.com:bd_rule:board",
+    ] {
+        assert!(missing(call), "{call}");
+    }
+}
+
+/// #3192: procedures that one word defines are listed in one order.
+#[test]
+fn symbols_of_one_computed_name_have_a_stable_order_3192() {
+    let source = "foreach n {q w e r t y u i} {proc fmt_$n {} {}}\n";
+    let list = || String::from_utf8(run_tcl(&["symbols", "--source", source])).expect("utf-8");
+    let first = list();
+    let names: Vec<_> = first
+        .lines()
+        .filter(|line| line.starts_with("function"))
+        .collect();
+    assert_eq!(names.len(), 8, "{first}");
+    assert!(names.is_sorted(), "{first}");
+    assert_eq!(list(), first);
+}
+
+/// #3498: BIG-IP 21.1.0.4 refuses `proc p {n}{…}` at the top of a rule posted
+/// to iControl REST. A `${name}` or `\}` word does not end at its brace.
+#[test]
+fn minify_keeps_the_space_big_ip_needs_between_braces_3498() {
+    let source = "proc p {n} { return $n }\nwhen HTTP_REQUEST {\n    if {$x} {log local0. [call p 1]}\n    log local0. [list ${a-b} {x y}][list a\\} {x y}]\n}\n";
+    for tier in [&[][..], &["--compact"], &["--aggressive"]] {
+        let args = [
+            &["minify", "--dialect", "f5-irules", "--source", source],
+            tier,
+        ]
+        .concat();
+        let out = String::from_utf8(run_tcl(&args)).expect("utf-8 output");
+        assert!(out.contains("} {return $"), "{out}");
+        assert!(out.contains("if {$x}{log "), "{out}");
+        assert!(out.contains("[list ${a-b} {x y}]"), "{out}");
+        assert!(out.contains("[list a\\} {x y}]"), "{out}");
+    }
+}
+
+/// #3490: BIG-IP 21.1.0.4 refuses these words shortened, or reads them as
+/// something else, so every tier of `tcl minify` writes them whole. The words
+/// it does take shortened stay short.
+#[test]
+fn minify_keeps_the_irule_words_big_ip_compares_whole_3490() {
+    let minify = |tier: &[&str], body: &str| {
+        let source = format!("when HTTP_REQUEST {{\n    {body}\n}}\n");
+        let args = [
+            &["minify", "--dialect", "f5-irules", "--source", &source],
+            tier,
+        ]
+        .concat();
+        String::from_utf8(run_tcl(&args)).expect("utf-8 output")
+    };
+    let tiers: [&[&str]; 3] = [&[], &["--compact"], &["--aggressive"]];
+    for body in [
+        "class match -value -- a equals dg",
+        "class lookup a dg",
+        "class search -value dg equals a",
+        "class size dg",
+        "class exists dg",
+        "class startsearch dg",
+        "HTTP::header exists a",
+        "HTTP::header names",
+        "HTTP::header count",
+        "HTTP::header replace a b",
+        "HTTP::header remove a",
+        "HTTP::cookie exists a",
+        "HTTP::cookie value a",
+        "HTTP::cookie names",
+        "HTTP::uri -normalized",
+        "HTTP::path -normalized",
+        "HTTP::query -normalized",
+        "HTTP::respond 200 -version 1.1 content x noserver",
+        "LB::status pool p",
+        "trace vinfo s",
+        "lsearch -exact {a b} a",
+        "lsearch -glob {a b} a",
+        "lsearch -regexp {a b} a",
+        "log -noname local0. x",
+        "connect -timeout 100 -idle 30 -status st 192.0.2.1:80",
+        "send -timeout 100 -status st abc x",
+        "recv -timeout 100 -status st 10 abc",
+    ] {
+        for tier in tiers {
+            let out = minify(tier, body);
+            assert!(out.contains(body), "{tier:?} {body}: {out}");
+        }
+    }
+    for (body, short) in [
+        ("string length abc", "string le abc"),
+        ("info exists s", "info ex s"),
+        ("clock seconds", "clock se"),
+        ("array names a", "array na a"),
+        ("table lookup k", "table lo k"),
+        ("SSL::cipher name", "SSL::cipher n"),
+    ] {
+        for tier in tiers {
+            let out = minify(tier, body);
+            assert!(out.contains(short), "{tier:?} {body}: {out}");
+        }
+    }
+    let out = minify(&["--aggressive"], "lsort -integer {2 1}");
+    assert!(out.contains("lsort -int "), "{out}");
 }

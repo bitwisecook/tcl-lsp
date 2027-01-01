@@ -357,6 +357,7 @@ fn run_all_checks_with_solved_options(
         bigip_version,
     );
 
+    place_in_document(cu, &mut out);
     // Deterministic ordering (producers emit in `HashMap`-iteration order);
     // see [`sort_diagnostics`].
     sort_diagnostics(&mut out);
@@ -484,11 +485,7 @@ pub fn push_taint_checks(
     // a variable's value in ways static analysis can't see; a name traced
     // anywhere in the module is conservatively treated as tainted everywhere
     // — see `taint::apply_module_variable_traces`.
-    let module_traces = crate::compilation_unit::ModuleTraceFacts {
-        traced_variables: &cu.ir_module.traced_variables,
-        has_dynamic_variable_trace: cu.ir_module.has_dynamic_variable_trace,
-        deferred_writes: &cu.ir_module.deferred_writes,
-    };
+    let module_traces = crate::compilation_unit::ModuleTraceFacts::of(&cu.ir_module);
     // Include methods and synthetic bodies in addition to procedures so a sink
     // inside a TclOO method body — or an `apply` lambda / `namespace eval`
     // body — is still checked; see its doc comment.
@@ -496,7 +493,7 @@ pub fn push_taint_checks(
         let taints = crate::taint::apply_module_variable_traces(
             solved.taints_for(identity, &fu.taints).clone(),
             &fu.ssa,
-            module_traces,
+            &cu.ir_module.stated_variable_traces,
         );
         // A namespace-scoped proc of the same name shadows a builtin for
         // every call made from that namespace (`proc ::myns::puts {...}`
@@ -553,6 +550,7 @@ pub fn push_taint_checks(
             out.push(shift(fu, Diagnostic::from_taint(&w)));
         }
     }
+    crate::caller_scripts::push_taint_checks(cu, registry, dialect, out);
 }
 
 /// Append the checks that read no taint: the iRules `*::uri` decomposition
@@ -625,6 +623,22 @@ fn push_irules_flow_checks(
     }
     for w in find_generic_static_name_warnings(cu, dialect, generic_patterns) {
         out.push(Diagnostic::from_irules_check(&w));
+    }
+}
+
+/// Move each finding in a carried script ([`crate::carried`]) to the
+/// statement that runs the script, without the fixes that would edit its text.
+pub fn place_in_document(cu: &CompilationUnit, out: &mut [Diagnostic]) {
+    if !out.iter().any(|d| crate::carried::is_carried(d.span)) {
+        return;
+    }
+    let sites = crate::carried::written_sites(&cu.ir_module);
+    for d in out {
+        if crate::carried::is_carried(d.span) {
+            d.span = crate::carried::written_span(d.span, &sites);
+            d.fixes.clear();
+            d.replacement = None;
+        }
     }
 }
 

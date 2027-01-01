@@ -56,6 +56,31 @@ command's name, which keeps its own spelling when the target is renamed. When
 a name carries both a `rename` and an `interp alias`, the one written later is
 the one whose call sites are attributed.
 
+A call through an **ensemble** is a call of the proc it runs. With `namespace
+eval tool { proc work …; namespace export wo*; namespace ensemble create }`,
+every `tool work` is a reference to `::tool::work`, in this file or any other
+file of the workspace, and from inside `::tool` itself. An ensemble reads its
+subcommands when it is called, so a proc body may be written above the
+ensemble, and a `namespace export -clear` in a proc nothing calls hides
+nothing. Rename rewrites `work` in those calls, unless the ensemble has a
+`-map`: a `-map` key is a name of its own and stays as it is.
+
+A name that a `rename` frees and a later `proc` takes stands for two
+procedures. After `proc p …; rename p old; proc p …`, the references of the
+second `p` leave out the first declaration, the calls before the `rename` and
+the calls of `old`, and those of the first leave out the second and its calls.
+Rename edits the same sets. In another file the name is always the last of them,
+and only `old` is the first.
+
+In the file that creates the ensembles, a call through an ensemble that is
+itself a subcommand (`a b work`) is followed too, and so is one that has its
+`-parameters` before the subcommand. In other files these calls are not found.
+
+A call belongs to an object and not to the ensemble when the workspace creates
+an object command of that name, as `Conn create tool` does, or when the same
+file passes the name first to a command nothing defines, as `sqlite3 tool x`
+does.
+
 The reverse is true as well: a proc whose own name an alias has **taken
 over** loses those call sites. After `interp alias {} ::ttk::spinbox {}
 ::tk::spinbox`, a later `::ttk::spinbox` call runs `::tk::spinbox`'s body, so
@@ -128,6 +153,18 @@ helper using one of those binds nothing here.
 When nothing binds the name, Find All References returns nothing rather than
 falling back to a command or method of the same name — a `$`-led token can
 only ever be the variable.
+
+### Where a variable is read
+
+A read counts wherever Tcl substitutes it: as the command word (`$obj method`,
+`[$cmd $x]`, `$w.frame configure`), in an array index (`$a($i)`, `$a([f $i])`),
+and in the braced template of `subst`, for the substitutions its switches leave
+on. `${a($i)}` names one variable literally, so it reads no `i`.
+
+The name in `unset v` is a reference too, and so is a read written above the
+first command that sets the variable, as a loop body often has it
+(`if {[info exists v]} {…}; set v $x`). The variable after `switch -matchvar` or
+`-indexvar` is bound there. Not found: the `v` of `upvar 0 v w`.
 
 ### Variable-name arguments
 

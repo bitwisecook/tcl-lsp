@@ -27,6 +27,7 @@ use tcl_lexer::{LexerConfig, LineIndex, Token, TokenType};
 use tcl_registry::CommandRegistry;
 use tcl_registry::hooks::LoweringHookId;
 
+use super::frame_use::{Frame, Surroundings};
 use super::{
     MAX_COMMAND_SEARCH_DEPTH, RefactorEdit, Refactoring, find_command_at, token_end_offset,
 };
@@ -91,29 +92,12 @@ pub fn inline_variable(
         return None;
     }
 
-    // Delete the `set` command, and with it the whole line when the
-    // command is alone on one: the leading indentation belongs to the
-    // deleted line, so leaving it behind would push the following line
-    // out by that much.
-    let (mut cmd_start, mut cmd_end) = super::command_span_offsets(source, &cmd);
-    let line_start = source[..cmd_start as usize]
-        .rfind('\n')
-        .map_or(0, |nl| nl + 1);
-    if source
-        .get(line_start..cmd_start as usize)?
-        .trim()
-        .is_empty()
-    {
-        cmd_start = u32::try_from(line_start).ok()?;
+    let set_span = super::command_span_offsets(source, &cmd);
+    if is_reached_by_name(source, set_span, &var_name, analysis, registry) {
+        return None;
     }
-    if source.as_bytes().get(cmd_end as usize) == Some(&b'\n') {
-        cmd_end += 1;
-    }
-    let delete = RefactorEdit {
-        start: cmd_start,
-        end: cmd_end,
-        new_text: String::new(),
-    };
+
+    let delete = set_deletion(source, set_span)?;
 
     // Resolve the reference's VAR token + enclosing word so we know,
     // from the tokens alone, whether the reference is a standalone word
@@ -160,6 +144,12 @@ pub fn inline_variable(
         {
             return None;
         }
+        // The name before it would take the value in (`$a$x` as `$a1`).
+        if ctx.follows_bare_name
+            && inner.starts_with(|ch: char| ch.is_alphanumeric() || matches!(ch, '_' | ':' | '('))
+        {
+            return None;
+        }
         inner.to_owned()
     };
 
@@ -175,6 +165,51 @@ pub fn inline_variable(
         kind: ActionKind::RefactorInline,
         data_group: None,
         disabled: None,
+    })
+}
+
+/// Whether something besides `$name` can reach the variable `name` that the
+/// command at `set_span` assigns, so that it has to exist.
+fn is_reached_by_name(
+    source: &str,
+    set_span: (u32, u32),
+    name: &str,
+    analysis: &AnalysisResult,
+    registry: &CommandRegistry,
+) -> bool {
+    let walk = super::FrameWalk::new(source, analysis);
+    let frame = Frame::around(source, &walk, set_span.0);
+    let around = Surroundings::of(source, &walk, registry, &frame, set_span);
+    // A script like `after 1 {…}` borrows the frame of other code.
+    frame.borrowed
+        || around.unnamed
+        || around.shifted.contains(name)
+        || around.shared.contains(name)
+        || around.linked.contains(name)
+        // `upvar 1 x y` in a procedure of this document.
+        || analysis
+            .all_procs
+            .values()
+            .any(|proc_def| proc_def.caller_frame_literals.contains_key(name))
+}
+
+/// The edit that deletes the `set` command at `set_span`, and with it the
+/// whole line when the command is alone on one: the leading indentation
+/// belongs to the deleted line, so leaving it behind would push the following
+/// line out by that much.
+fn set_deletion(source: &str, set_span: (u32, u32)) -> Option<RefactorEdit> {
+    let (mut start, mut end) = set_span;
+    let line_start = source[..start as usize].rfind('\n').map_or(0, |nl| nl + 1);
+    if source.get(line_start..start as usize)?.trim().is_empty() {
+        start = u32::try_from(line_start).ok()?;
+    }
+    if source.as_bytes().get(end as usize) == Some(&b'\n') {
+        end += 1;
+    }
+    Some(RefactorEdit {
+        start,
+        end,
+        new_text: String::new(),
     })
 }
 
@@ -220,6 +255,7 @@ fn value_can_move(
         trusts: &|_| true,
         lookup_var: &|_| None,
         availability: None,
+        source_encoding: config.source.declared(),
     }
     .fold_cmd_subst(interior)
     .is_some()
@@ -230,6 +266,8 @@ fn value_can_move(
 struct RefContext {
     var_tok: Token,
     word_is_single: bool,
+    /// Whether a `$name` written without braces ends where the token starts.
+    follows_bare_name: bool,
 }
 
 /// Resolve `ref_off` through the segmenter
@@ -257,11 +295,16 @@ fn resolve_in_command(
     config: LexerConfig,
     depth: u32,
 ) -> Option<RefContext> {
-    let var_tok = cmd.all_tokens.iter().copied().find(|tok| {
-        tok.kind == TokenType::Var
-            && tok.span.start() <= ref_off
-            && ref_off <= token_end_offset(source, *tok)
-    });
+    // An array index has no token of its own, so `$x` in `$a($x)` finds none.
+    let var_tok = cmd
+        .all_tokens
+        .iter()
+        .copied()
+        .find(|tok| tok.kind == TokenType::Var && tok.span.start() == ref_off);
+    let follows_bare_name = cmd
+        .all_tokens
+        .iter()
+        .any(|tok| tok.kind == TokenType::Var && tok.span.end() == ref_off);
 
     let Some(var_tok) = var_tok else {
         if MAX_COMMAND_SEARCH_DEPTH.exceeded(depth) {
@@ -282,12 +325,14 @@ fn resolve_in_command(
             return Some(RefContext {
                 var_tok,
                 word_is_single: is_single && !var_tok.in_quote,
+                follows_bare_name,
             });
         }
     }
     Some(RefContext {
         var_tok,
         word_is_single: !var_tok.in_quote,
+        follows_bare_name,
     })
 }
 
@@ -347,6 +392,25 @@ mod tests {
         let analysis = Analyser::new().analyse(source, "tcl8.6").clone();
         let li = LineIndex::new(source);
         inline_variable(source, cursor, &analysis, &reg, &li).map(|r| r.apply(source))
+    }
+
+    /// Oracle (tclsh 8.6, 9.0): without the `set`, `f` and `bump` fail with
+    /// `can't read "n": no such variable`.
+    #[test]
+    fn a_variable_that_is_used_without_a_dollar_stays() {
+        for rest in [
+            "proc f {} {\n    global n\n    puts $n\n}\nf\n",
+            "proc f {} {\n    puts $::n\n}\nf\n",
+            "proc bump {name} {\n    upvar 1 $name v\n    incr v\n}\nbump n\n",
+        ] {
+            let src = format!("set n 1\nputs $n\n{rest}");
+            assert_eq!(run(&src, 0), None, "{rest}");
+        }
+        let src = "set n 1\nputs $n\nproc f {n} {\n    puts $n\n}\nf 2\n";
+        assert_eq!(
+            run(src, 0).as_deref(),
+            Some("puts 1\nproc f {n} {\n    puts $n\n}\nf 2\n")
+        );
     }
 
     /// `walk_scopes_at_depth` recurses once per nested namespace / proc
@@ -448,9 +512,58 @@ mod tests {
         assert!(run("set x 42\nputs $x\nputs $x", 0).is_none());
     }
 
+    /// The command word is a use, and so is an array index (#3606).
+    #[test]
+    fn a_command_word_or_an_array_index_is_a_use() {
+        assert_eq!(run("set c puts\n$c hi", 0).as_deref(), Some("puts hi"));
+        assert!(run("set o [C new]\n$o m\nputs $o", 0).is_none());
+        assert!(run("set i k\nputs $a($i)\nputs $i", 0).is_none());
+        assert!(run("set i k\nputs $a($i)", 0).is_none());
+        assert!(run("set x k\nputs [subst {$x}]", 0).is_none());
+        assert_eq!(run("set y -\nputs $x$y", 0).as_deref(), Some("puts $x-"));
+        // `$x1` reads another variable.
+        assert!(run("set y 1\nputs $x$y", 0).is_none());
+        assert_eq!(
+            run("set y 1\nputs ${x}$y", 0).as_deref(),
+            Some("puts ${x}1")
+        );
+    }
+
     #[test]
     fn no_inline_read_form() {
         assert!(run("set x", 0).is_none());
+        // `$x` outside the script is the same variable.
+        assert!(run("after 1 {set x 1; puts $x}\nvwait x", 10).is_none());
+        let helper = "set x 1\nh\nputs $x\nproc h {} {upvar 1 x y; set y 2}\n";
+        assert!(run(helper, 0).is_none());
+    }
+
+    /// Oracle (tclsh 8.6, 9.0): each program prints what the middle line sets.
+    #[test]
+    fn no_inline_of_a_variable_that_is_set_without_being_named() {
+        for middle in [
+            "dict with d {}",
+            "uplevel 0 {set t 2}",
+            "h",
+            "set $n 2",
+            "lassign {2 3} $n u",
+            "eval \"set $n 2\"",
+            "upvar 0 $n b",
+            "catch $s",
+            "if 1 $s",
+            "switch 1 [list 1 $s]",
+        ] {
+            let src = format!(
+                "proc h {{}} {{uplevel 1 {{set t 2}}}}\n\
+                 proc f {{n d s}} {{\n    set t 1\n    {middle}\n    puts $t\n}}\n\
+                 f t {{t 2}} {{set t 2}}\n"
+            );
+            let at = u32::try_from(src.find("set t 1").unwrap()).unwrap();
+            assert_eq!(run(&src, at), None, "{middle}");
+        }
+        let other = "proc f {d} {\n    set t 1\n    puts $t\n}\n\
+                     proc g {n d} {\n    set $n 2\n    dict with d {}\n}\n";
+        assert!(run(other, 17).is_some());
     }
 
     #[test]

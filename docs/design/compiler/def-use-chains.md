@@ -97,6 +97,11 @@ and the terminator read — `terminator_read_vars` reads
 `Terminator::Return`'s `braced` flag to decide.  tclsh-proof (8.6.14):
 `proc f {} { return {$y} }; puts [f]` prints `$y` with `y` undefined.
 
+Any other `return` value reads the index of each `$name(index)` in it too, and
+text inside quotes that opens on a brace is substituted (`return "{$y}"`). A
+braced expression a nested command takes (`return [f [expr {$y}]]`) is `Quoted`:
+it runs, but a guard in it may skip the read.
+
 ### Expression operands
 
 Expression reads and substitution effects follow evaluation order. A known
@@ -105,6 +110,10 @@ of `?:`. For a condition of unknown value both outcomes remain possible.
 W210 uses the result of a preceding existence query where it proves a name
 bound when an operand runs. Reads under that proof still count for liveness.
 Any eager substitution of the same name remains a separate read.
+
+A write in an operand that may be skipped is also a read of what the place
+held, in a statement as in a condition: `set k 0; expr {$n || [set k 2]}`
+needs the first store. A write in an operand that always runs replaces it.
 
 ### Collapsed bodies keep their classification
 

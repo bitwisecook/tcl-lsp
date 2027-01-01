@@ -50,9 +50,29 @@ default floor is 20 GiB. A malformed control or failed filesystem check is a
 hard error. The helper reports `new` versus `reused` state, target bytes, free
 KiB, and janitor counts. Its `report TARGET` operation emits final size and
 free-space telemetry after the test attempt.
-The existing sccache step reports compiler cache statistics independently;
-sccache remains an optimisation and its failure never changes test
-correctness.
+
+## Compiler cache
+
+Tank compiles through mr boxington (`mbx`), which `enable-tank-mbx.sh` turns
+on for the job. Hosted shards keep sccache. Both are optimisations: a failed
+setup leaves plain Cargo and a warning, and never changes the test result.
+
+- The store is on the runner's own cache disk, `/srv/build-cache/mbx`. A push
+  to `rust` uses `ci-rust`; every other run uses `ci-pr`, so a pull request
+  never writes the store that `rust` reads. The job uses no remote cache and
+  holds no OIDC token, because release signing trusts that token.
+- Each store has a budget of 40 GiB. A build can exceed it until mbx next
+  cleans up. Linked programs are not stored: they took 36 of the 44 GB that
+  the first full build left.
+- mbx looks a result up by the contents of its inputs, the compiler and the
+  flags, not by time.
+- The script downloads one mbx release, pinned by checksum, and keeps the
+  archive on the runner, so later runs need no network for it.
+- To build without it, set the repository variable `MBX_DISABLE` to `1` and
+  rerun the job. Tags always build without it.
+- A build without mbx adds `-plain` to the registration, so it has a target
+  directory that mbx never filled. That is what makes a cached and a plain
+  build of one commit a fair comparison.
 
 New targets are assembled in a private `mktemp` directory below the root.
 The lock and identity marker are fully validated there before `mv -T`

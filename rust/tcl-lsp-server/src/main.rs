@@ -72,13 +72,34 @@ use tower_lsp_server::{LspService, Server};
 #[cfg(not(target_family = "wasm"))]
 const WORKER_STACK_SIZE: usize = 64 * 1024 * 1024;
 
+/// Run tcltest files for an editor's test panel, which has this binary but
+/// not the `tcl` command.
+#[cfg(not(target_family = "wasm"))]
+fn run_tcltest(args: Vec<std::ffi::OsString>) -> u8 {
+    let run = std::thread::Builder::new()
+        .stack_size(WORKER_STACK_SIZE)
+        .spawn(move || {
+            let options = tcl_test_runner::Options::from_args(args)?;
+            tcl_test_runner::run(&options, &mut std::io::stdout().lock())
+        });
+    let error = match run.map(std::thread::JoinHandle::join) {
+        Ok(Ok(Ok(code))) => return code,
+        Ok(Ok(Err(error))) => error,
+        Ok(Err(_)) => "the test runner panicked".to_owned(),
+        Err(error) => format!("could not start the test runner: {error}"),
+    };
+    eprintln!("{error}");
+    tcl_test_runner::NOT_RUN
+}
+
 #[cfg(not(target_family = "wasm"))]
 fn main() {
     let mut args = std::env::args_os().skip(1);
-    if args
-        .next()
-        .is_some_and(|arg| arg == "--build-library-index")
-    {
+    let mode = args.next();
+    if mode.as_ref().is_some_and(|arg| arg == "--tcltest") {
+        std::process::exit(run_tcltest(args.collect()).into());
+    }
+    if mode.is_some_and(|arg| arg == "--build-library-index") {
         let dialect = args.next().filter(|arg| !arg.is_empty());
         let directories: Vec<std::path::PathBuf> = args.map(Into::into).collect();
         let build = std::thread::Builder::new()

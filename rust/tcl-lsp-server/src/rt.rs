@@ -102,9 +102,16 @@
 
 #[cfg(not(target_family = "wasm"))]
 pub use native::{
-    AbortHandle, Instant, JoinError, JoinHandle, JoinSet, available_parallelism, sleep,
+    AbortHandle, Instant, JoinError, JoinHandle, JoinSet, available_parallelism, run_apart, sleep,
     sleep_until, spawn, spawn_blocking, timeout, yield_now,
 };
+
+/// Run a future that computes for long, so that it holds nothing up: natively
+/// on a thread of its own, in WebAssembly in place.
+#[cfg(target_family = "wasm")]
+pub async fn run_apart<F: Future>(future: F) -> F::Output {
+    future.await
+}
 
 #[cfg(all(target_family = "wasm", target_os = "unknown"))]
 pub use browser::{
@@ -125,6 +132,33 @@ mod native {
         AbortHandle, JoinError, JoinHandle, JoinSet, spawn, spawn_blocking, yield_now,
     };
     pub use tokio::time::{Instant, sleep, sleep_until, timeout};
+
+    /// Every request handler is polled by the transport's one task, so what a
+    /// handler computes between two awaits holds up all the others. A caller
+    /// that goes away ends the future at its next await.
+    pub async fn run_apart<F>(future: F) -> F::Output
+    where
+        F: Future + Send + 'static,
+        F::Output: Send + 'static,
+    {
+        let (caller, gone) = tokio::sync::oneshot::channel::<()>();
+        let runtime = tokio::runtime::Handle::current();
+        let run = spawn_blocking(move || {
+            runtime.block_on(async move {
+                tokio::select! {
+                    biased;
+                    _ = gone => None,
+                    output = future => Some(output),
+                }
+            })
+        });
+        let output = run.await;
+        drop(caller);
+        match output {
+            Ok(output) => output.expect("the caller waits until the end"),
+            Err(error) => std::panic::resume_unwind(error.into_panic()),
+        }
+    }
 
     /// The host's usable parallelism, defaulting to 4 where the platform
     /// cannot report it.
@@ -637,6 +671,40 @@ mod tests {
     async fn spawn_blocking_round_trips_a_value() {
         let handle = super::spawn_blocking(|| 6 * 7);
         assert_eq!(handle.await.expect("task should not fail"), 42);
+    }
+
+    #[tokio::test]
+    async fn computing_apart_holds_up_nothing_on_the_same_task() {
+        let done = std::sync::atomic::AtomicBool::new(false);
+        let computed = super::run_apart(async {
+            std::thread::sleep(Duration::from_millis(300));
+        });
+        tokio::join!(
+            async {
+                computed.await;
+                done.store(true, std::sync::atomic::Ordering::Relaxed);
+            },
+            async {
+                super::sleep(Duration::from_millis(20)).await;
+                assert!(!done.load(std::sync::atomic::Ordering::Relaxed));
+            }
+        );
+    }
+
+    #[tokio::test]
+    async fn a_future_run_apart_ends_with_its_caller() {
+        let (held, ended) = tokio::sync::oneshot::channel::<()>();
+        let run = super::run_apart(async move {
+            let _held = held;
+            std::future::pending::<()>().await;
+        });
+        assert!(
+            super::timeout(Duration::from_millis(20), run)
+                .await
+                .is_err()
+        );
+        let ended = super::timeout(Duration::from_secs(5), ended).await;
+        assert!(ended.expect("the future is dropped").is_err());
     }
 
     #[tokio::test]

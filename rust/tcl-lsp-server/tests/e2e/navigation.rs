@@ -446,9 +446,10 @@ fn a_fully_qualified_upvar_target_cross_references_between_procs() {
         let refs = start_lines(&lsp.references(&uri, line, character, true));
         assert_eq!(
             refs.iter().copied().collect::<Vec<i64>>(),
-            vec![2, 3, 8],
+            vec![2, 3, 7, 8, 9],
             "the `upvar` otherVar word and its `data` alias (line 2), the alias \
-             use (line 3), and the sibling proc's read (line 8), from \
+             use (line 3), and the sibling proc's `info exists`, read and \
+             `unset` (lines 7 to 9), from \
              {line}:{character}: {refs:?}"
         );
         // The cross-proc link is the point of the finding, so it is called

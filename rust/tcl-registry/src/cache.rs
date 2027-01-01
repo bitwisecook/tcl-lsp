@@ -224,6 +224,9 @@ pub(crate) fn registry_for_profile_if_built(
     {
         return Some(Arc::clone(registry));
     }
+    if let Some(imported) = imported_commands(overlay) {
+        return imported.registry(profile, overlay);
+    }
     let builder = OVERLAY_BUILDERS
         .lock()
         .expect("overlay builder mutex")
@@ -232,6 +235,112 @@ pub(crate) fn registry_for_profile_if_built(
         .map(|(_, builder)| Arc::clone(builder))?;
     // Builders may resolve the plain context and enter the registry table.
     Some(builder(profile))
+}
+
+/// The commands an overlay adds under names other files import, over the
+/// overlay `base`.
+#[derive(Clone)]
+struct ImportedCommands {
+    base: u64,
+    /// `(bare name, imported command)`, sorted.
+    names: Arc<[(String, String)]>,
+}
+
+/// Every overlay [`overlay_with_imports`] has named. An entry is a few names,
+/// and only an edit of an import statement in a loaded file makes a new one,
+/// so none is dropped.
+static IMPORTED: OnceLock<Mutex<FxHashMap<u64, ImportedCommands>>> = OnceLock::new();
+
+fn imported_commands(overlay: u64) -> Option<ImportedCommands> {
+    let table = IMPORTED.get()?.lock().expect("imported commands mutex");
+    table.get(&overlay).cloned()
+}
+
+/// The overlay `base` with commands under the names that the files a document
+/// loads import: `test` for `tcltest::test`, when the document sources a
+/// helper that runs `namespace import ::tcltest::*`. `names` holds
+/// `(bare name, command)` pairs.
+///
+/// The key is a hash of its content, so it is the same in every process and
+/// for every document that loads the same imports.
+#[must_use]
+pub fn overlay_with_imports(base: u64, names: &[(String, String)]) -> u64 {
+    if names.is_empty() {
+        return base;
+    }
+    let mut names = names.to_vec();
+    names.sort_unstable();
+    names.dedup();
+    let mut hasher = rustc_hash::FxHasher::default();
+    std::hash::Hash::hash(&(base, &names), &mut hasher);
+    let key = std::hash::Hasher::finish(&hasher).max(1);
+    IMPORTED
+        .get_or_init(|| Mutex::new(FxHashMap::default()))
+        .lock()
+        .expect("imported commands mutex")
+        .entry(key)
+        .or_insert_with(|| ImportedCommands {
+            base,
+            names: names.into(),
+        });
+    key
+}
+
+/// Whether `overlay`, or an overlay under it, has `name` because a loaded file
+/// imports `command`, or any command without one.
+pub(crate) fn overlay_imports(mut overlay: u64, name: &str, command: Option<&str>) -> bool {
+    while let Some(imported) = imported_commands(overlay) {
+        if (imported.names.iter())
+            .any(|(bare, from)| bare == name && command.is_none_or(|command| from == command))
+        {
+            return true;
+        }
+        overlay = imported.base;
+    }
+    false
+}
+
+impl ImportedCommands {
+    fn registry(
+        &self,
+        profile: &'static DialectProfile,
+        overlay: u64,
+    ) -> Option<Arc<CommandRegistry>> {
+        let base = registry_for_profile_if_built(profile, self.base)?;
+        let mut registry = base.with_core_surface(&[], &base);
+        for (name, command) in self.names.iter() {
+            for spec in base.specs(command) {
+                registry.insert_static(imported_spec(name, spec));
+            }
+        }
+        registry.set_overlay(overlay);
+        let map = REGISTRIES.get_or_init(|| Mutex::new(FxHashMap::default()));
+        let mut guard = map.lock().expect("registry cache mutex");
+        prune_overlays(&mut guard, overlay);
+        let handle = guard
+            .entry((profile.name, overlay))
+            .or_insert_with(|| Arc::new(registry));
+        Some(Arc::clone(handle))
+    }
+}
+
+/// `spec` under the name an import gives it, made once for the process. The
+/// file that made the import has loaded the package, so the name needs none.
+fn imported_spec(name: &str, spec: &'static CommandSpec) -> &'static CommandSpec {
+    type Specs = FxHashMap<(String, usize), &'static CommandSpec>;
+    static SPECS: OnceLock<Mutex<Specs>> = OnceLock::new();
+    SPECS
+        .get_or_init(|| Mutex::new(FxHashMap::default()))
+        .lock()
+        .expect("imported spec mutex")
+        .entry((name.to_owned(), std::ptr::from_ref(spec).addr()))
+        .or_insert_with(|| {
+            Box::leak(Box::new(CommandSpec {
+                name: Box::leak(name.to_owned().into_boxed_str()),
+                required_package: None,
+                ..spec.clone()
+            }))
+        })
 }
 
 /// Return the cached registry for `profile` **plus a caller-supplied overlay**,
@@ -798,6 +907,43 @@ mod tests {
         assert!(
             Arc::ptr_eq(still, &plain),
             "the un-overlaid entry was replaced rather than retained"
+        );
+    }
+
+    #[test]
+    fn an_imported_command_has_its_bare_name_and_needs_no_package() {
+        let profile = crate::model::ingress::resolve_environment("tcl9.0").analyser_profile();
+        let pair = |name: &str| (name.to_owned(), format!("tcltest::{name}"));
+        assert_eq!(overlay_with_imports(7, &[]), 7);
+        let key = overlay_with_imports(0, &[pair("test"), pair("makeFile")]);
+        assert_eq!(
+            key,
+            overlay_with_imports(0, &[pair("makeFile"), pair("test")])
+        );
+        assert_ne!(key, overlay_with_imports(0, &[pair("test")]));
+
+        let registry = registry_for_profile_if_built(profile, key).unwrap();
+        assert_eq!(registry.overlay_generation(), Some(key));
+        let [test] = registry.specs("test") else {
+            panic!("one `test`");
+        };
+        assert!(test.required_package.is_none());
+        let qualified = registry.specs("tcltest::test");
+        assert_eq!(test.hover, qualified[0].hover);
+        assert!(qualified[0].required_package.is_some());
+        let plain = registry_for_profile_if_built(profile, 0).unwrap();
+        assert!(plain.specs("test").is_empty());
+        assert!(registry.is_loaded_import("test", "tcltest::test"));
+        assert!(!registry.is_loaded_import("test", "other::test"));
+        assert!(!plain.is_loaded_import("test", "tcltest::test"));
+        assert!(registry.has_loaded_import("test") && !registry.has_loaded_import("lindex"));
+        assert!(!plain.has_loaded_import("test"));
+        let over = overlay_with_imports(key, &[pair("removeFile")]);
+        assert!(overlay_imports(over, "test", Some("tcltest::test")));
+        let imported: Vec<_> = plain.importable_commands("::tcltest", "make*").collect();
+        assert!(
+            imported.contains(&("makeFile", "tcltest::makeFile")),
+            "{imported:?}"
         );
     }
 

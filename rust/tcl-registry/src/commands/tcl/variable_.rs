@@ -171,6 +171,8 @@ pub fn spec() -> CommandSpec {
         arg_roles: &[(0, ArgRole::VarWrite)],
         repeated_args: REPEATED,
         assigns_variable_at: Some(0),
+        // `variable NAME [TYPE new]` initialises `NAME` as `set` does.
+        binds_handle: Some(&crate::handle_binding::SET_BINDS_HANDLE),
         return_type: Some(TclType::String),
         side_effects: &[SideEffect {
             target: SideEffectTarget::Variable,

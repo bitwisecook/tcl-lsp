@@ -1653,6 +1653,14 @@ fn transition_confined_to_current_interpreter(transition: &StateTransition) -> b
             } => definitely_current(source_interpreter) && definitely_current(target_interpreter),
             CommandBindingTransition::Unknown { .. } => false,
         },
+        // A new interpreter has no trace of its own. The callback is that of
+        // the command a direct child replaces here.
+        StateTransition::Interpreter(InterpreterTransition::Create { interpreter, .. }) => {
+            interpreter
+                .as_ref()
+                .and_then(TransitionSubject::literal)
+                .is_some_and(|path| !path.contains(char::is_whitespace))
+        }
         StateTransition::Interpreter(_) | StateTransition::Widen(_) => false,
         StateTransition::VariableCellAlias(_)
         | StateTransition::Namespace(_)
@@ -2083,7 +2091,7 @@ fn apply_namespace_transition(
         }
         NamespaceTransition::Import { namespace, .. }
         | NamespaceTransition::Forget { namespace, .. }
-        | NamespaceTransition::Ensemble { namespace } => {
+        | NamespaceTransition::Ensemble { namespace, .. } => {
             state.namespace_lookup_stable = false;
             match prefix(namespace) {
                 Some(pattern) => state.bindings.record(pattern),

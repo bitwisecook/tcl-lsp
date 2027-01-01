@@ -1153,18 +1153,20 @@ enclosing method frame (`self`, the defining class), letting the \
 optimiser fold them. Leave unset outside the TclOO core.",
     ),
     (
-        "ordered_caller_scripts",
-        "A native resolver identifies which source arguments a command evaluates \
-as setup, body and cleanup in its caller's frame. For tcltest the option \
-positions may vary and the whole test may be skipped. The caller evaluates \
-ordinary arguments before running the selected scripts. This field is \
+        "test_call",
+        "What the words of a test-definition command mean, whichever way the call \
+is written: with options, with all the options in one word, or without option \
+names (`tcltest::test`). It gives the test's name and description, its setup, \
+body and cleanup scripts, which run in that order in the caller's frame, its \
+constraints, which can skip the whole test, and what it expects. This field is \
 available in a Rust command spec.",
     ),
     (
         "expected_completion",
         "For a test-definition command: the option listing the completion \
-codes a script may finish with, then that script option (`tcltest::test`'s \
-`-returnCodes -body`). When the codes admit an error, the script's own \
+codes a script may finish with, then that script option, then optionally the \
+option whose pattern the error code must match (`tcltest::test`'s \
+`-returnCodes -body -errorCode`). When the codes or that pattern admit an error, the script's own \
 failures are what the test checks, so they are reported as hints.",
     ),
     (
@@ -1327,9 +1329,9 @@ variable.",
     ),
     (
         "arg_values_accept_prefix",
-        "Whether this subcommand's closed argument values accept unique \
-prefixes the way keyword tables do — `persist add u` for `uie`. Off means \
-exact spellings only.",
+        "Whether the closed argument values accept unique \
+prefixes the way keyword tables do — `fileevent $f r` for `readable`, \
+`persist add u` for `uie`. Off means exact spellings only.",
     ),
     (
         "credential_arg",
@@ -1386,6 +1388,13 @@ are not options there.",
 this subcommand; anything past the cap is positional even if it starts \
 with `-`. Matches commands whose C implementation stops looking for \
 options after a fixed count.",
+    ),
+    (
+        "reserved_trailing_surface",
+        "The releases in which the reserved trailing words are operands \
+whatever they look like. `namespace which -command` looks up a command named \
+`-command` from Tcl 8.5 and is an error in 8.4. Leave it unset when every \
+release agrees.",
     ),
 ];
 

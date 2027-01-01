@@ -25,29 +25,12 @@
 //! `current`/`which` cores *do* read namespace state, so they are generic over
 //! the [`Namespaces`] role trait + [`ValueOps`].
 
+use tcl_dialect::TclVersion;
 use tcl_runtime_api::{Namespaces, NsId};
 use tcl_syntax::glob::{string_match, string_match_bytes};
 use tcl_syntax::value::ValueOps;
 
 use crate::error::CmdError;
-
-/// Format a failed namespace member lookup for the release's dispatcher.
-#[must_use]
-pub fn subcommand_error<T: AsRef<[u8]>>(
-    available: &[T],
-    word: &[u8],
-    release: tcl_dialect::TclVersion,
-) -> Vec<u8> {
-    if release < tcl_dialect::TclVersion::V8_6 {
-        let ambiguous = matches!(
-            crate::prefix::scan(available, word, false),
-            crate::prefix::Resolution::Ambiguous
-        );
-        crate::prefix::bad_key_message(available, b"option", word, ambiguous)
-    } else {
-        crate::ensemble::unknown_subcommand_message(available, word, true, b"::tcl::namespace")
-    }
-}
 
 /// The byte range `(start, end)` of the last `::` separator **run** (two or more
 /// consecutive colons) in `s`: `s[..start]` is the qualifier, `s[end..]` the
@@ -406,6 +389,15 @@ pub fn variable_fqn<O: Namespaces + ?Sized>(
         .map(|fqn| String::from_utf8_lossy(&fqn).into_owned())
 }
 
+/// `proc` or `coroutine` creating `name` in a namespace that does not exist.
+#[must_use]
+pub fn unknown_procedure_namespace(name: &str, error_code: &str) -> CmdError {
+    CmdError::with_error_code(
+        format!("can't create procedure \"{name}\": unknown namespace"),
+        error_code,
+    )
+}
+
 /// `namespace origin command` over a **byte-valued** name — the fully-qualified
 /// name of the *original* command `name` resolves to, following `namespace
 /// import` links to their source. This is `NamespaceOriginCmd`
@@ -432,10 +424,41 @@ pub struct NamespaceLookupError {
 }
 
 impl NamespaceLookupError {
+    #[must_use]
+    pub fn new(name: &[u8]) -> Self {
+        Self {
+            name: name.to_vec(),
+        }
+    }
+
     /// The byte-exact namespace spelling supplied by the caller.
     #[must_use]
     pub fn name(&self) -> &[u8] {
         &self.name
+    }
+
+    /// The result of `namespace <subcommand> name` for a name with no
+    /// namespace, looked up from the namespace `current`.
+    #[must_use]
+    pub fn message_of(&self, subcommand: &str, current: &[u8], release: TclVersion) -> Vec<u8> {
+        if release == TclVersion::V8_4 || subcommand == "delete" {
+            let mut message = b"unknown namespace \"".to_vec();
+            message.extend_from_slice(&self.name);
+            let place = if subcommand == "inscope" {
+                "\" in inscope namespace command".to_owned()
+            } else {
+                format!("\" in namespace {subcommand} command")
+            };
+            message.extend_from_slice(place.as_bytes());
+            return message;
+        }
+        let mut message = self.message();
+        if !self.name.starts_with(b"::") {
+            message.extend_from_slice(b" in \"");
+            message.extend_from_slice(current);
+            message.push(b'"');
+        }
+        message
     }
 
     /// Tcl's byte-exact `namespace "<name>" not found` result.
@@ -780,10 +803,30 @@ fn resolve_target_bytes<O: Namespaces + ?Sized>(
         Some(name) => ops
             .find_namespace_bytes(cur, name)
             .filter(|ns| ops.namespace_is_live(*ns))
-            .ok_or_else(|| NamespaceLookupError {
-                name: name.to_vec(),
-            }),
+            .ok_or_else(|| NamespaceLookupError::new(name)),
     }
+}
+
+/// `namespace eval {}` outside the global namespace, the only one an empty
+/// name can name.
+pub const EMPTY_NAME_MESSAGE: &str =
+    "can't create namespace \"\": only global namespace can have empty name";
+
+/// Whether `namespace code` returns `script` as it is, taking it for one of
+/// its own results (`NamespaceCodeCmd`).
+#[must_use]
+pub fn is_captured_script(script: &[u8], release: TclVersion) -> bool {
+    if release != TclVersion::V8_4 {
+        let prefix = b"::namespace inscope ";
+        return script.len() > prefix.len() && script.starts_with(prefix);
+    }
+    let colons = script.iter().take_while(|&&byte| byte == b':').count();
+    let script = &script[colons..];
+    let Some(rest) = script.strip_prefix(b"namespace") else {
+        return false;
+    };
+    let spaces = rest.iter().take_while(|&&byte| byte == b' ').count();
+    script.len() > "namespace inscope".len() && rest[spaces..].starts_with(b"inscope")
 }
 
 /// The text of the `(in namespace eval "FQN" script line N)` frame an error

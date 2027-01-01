@@ -33,7 +33,7 @@ use tcl_registry::hooks::LoweringHookId;
 use tcl_runtime_api::CommandBindingIdentity;
 
 use crate::alias::{CommandAliasMap, resolve_alias};
-use crate::expr_parser::parse_expr_for_profile;
+use crate::expr_parser::parse_result_expr_for_profile;
 use crate::ir::{CommandTokens, Statement};
 
 /// Parsed command context passed to lowering hooks.
@@ -196,6 +196,15 @@ pub(crate) fn try_lower_hook_with_binding(
     let resolved =
         tcl_registry::model::resolve_invocation_in_context(registry, context, cmd.name, &arg_refs)?;
     let hook = resolved.semantics.lowering_hook?;
+    // `append v` only reads `v`; the general lowering records that.
+    if hook == LoweringHookId::AppendOrLappend
+        && !has_expansion(cmd)
+        && registry
+            .arg_indices_for_role(cmd.name, &arg_refs, tcl_registry::ArgRole::VarRead)
+            .contains(&0)
+    {
+        return None;
+    }
     let mut statement =
         dispatch_lowering_hook(hook, cmd, aliases, registry, context, safe_on_uninit)?;
     let binding = CommandBindingIdentity::in_rooted_namespace(
@@ -479,7 +488,7 @@ fn lower_set(
                 // for the sugar covers the `$(` opener plus the body and
                 // ends before the closer, so the body starts two bytes in.
                 if let Some(body) = value.strip_prefix("$(").and_then(|s| s.strip_suffix(')')) {
-                    let expr = parse_expr_for_profile(body, cmd.dialect);
+                    let expr = parse_result_expr_for_profile(body, cmd.dialect);
                     let expr_base = cmd.tokens.as_ref().and_then(|t| {
                         let span = *t.argv.get(2)?;
                         if !t.single_token_word.get(2).copied().unwrap_or(false) {
@@ -542,7 +551,7 @@ fn set_expr_from_command_value(
         context,
         cmd.lexer_config,
     )?;
-    let expr = parse_expr_for_profile(&expr_arg, cmd.dialect);
+    let expr = parse_result_expr_for_profile(&expr_arg, cmd.dialect);
     // Anchor the expression text absolutely when both the `[...]` value
     // word's content and the expr word within it are verbatim slices:
     // absolute = the bracketed word's content start + the expr word's

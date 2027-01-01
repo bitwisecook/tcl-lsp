@@ -1,0 +1,6318 @@
+{
+ "faulty-9.0/abstract_new.tcl 9.0": {
+  "reports": [
+   "W250 Instantiating abstract class 'Sh' \u2014 use a concrete subclass"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "unknown method \"new\": must be destroy"
+  ]
+ },
+ "faulty-9.0/callback_unknown.tcl 9.0": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "unknown method \"nope\": must be <cloned>, destroy, eval, m, unknown, variable or varname"
+  ]
+ },
+ "faulty-9.0/classmethod_args.tcl 9.0": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "wrong # args: should be \"C f x\""
+  ]
+ },
+ "faulty-9.0/classmethod_unknown.tcl 9.0": {
+  "reports": [
+   "W308 Unknown method 'g' on class object '::C'; did you mean 'f'?"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "unknown method \"g\": must be create, destroy, f or new"
+  ]
+ },
+ "faulty-9.0/classvariable_arity.tcl 9.0": {
+  "reports": [
+   "E002 Too few arguments for 'classvariable': expected at least 1, got 0 \u2014 usage: classvariable variableName ?...?"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "wrong # args: should be \"classvariable name ...\""
+  ]
+ },
+ "faulty-9.0/classvariable_undefined.tcl 9.0": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "can't read \"nope\": no such variable"
+  ]
+ },
+ "faulty-9.0/defns_badkind.tcl 9.0": {
+  "reports": [
+   "E003 Too many arguments for 'definitionnamespace': expected at most 1, got 2"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "bad kind \"-foo\": must be -class or -instance"
+  ]
+ },
+ "faulty-9.0/defns_missing.tcl 9.0": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "namespace \"::nonesuch\" not found"
+  ]
+ },
+ "faulty-9.0/link_unknown.tcl 9.0": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "unknown method \"nope\": must be <cloned>, destroy, eval, m, unknown, variable or varname"
+  ]
+ },
+ "faulty-9.0/method_86_flag.tcl 9.0": {
+  "reports": [
+   "W308 Method 'm' is private to class '::C' and not callable here"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "unknown method \"m\": must be destroy"
+  ]
+ },
+ "faulty-9.0/method_bad_flag.tcl 9.0": {
+  "reports": [
+   "E003 Too many arguments for 'method': expected at most 3, got 4"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "bad export flag \"-hidden\": must be -export, -private, or -unexport"
+  ]
+ },
+ "faulty-9.0/myclass_unknown.tcl 9.0": {
+  "reports": [
+   "W123 Unknown command 'myclass'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub myclass {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+  ],
+  "tclsh": [
+   1,
+   "",
+   "unknown method \"nope\": must be <cloned>, create, createWithNamespace, destroy, eval, new, unknown, variable or varname"
+  ]
+ },
+ "faulty-9.0/private_call.tcl 9.0": {
+  "reports": [
+   "W308 Method 'p' is private to class '::C' and not callable here"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "unknown method \"p\": must be destroy"
+  ]
+ },
+ "faulty-9.0/private_sub.tcl 9.0": {
+  "reports": [
+   "W308 Method 'p' is private to class '::A' and not callable here"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "unknown method \"p\": must be <cloned>, destroy, eval, m, unknown, variable or varname"
+  ]
+ },
+ "faulty-9.0/private_var_sub.tcl 9.0": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "can't read \"v\": no such variable"
+  ]
+ },
+ "faulty-9.0/prop_badkind.tcl 9.0": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "bad kind \"readonly\": must be readable, readwrite, or writable"
+  ]
+ },
+ "faulty-9.0/prop_badopt.tcl 9.0": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "bad option \"-gett\": must be -get, -kind, or -set"
+  ]
+ },
+ "faulty-9.0/prop_name_dash.tcl 9.0": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "bad property name \"-alpha\": must not begin with -"
+  ]
+ },
+ "faulty-9.0/prop_odd.tcl 9.0": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "wrong # args: should be \"OBJ configure ?-option value ...?\""
+  ]
+ },
+ "faulty-9.0/prop_plain_class.tcl 9.0": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "invalid command name \"property\""
+  ]
+ },
+ "faulty-9.0/prop_readonly_write.tcl 9.0": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "property \"-alpha\" is read only"
+  ]
+ },
+ "faulty-9.0/prop_unknown.tcl 9.0": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "bad property \"-beta\": must be -alpha"
+  ]
+ },
+ "faulty-9.0/prop_unset_read.tcl 9.0": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "can't read \"alpha\": no such variable"
+  ]
+ },
+ "faulty-9.0/singleton_create.tcl 9.0": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "unknown method \"create\": must be destroy or new"
+  ]
+ },
+ "faulty-9.0/singleton_destroy.tcl 9.0": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "may not destroy a singleton object"
+  ]
+ },
+ "faulty/class_copy_arity.tcl 8.6": {
+  "reports": [
+   "E002 Too few arguments for 'oo::copy': expected at least 1, got 0 \u2014 usage: oo::copy sourceObject ?targetObject? ?targetNamespace?"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "wrong # args: should be \"oo::copy sourceName ?targetName? ?targetNamespace?\""
+  ]
+ },
+ "faulty/class_copy_arity.tcl 9.0": {
+  "reports": [
+   "E002 Too few arguments for 'oo::copy': expected at least 1, got 0 \u2014 usage: oo::copy sourceObject ?targetObject? ?targetNamespace?"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "wrong # args: should be \"oo::copy sourceName ?targetName? ?targetNamespace?\""
+  ]
+ },
+ "faulty/class_destroy_new.tcl 8.6": {
+  "reports": [
+   "W123 Unknown command 'B'; did you mean '!'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub B {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set.",
+   "W128 Command 'B' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+  ],
+  "tclsh": [
+   1,
+   "",
+   "invalid command name \"B\""
+  ]
+ },
+ "faulty/class_destroy_new.tcl 9.0": {
+  "reports": [
+   "W123 Unknown command 'B'; did you mean '!'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub B {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set.",
+   "W128 Command 'B' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+  ],
+  "tclsh": [
+   1,
+   "",
+   "invalid command name \"B\""
+  ]
+ },
+ "faulty/class_exists.tcl 8.6": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "can't create object \"B\": command already exists with that name"
+  ]
+ },
+ "faulty/class_exists.tcl 9.0": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "can't create object \"B\": command already exists with that name"
+  ]
+ },
+ "faulty/class_method_via_instance.tcl 8.6": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "unknown method \"mk\": must be destroy"
+  ]
+ },
+ "faulty/class_method_via_instance.tcl 9.0": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "unknown method \"mk\": must be destroy"
+  ]
+ },
+ "faulty/class_unknown_sub.tcl 8.6": {
+  "reports": [
+   "W308 Unknown method 'bogus' on class object '::C'"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "unknown method \"bogus\": must be create, destroy or new"
+  ]
+ },
+ "faulty/class_unknown_sub.tcl 9.0": {
+  "reports": [
+   "W308 Unknown method 'bogus' on class object '::C'"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "unknown method \"bogus\": must be create, destroy or new"
+  ]
+ },
+ "faulty/class_unknown_sub2.tcl 8.6": {
+  "reports": [
+   "W308 Unknown method 'mkk' on class object '::C'; did you mean 'mk'?"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "unknown method \"mkk\": must be create, destroy, mk or new"
+  ]
+ },
+ "faulty/class_unknown_sub2.tcl 9.0": {
+  "reports": [
+   "W308 Unknown method 'mkk' on class object '::C'; did you mean 'mk'?"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "unknown method \"mkk\": must be create, destroy, mk or new"
+  ]
+ },
+ "faulty/copy_nonobj.tcl 8.6": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "q does not refer to an object"
+  ]
+ },
+ "faulty/copy_nonobj.tcl 9.0": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "q does not refer to an object"
+  ]
+ },
+ "faulty/create_no_name.tcl 8.6": {
+  "reports": [
+   "E002 Too few arguments for 'C create': expected at least 1, got 0"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "wrong # args: should be \"C create objectName ?arg ...?\""
+  ]
+ },
+ "faulty/create_no_name.tcl 9.0": {
+  "reports": [
+   "E002 Too few arguments for 'C create': expected at least 1, got 0"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "wrong # args: should be \"C create objectName ?arg ...?\""
+  ]
+ },
+ "faulty/ctor_none_args_inherit.tcl 8.6": {
+  "reports": [
+   "E002 Too few arguments for 'B new': expected at least 1, got 0"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "wrong # args: should be \"B new a\""
+  ]
+ },
+ "faulty/ctor_none_args_inherit.tcl 9.0": {
+  "reports": [
+   "E002 Too few arguments for 'B new': expected at least 1, got 0"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "wrong # args: should be \"B new a\""
+  ]
+ },
+ "faulty/ctor_wrong_args.tcl 8.6": {
+  "reports": [
+   "E002 Too few arguments for 'C new': expected at least 2, got 1"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "wrong # args: should be \"C new a b\""
+  ]
+ },
+ "faulty/ctor_wrong_args.tcl 9.0": {
+  "reports": [
+   "E002 Too few arguments for 'C new': expected at least 2, got 1"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "wrong # args: should be \"C new a b\""
+  ]
+ },
+ "faulty/ctor_wrong_args_create.tcl 8.6": {
+  "reports": [
+   "E002 Too few arguments for 'C create': expected at least 3, got 2"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "wrong # args: should be \"C create foo a b\""
+  ]
+ },
+ "faulty/ctor_wrong_args_create.tcl 9.0": {
+  "reports": [
+   "E002 Too few arguments for 'C create': expected at least 3, got 2"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "wrong # args: should be \"C create foo a b\""
+  ]
+ },
+ "faulty/define_arity.tcl 8.6": {
+  "reports": [
+   "E002 Too few arguments for 'method': expected at least 3, got 2"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "wrong # args: should be \"method name args body\""
+  ]
+ },
+ "faulty/define_arity.tcl 9.0": {
+  "reports": [
+   "E002 Too few arguments for 'method': expected at least 3, got 2"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "wrong # args: should be \"method name ?option? args body\""
+  ]
+ },
+ "faulty/define_ctor_arity.tcl 8.6": {
+  "reports": [
+   "E002 Too few arguments for 'constructor': expected at least 2, got 1"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "wrong # args: should be \"constructor arguments body\""
+  ]
+ },
+ "faulty/define_ctor_arity.tcl 9.0": {
+  "reports": [
+   "E002 Too few arguments for 'constructor': expected at least 2, got 1"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "wrong # args: should be \"constructor arguments body\""
+  ]
+ },
+ "faulty/define_dtor_arity.tcl 8.6": {
+  "reports": [
+   "E003 Too many arguments for 'destructor': expected at most 1, got 2"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "wrong # args: should be \"destructor body\""
+  ]
+ },
+ "faulty/define_dtor_arity.tcl 9.0": {
+  "reports": [
+   "E003 Too many arguments for 'destructor': expected at most 1, got 2"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "wrong # args: should be \"destructor body\""
+  ]
+ },
+ "faulty/define_on_object.tcl 8.6": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "obj does not refer to a class"
+  ]
+ },
+ "faulty/define_on_object.tcl 9.0": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "obj does not refer to a class"
+  ]
+ },
+ "faulty/define_unknown_class.tcl 8.6": {
+  "reports": [
+   "W123 Unknown command 'Nope'"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "Nope does not refer to an object"
+  ]
+ },
+ "faulty/define_unknown_class.tcl 9.0": {
+  "reports": [
+   "W123 Unknown command 'Nope'"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "Nope does not refer to an object"
+  ]
+ },
+ "faulty/define_unknown_cmd.tcl 8.6": {
+  "reports": [
+   "W123 Unknown command 'metod'"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "invalid command name \"metod\""
+  ]
+ },
+ "faulty/define_unknown_cmd.tcl 9.0": {
+  "reports": [
+   "W123 Unknown command 'metod'"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "invalid command name \"metod\""
+  ]
+ },
+ "faulty/deletemethod_unknown.tcl 8.6": {
+  "reports": [
+   "W315 this class definition cannot run: method \"nope\" does not exist"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "method nope does not exist"
+  ]
+ },
+ "faulty/deletemethod_unknown.tcl 9.0": {
+  "reports": [
+   "W315 this class definition cannot run: method \"nope\" does not exist"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "method nope does not exist"
+  ]
+ },
+ "faulty/dtor_error.tcl 8.6": {
+  "reports": [
+   "W210 Variable 'nope' is read before it is set"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "can't read \"nope\": no such variable"
+  ]
+ },
+ "faulty/dtor_error.tcl 9.0": {
+  "reports": [
+   "W210 Variable 'nope' is read before it is set"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "can't read \"nope\": no such variable"
+  ]
+ },
+ "faulty/dup_method_ok_shadow.tcl 8.6": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "wrong # args: should be \"OBJ m x\""
+  ]
+ },
+ "faulty/dup_method_ok_shadow.tcl 9.0": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "wrong # args: should be \"OBJ m x\""
+  ]
+ },
+ "faulty/forward_arity.tcl 8.6": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "wrong # args: should be \"OBJ f b\""
+  ]
+ },
+ "faulty/forward_arity.tcl 9.0": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "wrong # args: should be \"OBJ f b\""
+  ]
+ },
+ "faulty/forward_noargs.tcl 8.6": {
+  "reports": [
+   "E002 Too few arguments for 'forward': expected at least 2, got 1"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "wrong # args: should be \"forward name cmdName ?arg ...?\""
+  ]
+ },
+ "faulty/forward_noargs.tcl 9.0": {
+  "reports": [
+   "E002 Too few arguments for 'forward': expected at least 2, got 1"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "wrong # args: should be \"forward name cmdName ?arg ...?\""
+  ]
+ },
+ "faulty/forward_target_missing.tcl 8.6": {
+  "reports": [
+   "W123 Unknown command 'nosuchcmd'"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "invalid command name \"nosuchcmd\""
+  ]
+ },
+ "faulty/forward_target_missing.tcl 9.0": {
+  "reports": [
+   "W123 Unknown command 'nosuchcmd'"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "invalid command name \"nosuchcmd\""
+  ]
+ },
+ "faulty/info_arity.tcl 8.6": {
+  "reports": [
+   "E002 Too few arguments for 'info class': expected at least 2, got 1 \u2014 usage: info class subcommand class ?arg ...?"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "wrong # args: should be \"info class methods className ?-option value ...?\""
+  ]
+ },
+ "faulty/info_arity.tcl 9.0": {
+  "reports": [
+   "E002 Too few arguments for 'info class': expected at least 2, got 1 \u2014 usage: info class subcommand class ?arg ...?"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "wrong # args: should be \"info class methods className ?-option value ...?\""
+  ]
+ },
+ "faulty/info_bad_opt.tcl 8.6": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "bad option \"-bogus\": must be -all, -localprivate, or -private"
+  ]
+ },
+ "faulty/info_bad_opt.tcl 9.0": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "bad option \"-bogus\": must be -all, -localprivate, -private, or -scope"
+  ]
+ },
+ "faulty/info_bad_sub.tcl 8.6": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "unknown or ambiguous subcommand \"methds\": must be call, constructor, definition, destructor, filters, forward, instances, methods, methodtype, mixins, subclasses, superclasses, or variables"
+  ]
+ },
+ "faulty/info_bad_sub.tcl 9.0": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "unknown or ambiguous subcommand \"methds\": must be call, constructor, definition, definitionnamespace, destructor, filters, forward, instances, methods, methodtype, mixins, properties, subclasses, superclasses, or variables"
+  ]
+ },
+ "faulty/info_not_class.tcl 8.6": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "\"o\" is not a class"
+  ]
+ },
+ "faulty/info_not_class.tcl 9.0": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "\"o\" is not a class"
+  ]
+ },
+ "faulty/instance_method_on_class.tcl 8.6": {
+  "reports": [
+   "W308 Unknown method 'm' on class object '::B'"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "unknown method \"m\": must be create, destroy or new"
+  ]
+ },
+ "faulty/instance_method_on_class.tcl 9.0": {
+  "reports": [
+   "W308 Unknown method 'm' on class object '::B'"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "unknown method \"m\": must be create, destroy or new"
+  ]
+ },
+ "faulty/ivar_never_set.tcl 8.6": {
+  "reports": [
+   "W210 Variable 'n' is read before it is set"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "can't read \"n\": no such variable"
+  ]
+ },
+ "faulty/ivar_never_set.tcl 9.0": {
+  "reports": [
+   "W210 Variable 'n' is read before it is set"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "can't read \"n\": no such variable"
+  ]
+ },
+ "faulty/method_bad_params.tcl 8.6": {
+  "reports": [
+   "E006 Invalid formal parameter list: too many fields in argument specifier \"x 1 2\""
+  ],
+  "tclsh": [
+   1,
+   "",
+   "too many fields in argument specifier \"x 1 2\""
+  ]
+ },
+ "faulty/method_bad_params.tcl 9.0": {
+  "reports": [
+   "E006 Invalid formal parameter list: too many fields in argument specifier \"x 1 2\""
+  ],
+  "tclsh": [
+   1,
+   "",
+   "too many fields in argument specifier \"x 1 2\""
+  ]
+ },
+ "faulty/method_call_noarg.tcl 8.6": {
+  "reports": [
+   "E001 'o' requires a method"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "wrong # args: should be \"OBJ method ?arg ...?\""
+  ]
+ },
+ "faulty/method_call_noarg.tcl 9.0": {
+  "reports": [
+   "E001 'o' requires a method"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "wrong # args: should be \"OBJ method ?arg ...?\""
+  ]
+ },
+ "faulty/method_default_expr.tcl 8.6": {
+  "reports": [
+   "W308 Method '+' of class '::C' is not exported; call it via 'my' or export it"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "unknown method \"+\": must be destroy, get-x or odd name"
+  ]
+ },
+ "faulty/method_default_expr.tcl 9.0": {
+  "reports": [
+   "W308 Method '+' of class '::C' is not exported; call it via 'my' or export it"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "unknown method \"+\": must be destroy, get-x or odd name"
+  ]
+ },
+ "faulty/method_few_args.tcl 8.6": {
+  "reports": [
+   "E002 Too few arguments for 'o a': expected at least 2, got 1"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "wrong # args: should be \"OBJ a x y\""
+  ]
+ },
+ "faulty/method_few_args.tcl 9.0": {
+  "reports": [
+   "E002 Too few arguments for 'o a': expected at least 2, got 1"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "wrong # args: should be \"OBJ a x y\""
+  ]
+ },
+ "faulty/method_local_unset.tcl 8.6": {
+  "reports": [
+   "W210 Variable 'zz' is read before it is set"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "can't read \"zz\": no such variable"
+  ]
+ },
+ "faulty/method_local_unset.tcl 9.0": {
+  "reports": [
+   "W210 Variable 'zz' is read before it is set"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "can't read \"zz\": no such variable"
+  ]
+ },
+ "faulty/method_many_args.tcl 8.6": {
+  "reports": [
+   "E003 Too many arguments for 'o a': expected at most 1, got 2"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "wrong # args: should be \"OBJ a x\""
+  ]
+ },
+ "faulty/method_many_args.tcl 9.0": {
+  "reports": [
+   "E003 Too many arguments for 'o a': expected at most 1, got 2"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "wrong # args: should be \"OBJ a x\""
+  ]
+ },
+ "faulty/mixin_self.tcl 8.6": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "may not mix a class into itself"
+  ]
+ },
+ "faulty/mixin_self.tcl 9.0": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "may not mix a class into itself"
+  ]
+ },
+ "faulty/mixin_unknown.tcl 8.6": {
+  "reports": [
+   "W123 Unknown command 'Nope'"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "Nope does not refer to an object"
+  ]
+ },
+ "faulty/mixin_unknown.tcl 9.0": {
+  "reports": [
+   "W123 Unknown command 'Nope'"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "Nope does not refer to an object"
+  ]
+ },
+ "faulty/my_method_typo_ns.tcl 8.6": {
+  "reports": [
+   "W308 Unknown method 'n' on class '::q::B'; did you mean 'm'?"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "unknown method \"n\": must be <cloned>, destroy, eval, m, unknown, variable or varname"
+  ]
+ },
+ "faulty/my_method_typo_ns.tcl 9.0": {
+  "reports": [
+   "W308 Unknown method 'n' on class '::q::B'; did you mean 'm'?"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "unknown method \"n\": must be <cloned>, destroy, eval, m, unknown, variable or varname"
+  ]
+ },
+ "faulty/my_outside.tcl 8.6": {
+  "reports": [
+   "W123 Unknown command 'my'"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "invalid command name \"my\""
+  ]
+ },
+ "faulty/my_outside.tcl 9.0": {
+  "reports": [
+   "W123 Unknown command 'my'"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "invalid command name \"my\""
+  ]
+ },
+ "faulty/my_wrong_args.tcl 8.6": {
+  "reports": [
+   "E002 Too few arguments for 'my a': expected at least 1, got 0"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "wrong # args: should be \"my a x\""
+  ]
+ },
+ "faulty/my_wrong_args.tcl 9.0": {
+  "reports": [
+   "E002 Too few arguments for 'my a': expected at least 1, got 0"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "wrong # args: should be \"my a x\""
+  ]
+ },
+ "faulty/next_ctor_wrong_args.tcl 8.6": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "no next constructor implementation"
+  ]
+ },
+ "faulty/next_ctor_wrong_args.tcl 9.0": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "no next constructor implementation"
+  ]
+ },
+ "faulty/next_none.tcl 8.6": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "no next method implementation"
+  ]
+ },
+ "faulty/next_none.tcl 9.0": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "no next method implementation"
+  ]
+ },
+ "faulty/next_none_ctor.tcl 8.6": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "no next constructor implementation"
+  ]
+ },
+ "faulty/next_none_ctor.tcl 9.0": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "no next constructor implementation"
+  ]
+ },
+ "faulty/next_outside.tcl 8.6": {
+  "reports": [
+   "W123 Unknown command 'next'; did you mean 'text'?"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "invalid command name \"next\""
+  ]
+ },
+ "faulty/next_outside.tcl 9.0": {
+  "reports": [
+   "W123 Unknown command 'next'; did you mean 'text'?"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "invalid command name \"next\""
+  ]
+ },
+ "faulty/next_varargs_ctor.tcl 8.6": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "no next constructor implementation"
+  ]
+ },
+ "faulty/next_varargs_ctor.tcl 9.0": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "no next constructor implementation"
+  ]
+ },
+ "faulty/next_wrong_args.tcl 8.6": {
+  "reports": [
+   "E002 Too few arguments for 'next': expected at least 1, got 0"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "wrong # args: should be \"next x\""
+  ]
+ },
+ "faulty/next_wrong_args.tcl 9.0": {
+  "reports": [
+   "E002 Too few arguments for 'next': expected at least 1, got 0"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "wrong # args: should be \"next x\""
+  ]
+ },
+ "faulty/nextto_not_super.tcl 8.6": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "method has no non-filter implementation by \"Z\""
+  ]
+ },
+ "faulty/nextto_not_super.tcl 9.0": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "method has no non-filter implementation by \"Z\""
+  ]
+ },
+ "faulty/nextto_unknown.tcl 8.6": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "Zed does not refer to an object"
+  ]
+ },
+ "faulty/nextto_unknown.tcl 9.0": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "Zed does not refer to an object"
+  ]
+ },
+ "faulty/obj_exists.tcl 8.6": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "can't create object \"x\": command already exists with that name"
+  ]
+ },
+ "faulty/obj_exists.tcl 9.0": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "can't create object \"x\": command already exists with that name"
+  ]
+ },
+ "faulty/objdefine_badword.tcl 8.6": {
+  "reports": [
+   "W123 Unknown command 'constructor'"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "invalid command name \"constructor\""
+  ]
+ },
+ "faulty/objdefine_badword.tcl 9.0": {
+  "reports": [
+   "W123 Unknown command 'constructor'"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "invalid command name \"constructor\""
+  ]
+ },
+ "faulty/objdefine_del_method.tcl 8.6": {
+  "reports": [
+   "W315 this object definition cannot run: method \"b\" does not exist"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "method b does not exist"
+  ]
+ },
+ "faulty/objdefine_del_method.tcl 9.0": {
+  "reports": [
+   "W315 this object definition cannot run: method \"b\" does not exist"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "method b does not exist"
+  ]
+ },
+ "faulty/objdefine_unknown.tcl 8.6": {
+  "reports": [
+   "W123 Unknown command 'nosuch'"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "nosuch does not refer to an object"
+  ]
+ },
+ "faulty/objdefine_unknown.tcl 9.0": {
+  "reports": [
+   "W123 Unknown command 'nosuch'"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "nosuch does not refer to an object"
+  ]
+ },
+ "faulty/objdefine_unknown_method.tcl 8.6": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "unknown method \"bogus\": must be destroy, e or m"
+  ]
+ },
+ "faulty/objdefine_unknown_method.tcl 9.0": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "unknown method \"bogus\": must be destroy, e or m"
+  ]
+ },
+ "faulty/objtype_field.tcl 8.6": {
+  "reports": [
+   "W308 Unknown method 'bogus' on class '::P'"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "unknown method \"bogus\": must be destroy or m"
+  ]
+ },
+ "faulty/objtype_field.tcl 9.0": {
+  "reports": [
+   "W308 Unknown method 'bogus' on class '::P'"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "unknown method \"bogus\": must be destroy or m"
+  ]
+ },
+ "faulty/objtype_flow_param.tcl 8.6": {
+  "reports": [
+   "W308 Unknown method 'bogus' on class '::B'"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "unknown method \"bogus\": must be destroy or m"
+  ]
+ },
+ "faulty/objtype_flow_param.tcl 9.0": {
+  "reports": [
+   "W308 Unknown method 'bogus' on class '::B'"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "unknown method \"bogus\": must be destroy or m"
+  ]
+ },
+ "faulty/param_shadow_ivar.tcl 8.6": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "can't read \"n\": no such variable"
+  ]
+ },
+ "faulty/param_shadow_ivar.tcl 9.0": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "can't read \"n\": no such variable"
+  ]
+ },
+ "faulty/renamemethod_exists.tcl 8.6": {
+  "reports": [
+   "W315 this class definition cannot run: method called \"c\" already exists"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "method called c already exists"
+  ]
+ },
+ "faulty/renamemethod_exists.tcl 9.0": {
+  "reports": [
+   "W315 this class definition cannot run: method called \"c\" already exists"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "method called c already exists"
+  ]
+ },
+ "faulty/renamemethod_unknown.tcl 8.6": {
+  "reports": [
+   "W315 this class definition cannot run: method \"nope\" does not exist"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "method nope does not exist"
+  ]
+ },
+ "faulty/renamemethod_unknown.tcl 9.0": {
+  "reports": [
+   "W315 this class definition cannot run: method \"nope\" does not exist"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "method nope does not exist"
+  ]
+ },
+ "faulty/return_in_body.tcl 8.6": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "invoked \"break\" outside of a loop"
+  ]
+ },
+ "faulty/return_in_body.tcl 9.0": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "invoked \"break\" outside of a loop"
+  ]
+ },
+ "faulty/self_bad_sub.tcl 8.6": {
+  "reports": [
+   "W127 Invalid value 'called' for 'self'; expected one of: call, caller, class, filter, method, namespace, next, object, target; did you mean 'caller'?"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "bad subcommand \"called\": must be call, caller, class, filter, method, namespace, next, object, or target"
+  ]
+ },
+ "faulty/self_bad_sub.tcl 9.0": {
+  "reports": [
+   "W127 Invalid value 'called' for 'self'; expected one of: call, caller, class, filter, method, namespace, next, object, target; did you mean 'caller'?"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "bad subcommand \"called\": must be call, caller, class, filter, method, namespace, next, object, or target"
+  ]
+ },
+ "faulty/self_outside.tcl 8.6": {
+  "reports": [
+   "W123 Unknown command 'self'"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "invalid command name \"self\""
+  ]
+ },
+ "faulty/self_outside.tcl 9.0": {
+  "reports": [
+   "W123 Unknown command 'self'"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "invalid command name \"self\""
+  ]
+ },
+ "faulty/slot_badop.tcl 8.6": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "unknown method \"-frob\": must be -append, -clear or -set"
+  ]
+ },
+ "faulty/slot_badop.tcl 9.0": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "unknown method \"-frob\": must be -append, -appendifnew, -clear, -prepend, -remove or -set"
+  ]
+ },
+ "faulty/superclass_cycle.tcl 8.6": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "attempt to form circular dependency graph"
+  ]
+ },
+ "faulty/superclass_cycle.tcl 9.0": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "attempt to form circular dependency graph"
+  ]
+ },
+ "faulty/superclass_dup.tcl 8.6": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "class should only be a direct superclass once"
+  ]
+ },
+ "faulty/superclass_dup.tcl 9.0": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "class should only be a direct superclass once"
+  ]
+ },
+ "faulty/superclass_noclass.tcl 8.6": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "only a class can be a superclass"
+  ]
+ },
+ "faulty/superclass_noclass.tcl 9.0": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "only a class can be a superclass"
+  ]
+ },
+ "faulty/superclass_self.tcl 8.6": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "attempt to form circular dependency graph"
+  ]
+ },
+ "faulty/superclass_self.tcl 9.0": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "attempt to form circular dependency graph"
+  ]
+ },
+ "faulty/superclass_unknown.tcl 8.6": {
+  "reports": [
+   "W123 Unknown command 'Nope'"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "Nope does not refer to an object"
+  ]
+ },
+ "faulty/superclass_unknown.tcl 9.0": {
+  "reports": [
+   "W123 Unknown command 'Nope'"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "Nope does not refer to an object"
+  ]
+ },
+ "faulty/tailcall_next.tcl 8.6": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "next may only be called from inside a method"
+  ]
+ },
+ "faulty/tailcall_next.tcl 9.0": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "next may only be called from inside a method"
+  ]
+ },
+ "faulty/undeclared_ivar.tcl 8.6": {
+  "reports": [
+   "W210 Variable 'n' is read before it is set"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "can't read \"n\": no such variable"
+  ]
+ },
+ "faulty/undeclared_ivar.tcl 9.0": {
+  "reports": [
+   "W210 Variable 'n' is read before it is set"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "can't read \"n\": no such variable"
+  ]
+ },
+ "faulty/unexported_call.tcl 8.6": {
+  "reports": [
+   "W308 Method 'Hid' of class '::C' is not exported; call it via 'my' or export it"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "unknown method \"Hid\": must be destroy"
+  ]
+ },
+ "faulty/unexported_call.tcl 9.0": {
+  "reports": [
+   "W308 Method 'Hid' of class '::C' is not exported; call it via 'my' or export it"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "unknown method \"Hid\": must be destroy"
+  ]
+ },
+ "faulty/unknown_method_inline.tcl 8.6": {
+  "reports": [
+   "W308 Unknown method 'bogus' on class '::C'"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "unknown method \"bogus\": must be a or destroy"
+  ]
+ },
+ "faulty/unknown_method_inline.tcl 9.0": {
+  "reports": [
+   "W308 Unknown method 'bogus' on class '::C'"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "unknown method \"bogus\": must be a or destroy"
+  ]
+ },
+ "faulty/unknown_method_my.tcl 8.6": {
+  "reports": [
+   "W308 Unknown method 'bogus' on class '::C'"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "unknown method \"bogus\": must be <cloned>, a, destroy, eval, unknown, variable or varname"
+  ]
+ },
+ "faulty/unknown_method_my.tcl 9.0": {
+  "reports": [
+   "W308 Unknown method 'bogus' on class '::C'"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "unknown method \"bogus\": must be <cloned>, a, destroy, eval, unknown, variable or varname"
+  ]
+ },
+ "faulty/unknown_method_named.tcl 8.6": {
+  "reports": [
+   "W308 Unknown method 'bogus' on class '::C'"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "unknown method \"bogus\": must be a or destroy"
+  ]
+ },
+ "faulty/unknown_method_named.tcl 9.0": {
+  "reports": [
+   "W308 Unknown method 'bogus' on class '::C'"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "unknown method \"bogus\": must be a or destroy"
+  ]
+ },
+ "faulty/unknown_method_public.tcl 8.6": {
+  "reports": [
+   "W308 Unknown method 'bogus' on class '::C'"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "unknown method \"bogus\": must be a or destroy"
+  ]
+ },
+ "faulty/unknown_method_public.tcl 9.0": {
+  "reports": [
+   "W308 Unknown method 'bogus' on class '::C'"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "unknown method \"bogus\": must be a or destroy"
+  ]
+ },
+ "faulty/unknown_method_self.tcl 8.6": {
+  "reports": [
+   "W308 Unknown method 'bogus' on class '::C'"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "unknown method \"bogus\": must be a or destroy"
+  ]
+ },
+ "faulty/unknown_method_self.tcl 9.0": {
+  "reports": [
+   "W308 Unknown method 'bogus' on class '::C'"
+  ],
+  "tclsh": [
+   1,
+   "",
+   "unknown method \"bogus\": must be a or destroy"
+  ]
+ },
+ "faulty/unreach_after_return.tcl 8.6": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "x"
+  ]
+ },
+ "faulty/unreach_after_return.tcl 9.0": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "x"
+  ]
+ },
+ "faulty/use_after_destroy.tcl 8.6": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "invalid command name \"OBJ\""
+  ]
+ },
+ "faulty/use_after_destroy.tcl 9.0": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "invalid command name \"OBJ\""
+  ]
+ },
+ "faulty/use_after_destroy_named.tcl 8.6": {
+  "reports": [
+   "W123 Unknown command 'k'; did you mean '!'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub k {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set.",
+   "W128 Command 'k' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+  ],
+  "tclsh": [
+   1,
+   "",
+   "invalid command name \"k\""
+  ]
+ },
+ "faulty/use_after_destroy_named.tcl 9.0": {
+  "reports": [
+   "W123 Unknown command 'k'; did you mean '!'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub k {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set.",
+   "W128 Command 'k' was renamed or deleted earlier in this file; this call falls through to the 'unknown' handler."
+  ],
+  "tclsh": [
+   1,
+   "",
+   "invalid command name \"k\""
+  ]
+ },
+ "faulty/variable_array.tcl 8.6": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "invalid declared variable name \"a(b)\": must not refer to an array element"
+  ]
+ },
+ "faulty/variable_array.tcl 9.0": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "invalid declared variable name \"a(b)\": must not refer to an array element"
+  ]
+ },
+ "faulty/variable_qualified.tcl 8.6": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "invalid declared variable name \"a::b\": must not contain namespace separators"
+  ]
+ },
+ "faulty/variable_qualified.tcl 9.0": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "invalid declared variable name \"a::b\": must not contain namespace separators"
+  ]
+ },
+ "faulty/varname_arity.tcl 8.6": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "wrong # args: should be \"my varname varName\""
+  ]
+ },
+ "faulty/varname_arity.tcl 9.0": {
+  "reports": [],
+  "tclsh": [
+   1,
+   "",
+   "wrong # args: should be \"my varname varName\""
+  ]
+ },
+ "valid-9.0/abstract.tcl 9.0": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "9\n1\n",
+   ""
+  ]
+ },
+ "valid-9.0/b_abstract_sub.tcl 9.0": {
+  "broken_renames": [
+   "impl at 2:42"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "1\ni\n",
+   ""
+  ]
+ },
+ "valid-9.0/b_callback_args.tcl 9.0": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "3\n",
+   ""
+  ]
+ },
+ "valid-9.0/b_cfg_plain_class_use.tcl 9.0": {
+  "broken_renames": [
+   "x at 1:37",
+   "args at 1:79",
+   "x at 1:115"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "3\n3\n",
+   ""
+  ]
+ },
+ "valid-9.0/b_cfg_varlink.tcl 9.0": {
+  "broken_renames": [
+   "w at 1:37",
+   "h at 1:39",
+   "w at 1:51",
+   "h at 1:53",
+   "p at 2:5"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "6\n",
+   ""
+  ]
+ },
+ "valid-9.0/b_classns_proc.tcl 9.0": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "1\n",
+   ""
+  ]
+ },
+ "valid-9.0/b_classvar_multi.tcl 9.0": {
+  "broken_renames": [
+   "a at 1:42",
+   "b at 1:46",
+   "a at 1:91",
+   "b at 1:93"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "12\n",
+   ""
+  ]
+ },
+ "valid-9.0/b_link_ctor.tcl 9.0": {
+  "broken_renames": [
+   "foo at 1:42"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "13\n",
+   ""
+  ]
+ },
+ "valid-9.0/b_log_nspath.tcl 9.0": {
+  "broken_renames": [
+   "log at 1:26"
+  ],
+  "changed_by": [],
+  "reports": [
+   "W002 'log' is disabled in the active dialect profile (available in: iRules); this document defines '::sup::log', which a call here does not reach",
+   "W123 Unknown command 'log'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub log {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+  ],
+  "tclsh": [
+   0,
+   "ab\n",
+   ""
+  ]
+ },
+ "valid-9.0/b_myclass_use.tcl 9.0": {
+  "broken_renames": [
+   "mk at 1:33"
+  ],
+  "changed_by": [],
+  "reports": [
+   "W123 Unknown command 'myclass'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub myclass {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+  ],
+  "tclsh": [
+   0,
+   "mk\n",
+   ""
+  ]
+ },
+ "valid-9.0/b_objdef_private.tcl 9.0": {
+  "broken_renames": [
+   "o at 2:5"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "p\n",
+   ""
+  ]
+ },
+ "valid-9.0/b_sing_ctor_args.tcl 9.0": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "2\n",
+   ""
+  ]
+ },
+ "valid-9.0/callback9.tcl 9.0": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "ok\n",
+   ""
+  ]
+ },
+ "valid-9.0/classmethod.tcl 9.0": {
+  "broken_renames": [
+   "find at 1:33"
+  ],
+  "changed_by": [],
+  "reports": [
+   "W123 Unknown command 'myclass'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub myclass {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+  ],
+  "tclsh": [
+   0,
+   "::C1::D1::D2::C3\n",
+   ""
+  ]
+ },
+ "valid-9.0/classvariable.tcl 9.0": {
+  "broken_renames": [
+   "count at 1:94"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "2\n",
+   ""
+  ]
+ },
+ "valid-9.0/definitionns.tcl 9.0": {
+  "broken_renames": [
+   "say at 1:27"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "hello\nz\n",
+   ""
+  ]
+ },
+ "valid-9.0/delegate_ns.tcl 9.0": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "f\n",
+   ""
+  ]
+ },
+ "valid-9.0/info_creationid.tcl 9.0": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "1\n::oo::define\n",
+   ""
+  ]
+ },
+ "valid-9.0/initialize.tcl 9.0": {
+  "broken_renames": [
+   "cv at 1:64",
+   "cv at 1:109"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "3\n",
+   ""
+  ]
+ },
+ "valid-9.0/link.tcl 9.0": {
+  "broken_renames": [
+   "m at 1:42",
+   "n at 1:83"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "mn\n",
+   ""
+  ]
+ },
+ "valid-9.0/objdefine_prop.tcl 9.0": {
+  "broken_renames": [
+   "x at 1:37",
+   "o at 2:5"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "s\n",
+   ""
+  ]
+ },
+ "valid-9.0/oo_define_ctx.tcl 9.0": {
+  "broken_renames": [
+   "accessor at 1:33",
+   "args at 1:58",
+   "p at 2:63"
+  ],
+  "changed_by": [],
+  "reports": [
+   "W123 Unknown command 'method'; did you mean 'mymethod'?"
+  ],
+  "tclsh": [
+   0,
+   "1\n",
+   ""
+  ]
+ },
+ "valid-9.0/private.tcl 9.0": {
+  "broken_renames": [
+   "y at 1:148",
+   "y at 1:189",
+   "o at 1:192"
+  ],
+  "changed_by": [],
+  "reports": [
+   "W211 Variable 'y' is set but never used"
+  ],
+  "tclsh": [
+   0,
+   "pq12p\n",
+   ""
+  ]
+ },
+ "valid-9.0/private_flag.tcl 9.0": {
+  "broken_renames": [
+   "a at 1:28",
+   "B at 1:61",
+   "o at 2:5"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "Bac\n",
+   ""
+  ]
+ },
+ "valid-9.0/prop_abbrev.tcl 9.0": {
+  "broken_renames": [
+   "alpha at 1:37",
+   "o at 2:5"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "3\n",
+   ""
+  ]
+ },
+ "valid-9.0/prop_basic.tcl 9.0": {
+  "broken_renames": [
+   "a at 1:37",
+   "b at 1:39",
+   "c at 1:51",
+   "d at 1:94",
+   "d at 1:114",
+   "args at 1:190",
+   "o at 2:5"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "123X\n-a 1 -b 2 -c 3 -d X\n",
+   ""
+  ]
+ },
+ "valid-9.0/prop_err_opts.tcl 9.0": {
+  "broken_renames": [
+   "a at 1:37",
+   "G at 1:56"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "g\n",
+   ""
+  ]
+ },
+ "valid-9.0/prop_info.tcl 9.0": {
+  "broken_renames": [
+   "x at 1:37"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "-x -y-x -z\n-x -y\n",
+   ""
+  ]
+ },
+ "valid-9.0/prop_inherit.tcl 9.0": {
+  "broken_renames": [
+   "x at 1:37"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "1\n",
+   ""
+  ]
+ },
+ "valid-9.0/prop_var.tcl 9.0": {
+  "broken_renames": [
+   "x at 1:37",
+   "x at 1:49"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "4\n",
+   ""
+  ]
+ },
+ "valid-9.0/singleton.tcl 9.0": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "2\n",
+   ""
+  ]
+ },
+ "valid-9.0/slots9.tcl 9.0": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "::Qz b\n",
+   ""
+  ]
+ },
+ "valid/abbrev86.tcl 8.6": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [
+   "W308 Unknown method 'b' on class '::C'"
+  ],
+  "tclsh": [
+   0,
+   "b\n",
+   ""
+  ]
+ },
+ "valid/abbrev86.tcl 9.0": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [
+   "W308 Unknown method 'b' on class '::C'"
+  ],
+  "tclsh": [
+   0,
+   "b\n",
+   ""
+  ]
+ },
+ "valid/adv_array_ivar.tcl 8.6": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "5\n",
+   ""
+  ]
+ },
+ "valid/adv_array_ivar.tcl 9.0": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "5\n",
+   ""
+  ]
+ },
+ "valid/adv_const_ivar.tcl 8.6": {
+  "broken_renames": [
+   "c at 2:5"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "6\n",
+   ""
+  ]
+ },
+ "valid/adv_const_ivar.tcl 9.0": {
+  "broken_renames": [
+   "c at 2:5"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "6\n",
+   ""
+  ]
+ },
+ "valid/adv_cse_method.tcl 8.6": {
+  "broken_renames": [
+   "nxt at 1:66"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "12\n7\n",
+   ""
+  ]
+ },
+ "valid/adv_cse_method.tcl 9.0": {
+  "broken_renames": [
+   "nxt at 1:66"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "12\n7\n",
+   ""
+  ]
+ },
+ "valid/adv_define_llength.tcl 8.6": {
+  "broken_renames": [
+   "llength at 1:106"
+  ],
+  "changed_by": [],
+  "reports": [
+   "W113 Procedure 'llength' shadows built-in command (tcl8.6)"
+  ],
+  "tclsh": [
+   0,
+   "X\n",
+   ""
+  ]
+ },
+ "valid/adv_define_llength.tcl 9.0": {
+  "broken_renames": [
+   "llength at 1:106"
+  ],
+  "changed_by": [],
+  "reports": [
+   "W113 Procedure 'llength' shadows built-in command (tcl9.0)"
+  ],
+  "tclsh": [
+   0,
+   "X\n",
+   ""
+  ]
+ },
+ "valid/adv_dict_ivar.tcl 8.6": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "0\n",
+   ""
+  ]
+ },
+ "valid/adv_dict_ivar.tcl 9.0": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "0\n",
+   ""
+  ]
+ },
+ "valid/adv_dtor_read.tcl 8.6": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "4\n",
+   ""
+  ]
+ },
+ "valid/adv_dtor_read.tcl 9.0": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "4\n",
+   ""
+  ]
+ },
+ "valid/adv_eval_ivar.tcl 8.6": {
+  "broken_renames": [
+   "n at 1:30"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "3\n",
+   ""
+  ]
+ },
+ "valid/adv_eval_ivar.tcl 9.0": {
+  "broken_renames": [
+   "n at 1:30"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "3\n",
+   ""
+  ]
+ },
+ "valid/adv_filter_side.tcl 8.6": {
+  "broken_renames": [
+   "args at 1:64"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "2\n",
+   ""
+  ]
+ },
+ "valid/adv_filter_side.tcl 9.0": {
+  "broken_renames": [
+   "args at 1:64"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "2\n",
+   ""
+  ]
+ },
+ "valid/adv_forward_break.tcl 8.6": {
+  "broken_renames": [],
+  "changed_by": [
+   "opt",
+   "aggressive"
+  ],
+  "reports": [
+   "W220 Assignment to 'v' is never read"
+  ],
+  "tclsh": [
+   0,
+   "1\n",
+   ""
+  ]
+ },
+ "valid/adv_forward_break.tcl 9.0": {
+  "broken_renames": [],
+  "changed_by": [
+   "opt",
+   "aggressive"
+  ],
+  "reports": [
+   "W220 Assignment to 'v' is never read"
+  ],
+  "tclsh": [
+   0,
+   "1\n",
+   ""
+  ]
+ },
+ "valid/adv_global_in_method.tcl 8.6": {
+  "broken_renames": [
+   "c at 3:5"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "5\n",
+   ""
+  ]
+ },
+ "valid/adv_global_in_method.tcl 9.0": {
+  "broken_renames": [
+   "c at 3:5"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "5\n",
+   ""
+  ]
+ },
+ "valid/adv_global_method_branch.tcl 8.6": {
+  "broken_renames": [
+   "c at 3:37"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "yes\n",
+   ""
+  ]
+ },
+ "valid/adv_global_method_branch.tcl 9.0": {
+  "broken_renames": [
+   "c at 3:37"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "yes\n",
+   ""
+  ]
+ },
+ "valid/adv_ivar_after_yield.tcl 8.6": {
+  "broken_renames": [
+   "r at 1:40",
+   "c at 2:5"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "7\n",
+   ""
+  ]
+ },
+ "valid/adv_ivar_after_yield.tcl 9.0": {
+  "broken_renames": [
+   "r at 1:40",
+   "c at 2:5"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "7\n",
+   ""
+  ]
+ },
+ "valid/adv_ivar_vwait.tcl 8.6": {
+  "broken_renames": [
+   "n at 1:30"
+  ],
+  "changed_by": [],
+  "reports": [
+   "W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+  ],
+  "tclsh": [
+   0,
+   "7\n",
+   ""
+  ]
+ },
+ "valid/adv_ivar_vwait.tcl 9.0": {
+  "broken_renames": [
+   "n at 1:30"
+  ],
+  "changed_by": [],
+  "reports": [
+   "W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+  ],
+  "tclsh": [
+   0,
+   "7\n",
+   ""
+  ]
+ },
+ "valid/adv_loop_len.tcl 8.6": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "a\nb\n",
+   ""
+  ]
+ },
+ "valid/adv_loop_len.tcl 9.0": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "a\nb\n",
+   ""
+  ]
+ },
+ "valid/adv_loop_my.tcl 8.6": {
+  "broken_renames": [],
+  "changed_by": [
+   "opt",
+   "aggressive"
+  ],
+  "reports": [
+   "W241 while is provably infinite: condition is constant true and the body never leaves the loop (no break/return/error/exit/throw/tailcall)."
+  ],
+  "tclsh": [
+   0,
+   "3\n",
+   ""
+  ]
+ },
+ "valid/adv_loop_my.tcl 9.0": {
+  "broken_renames": [],
+  "changed_by": [
+   "opt",
+   "aggressive"
+  ],
+  "reports": [
+   "W241 while is provably infinite: condition is constant true and the body never leaves the loop (no break/return/error/exit/throw/tailcall)."
+  ],
+  "tclsh": [
+   0,
+   "3\n",
+   ""
+  ]
+ },
+ "valid/adv_method_same_as_param.tcl 8.6": {
+  "broken_renames": [
+   "c at 2:5"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "ba\n",
+   ""
+  ]
+ },
+ "valid/adv_method_same_as_param.tcl 9.0": {
+  "broken_renames": [
+   "c at 2:5"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "ba\n",
+   ""
+  ]
+ },
+ "valid/adv_minify_ivar_names.tcl 8.6": {
+  "broken_renames": [
+   "counter_value at 1:37",
+   "get_value at 1:123",
+   "longobject at 2:40"
+  ],
+  "changed_by": [],
+  "reports": [
+   "W212 'my variable' expects a variable name, got substitution ($vname). Did you mean 'vname'?"
+  ],
+  "tclsh": [
+   0,
+   "55\ncounter_valuecounter_value\n",
+   ""
+  ]
+ },
+ "valid/adv_minify_ivar_names.tcl 9.0": {
+  "broken_renames": [
+   "counter_value at 1:37",
+   "get_value at 1:123",
+   "longobject at 2:40"
+  ],
+  "changed_by": [],
+  "reports": [
+   "W212 'my variable' expects a variable name, got substitution ($vname). Did you mean 'vname'?"
+  ],
+  "tclsh": [
+   0,
+   "55\ncounter_valuecounter_value\n",
+   ""
+  ]
+ },
+ "valid/adv_minify_params.tcl 8.6": {
+  "broken_renames": [
+   "m at 1:28"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "1\n{first_arg {second_arg 2}} {return [info args [lindex [self call] 1]]$first_arg}\n",
+   ""
+  ]
+ },
+ "valid/adv_minify_params.tcl 9.0": {
+  "broken_renames": [
+   "m at 1:28"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "1\n{first_arg {second_arg 2}} {return [info args [lindex [self call] 1]]$first_arg}\n",
+   ""
+  ]
+ },
+ "valid/adv_mixin_objvar.tcl 8.6": {
+  "broken_renames": [
+   "n at 1:30",
+   "n at 2:39"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "8\n",
+   ""
+  ]
+ },
+ "valid/adv_mixin_objvar.tcl 9.0": {
+  "broken_renames": [
+   "n at 1:30",
+   "n at 2:39"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "8\n",
+   ""
+  ]
+ },
+ "valid/adv_my_uplevel.tcl 8.6": {
+  "broken_renames": [
+   "x at 1:68"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "2\n",
+   ""
+  ]
+ },
+ "valid/adv_my_uplevel.tcl 9.0": {
+  "broken_renames": [
+   "x at 1:68"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "2\n",
+   ""
+  ]
+ },
+ "valid/adv_my_upvar.tcl 8.6": {
+  "broken_renames": [
+   "x at 1:77",
+   "x at 1:159",
+   "c at 2:22"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "2\n1\n2\n",
+   ""
+  ]
+ },
+ "valid/adv_my_upvar.tcl 9.0": {
+  "broken_renames": [
+   "x at 1:77",
+   "x at 1:159",
+   "c at 2:22"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "2\n1\n2\n",
+   ""
+  ]
+ },
+ "valid/adv_ns_which.tcl 8.6": {
+  "broken_renames": [
+   "n at 1:30"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "3\n4\n",
+   ""
+  ]
+ },
+ "valid/adv_ns_which.tcl 9.0": {
+  "broken_renames": [
+   "n at 1:30"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "3\n4\n",
+   ""
+  ]
+ },
+ "valid/adv_obj_upvar_from_proc.tcl 8.6": {
+  "broken_renames": [
+   "c at 2:16",
+   "x at 2:31"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "2\n",
+   ""
+  ]
+ },
+ "valid/adv_obj_upvar_from_proc.tcl 9.0": {
+  "broken_renames": [
+   "c at 2:16",
+   "x at 2:31"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "2\n",
+   ""
+  ]
+ },
+ "valid/adv_redefined_builtin_ns.tcl 8.6": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "hijack\n",
+   ""
+  ]
+ },
+ "valid/adv_redefined_builtin_ns.tcl 9.0": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "hijack\n",
+   ""
+  ]
+ },
+ "valid/adv_store_changed_by_my.tcl 8.6": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [
+   "I230 Condition '$n == 1' is always true; the alternate branch is unreachable"
+  ],
+  "tclsh": [
+   0,
+   "2\n",
+   ""
+  ]
+ },
+ "valid/adv_store_changed_by_my.tcl 9.0": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [
+   "I230 Condition '$n == 1' is always true; the alternate branch is unreachable"
+  ],
+  "tclsh": [
+   0,
+   "2\n",
+   ""
+  ]
+ },
+ "valid/adv_store_read_by_my.tcl 8.6": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "1\n2\n",
+   ""
+  ]
+ },
+ "valid/adv_store_read_by_my.tcl 9.0": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "1\n2\n",
+   ""
+  ]
+ },
+ "valid/adv_store_read_by_next.tcl 8.6": {
+  "broken_renames": [
+   "n at 1:30",
+   "n at 2:44"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "1\n2\n",
+   ""
+  ]
+ },
+ "valid/adv_store_read_by_next.tcl 9.0": {
+  "broken_renames": [
+   "n at 1:30",
+   "n at 2:44"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "1\n2\n",
+   ""
+  ]
+ },
+ "valid/adv_store_read_by_other_obj.tcl 8.6": {
+  "broken_renames": [
+   "o at 1:62"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "1\n",
+   ""
+  ]
+ },
+ "valid/adv_store_read_by_other_obj.tcl 9.0": {
+  "broken_renames": [
+   "o at 1:62"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "1\n",
+   ""
+  ]
+ },
+ "valid/adv_sub_changes.tcl 8.6": {
+  "broken_renames": [
+   "n at 1:30",
+   "n at 2:44"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "9\n",
+   ""
+  ]
+ },
+ "valid/adv_sub_changes.tcl 9.0": {
+  "broken_renames": [
+   "n at 1:30",
+   "n at 2:44"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "9\n",
+   ""
+  ]
+ },
+ "valid/adv_tail_opt.tcl 8.6": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "120\n",
+   ""
+  ]
+ },
+ "valid/adv_tail_opt.tcl 9.0": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "120\n",
+   ""
+  ]
+ },
+ "valid/adv_trace_ivar.tcl 8.6": {
+  "broken_renames": [
+   "n at 1:30"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "w1\nw2\n",
+   ""
+  ]
+ },
+ "valid/adv_trace_ivar.tcl 9.0": {
+  "broken_renames": [
+   "n at 1:30"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "w1\nw2\n",
+   ""
+  ]
+ },
+ "valid/adv_unknown_side.tcl 8.6": {
+  "broken_renames": [
+   "unknown at 1:40"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "2\n",
+   ""
+  ]
+ },
+ "valid/adv_unknown_side.tcl 9.0": {
+  "broken_renames": [
+   "unknown at 1:40"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "2\n",
+   ""
+  ]
+ },
+ "valid/adv_unused_local.tcl 8.6": {
+  "broken_renames": [
+   "r at 1:28",
+   "msg at 1:86",
+   "c at 2:22"
+  ],
+  "changed_by": [],
+  "reports": [
+   "W211 Variable 'u' is set but never used",
+   "W211 Variable 'v' is set but never used"
+  ],
+  "tclsh": [
+   0,
+   "ok<hi>\n",
+   ""
+  ]
+ },
+ "valid/adv_unused_local.tcl 9.0": {
+  "broken_renames": [
+   "r at 1:28",
+   "msg at 1:86",
+   "c at 2:22"
+  ],
+  "changed_by": [],
+  "reports": [
+   "W211 Variable 'u' is set but never used",
+   "W211 Variable 'v' is set but never used"
+  ],
+  "tclsh": [
+   0,
+   "ok<hi>\n",
+   ""
+  ]
+ },
+ "valid/array_ivar.tcl 8.6": {
+  "broken_renames": [
+   "args at 1:96",
+   "args at 1:178",
+   "o at 2:5"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "53\n",
+   ""
+  ]
+ },
+ "valid/array_ivar.tcl 9.0": {
+  "broken_renames": [
+   "args at 1:96",
+   "args at 1:178",
+   "o at 2:5"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "53\n",
+   ""
+  ]
+ },
+ "valid/b_array_method_var.tcl 8.6": {
+  "broken_renames": [
+   "data at 1:30",
+   "keys at 1:79",
+   "c at 2:5"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "b0\n",
+   ""
+  ]
+ },
+ "valid/b_array_method_var.tcl 9.0": {
+  "broken_renames": [
+   "data at 1:30",
+   "keys at 1:79",
+   "c at 2:5"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "b0\n",
+   ""
+  ]
+ },
+ "valid/b_body_var.tcl 8.6": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [
+   "W308 Unknown method 'a' on class '::C'"
+  ],
+  "tclsh": [
+   0,
+   "1\n",
+   ""
+  ]
+ },
+ "valid/b_body_var.tcl 9.0": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [
+   "W308 Unknown method 'a' on class '::C'"
+  ],
+  "tclsh": [
+   0,
+   "1\n",
+   ""
+  ]
+ },
+ "valid/b_class_in_catch.tcl 8.6": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "1\n",
+   ""
+  ]
+ },
+ "valid/b_class_in_catch.tcl 9.0": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "1\n",
+   ""
+  ]
+ },
+ "valid/b_class_in_proc.tcl 8.6": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "1\n",
+   ""
+  ]
+ },
+ "valid/b_class_in_proc.tcl 9.0": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "1\n",
+   ""
+  ]
+ },
+ "valid/b_class_ns_vars.tcl 8.6": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "2\n",
+   ""
+  ]
+ },
+ "valid/b_class_ns_vars.tcl 9.0": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "2\n",
+   ""
+  ]
+ },
+ "valid/b_conditional_class.tcl 8.6": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "1\n",
+   ""
+  ]
+ },
+ "valid/b_conditional_class.tcl 9.0": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "1\n",
+   ""
+  ]
+ },
+ "valid/b_create_auto.tcl 8.6": {
+  "broken_renames": [
+   "m at 1:28",
+   "o at 2:5"
+  ],
+  "changed_by": [],
+  "reports": [
+   "W123 Unknown command 'obj1'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub obj1 {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+  ],
+  "tclsh": [
+   0,
+   "11\n",
+   ""
+  ]
+ },
+ "valid/b_create_auto.tcl 9.0": {
+  "broken_renames": [
+   "m at 1:28",
+   "o at 2:5"
+  ],
+  "changed_by": [],
+  "reports": [
+   "W123 Unknown command 'obj1'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub obj1 {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+  ],
+  "tclsh": [
+   0,
+   "11\n",
+   ""
+  ]
+ },
+ "valid/b_ctor_args_opts.tcl 8.6": {
+  "broken_renames": [
+   "args at 1:82"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "4\n",
+   ""
+  ]
+ },
+ "valid/b_ctor_args_opts.tcl 9.0": {
+  "broken_renames": [
+   "args at 1:82"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "4\n",
+   ""
+  ]
+ },
+ "valid/b_define_after_instance.tcl 8.6": {
+  "broken_renames": [
+   "o at 2:5"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "l\n",
+   ""
+  ]
+ },
+ "valid/b_define_after_instance.tcl 9.0": {
+  "broken_renames": [
+   "o at 2:5"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "l\n",
+   ""
+  ]
+ },
+ "valid/b_define_expand.tcl 8.6": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [
+   "W308 Unknown method 'a' on class '::C'"
+  ],
+  "tclsh": [
+   0,
+   "1\n",
+   ""
+  ]
+ },
+ "valid/b_define_expand.tcl 9.0": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [
+   "W308 Unknown method 'a' on class '::C'"
+  ],
+  "tclsh": [
+   0,
+   "1\n",
+   ""
+  ]
+ },
+ "valid/b_define_info_class.tcl 8.6": {
+  "broken_renames": [
+   "fresh at 1:82"
+  ],
+  "changed_by": [],
+  "reports": [
+   "W308 Unknown method 'fresh' on class '::C'"
+  ],
+  "tclsh": [
+   0,
+   "fr\n",
+   ""
+  ]
+ },
+ "valid/b_define_info_class.tcl 9.0": {
+  "broken_renames": [
+   "fresh at 1:82"
+  ],
+  "changed_by": [],
+  "reports": [
+   "W308 Unknown method 'fresh' on class '::C'"
+  ],
+  "tclsh": [
+   0,
+   "fr\n",
+   ""
+  ]
+ },
+ "valid/b_define_self_class.tcl 8.6": {
+  "broken_renames": [
+   "c at 2:5"
+  ],
+  "changed_by": [],
+  "reports": [
+   "W308 Unknown method 'zip' on class '::C'"
+  ],
+  "tclsh": [
+   0,
+   "dyn\ndyn\n",
+   ""
+  ]
+ },
+ "valid/b_define_self_class.tcl 9.0": {
+  "broken_renames": [
+   "c at 2:5"
+  ],
+  "changed_by": [],
+  "reports": [
+   "W308 Unknown method 'zip' on class '::C'"
+  ],
+  "tclsh": [
+   0,
+   "dyn\ndyn\n",
+   ""
+  ]
+ },
+ "valid/b_destructor_next.tcl 8.6": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "B\nA\n",
+   ""
+  ]
+ },
+ "valid/b_destructor_next.tcl 9.0": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "B\nA\n",
+   ""
+  ]
+ },
+ "valid/b_dictvar.tcl 8.6": {
+  "broken_renames": [
+   "c at 2:5"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "5\n",
+   ""
+  ]
+ },
+ "valid/b_dictvar.tcl 9.0": {
+  "broken_renames": [
+   "c at 2:5"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "5\n",
+   ""
+  ]
+ },
+ "valid/b_dispatch_loop.tcl 8.6": {
+  "broken_renames": [
+   "c at 2:5"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "a\nb\n",
+   ""
+  ]
+ },
+ "valid/b_dispatch_loop.tcl 9.0": {
+  "broken_renames": [
+   "c at 2:5"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "a\nb\n",
+   ""
+  ]
+ },
+ "valid/b_eval_in_body.tcl 8.6": {
+  "broken_renames": [
+   "body at 1:5"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "1\n",
+   ""
+  ]
+ },
+ "valid/b_eval_in_body.tcl 9.0": {
+  "broken_renames": [
+   "body at 1:5"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "1\n",
+   ""
+  ]
+ },
+ "valid/b_factory_method_named.tcl 8.6": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "1\n",
+   ""
+  ]
+ },
+ "valid/b_factory_method_named.tcl 9.0": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "1\n",
+   ""
+  ]
+ },
+ "valid/b_if_in_body.tcl 8.6": {
+  "broken_renames": [
+   "f at 1:5"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "1\n",
+   ""
+  ]
+ },
+ "valid/b_if_in_body.tcl 9.0": {
+  "broken_renames": [
+   "f at 1:5"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "1\n",
+   ""
+  ]
+ },
+ "valid/b_info_object_methods_guard.tcl 8.6": {
+  "broken_renames": [
+   "m at 2:28"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "1\n",
+   ""
+  ]
+ },
+ "valid/b_info_object_methods_guard.tcl 9.0": {
+  "broken_renames": [
+   "m at 2:28"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "1\n",
+   ""
+  ]
+ },
+ "valid/b_inst_ns_eval.tcl 8.6": {
+  "broken_renames": [
+   "z at 1:30",
+   "c at 2:5",
+   "z at 2:68"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "3\n",
+   ""
+  ]
+ },
+ "valid/b_inst_ns_eval.tcl 9.0": {
+  "broken_renames": [
+   "z at 1:30",
+   "c at 2:5",
+   "z at 2:68"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "3\n",
+   ""
+  ]
+ },
+ "valid/b_lambda.tcl 8.6": {
+  "broken_renames": [
+   "m at 1:28",
+   "c at 2:5"
+  ],
+  "changed_by": [],
+  "reports": [
+   "W307 Non-literal command name \u2014 cannot statically analyse"
+  ],
+  "tclsh": [
+   0,
+   "2 48\n",
+   ""
+  ]
+ },
+ "valid/b_lambda.tcl 9.0": {
+  "broken_renames": [
+   "m at 1:28",
+   "c at 2:5"
+  ],
+  "changed_by": [],
+  "reports": [
+   "W307 Non-literal command name \u2014 cannot statically analyse"
+  ],
+  "tclsh": [
+   0,
+   "2 48\n",
+   ""
+  ]
+ },
+ "valid/b_metaclass_define_ext.tcl 8.6": {
+  "broken_renames": [
+   "common at 1:97",
+   "own at 2:20"
+  ],
+  "changed_by": [],
+  "reports": [
+   "W308 Unknown method 'common' on class '::K'"
+  ],
+  "tclsh": [
+   0,
+   "cmcm\n",
+   ""
+  ]
+ },
+ "valid/b_metaclass_define_ext.tcl 9.0": {
+  "broken_renames": [
+   "common at 1:97",
+   "own at 2:20"
+  ],
+  "changed_by": [],
+  "reports": [
+   "W308 Unknown method 'common' on class '::K'"
+  ],
+  "tclsh": [
+   0,
+   "cmcm\n",
+   ""
+  ]
+ },
+ "valid/b_method_upvar_out.tcl 8.6": {
+  "broken_renames": [
+   "c at 3:6",
+   "c at 4:18"
+  ],
+  "changed_by": [],
+  "reports": [
+   "W210 Variable 'val' is read before it is set"
+  ],
+  "tclsh": [
+   0,
+   "3\n3\n",
+   ""
+  ]
+ },
+ "valid/b_method_upvar_out.tcl 9.0": {
+  "broken_renames": [
+   "c at 3:6",
+   "c at 4:18"
+  ],
+  "changed_by": [],
+  "reports": [
+   "W210 Variable 'val' is read before it is set"
+  ],
+  "tclsh": [
+   0,
+   "3\n3\n",
+   ""
+  ]
+ },
+ "valid/b_my_eval.tcl 8.6": {
+  "broken_renames": [
+   "z at 1:30"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "3\n",
+   ""
+  ]
+ },
+ "valid/b_my_eval.tcl 9.0": {
+  "broken_renames": [
+   "z at 1:30"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "3\n",
+   ""
+  ]
+ },
+ "valid/b_next_in_mixin.tcl 8.6": {
+  "broken_renames": [
+   "args at 1:56"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "L12\n",
+   ""
+  ]
+ },
+ "valid/b_next_in_mixin.tcl 9.0": {
+  "broken_renames": [
+   "args at 1:56"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "L12\n",
+   ""
+  ]
+ },
+ "valid/b_ns_my.tcl 8.6": {
+  "broken_renames": [
+   "P at 1:28"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "p\n",
+   ""
+  ]
+ },
+ "valid/b_ns_my.tcl 9.0": {
+  "broken_renames": [
+   "P at 1:28"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "p\n",
+   ""
+  ]
+ },
+ "valid/b_obj_in_array.tcl 8.6": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "1\n",
+   ""
+  ]
+ },
+ "valid/b_obj_in_array.tcl 9.0": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "1\n",
+   ""
+  ]
+ },
+ "valid/b_objlist.tcl 8.6": {
+  "broken_renames": [
+   "o at 2:9"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "1\n1\n",
+   ""
+  ]
+ },
+ "valid/b_objlist.tcl 9.0": {
+  "broken_renames": [
+   "o at 2:9"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "1\n1\n",
+   ""
+  ]
+ },
+ "valid/b_proc_adds_method.tcl 8.6": {
+  "broken_renames": [
+   "C at 2:18"
+  ],
+  "changed_by": [],
+  "reports": [
+   "W308 Unknown method 'foo' on class '::C'"
+  ],
+  "tclsh": [
+   0,
+   "acc\n",
+   ""
+  ]
+ },
+ "valid/b_proc_adds_method.tcl 9.0": {
+  "broken_renames": [
+   "C at 2:18"
+  ],
+  "changed_by": [],
+  "reports": [
+   "W308 Unknown method 'foo' on class '::C'"
+  ],
+  "tclsh": [
+   0,
+   "acc\n",
+   ""
+  ]
+ },
+ "valid/b_proc_returning_obj.tcl 8.6": {
+  "broken_renames": [
+   "m at 1:28"
+  ],
+  "changed_by": [],
+  "reports": [
+   "W307 Non-literal command name \u2014 cannot statically analyse"
+  ],
+  "tclsh": [
+   0,
+   "13\n",
+   ""
+  ]
+ },
+ "valid/b_proc_returning_obj.tcl 9.0": {
+  "broken_renames": [
+   "m at 1:28"
+  ],
+  "changed_by": [],
+  "reports": [
+   "W307 Non-literal command name \u2014 cannot statically analyse"
+  ],
+  "tclsh": [
+   0,
+   "13\n",
+   ""
+  ]
+ },
+ "valid/b_relative_super.tcl 8.6": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "ab\n",
+   ""
+  ]
+ },
+ "valid/b_relative_super.tcl 9.0": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "ab\n",
+   ""
+  ]
+ },
+ "valid/b_same_tail.tcl 8.6": {
+  "broken_renames": [
+   "x at 1:46"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "axby\n",
+   ""
+  ]
+ },
+ "valid/b_same_tail.tcl 9.0": {
+  "broken_renames": [
+   "x at 1:46"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "axby\n",
+   ""
+  ]
+ },
+ "valid/b_self_mixin_static.tcl 8.6": {
+  "broken_renames": [
+   "inst at 1:33",
+   "z at 2:47"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "z\n",
+   ""
+  ]
+ },
+ "valid/b_self_mixin_static.tcl 9.0": {
+  "broken_renames": [
+   "inst at 1:33",
+   "z at 2:47"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "z\n",
+   ""
+  ]
+ },
+ "valid/b_self_objdefine_ctor.tcl 8.6": {
+  "broken_renames": [
+   "PlainNext at 3:56"
+  ],
+  "changed_by": [],
+  "reports": [
+   "W308 Unknown method 'next' on class '::Q'",
+   "W308 Unknown method 'vol' on class '::Q'"
+  ],
+  "tclsh": [
+   0,
+   "pn2\npn\n1\n",
+   ""
+  ]
+ },
+ "valid/b_self_objdefine_ctor.tcl 9.0": {
+  "broken_renames": [
+   "PlainNext at 3:56"
+  ],
+  "changed_by": [],
+  "reports": [
+   "W308 Unknown method 'next' on class '::Q'",
+   "W308 Unknown method 'vol' on class '::Q'"
+  ],
+  "tclsh": [
+   0,
+   "pn2\npn\n1\n",
+   ""
+  ]
+ },
+ "valid/b_self_objdefine_method_inline.tcl 8.6": {
+  "broken_renames": [
+   "q at 2:5"
+  ],
+  "changed_by": [],
+  "reports": [
+   "W308 Unknown method 'late' on class '::Q'"
+  ],
+  "tclsh": [
+   0,
+   "1\n",
+   ""
+  ]
+ },
+ "valid/b_self_objdefine_method_inline.tcl 9.0": {
+  "broken_renames": [
+   "q at 2:5"
+  ],
+  "changed_by": [],
+  "reports": [
+   "W308 Unknown method 'late' on class '::Q'"
+  ],
+  "tclsh": [
+   0,
+   "1\n",
+   ""
+  ]
+ },
+ "valid/b_self_objdefine_mixin.tcl 8.6": {
+  "broken_renames": [
+   "extra at 1:30",
+   "q at 3:5"
+  ],
+  "changed_by": [],
+  "reports": [
+   "W308 Unknown method 'extra' on class '::Q'"
+  ],
+  "tclsh": [
+   0,
+   "ex\nex\n",
+   ""
+  ]
+ },
+ "valid/b_self_objdefine_mixin.tcl 9.0": {
+  "broken_renames": [
+   "extra at 1:30",
+   "q at 3:5"
+  ],
+  "changed_by": [],
+  "reports": [
+   "W308 Unknown method 'extra' on class '::Q'"
+  ],
+  "tclsh": [
+   0,
+   "ex\nex\n",
+   ""
+  ]
+ },
+ "valid/b_setself.tcl 8.6": {
+  "broken_renames": [
+   "self at 1:38"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "b\n",
+   ""
+  ]
+ },
+ "valid/b_setself.tcl 9.0": {
+  "broken_renames": [
+   "self at 1:38"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "b\n",
+   ""
+  ]
+ },
+ "valid/b_trace_var.tcl 8.6": {
+  "broken_renames": [
+   "v at 1:30"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "ch\n",
+   ""
+  ]
+ },
+ "valid/b_trace_var.tcl 9.0": {
+  "broken_renames": [
+   "v at 1:30"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "ch\n",
+   ""
+  ]
+ },
+ "valid/b_try_finally_destroy.tcl 8.6": {
+  "broken_renames": [
+   "o at 2:16"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "1\n",
+   ""
+  ]
+ },
+ "valid/b_try_finally_destroy.tcl 9.0": {
+  "broken_renames": [
+   "o at 2:16"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "1\n",
+   ""
+  ]
+ },
+ "valid/b_unknown_forward.tcl 8.6": {
+  "broken_renames": [
+   "t at 1:34",
+   "unknown at 1:72",
+   "hi at 2:28"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "3\n",
+   ""
+  ]
+ },
+ "valid/b_unknown_forward.tcl 9.0": {
+  "broken_renames": [
+   "t at 1:34",
+   "unknown at 1:72",
+   "hi at 2:28"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "3\n",
+   ""
+  ]
+ },
+ "valid/b_unset_ivar.tcl 8.6": {
+  "broken_renames": [
+   "v at 1:30",
+   "c at 2:5"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "0\n",
+   ""
+  ]
+ },
+ "valid/b_unset_ivar.tcl 9.0": {
+  "broken_renames": [
+   "v at 1:30",
+   "c at 2:5"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "0\n",
+   ""
+  ]
+ },
+ "valid/b_wm_method_named_like_builtin.tcl 8.6": {
+  "broken_renames": [
+   "s at 1:34",
+   "k at 2:5"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "1\n4\n",
+   ""
+  ]
+ },
+ "valid/b_wm_method_named_like_builtin.tcl 9.0": {
+  "broken_renames": [
+   "s at 1:34",
+   "k at 2:5"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "1\n4\n",
+   ""
+  ]
+ },
+ "valid/callback.tcl 8.6": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "6\n",
+   ""
+  ]
+ },
+ "valid/callback.tcl 9.0": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "6\n",
+   ""
+  ]
+ },
+ "valid/chain.tcl 8.6": {
+  "broken_renames": [
+   "p at 1:67",
+   "g at 1:111"
+  ],
+  "changed_by": [],
+  "reports": [
+   "W307 Non-literal command name \u2014 cannot statically analyse"
+  ],
+  "tclsh": [
+   0,
+   "1 2\n",
+   ""
+  ]
+ },
+ "valid/chain.tcl 9.0": {
+  "broken_renames": [
+   "p at 1:67",
+   "g at 1:111"
+  ],
+  "changed_by": [],
+  "reports": [
+   "W307 Non-literal command name \u2014 cannot statically analyse"
+  ],
+  "tclsh": [
+   0,
+   "1 2\n",
+   ""
+  ]
+ },
+ "valid/class_create_word.tcl 8.6": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "::oo::object ::N1\n",
+   ""
+  ]
+ },
+ "valid/class_create_word.tcl 9.0": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "::oo::object ::N1\n",
+   ""
+  ]
+ },
+ "valid/class_unknown.tcl 8.6": {
+  "broken_renames": [
+   "unknown at 1:33"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "0\n",
+   ""
+  ]
+ },
+ "valid/class_unknown.tcl 9.0": {
+  "broken_renames": [
+   "unknown at 1:33"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "0\n",
+   ""
+  ]
+ },
+ "valid/copy.tcl 8.6": {
+  "broken_renames": [
+   "g at 1:66",
+   "a at 2:5",
+   "b at 2:20"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "122\n",
+   ""
+  ]
+ },
+ "valid/copy.tcl 9.0": {
+  "broken_renames": [
+   "g at 1:66",
+   "a at 2:5",
+   "b at 2:20"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "122\n",
+   ""
+  ]
+ },
+ "valid/copy_class.tcl 8.6": {
+  "broken_renames": [
+   "g at 1:28"
+  ],
+  "changed_by": [],
+  "reports": [
+   "W307 Non-literal command name \u2014 cannot statically analyse"
+  ],
+  "tclsh": [
+   0,
+   "g\n",
+   ""
+  ]
+ },
+ "valid/copy_class.tcl 9.0": {
+  "broken_renames": [
+   "g at 1:28"
+  ],
+  "changed_by": [],
+  "reports": [
+   "W307 Non-literal command name \u2014 cannot statically analyse"
+  ],
+  "tclsh": [
+   0,
+   "g\n",
+   ""
+  ]
+ },
+ "valid/coroutine_method.tcl 8.6": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [
+   "W123 Unknown command 'cc'; did you mean 'cd'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub cc {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+  ],
+  "tclsh": [
+   0,
+   "12\n",
+   ""
+  ]
+ },
+ "valid/coroutine_method.tcl 9.0": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [
+   "W123 Unknown command 'cc'; did you mean 'cd'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub cc {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+  ],
+  "tclsh": [
+   0,
+   "12\n",
+   ""
+  ]
+ },
+ "valid/create_with_ns.tcl 8.6": {
+  "broken_renames": [
+   "n at 1:28"
+  ],
+  "changed_by": [],
+  "reports": [
+   "W123 Unknown command 'foo'; did you mean 'for'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub foo {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+  ],
+  "tclsh": [
+   0,
+   "::foons\n",
+   ""
+  ]
+ },
+ "valid/create_with_ns.tcl 9.0": {
+  "broken_renames": [
+   "n at 1:28"
+  ],
+  "changed_by": [],
+  "reports": [
+   "W123 Unknown command 'foo'; did you mean 'for'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub foo {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+  ],
+  "tclsh": [
+   0,
+   "::foons\n",
+   ""
+  ]
+ },
+ "valid/ctor_dtor.tcl 8.6": {
+  "broken_renames": [
+   "c at 7:5"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "5\nbye 5\n1\nbye 1\n",
+   ""
+  ]
+ },
+ "valid/ctor_dtor.tcl 9.0": {
+  "broken_renames": [
+   "c at 7:5"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "5\nbye 5\n1\nbye 1\n",
+   ""
+  ]
+ },
+ "valid/ctor_try.tcl 8.6": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "1\n",
+   ""
+  ]
+ },
+ "valid/ctor_try.tcl 9.0": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "1\n",
+   ""
+  ]
+ },
+ "valid/define_forms.tcl 8.6": {
+  "broken_renames": [
+   "a at 2:21",
+   "o at 9:5"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "ab32\ngone\n",
+   ""
+  ]
+ },
+ "valid/define_forms.tcl 9.0": {
+  "broken_renames": [
+   "a at 2:21",
+   "o at 9:5"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "ab32\ngone\n",
+   ""
+  ]
+ },
+ "valid/destroy_self.tcl 8.6": {
+  "broken_renames": [
+   "o at 2:5"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "0\n",
+   ""
+  ]
+ },
+ "valid/destroy_self.tcl 9.0": {
+  "broken_renames": [
+   "o at 2:5"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "0\n",
+   ""
+  ]
+ },
+ "valid/dict_obj.tcl 8.6": {
+  "broken_renames": [
+   "m at 1:28"
+  ],
+  "changed_by": [],
+  "reports": [
+   "W307 Non-literal command name \u2014 cannot statically analyse"
+  ],
+  "tclsh": [
+   0,
+   "1\n",
+   ""
+  ]
+ },
+ "valid/dict_obj.tcl 9.0": {
+  "broken_renames": [
+   "m at 1:28"
+  ],
+  "changed_by": [],
+  "reports": [
+   "W307 Non-literal command name \u2014 cannot statically analyse"
+  ],
+  "tclsh": [
+   0,
+   "1\n",
+   ""
+  ]
+ },
+ "valid/eval_unknown.tcl 8.6": {
+  "broken_renames": [
+   "unknown at 1:28",
+   "args at 1:72",
+   "o at 2:5"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "z1 2\n1\n1\n",
+   ""
+  ]
+ },
+ "valid/eval_unknown.tcl 9.0": {
+  "broken_renames": [
+   "unknown at 1:28",
+   "args at 1:72",
+   "o at 2:5"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "z1 2\n1\n1\n",
+   ""
+  ]
+ },
+ "valid/filter.tcl 8.6": {
+  "broken_renames": [
+   "Log at 2:12"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "call ::C m ::C class Log\n5\n",
+   ""
+  ]
+ },
+ "valid/filter.tcl 9.0": {
+  "broken_renames": [
+   "Log at 2:12"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "call ::C m ::C class Log\n5\n",
+   ""
+  ]
+ },
+ "valid/forward.tcl 8.6": {
+  "broken_renames": [
+   "Priv at 5:12",
+   "o at 8:5"
+  ],
+  "changed_by": [],
+  "reports": [
+   "W123 Unknown command 'my'"
+  ],
+  "tclsh": [
+   0,
+   "ABC39p\n",
+   ""
+  ]
+ },
+ "valid/forward.tcl 9.0": {
+  "broken_renames": [
+   "Priv at 5:12",
+   "o at 8:5"
+  ],
+  "changed_by": [],
+  "reports": [
+   "W123 Unknown command 'my'"
+  ],
+  "tclsh": [
+   0,
+   "ABC39p\n",
+   ""
+  ]
+ },
+ "valid/info_guard.tcl 8.6": {
+  "broken_renames": [
+   "x at 1:41"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "mno\n",
+   ""
+  ]
+ },
+ "valid/info_guard.tcl 9.0": {
+  "broken_renames": [
+   "x at 1:41"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "mno\n",
+   ""
+  ]
+ },
+ "valid/inherit_var.tcl 8.6": {
+  "broken_renames": [
+   "v at 1:30",
+   "v at 2:44"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "1\n",
+   ""
+  ]
+ },
+ "valid/inherit_var.tcl 9.0": {
+  "broken_renames": [
+   "v at 1:30",
+   "v at 2:44"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "1\n",
+   ""
+  ]
+ },
+ "valid/introspect.tcl 8.6": {
+  "broken_renames": [
+   "A at 1:18",
+   "m at 1:28",
+   "f at 1:61"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "::Am f{a {b 2}} {return $a}vstring length::Bmmethod{method m ::A method}\n<cloned> destroy eval f m unknown variable varname\n::A111destroy f mOBJ\n1{method m ::A method}\n",
+   ""
+  ]
+ },
+ "valid/introspect.tcl 9.0": {
+  "broken_renames": [
+   "A at 1:18",
+   "m at 1:28",
+   "f at 1:61"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "::Am f{a {b 2}} {return $a}vstring length::Bmmethod{method m ::A method}\n<cloned> destroy eval f m unknown variable varname\n::A111destroy f mOBJ\n1{method m ::A method}\n",
+   ""
+  ]
+ },
+ "valid/loop_l10_for.tcl 8.6": {
+  "broken_renames": [],
+  "changed_by": [
+   "opt",
+   "aggressive"
+  ],
+  "reports": [
+   "W241 for is provably infinite: condition is constant true and the body never leaves the loop (no break/return/error/exit/throw/tailcall)."
+  ],
+  "tclsh": [
+   0,
+   "3\n",
+   ""
+  ]
+ },
+ "valid/loop_l10_for.tcl 9.0": {
+  "broken_renames": [],
+  "changed_by": [
+   "opt",
+   "aggressive"
+  ],
+  "reports": [
+   "W241 for is provably infinite: condition is constant true and the body never leaves the loop (no break/return/error/exit/throw/tailcall)."
+  ],
+  "tclsh": [
+   0,
+   "3\n",
+   ""
+  ]
+ },
+ "valid/loop_l11_update.tcl 8.6": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "end\n",
+   ""
+  ]
+ },
+ "valid/loop_l11_update.tcl 9.0": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "end\n",
+   ""
+  ]
+ },
+ "valid/loop_l12_if.tcl 8.6": {
+  "broken_renames": [],
+  "changed_by": [
+   "opt",
+   "aggressive"
+  ],
+  "reports": [
+   "I230 Condition '$n == 0' is always true; the alternate branch is unreachable"
+  ],
+  "tclsh": [
+   0,
+   "1\n",
+   ""
+  ]
+ },
+ "valid/loop_l12_if.tcl 9.0": {
+  "broken_renames": [],
+  "changed_by": [
+   "opt",
+   "aggressive"
+  ],
+  "reports": [
+   "I230 Condition '$n == 0' is always true; the alternate branch is unreachable"
+  ],
+  "tclsh": [
+   0,
+   "1\n",
+   ""
+  ]
+ },
+ "valid/loop_l13_objvar.tcl 8.6": {
+  "broken_renames": [
+   "me at 1:59"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "3\n",
+   ""
+  ]
+ },
+ "valid/loop_l13_objvar.tcl 9.0": {
+  "broken_renames": [
+   "me at 1:59"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "3\n",
+   ""
+  ]
+ },
+ "valid/loop_l14_body2.tcl 8.6": {
+  "broken_renames": [],
+  "changed_by": [
+   "opt",
+   "aggressive"
+  ],
+  "reports": [
+   "W211 Variable 'z' is set but never used",
+   "W241 while is provably infinite: condition is constant true and the body never leaves the loop (no break/return/error/exit/throw/tailcall)."
+  ],
+  "tclsh": [
+   0,
+   "3\n",
+   ""
+  ]
+ },
+ "valid/loop_l14_body2.tcl 9.0": {
+  "broken_renames": [],
+  "changed_by": [
+   "opt",
+   "aggressive"
+  ],
+  "reports": [
+   "W211 Variable 'z' is set but never used",
+   "W241 while is provably infinite: condition is constant true and the body never leaves the loop (no break/return/error/exit/throw/tailcall)."
+  ],
+  "tclsh": [
+   0,
+   "3\n",
+   ""
+  ]
+ },
+ "valid/loop_l15_my_in_word.tcl 8.6": {
+  "broken_renames": [],
+  "changed_by": [
+   "opt",
+   "aggressive"
+  ],
+  "reports": [
+   "W211 Variable 'q' is set but never used",
+   "W241 while is provably infinite: condition is constant true and the body never leaves the loop (no break/return/error/exit/throw/tailcall)."
+  ],
+  "tclsh": [
+   0,
+   "3\n",
+   ""
+  ]
+ },
+ "valid/loop_l15_my_in_word.tcl 9.0": {
+  "broken_renames": [],
+  "changed_by": [
+   "opt",
+   "aggressive"
+  ],
+  "reports": [
+   "W211 Variable 'q' is set but never used",
+   "W241 while is provably infinite: condition is constant true and the body never leaves the loop (no break/return/error/exit/throw/tailcall)."
+  ],
+  "tclsh": [
+   0,
+   "3\n",
+   ""
+  ]
+ },
+ "valid/loop_l1_my.tcl 8.6": {
+  "broken_renames": [],
+  "changed_by": [
+   "opt",
+   "aggressive"
+  ],
+  "reports": [
+   "W241 while is provably infinite: condition is constant true and the body never leaves the loop (no break/return/error/exit/throw/tailcall)."
+  ],
+  "tclsh": [
+   0,
+   "3\n",
+   ""
+  ]
+ },
+ "valid/loop_l1_my.tcl 9.0": {
+  "broken_renames": [],
+  "changed_by": [
+   "opt",
+   "aggressive"
+  ],
+  "reports": [
+   "W241 while is provably infinite: condition is constant true and the body never leaves the loop (no break/return/error/exit/throw/tailcall)."
+  ],
+  "tclsh": [
+   0,
+   "3\n",
+   ""
+  ]
+ },
+ "valid/loop_l2_nodecl_set.tcl 8.6": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "3\n",
+   ""
+  ]
+ },
+ "valid/loop_l2_nodecl_set.tcl 9.0": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "3\n",
+   ""
+  ]
+ },
+ "valid/loop_l3_myvariable.tcl 8.6": {
+  "broken_renames": [
+   "n at 1:46",
+   "n at 1:120"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "3\n",
+   ""
+  ]
+ },
+ "valid/loop_l3_myvariable.tcl 9.0": {
+  "broken_renames": [
+   "n at 1:46",
+   "n at 1:120"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "3\n",
+   ""
+  ]
+ },
+ "valid/loop_l4_self.tcl 8.6": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "3\n",
+   ""
+  ]
+ },
+ "valid/loop_l4_self.tcl 9.0": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "3\n",
+   ""
+  ]
+ },
+ "valid/loop_l5_next.tcl 8.6": {
+  "broken_renames": [
+   "n at 1:30",
+   "n at 2:44"
+  ],
+  "changed_by": [
+   "opt",
+   "aggressive"
+  ],
+  "reports": [
+   "W241 while is provably infinite: condition is constant true and the body never leaves the loop (no break/return/error/exit/throw/tailcall)."
+  ],
+  "tclsh": [
+   0,
+   "3\n",
+   ""
+  ]
+ },
+ "valid/loop_l5_next.tcl 9.0": {
+  "broken_renames": [
+   "n at 1:30",
+   "n at 2:44"
+  ],
+  "changed_by": [
+   "opt",
+   "aggressive"
+  ],
+  "reports": [
+   "W241 while is provably infinite: condition is constant true and the body never leaves the loop (no break/return/error/exit/throw/tailcall)."
+  ],
+  "tclsh": [
+   0,
+   "3\n",
+   ""
+  ]
+ },
+ "valid/loop_l6_other.tcl 8.6": {
+  "broken_renames": [
+   "o at 1:72",
+   "o at 2:38"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "3\n",
+   ""
+  ]
+ },
+ "valid/loop_l6_other.tcl 9.0": {
+  "broken_renames": [
+   "o at 1:72",
+   "o at 2:38"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "3\n",
+   ""
+  ]
+ },
+ "valid/loop_l7_proc_global.tcl 8.6": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "3\n",
+   ""
+  ]
+ },
+ "valid/loop_l7_proc_global.tcl 9.0": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "3\n",
+   ""
+  ]
+ },
+ "valid/loop_l8_proc_ns.tcl 8.6": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "3\n",
+   ""
+  ]
+ },
+ "valid/loop_l8_proc_ns.tcl 9.0": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "3\n",
+   ""
+  ]
+ },
+ "valid/loop_l9_bool.tcl 8.6": {
+  "broken_renames": [],
+  "changed_by": [
+   "opt",
+   "aggressive"
+  ],
+  "reports": [
+   "W241 while is provably infinite: condition is constant true and the body never leaves the loop (no break/return/error/exit/throw/tailcall)."
+  ],
+  "tclsh": [
+   0,
+   "end\n",
+   ""
+  ]
+ },
+ "valid/loop_l9_bool.tcl 9.0": {
+  "broken_renames": [],
+  "changed_by": [
+   "opt",
+   "aggressive"
+  ],
+  "reports": [
+   "W241 while is provably infinite: condition is constant true and the body never leaves the loop (no break/return/error/exit/throw/tailcall)."
+  ],
+  "tclsh": [
+   0,
+   "end\n",
+   ""
+  ]
+ },
+ "valid/loops_define.tcl 8.6": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [
+   "W308 Unknown method 'red' on class '::C'"
+  ],
+  "tclsh": [
+   0,
+   "red\n",
+   ""
+  ]
+ },
+ "valid/loops_define.tcl 9.0": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [
+   "W308 Unknown method 'red' on class '::C'"
+  ],
+  "tclsh": [
+   0,
+   "red\n",
+   ""
+  ]
+ },
+ "valid/loops_define2.tcl 8.6": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "red\n",
+   ""
+  ]
+ },
+ "valid/loops_define2.tcl 9.0": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "red\n",
+   ""
+  ]
+ },
+ "valid/metaclass.tcl 8.6": {
+  "broken_renames": [
+   "args at 4:33",
+   "args at 5:40",
+   "hi at 8:27",
+   "t at 9:5"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "hi1\n",
+   ""
+  ]
+ },
+ "valid/metaclass.tcl 9.0": {
+  "broken_renames": [
+   "args at 4:33",
+   "args at 5:40",
+   "hi at 8:27",
+   "t at 9:5"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "hi1\n",
+   ""
+  ]
+ },
+ "valid/namespace_code_tail.tcl 8.6": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "1\n",
+   ""
+  ]
+ },
+ "valid/namespace_code_tail.tcl 9.0": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "1\n",
+   ""
+  ]
+ },
+ "valid/next_diff_args.tcl 8.6": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "A\n",
+   ""
+  ]
+ },
+ "valid/next_diff_args.tcl 9.0": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "A\n",
+   ""
+  ]
+ },
+ "valid/next_nextto.tcl 8.6": {
+  "broken_renames": [
+   "A at 1:18"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "A1\nB2\nBA3\nA1\nDA34\n",
+   ""
+  ]
+ },
+ "valid/next_nextto.tcl 9.0": {
+  "broken_renames": [
+   "A at 1:18"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "A1\nB2\nBA3\nA1\nDA34\n",
+   ""
+  ]
+ },
+ "valid/ns_class.tcl 8.6": {
+  "broken_renames": [
+   "k at 3:51",
+   "o at 5:9"
+  ],
+  "changed_by": [],
+  "reports": [
+   "W123 Unknown command 'helper'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub helper {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+  ],
+  "tclsh": [
+   0,
+   "k\nk\n",
+   ""
+  ]
+ },
+ "valid/ns_class.tcl 9.0": {
+  "broken_renames": [
+   "k at 3:51",
+   "o at 5:9"
+  ],
+  "changed_by": [],
+  "reports": [
+   "W123 Unknown command 'helper'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub helper {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+  ],
+  "tclsh": [
+   0,
+   "k\nk\n",
+   ""
+  ]
+ },
+ "valid/ns_path.tcl 8.6": {
+  "broken_renames": [
+   "hello at 1:99"
+  ],
+  "changed_by": [],
+  "reports": [
+   "W123 Unknown command 'hello'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub hello {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+  ],
+  "tclsh": [
+   0,
+   "hello\n",
+   ""
+  ]
+ },
+ "valid/ns_path.tcl 9.0": {
+  "broken_renames": [
+   "hello at 1:99"
+  ],
+  "changed_by": [],
+  "reports": [
+   "W123 Unknown command 'hello'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub hello {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+  ],
+  "tclsh": [
+   0,
+   "hello\n",
+   ""
+  ]
+ },
+ "valid/objdefine.tcl 8.6": {
+  "broken_renames": [
+   "a at 1:28",
+   "o at 2:5"
+  ],
+  "changed_by": [],
+  "reports": [
+   "W123 Unknown command 'my'"
+  ],
+  "tclsh": [
+   0,
+   "e1a7e2\n",
+   ""
+  ]
+ },
+ "valid/objdefine.tcl 9.0": {
+  "broken_renames": [
+   "a at 1:28",
+   "o at 2:5"
+  ],
+  "changed_by": [],
+  "reports": [
+   "W123 Unknown command 'my'"
+  ],
+  "tclsh": [
+   0,
+   "e1a7e2\n",
+   ""
+  ]
+ },
+ "valid/objdefine_class.tcl 8.6": {
+  "broken_renames": [
+   "lo at 2:28",
+   "o at 3:5"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "B\n",
+   ""
+  ]
+ },
+ "valid/objdefine_class.tcl 9.0": {
+  "broken_renames": [
+   "lo at 2:28",
+   "o at 3:5"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "B\n",
+   ""
+  ]
+ },
+ "valid/objdefine_mixin.tcl 8.6": {
+  "broken_renames": [
+   "hi at 1:28",
+   "hi at 2:28",
+   "extra at 2:59",
+   "o at 3:5"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "MAx\n",
+   ""
+  ]
+ },
+ "valid/objdefine_mixin.tcl 9.0": {
+  "broken_renames": [
+   "hi at 1:28",
+   "hi at 2:28",
+   "extra at 2:59",
+   "o at 3:5"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "MAx\n",
+   ""
+  ]
+ },
+ "valid/object_plain.tcl 8.6": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "hi\n",
+   ""
+  ]
+ },
+ "valid/object_plain.tcl 9.0": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "hi\n",
+   ""
+  ]
+ },
+ "valid/private_ns_proc.tcl 8.6": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "pp\n",
+   ""
+  ]
+ },
+ "valid/private_ns_proc.tcl 9.0": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "pp\n",
+   ""
+  ]
+ },
+ "valid/proc_factory.tcl 8.6": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [
+   "W123 Unknown command 'Foo'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub Foo {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set.",
+   "W307 Non-literal command name \u2014 cannot statically analyse"
+  ],
+  "tclsh": [
+   0,
+   "a\n",
+   ""
+  ]
+ },
+ "valid/proc_factory.tcl 9.0": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [
+   "W123 Unknown command 'Foo'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub Foo {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set.",
+   "W307 Non-literal command name \u2014 cannot statically analyse"
+  ],
+  "tclsh": [
+   0,
+   "a\n",
+   ""
+  ]
+ },
+ "valid/qualified_def.tcl 8.6": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "1\n",
+   ""
+  ]
+ },
+ "valid/qualified_def.tcl 9.0": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "1\n",
+   ""
+  ]
+ },
+ "valid/redefine_class.tcl 8.6": {
+  "broken_renames": [
+   "C at 1:18"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "2\n",
+   ""
+  ]
+ },
+ "valid/redefine_class.tcl 9.0": {
+  "broken_renames": [
+   "C at 1:18"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "2\n",
+   ""
+  ]
+ },
+ "valid/renamemethod_deletemethod.tcl 8.6": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "a\n",
+   ""
+  ]
+ },
+ "valid/renamemethod_deletemethod.tcl 9.0": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "a\n",
+   ""
+  ]
+ },
+ "valid/self_all.tcl 8.6": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "2\n",
+   ""
+  ]
+ },
+ "valid/self_all.tcl 9.0": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "2\n",
+   ""
+  ]
+ },
+ "valid/self_method.tcl 8.6": {
+  "broken_renames": [
+   "args at 2:40",
+   "o at 9:5"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "q\n2\n",
+   ""
+  ]
+ },
+ "valid/self_method.tcl 9.0": {
+  "broken_renames": [
+   "args at 2:40",
+   "o at 9:5"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "q\n2\n",
+   ""
+  ]
+ },
+ "valid/shadow_method_names.tcl 8.6": {
+  "broken_renames": [
+   "d at 1:51",
+   "d at 1:101",
+   "d at 1:149",
+   "o at 2:5"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "1a\nhi\n",
+   ""
+  ]
+ },
+ "valid/shadow_method_names.tcl 9.0": {
+  "broken_renames": [
+   "d at 1:51",
+   "d at 1:101",
+   "d at 1:149",
+   "o at 2:5"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "1a\nhi\n",
+   ""
+  ]
+ },
+ "valid/singleton86.tcl 8.6": {
+  "broken_renames": [
+   "new at 5:12",
+   "args at 5:66",
+   "x at 7:25"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "1\n",
+   ""
+  ]
+ },
+ "valid/singleton86.tcl 9.0": {
+  "broken_renames": [
+   "new at 5:12",
+   "args at 5:66",
+   "x at 7:25"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "1\n",
+   ""
+  ]
+ },
+ "valid/state_constructor.tcl 8.6": {
+  "broken_renames": [],
+  "changed_by": [
+   "opt",
+   "aggressive"
+  ],
+  "reports": [
+   "W241 while is provably infinite: condition is constant true and the body never leaves the loop (no break/return/error/exit/throw/tailcall)."
+  ],
+  "tclsh": [
+   0,
+   "3\n",
+   ""
+  ]
+ },
+ "valid/state_constructor.tcl 9.0": {
+  "broken_renames": [],
+  "changed_by": [
+   "opt",
+   "aggressive"
+  ],
+  "reports": [
+   "W241 while is provably infinite: condition is constant true and the body never leaves the loop (no break/return/error/exit/throw/tailcall)."
+  ],
+  "tclsh": [
+   0,
+   "3\n",
+   ""
+  ]
+ },
+ "valid/state_constructor_next.tcl 8.6": {
+  "broken_renames": [
+   "n at 1:30",
+   "n at 2:44"
+  ],
+  "changed_by": [
+   "opt",
+   "aggressive"
+  ],
+  "reports": [
+   "I230 Condition '$n' is always false; the consequent branch is unreachable"
+  ],
+  "tclsh": [
+   0,
+   "changed\n",
+   ""
+  ]
+ },
+ "valid/state_constructor_next.tcl 9.0": {
+  "broken_renames": [
+   "n at 1:30",
+   "n at 2:44"
+  ],
+  "changed_by": [
+   "opt",
+   "aggressive"
+  ],
+  "reports": [
+   "I230 Condition '$n' is always false; the consequent branch is unreachable"
+  ],
+  "tclsh": [
+   0,
+   "changed\n",
+   ""
+  ]
+ },
+ "valid/state_destructor.tcl 8.6": {
+  "broken_renames": [],
+  "changed_by": [
+   "opt",
+   "aggressive"
+  ],
+  "reports": [
+   "W241 while is provably infinite: condition is constant true and the body never leaves the loop (no break/return/error/exit/throw/tailcall)."
+  ],
+  "tclsh": [
+   0,
+   "3\n",
+   ""
+  ]
+ },
+ "valid/state_destructor.tcl 9.0": {
+  "broken_renames": [],
+  "changed_by": [
+   "opt",
+   "aggressive"
+  ],
+  "reports": [
+   "W241 while is provably infinite: condition is constant true and the body never leaves the loop (no break/return/error/exit/throw/tailcall)."
+  ],
+  "tclsh": [
+   0,
+   "3\n",
+   ""
+  ]
+ },
+ "valid/state_expr_after_my.tcl 8.6": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "2\ny\n",
+   ""
+  ]
+ },
+ "valid/state_expr_after_my.tcl 9.0": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "2\ny\n",
+   ""
+  ]
+ },
+ "valid/state_filter_changes.tcl 8.6": {
+  "broken_renames": [
+   "args at 1:74"
+  ],
+  "changed_by": [
+   "opt",
+   "aggressive"
+  ],
+  "reports": [
+   "W241 while is provably infinite: condition is constant true and the body never leaves the loop (no break/return/error/exit/throw/tailcall)."
+  ],
+  "tclsh": [
+   0,
+   "3\n",
+   ""
+  ]
+ },
+ "valid/state_filter_changes.tcl 9.0": {
+  "broken_renames": [
+   "args at 1:74"
+  ],
+  "changed_by": [
+   "opt",
+   "aggressive"
+  ],
+  "reports": [
+   "W241 while is provably infinite: condition is constant true and the body never leaves the loop (no break/return/error/exit/throw/tailcall)."
+  ],
+  "tclsh": [
+   0,
+   "3\n",
+   ""
+  ]
+ },
+ "valid/state_forward.tcl 8.6": {
+  "broken_renames": [],
+  "changed_by": [
+   "opt",
+   "aggressive"
+  ],
+  "reports": [
+   "W123 Unknown command 'my'",
+   "W241 while is provably infinite: condition is constant true and the body never leaves the loop (no break/return/error/exit/throw/tailcall)."
+  ],
+  "tclsh": [
+   0,
+   "3\n",
+   ""
+  ]
+ },
+ "valid/state_forward.tcl 9.0": {
+  "broken_renames": [],
+  "changed_by": [
+   "opt",
+   "aggressive"
+  ],
+  "reports": [
+   "W123 Unknown command 'my'",
+   "W241 while is provably infinite: condition is constant true and the body never leaves the loop (no break/return/error/exit/throw/tailcall)."
+  ],
+  "tclsh": [
+   0,
+   "3\n",
+   ""
+  ]
+ },
+ "valid/state_if_after_my.tcl 8.6": {
+  "broken_renames": [],
+  "changed_by": [
+   "opt",
+   "aggressive"
+  ],
+  "reports": [
+   "I230 Condition '$d' is always false; the consequent branch is unreachable"
+  ],
+  "tclsh": [
+   0,
+   "done\n",
+   ""
+  ]
+ },
+ "valid/state_if_after_my.tcl 9.0": {
+  "broken_renames": [],
+  "changed_by": [
+   "opt",
+   "aggressive"
+  ],
+  "reports": [
+   "I230 Condition '$d' is always false; the consequent branch is unreachable"
+  ],
+  "tclsh": [
+   0,
+   "done\n",
+   ""
+  ]
+ },
+ "valid/state_inherit_my.tcl 8.6": {
+  "broken_renames": [
+   "n at 1:30",
+   "n at 2:44"
+  ],
+  "changed_by": [
+   "opt",
+   "aggressive"
+  ],
+  "reports": [
+   "W241 while is provably infinite: condition is constant true and the body never leaves the loop (no break/return/error/exit/throw/tailcall)."
+  ],
+  "tclsh": [
+   0,
+   "3\n",
+   ""
+  ]
+ },
+ "valid/state_inherit_my.tcl 9.0": {
+  "broken_renames": [
+   "n at 1:30",
+   "n at 2:44"
+  ],
+  "changed_by": [
+   "opt",
+   "aggressive"
+  ],
+  "reports": [
+   "W241 while is provably infinite: condition is constant true and the body never leaves the loop (no break/return/error/exit/throw/tailcall)."
+  ],
+  "tclsh": [
+   0,
+   "3\n",
+   ""
+  ]
+ },
+ "valid/state_mixin_changes.tcl 8.6": {
+  "broken_renames": [
+   "n at 1:30",
+   "n at 2:39"
+  ],
+  "changed_by": [
+   "opt",
+   "aggressive"
+  ],
+  "reports": [
+   "W241 while is provably infinite: condition is constant true and the body never leaves the loop (no break/return/error/exit/throw/tailcall)."
+  ],
+  "tclsh": [
+   0,
+   "3\n",
+   ""
+  ]
+ },
+ "valid/state_mixin_changes.tcl 9.0": {
+  "broken_renames": [
+   "n at 1:30",
+   "n at 2:39"
+  ],
+  "changed_by": [
+   "opt",
+   "aggressive"
+  ],
+  "reports": [
+   "W241 while is provably infinite: condition is constant true and the body never leaves the loop (no break/return/error/exit/throw/tailcall)."
+  ],
+  "tclsh": [
+   0,
+   "3\n",
+   ""
+  ]
+ },
+ "valid/state_mixin_later.tcl 8.6": {
+  "broken_renames": [
+   "n at 1:30",
+   "n at 2:30"
+  ],
+  "changed_by": [
+   "opt",
+   "aggressive"
+  ],
+  "reports": [
+   "W241 while is provably infinite: condition is constant true and the body never leaves the loop (no break/return/error/exit/throw/tailcall)."
+  ],
+  "tclsh": [
+   0,
+   "3\n",
+   ""
+  ]
+ },
+ "valid/state_mixin_later.tcl 9.0": {
+  "broken_renames": [
+   "n at 1:30",
+   "n at 2:30"
+  ],
+  "changed_by": [
+   "opt",
+   "aggressive"
+  ],
+  "reports": [
+   "W241 while is provably infinite: condition is constant true and the body never leaves the loop (no break/return/error/exit/throw/tailcall)."
+  ],
+  "tclsh": [
+   0,
+   "3\n",
+   ""
+  ]
+ },
+ "valid/state_mixin_wraps_next.tcl 8.6": {
+  "broken_renames": [
+   "n at 1:30",
+   "n at 2:39"
+  ],
+  "changed_by": [
+   "opt",
+   "aggressive"
+  ],
+  "reports": [
+   "W241 while is provably infinite: condition is constant true and the body never leaves the loop (no break/return/error/exit/throw/tailcall)."
+  ],
+  "tclsh": [
+   0,
+   "3\n",
+   ""
+  ]
+ },
+ "valid/state_mixin_wraps_next.tcl 9.0": {
+  "broken_renames": [
+   "n at 1:30",
+   "n at 2:39"
+  ],
+  "changed_by": [
+   "opt",
+   "aggressive"
+  ],
+  "reports": [
+   "W241 while is provably infinite: condition is constant true and the body never leaves the loop (no break/return/error/exit/throw/tailcall)."
+  ],
+  "tclsh": [
+   0,
+   "3\n",
+   ""
+  ]
+ },
+ "valid/state_my_variable.tcl 8.6": {
+  "broken_renames": [
+   "n at 1:46",
+   "n at 1:120"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "3\n",
+   ""
+  ]
+ },
+ "valid/state_my_variable.tcl 9.0": {
+  "broken_renames": [
+   "n at 1:46",
+   "n at 1:120"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "3\n",
+   ""
+  ]
+ },
+ "valid/state_nextto.tcl 8.6": {
+  "broken_renames": [
+   "A at 1:18",
+   "n at 1:30",
+   "n at 2:44"
+  ],
+  "changed_by": [
+   "opt",
+   "aggressive"
+  ],
+  "reports": [
+   "W241 while is provably infinite: condition is constant true and the body never leaves the loop (no break/return/error/exit/throw/tailcall)."
+  ],
+  "tclsh": [
+   0,
+   "3\n",
+   ""
+  ]
+ },
+ "valid/state_nextto.tcl 9.0": {
+  "broken_renames": [
+   "A at 1:18",
+   "n at 1:30",
+   "n at 2:44"
+  ],
+  "changed_by": [
+   "opt",
+   "aggressive"
+  ],
+  "reports": [
+   "W241 while is provably infinite: condition is constant true and the body never leaves the loop (no break/return/error/exit/throw/tailcall)."
+  ],
+  "tclsh": [
+   0,
+   "3\n",
+   ""
+  ]
+ },
+ "valid/state_objdefine.tcl 8.6": {
+  "broken_renames": [
+   "inc at 1:28",
+   "n at 1:48",
+   "o at 2:5",
+   "n at 3:28"
+  ],
+  "changed_by": [
+   "opt",
+   "aggressive"
+  ],
+  "reports": [
+   "W241 while is provably infinite: condition is constant true and the body never leaves the loop (no break/return/error/exit/throw/tailcall)."
+  ],
+  "tclsh": [
+   0,
+   "3\n",
+   ""
+  ]
+ },
+ "valid/state_objdefine.tcl 9.0": {
+  "broken_renames": [
+   "inc at 1:28",
+   "n at 1:48",
+   "o at 2:5",
+   "n at 3:28"
+  ],
+  "changed_by": [
+   "opt",
+   "aggressive"
+  ],
+  "reports": [
+   "W241 while is provably infinite: condition is constant true and the body never leaves the loop (no break/return/error/exit/throw/tailcall)."
+  ],
+  "tclsh": [
+   0,
+   "3\n",
+   ""
+  ]
+ },
+ "valid/state_switch_after_my.tcl 8.6": {
+  "broken_renames": [],
+  "changed_by": [
+   "opt",
+   "aggressive"
+  ],
+  "reports": [
+   "I231 Switch condition '${d} eq {a}' is always true here; subsequent switch arms are unreachable"
+  ],
+  "tclsh": [
+   0,
+   "b\n",
+   ""
+  ]
+ },
+ "valid/state_switch_after_my.tcl 9.0": {
+  "broken_renames": [],
+  "changed_by": [
+   "opt",
+   "aggressive"
+  ],
+  "reports": [
+   "I231 Switch condition '${d} eq {a}' is always true here; subsequent switch arms are unreachable"
+  ],
+  "tclsh": [
+   0,
+   "b\n",
+   ""
+  ]
+ },
+ "valid/state_uncalled_true_dead.tcl 8.6": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [
+   "I230 Condition '$k' is always false; the consequent branch is unreachable"
+  ],
+  "tclsh": [
+   0,
+   "end\n",
+   ""
+  ]
+ },
+ "valid/state_uncalled_true_dead.tcl 9.0": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [
+   "I230 Condition '$k' is always false; the consequent branch is unreachable"
+  ],
+  "tclsh": [
+   0,
+   "end\n",
+   ""
+  ]
+ },
+ "valid/state_variable_later_block.tcl 8.6": {
+  "broken_renames": [
+   "n at 1:38",
+   "n at 1:98"
+  ],
+  "changed_by": [
+   "opt",
+   "aggressive"
+  ],
+  "reports": [
+   "W241 while is provably infinite: condition is constant true and the body never leaves the loop (no break/return/error/exit/throw/tailcall)."
+  ],
+  "tclsh": [
+   0,
+   "3\n",
+   ""
+  ]
+ },
+ "valid/state_variable_later_block.tcl 9.0": {
+  "broken_renames": [
+   "n at 1:38",
+   "n at 1:98"
+  ],
+  "changed_by": [
+   "opt",
+   "aggressive"
+  ],
+  "reports": [
+   "W241 while is provably infinite: condition is constant true and the body never leaves the loop (no break/return/error/exit/throw/tailcall)."
+  ],
+  "tclsh": [
+   0,
+   "3\n",
+   ""
+  ]
+ },
+ "valid/string_body.tcl 8.6": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [
+   "W105 Code block argument to 'oo::class' should be braced for clarity and to prevent accidental substitution. Use braces: { \u2026 }",
+   "W308 Unknown method 'b' on class '::C'"
+  ],
+  "tclsh": [
+   0,
+   "b\n",
+   ""
+  ]
+ },
+ "valid/string_body.tcl 9.0": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [
+   "W105 Code block argument to 'oo::class' should be braced for clarity and to prevent accidental substitution. Use braces: { \u2026 }",
+   "W308 Unknown method 'b' on class '::C'"
+  ],
+  "tclsh": [
+   0,
+   "b\n",
+   ""
+  ]
+ },
+ "valid/subst_name.tcl 8.6": {
+  "broken_renames": [
+   "nm at 1:5",
+   "a at 2:30"
+  ],
+  "changed_by": [],
+  "reports": [
+   "W307 Non-literal command name \u2014 cannot statically analyse"
+  ],
+  "tclsh": [
+   0,
+   "a\na\n",
+   ""
+  ]
+ },
+ "valid/subst_name.tcl 9.0": {
+  "broken_renames": [
+   "nm at 1:5",
+   "a at 2:30"
+  ],
+  "changed_by": [],
+  "reports": [
+   "W307 Non-literal command name \u2014 cannot statically analyse"
+  ],
+  "tclsh": [
+   0,
+   "a\na\n",
+   ""
+  ]
+ },
+ "valid/switch_method_var.tcl 8.6": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "run\n",
+   ""
+  ]
+ },
+ "valid/switch_method_var.tcl 9.0": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "run\n",
+   ""
+  ]
+ },
+ "valid/tmp_method_args.tcl 8.6": {
+  "broken_renames": [
+   "args at 1:48",
+   "args at 1:115",
+   "c at 2:5"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "ok\n",
+   ""
+  ]
+ },
+ "valid/tmp_method_args.tcl 9.0": {
+  "broken_renames": [
+   "args at 1:48",
+   "args at 1:115",
+   "c at 2:5"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "ok\n",
+   ""
+  ]
+ },
+ "valid/unexported.tcl 8.6": {
+  "broken_renames": [
+   "Hidden at 1:28",
+   "o at 2:5"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "ho\n",
+   ""
+  ]
+ },
+ "valid/unexported.tcl 9.0": {
+  "broken_renames": [
+   "Hidden at 1:28",
+   "o at 2:5"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "ho\n",
+   ""
+  ]
+ },
+ "valid/uplevel_method.tcl 8.6": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [
+   "W210 Variable 'q' is read before it is set"
+  ],
+  "tclsh": [
+   0,
+   "6\n",
+   ""
+  ]
+ },
+ "valid/uplevel_method.tcl 9.0": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [
+   "W210 Variable 'q' is read before it is set"
+  ],
+  "tclsh": [
+   0,
+   "6\n",
+   ""
+  ]
+ },
+ "valid/varlink.tcl 8.6": {
+  "broken_renames": [
+   "k at 2:54",
+   "n at 3:32",
+   "k at 3:34",
+   "n at 4:27",
+   "c at 6:5"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "2\n",
+   ""
+  ]
+ },
+ "valid/varlink.tcl 9.0": {
+  "broken_renames": [
+   "k at 2:54",
+   "n at 3:32",
+   "k at 3:34",
+   "n at 4:27",
+   "c at 6:5"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "2\n",
+   ""
+  ]
+ },
+ "valid/varname.tcl 8.6": {
+  "broken_renames": [
+   "t at 1:46"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "w\n1\n",
+   ""
+  ]
+ },
+ "valid/varname.tcl 9.0": {
+  "broken_renames": [
+   "t at 1:46"
+  ],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "w\n1\n",
+   ""
+  ]
+ },
+ "valid/varslots.tcl 8.6": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "a b d\n",
+   ""
+  ]
+ },
+ "valid/varslots.tcl 9.0": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "a b d\n",
+   ""
+  ]
+ },
+ "valid/x_ctor_none_args.tcl 8.6": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "",
+   ""
+  ]
+ },
+ "valid/x_ctor_none_args.tcl 9.0": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "",
+   ""
+  ]
+ },
+ "valid/x_ctor_none_args_inherit.tcl 8.6": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "",
+   ""
+  ]
+ },
+ "valid/x_ctor_none_args_inherit.tcl 9.0": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "",
+   ""
+  ]
+ },
+ "valid/x_ctor_wrong_args.tcl 8.6": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "",
+   ""
+  ]
+ },
+ "valid/x_ctor_wrong_args.tcl 9.0": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "",
+   ""
+  ]
+ },
+ "valid/x_ctor_wrong_args_create.tcl 8.6": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "",
+   ""
+  ]
+ },
+ "valid/x_ctor_wrong_args_create.tcl 9.0": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "",
+   ""
+  ]
+ },
+ "valid/x_mixin_filter_unknown.tcl 8.6": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "",
+   ""
+  ]
+ },
+ "valid/x_mixin_filter_unknown.tcl 9.0": {
+  "broken_renames": [],
+  "changed_by": [],
+  "reports": [],
+  "tclsh": [
+   0,
+   "",
+   ""
+  ]
+ }
+}

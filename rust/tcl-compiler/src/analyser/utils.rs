@@ -490,7 +490,8 @@ impl<'a> CommentLineWalker<'a> {
                 self.identities.head_words(written, at).resolved,
                 self.registry,
             );
-            let member = definition_grammar.and_then(|grammar| grammar.member(&name));
+            let member = definition_grammar
+                .and_then(|grammar| grammar.member_named(&name, self.availability));
             let body_indices = member.map_or_else(
                 || {
                     self.surface
@@ -697,14 +698,26 @@ fn next_definition_grammar(
         return current;
     };
     if member.wrapper_block_body
-        && args
-            .first()
-            .is_some_and(|inner| current.is_some_and(|grammar| grammar.member(inner).is_none()))
+        && args.first().is_some_and(|inner| {
+            current.is_some_and(|grammar| grammar.member_named(inner, None).is_none())
+        })
     {
         current
     } else {
         None
     }
+}
+
+/// Whether one of the qualified names a call may reach is a stub's. A stub's
+/// name without a leading `::` is relative to the global namespace.
+pub(super) fn names_a_stub(stubs: &HashSet<String>, candidates: &[String]) -> bool {
+    !stubs.is_empty()
+        && candidates.iter().any(|name| {
+            stubs.contains(name)
+                || name
+                    .strip_prefix("::")
+                    .is_some_and(|name| stubs.contains(name))
+        })
 }
 
 /// Scan `source` for inline ``# tcl-lsp: stub <name> ...``

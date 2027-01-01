@@ -320,6 +320,22 @@ So every F5 core answers `StringCharacterModel::BmpCharsElseUtf8Bytes`:
 and `DialectProfile::character_model` for `f5-irules`, `f5-tmsh` and
 `f5-iapps`, which reads its core's answer.
 
+### Hex escapes
+
+`\x` takes two hex digits, where stock 8.4 and 8.5 take all of them
+([#3497](https://github.com/bitwisecook/tcl-lsp/issues/3497)). BIG-IP VE
+21.1.0.4 gives the same in `RULE_INIT` and in a tmsh cli script; an iApp and
+iCall were not measured.
+
+| Text | BIG-IP | tclsh 8.4.20 |
+| --- | --- | --- |
+| `"a\x20b"`, unquoted, in `subst`, in a list element | `61 20 62` | `61 0b` |
+| `"\x414243z"` | `41 34 32 34 33 7a` | `43 7a` |
+| `regexp {^\x61b$} ab` | `0` | `0` |
+
+A regular expression still reads every digit, and `\u` and octal escapes are
+those of 8.4. `EscapeSyntax::F5` is this rule.
+
 ### No 8.5 features anywhere
 
 25 features were probed in the tmsh and iApp interpreters against both stock
@@ -404,11 +420,20 @@ TMM:
 | `! ("abc" contains "z")` | `1` |
 | `(! "abc") contains "z"` | error `can't use non-numeric string as operand of "!"` |
 
+`~`, unary `-` and unary `+` bind the same way on 21.1.0.4
+([#3499](https://github.com/bitwisecook/tcl-lsp/issues/3499); question
+[expr-other-prefix-operators-before-word-comparison](../../../evidence/bigip/questions/expr-other-prefix-operators-before-word-comparison.md)):
+
+| `RULE_INIT` expression | TMM |
+| --- | --- |
+| `~ 1 contains "2"` | `1` |
+| `- 1 starts_with "-"` | `1` |
+| `+ "abc" contains "a"` | error `can't use non-numeric string as operand of "+"` |
+| `- "abc" contains "a"` | error `can't use non-numeric string as operand of "-"` |
+
 So `! A contains B` is `(! A) contains B`, the compiler's `UNARY_BP` grouping,
-and `tcl-irule-test`'s `expr_ops.tcl` groups `!` and `not` the same way. `~`
-and unary `-` and `+` are not measured against a word comparison; the harness
-leaves them to plain Tcl until they are (question
-[expr-other-prefix-operators-before-word-comparison](../../../evidence/bigip/questions/expr-other-prefix-operators-before-word-comparison.md)).
+and `tcl-irule-test`'s `expr_ops.tcl` groups every prefix operator the same
+way.
 
 ### Where the contexts genuinely differ
 

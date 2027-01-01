@@ -145,8 +145,8 @@ use tcl_registry::side_effects::{
     ConnectionSide, SideEffect, SideEffectTarget, SideSwitchTarget, StorageType,
 };
 use tcl_registry::spec::{
-    BytePayloadSpec, CaseListSpec, CommandSpec, DefaultFormFirstWord, OptionPlacement, SubCommand,
-    SubSubCommand,
+    BytePayloadSpec, CaseListSpec, CommandSpec, DefaultFormFirstWord, MethodSubject,
+    OptionPlacement, SubCommand, SubSubCommand,
 };
 use tcl_registry::stamp_window::StampWindow;
 use tcl_registry::state_transition::{
@@ -283,6 +283,10 @@ impl Log {
 
     fn v23(&mut self, line: u32, word: &str) {
         self.since(line, word, "2.3");
+    }
+
+    fn v24(&mut self, line: u32, word: &str) {
+        self.since(line, word, "2.4");
     }
 
     fn say(&mut self, line: u32, message: impl Into<String>) {
@@ -1460,11 +1464,12 @@ fn finish_pack_cores(pack: &mut Pack, log: &mut Log) {
 /// pack declaring a newer minor loads maximally and reports words this build
 /// does not know. Only an unsupported major fails closed (see
 /// [`check_vocabulary_version`]).
-pub const KNOWN_VOCABULARY_VERSIONS: &[&str] =
-    &["1", "1.0", "1.1", "1.2", "2", "2.0", "2.1", "2.2", "2.3"];
+pub const KNOWN_VOCABULARY_VERSIONS: &[&str] = &[
+    "1", "1.0", "1.1", "1.2", "2", "2.0", "2.1", "2.2", "2.3", "2.4",
+];
 
 /// The newest vocabulary this loader speaks, for the notice below.
-pub const NEWEST_VOCABULARY_VERSION: &str = "2.3";
+pub const NEWEST_VOCABULARY_VERSION: &str = "2.4";
 
 /// The newest `speclib` **major** this loader supports.
 ///
@@ -1690,6 +1695,7 @@ fn special_var_row(
             startup_binding: startup,
             keys: &[],
             externally_read: false,
+            runtime_written: false,
             cmp_unsafe: false,
             write_effect: None,
             read_taint: None,
@@ -2541,6 +2547,26 @@ fn parse_dialects(text: &str, line: u32, log: &mut Log) -> Option<&'static [Spec
     (!rows.is_empty()).then(|| &*Box::leak(rows.into_boxed_slice()))
 }
 
+/// The `safe_on_uninit` word. `{}` says that no dialect creates the variable,
+/// which an unwritten row, meaning nothing is known, does not say.
+fn parse_safe_on_uninit(text: &str, line: u32, log: &mut Log) -> Option<&'static [SpecSurface]> {
+    if list_words(text).is_empty() {
+        return Some(&[]);
+    }
+    parse_dialects(text, line, log)
+}
+
+/// The value of `-names-method-of`: a [`MethodSubject`] by its variant name.
+fn method_subject(text: &str, line: u32, log: &mut Log) -> Option<MethodSubject> {
+    let subject = [MethodSubject::ClassInstances, MethodSubject::Object]
+        .into_iter()
+        .find(|subject| catalogue::variant_name(subject) == text);
+    if subject.is_none() {
+        log.say(line, format!("unknown method subject `{text}` dropped"));
+    }
+    subject
+}
+
 fn parse_traits(text: &str, line: u32, log: &mut Log) -> Traits {
     let mut traits = Traits::empty();
     for name in list_words(text) {
@@ -2828,6 +2854,7 @@ const ANALYSER_HOOKS: &[AnalyserHookId] = &[
     AnalyserHookId::InterpEval,
     AnalyserHookId::InterpCreate,
     AnalyserHookId::InterpDelete,
+    AnalyserHookId::InterpQuery,
     AnalyserHookId::InterpHide,
     AnalyserHookId::InterpExpose,
     AnalyserHookId::Rename,
@@ -4218,6 +4245,10 @@ fn option_row(
                 }
             }
             "-closed" => arg.get_or_insert(OptionArg::DEFAULT).closed = true,
+            "-accept-prefix" => {
+                log.v24(stmt.line, "-accept-prefix");
+                arg.get_or_insert(OptionArg::DEFAULT).accept_prefix = true;
+            }
             "-taints-var-write" => {
                 log.v12(stmt.line, "-taints-var-write");
                 wrote_taints_var_write = true;
@@ -6032,6 +6063,20 @@ struct CommandAcc {
     declarations: semantics::Declarations,
 }
 
+/// A command that defines a procedure from a parameter list and a body stores
+/// the body: it runs later, in the frame the call of that procedure makes.
+/// Without this a body's reads would be taken for reads of the caller (#2955).
+fn derive_procedure_frame(spec: &mut CommandSpec) {
+    let places = |role| spec.arg_roles.iter().any(|&(_, placed)| placed == role);
+    if spec.traits.contains(Traits::DEFINES_PROCEDURE)
+        && places(ArgRole::ParamList)
+        && places(ArgRole::Body)
+    {
+        spec.traits |= Traits::DEFERS_BODY | Traits::BODY_RUNS_IN_OWN_FRAME;
+        spec.body_kind = BodyKind::Structural;
+    }
+}
+
 /// Build one command: defaults, the body (delivered by `fill` from the
 /// evaluation loader's staged nodes), sealing, containment, and §6.1
 /// degradation.
@@ -6127,6 +6172,7 @@ fn command_from_parts(
         spec.closed_value_args = leak_slice(args.closed);
         spec.plus_append_args = leak_slice(args.plus_appends);
         spec.arg_presentation = leak_slice(args.presentation);
+        derive_procedure_frame(&mut spec);
         spec.command_prefixes = leak_slice(args.prefixes);
         spec.callback_taint_inputs = leak_slice(callback_taint_inputs);
         spec.arity_windows = checked_arity_windows(acc.arity_windows, "command", line, log);
@@ -6587,7 +6633,9 @@ fn apply_command_stmt(
         "is_namespace_exported" => spec.is_namespace_exported = parse_flag(stmt.tail()),
         "unsafe_command" => spec.unsafe_command = parse_flag(stmt.tail()),
         "excluded_events" => spec.excluded_events = leak_strs(&list_words(&value)),
-        "safe_on_uninit" => spec.safe_on_uninit = parse_dialects(&value, stmt.line, log),
+        "safe_on_uninit" => {
+            spec.safe_on_uninit = parse_safe_on_uninit(&value, stmt.line, log);
+        }
         "deprecated_replacement" => spec.deprecated_replacement = Some(leak_str(&value)),
         "deprecated_replacement_drop_in" => {
             spec.deprecated_replacement_drop_in = parse_flag(stmt.tail());
@@ -6622,6 +6670,10 @@ fn apply_command_stmt(
         }
         "reserved_trailing_words" => {
             spec.reserved_trailing_words = value.parse().unwrap_or(0);
+        }
+        "arg_values_accept_prefix" => {
+            log.v24(stmt.line, "arg_values_accept_prefix");
+            spec.arg_values_accept_prefix = parse_flag(stmt.tail());
         }
         "assigns_variable_at" => spec.assigns_variable_at = value.parse().ok(),
         "creates_instance_at" => spec.creates_instance_at = value.parse().ok(),
@@ -6664,16 +6716,17 @@ fn apply_command_stmt(
         }
         "self_receiver_words" => spec.self_receiver_words = leak_strs(&list_words(&value)),
         "expected_completion" => match list_words(&value).as_slice() {
-            [codes, script] => {
+            [codes, script, error_code @ ..] if error_code.len() <= 1 => {
                 spec.expected_completion = Some(tcl_registry::ExpectedCompletion {
                     codes_option: leak_str(codes),
                     script_option: leak_str(script),
+                    error_code_option: error_code.first().map(|option| leak_str(option)),
                 });
             }
             _ => log.say(
                 stmt.line,
                 format!(
-                    "expected_completion needs CODES-OPTION SCRIPT-OPTION, got `{value}`; dropped"
+                    "expected_completion needs CODES-OPTION SCRIPT-OPTION ?ERRORCODE-OPTION?, got `{value}`; dropped"
                 ),
             ),
         },
@@ -6974,8 +7027,10 @@ fn apply_command_stmt(
         }
         "object_class" => spec.object_class = object_class_row(stmt, tables, log).map(leak_one),
         "oo_context_fact" => {
-            const FACTS: &[tcl_registry::spec::OoContextFact] =
-                &[tcl_registry::spec::OoContextFact::DefiningClass];
+            const FACTS: &[tcl_registry::spec::OoContextFact] = &[
+                tcl_registry::spec::OoContextFact::DefiningClass,
+                tcl_registry::spec::OoContextFact::ClassOfObject,
+            ];
             if let Some(fact) =
                 enum_by_name(FACTS, stmt.word_text(2), "oo context fact", stmt.line, log)
             {
@@ -8408,6 +8463,14 @@ fn apply_subcommand_stmt(
         "cfg_rewrite_name" => sub.cfg_rewrite_name = Some(leak_str(&value)),
         "min_abbrev" => sub.min_abbrev = value.parse().ok(),
         "max_leading_option_words" => sub.max_leading_option_words = value.parse().ok(),
+        "reserved_trailing_words" => {
+            log.v24(stmt.line, "reserved_trailing_words");
+            sub.reserved_trailing_words = value.parse().unwrap_or(0);
+        }
+        "reserved_trailing_surface" => {
+            log.v24(stmt.line, "reserved_trailing_surface");
+            sub.reserved_trailing_surface = parse_dialects(&value, stmt.line, log);
+        }
         "creates_instance_at" => sub.creates_instance_at = value.parse().ok(),
         "defines_command_at" => sub.defines_command_at = value.parse().ok(),
         "body_arg_implicit_args" => sub.body_arg_implicit_args = value.parse().unwrap_or(0),
@@ -8423,7 +8486,9 @@ fn apply_subcommand_stmt(
             let availability = available::from_statement(stmt, 1, log);
             apply_availability(&mut sub.surface, availability, "subcommand", stmt.line, log);
         }
-        "safe_on_uninit" => sub.safe_on_uninit = parse_dialects(&value, stmt.line, log),
+        "safe_on_uninit" => {
+            sub.safe_on_uninit = parse_safe_on_uninit(&value, stmt.line, log);
+        }
         "introduced_version" => sub.lifecycle.introduced = Some(leak_str(&value)),
         "deprecated_version" => sub.lifecycle.deprecated = Some(leak_str(&value)),
         "retired_version" => sub.lifecycle.retired = Some(leak_str(&value)),
@@ -8783,6 +8848,11 @@ fn sub_subcommand_row(stmt: &Stmt, tables: &PackTables, log: &mut Log) -> SubSub
             "-detail" => row.detail = leak_str(&next_text(words, &mut i)),
             "-synopsis" => row.synopsis = leak_str(&next_text(words, &mut i)),
             "-returns-object-class" => row.returns_object_class = true,
+            "-lists-member-names" => row.lists_member_names = true,
+            "-names-method-of" => {
+                let owner = next_text(words, &mut i);
+                row.names_method_of = method_subject(&owner, stmt.line, log);
+            }
             "-dialects" => {
                 let text = next_text(words, &mut i);
                 row.surface = parse_dialects(&text, stmt.line, log);
@@ -10129,7 +10199,7 @@ mod tests {
                 .map(|notice| notice.message.as_str())
                 .collect::<Vec<_>>(),
             vec![
-                "pack declares SpecTcl vocabulary 2.9; this loader knows 2.3 — \
+                "pack declares SpecTcl vocabulary 2.9; this loader knows 2.4 — \
                  newer words may be dropped"
             ]
         );
@@ -10146,7 +10216,7 @@ mod tests {
                 .collect::<Vec<_>>(),
             vec![
                 "`0.15` is not a SpecTcl vocabulary version (this loader knows \
-                 2.3); if it is the library's own version, it belongs in \
+                 2.4); if it is the library's own version, it belongs in \
                  `introduced_version`, not the `speclib` slot"
             ]
         );
@@ -10518,6 +10588,43 @@ mod tests {
             "declaring 1.2 clears every vocabulary notice: {:?}",
             declared.notices
         );
+    }
+
+    #[test]
+    fn prefix_values_and_reserved_words_load_at_both_levels() {
+        let body = "{\n command demo {\n \
+             arity 1\n \
+             arg 0 -values {readable writable} -closed\n \
+             arg_values_accept_prefix\n \
+             option -relief -takes relief -values {raised sunken} -closed -accept-prefix\n \
+             }\n command group {\n \
+             subcommand which {\n \
+             arity 1\n \
+             reserved_trailing_words 1\n \
+             reserved_trailing_surface tcl8.5+\n \
+             }\n }\n }\n";
+        let pack = evaluate_pack(&format!("speclib probe 2.4 {body}"));
+        assert!(pack.notices.is_empty(), "{:?}", pack.notices);
+        let command = |name: &str| pack.command(name).expect("the command loads").spec;
+        assert!(command("demo").arg_values_accept_prefix);
+        assert!(command("demo").options[0].value_accepts_prefix());
+        let sub = &command("group").subcommands[0];
+        assert_eq!(sub.reserved_trailing_words, 1);
+        for (release, words) in [("8.4", 0), ("8.5", 1), ("9.1", 1)] {
+            let query = SurfaceQuery::core(Family::Tcl, release);
+            assert_eq!(
+                sub.reserved_trailing_words_at(Some(query)),
+                words,
+                "{release}"
+            );
+        }
+
+        let older = evaluate_pack(&format!("speclib probe 2.3 {body}"));
+        let noticed = older
+            .notices
+            .iter()
+            .filter(|notice| notice.message.contains("is SpecTcl 2.4 vocabulary"));
+        assert_eq!(noticed.count(), 4, "{:?}", older.notices);
     }
 
     /// An `arity` row without lifecycle flags is the command's plain arity,
@@ -12233,6 +12340,43 @@ mod tests {
         );
         assert_eq!(sealed.prefixes, vec![(3, AppendedArity::Exactly(2))]);
         assert_eq!(sealed.plus_appends, vec![3]);
+    }
+
+    /// A word that is read and then written has both roles, one `arg` row each.
+    #[test]
+    fn a_further_arg_row_adds_a_role_at_both_scopes() {
+        let rows = "arg 0 -role VarRead -type String\n arg 0 -role VarWrite\n arg 1 -role VarWrite";
+        let pack = evaluate_pack(&format!(
+            "speclib probe 2.3 {{\n command demo {{\n arity 2\n {rows}\n \
+             subcommand take {{ arity 2\n {rows} }}\n }}\n}}"
+        ));
+        assert!(pack.notices.is_empty(), "{:?}", pack.notices);
+        let spec = pack.command("demo").expect("demo loads").spec;
+        let roles = [
+            (0, ArgRole::VarRead),
+            (0, ArgRole::VarWrite),
+            (1, ArgRole::VarWrite),
+        ];
+        assert_eq!(spec.arg_roles, roles);
+        assert_eq!(spec.subcommands[0].arg_roles, roles);
+    }
+
+    /// `safe_on_uninit {}` is a statement of its own: the variable must exist
+    /// in every dialect. A row whose members are all unknown says nothing.
+    #[test]
+    fn an_empty_safe_on_uninit_is_not_an_unwritten_one() {
+        let pack = evaluate_pack(
+            "speclib probe 2.3 {\n command must { arity 1\n safe_on_uninit {}\n \
+             subcommand sub { arity 1\n safe_on_uninit {} } }\n \
+             command open { arity 1 }\n command wrong { arity 1\n safe_on_uninit nosuch }\n}",
+        );
+        let safe = |name: &str| pack.command(name).expect("loads").spec.safe_on_uninit;
+        assert_eq!(safe("must"), Some(&[][..]));
+        let must = pack.command("must").expect("loads").spec;
+        assert_eq!(must.subcommands[0].safe_on_uninit, Some(&[][..]));
+        assert_eq!(safe("open"), None);
+        assert_eq!(safe("wrong"), None);
+        assert_eq!(pack.notices.len(), 1, "{:?}", pack.notices);
     }
 
     /// `arg N -plus-appends` fills `plus_append_args` at command and

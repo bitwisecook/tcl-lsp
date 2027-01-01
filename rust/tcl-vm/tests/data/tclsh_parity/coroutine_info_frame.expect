@@ -1,0 +1,122 @@
+==== 8.4 file ====
+none
+==== 8.4 stdin ====
+none
+==== 8.5 file ====
+none
+==== 8.5 stdin ====
+none
+==== 8.6 file ====
+outside 1
+start 2 1
+resumed 2 1
+co
+inner 4
+inner 4
+back 3
+outside 1
+start 3 1
+outer 2
+resumed 3 1
+nested
+inner 4
+inner 4
+back 3
+proc 2 0
+proc
+47
+==== 8.6 stdin ====
+outside 1
+start 2 1
+resumed 2 1
+co
+inner 4
+inner 4
+back 3
+outside 1
+start 3 1
+outer 2
+resumed 3 1
+nested
+inner 4
+inner 4
+back 3
+proc 2 0
+proc
+2
+==== 9.0 file ====
+outside 1
+start 2 1
+resumed 2 1
+co
+inner 4
+inner 4
+back 3
+outside 1
+start 3 1
+outer 2
+resumed 3 1
+nested
+inner 4
+inner 4
+back 3
+proc 2 0
+proc
+47
+==== 9.0 stdin ====
+outside 1
+start 2 1
+resumed 2 1
+co
+inner 4
+inner 4
+back 3
+outside 1
+start 3 1
+outer 2
+resumed 3 1
+nested
+inner 4
+inner 4
+back 3
+proc 2 0
+proc
+2
+==== 9.1 file ====
+outside 1
+start 2 1
+resumed 2 1
+co
+inner 4
+inner 4
+back 3
+outside 1
+start 3 1
+outer 2
+resumed 3 1
+nested
+inner 4
+inner 4
+back 3
+proc 2 0
+proc
+47
+==== 9.1 stdin ====
+outside 1
+start 2 1
+resumed 2 1
+co
+inner 4
+inner 4
+back 3
+outside 1
+start 3 1
+outer 2
+resumed 3 1
+nested
+inner 4
+inner 4
+back 3
+proc 2 0
+proc
+2

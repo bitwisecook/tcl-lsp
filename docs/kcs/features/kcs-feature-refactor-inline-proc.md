@@ -59,13 +59,16 @@ them. Splicing the written word into the body changes the value the body sees.
 | Refused | Reason |
 |---|---|
 | The body is more than one command | Several commands cannot be spliced into one caller word without changing how the caller parses. |
-| The body uses `return`, `break`, `continue`, `upvar`, `uplevel`, `global`, `variable`, `info level`, … | These act on the *call frame*. `return` in an inlined body returns from the caller. |
+| The body uses `return`, `break`, `continue`, `upvar`, `uplevel`, `global`, `variable`, `info level`, …, or runs a script in a frame of its own that observes the frames above it (`apply {{} {info level}}`) | These act on the *call frame*. `return` in an inlined body returns from the caller. |
 | The body assigns a variable | A proc's locals vanish when it returns; a caller's do not. The assignment would leak — and could overwrite a caller variable of the same name. |
 | The call passes the wrong number of arguments | Tcl would raise `wrong # args`; inlining must not silently make the call work. |
 | The body reads `args` | `args` is a *list*. No single spelling of a list means the same thing in every word context. |
+| The body is not in braces (`proc p {x} "puts \$x"`) | Tcl substitutes the text before the procedure exists, so the body is not what the file shows. |
 | An argument's value is not a plain word | Only a value with no whitespace, quotes, braces, brackets, `$`, `\`, `;`, or `#` can be written into the body verbatim and still mean itself. |
 | A parameter used in an `expr` operand is bound to a non-number | `expr {abc * 2}` reads `abc` as a function name, not as the string. |
 | A parameter used more than once is bound to a run-time value | `f [next]` with the body reading the parameter twice would call `next` twice. |
+| The body calls a proc by a name that the namespace of the call resolves differently | `puts [helper]` in `::app::run` calls `::app::helper`; at the top level `helper` is another command, or none. |
+| The body works in the namespace of the proc (`namespace …`, `proc`, `info commands`, `source`) and the call is in another one | `puts [namespace current]` in `::app::run` prints `::app`; at the top level it prints `::`. |
 
 Each of those questions is asked of the body's whole statement tree, not just
 its outermost command. A one-command body can still carry a script — `if {…}

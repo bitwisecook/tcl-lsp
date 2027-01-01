@@ -1,0 +1,330 @@
+==== 8.4 file ====
+==== 8.4 stdin ====
+==== 8.5 file ====
+==== 8.5 stdin ====
+==== 8.6 file ====
+==== 8.6 stdin ====
+==== 9.0 file ====
+array default set b(x) 1 => 1 can't array default set "b(x)": variable isn't array / TCL LOOKUP VARNAME b(x)
+array exists b => 0 1 / NONE
+info exists b(x) => 0 0 / NONE
+array names b => 0  / NONE
+info vars b => 0 b / NONE
+info exists b => 0 1 / NONE
+array default set c(x) 1 => 1 can't array default set "c(x)": variable isn't array / TCL LOOKUP VARNAME c(x)
+array default get c(x) => 1 "c(x)" isn't an array / TCL LOOKUP ARRAY c(x)
+array default exists c(x) => 1 "c(x)" isn't an array / TCL LOOKUP ARRAY c(x)
+array default unset c(x) => 1 "c(x)" isn't an array / TCL LOOKUP ARRAY c(x)
+array default exists c(no) => 0 0 / NONE
+array default unset c(no) => 0  / NONE
+array default set s(x) 1 => 1 can't array default set "s(x)": variable isn't array / TCL LOOKUP VARNAME s
+array default get s(x) => 1 "s(x)" isn't an array / TCL LOOKUP ARRAY s(x)
+array default exists s(x) => 0 0 / NONE
+array default unset s(x) => 0  / NONE
+array default unset nope::x => 0  / NONE
+array default exists nope::x => 0 0 / NONE
+array default get e => 1 "e" isn't an array / TCL LOOKUP ARRAY e
+array default exists e => 0 0 / NONE
+set e => 0 1 / NONE
+info exists e => 0 0 / NONE
+append e 1 => 0 11 / NONE
+unset e => 0  / NONE
+set e => 0 1 / NONE
+lappend e 2 => 0 1 2 / NONE
+unset e => 0  / NONE
+incr e 4 => 0 5 / NONE
+unset e => 0  / NONE
+expr {$e+1} => 0 2 / NONE
+string cat $e => 0 1 / NONE
+dict get $e x => 1 missing value to go with key / TCL VALUE DICTIONARY
+llength $e => 0 1 / NONE
+info exists e => 0 0 / NONE
+array size ::a => 0 0 / NONE
+dict set e k v => 1 missing value to go with key / TCL VALUE DICTIONARY
+foreach q $e {} => 0  / NONE
+lassign $e z => 0  / NONE
+array get ::a => 0  / NONE
+catch {unset e} => 0 1 / TCL UNSET VARNAME
+regsub 1 $e 2 e => 0 1 / NONE
+set e => 0 2 / NONE
+unset e => 0  / NONE
+unset e => 1 can't unset "e": no such variable / TCL UNSET VARNAME
+set ::a(x) => 0 1 / NONE
+lset e 0 5 => 0 5 / NONE
+set e => 0 5 / NONE
+set e => 0 5 / NONE
+unset e => 0  / NONE
+set e => 1 can't read "e": no such variable / TCL READ VARNAME
+set e => 0 9 / NONE
+uplevel 1 {set a(x)} => 0 9 / NONE
+set e => 1 can't read "e": no such variable / TCL READ VARNAME
+set e 3 => 1 can't set "e": upvar refers to element in deleted array / TCL WRITE VARNAME
+set m => 0 2
+incr m => 0 3
+list $l(k) $m => 0 3 3
+0 D
+00 D
+T z,q,read
+T z,q,read
+0 D
+04
+0 4
+array default get nosuch => 1 "nosuch" isn't an array / TCL LOOKUP ARRAY nosuch
+array default set nope::y 1 => 1 can't array default set "nope::y": parent namespace doesn't exist / TCL LOOKUP VARNAME nope::y
+array default get nope::y => 1 "nope::y" isn't an array / TCL LOOKUP ARRAY nope::y
+array default set zz 1 => 1 can't array default set "zz": variable isn't array / TCL WRITE ARRAY
+const ca(x) 2 => 1 can't make constant "ca(x)": name refers to an element in an array / TCL LOOKUP CONST
+cp => 1 can't make constant "ca(x)": name refers to an element in an array / TCL LOOKUP CONST
+const s 2 => 1 can't make constant "s": variable already exists / TCL LOOKUP CONST
+array set q {a 1}; const q 1 => 1 can't make constant "q": variable is array / TCL LOOKUP CONST
+const nope::x 1 => 1 can't const "nope::x": parent namespace doesn't exist / TCL LOOKUP VARNAME nope::x
+const k 1; const k 2 => 0  / NONE
+set k 3 => 1 can't set "k": variable is a constant / TCL WRITE VARNAME
+unset k => 1 can't unset "k": variable is a constant / TCL UNSET CONST
+const (a) 1 => 1 can't make constant "(a)": name refers to an element in an array / TCL LOOKUP CONST
+const nope::x(1) 1 => 1 can't const "nope::x(1)": parent namespace doesn't exist / TCL LOOKUP VARNAME nope::x
+p2 => 1 can't make constant "v": variable already exists / TCL LOOKUP CONST
+p3 => 1 can't set "w": variable is a constant / TCL WRITE VARNAME
+==== 9.0 stdin ====
+array default set b(x) 1 => 1 can't array default set "b(x)": variable isn't array / TCL LOOKUP VARNAME b(x)
+array exists b => 0 1 / NONE
+info exists b(x) => 0 0 / NONE
+array names b => 0  / NONE
+info vars b => 0 b / NONE
+info exists b => 0 1 / NONE
+array default set c(x) 1 => 1 can't array default set "c(x)": variable isn't array / TCL LOOKUP VARNAME c(x)
+array default get c(x) => 1 "c(x)" isn't an array / TCL LOOKUP ARRAY c(x)
+array default exists c(x) => 1 "c(x)" isn't an array / TCL LOOKUP ARRAY c(x)
+array default unset c(x) => 1 "c(x)" isn't an array / TCL LOOKUP ARRAY c(x)
+array default exists c(no) => 0 0 / NONE
+array default unset c(no) => 0  / NONE
+array default set s(x) 1 => 1 can't array default set "s(x)": variable isn't array / TCL LOOKUP VARNAME s
+array default get s(x) => 1 "s(x)" isn't an array / TCL LOOKUP ARRAY s(x)
+array default exists s(x) => 0 0 / NONE
+array default unset s(x) => 0  / NONE
+array default unset nope::x => 0  / NONE
+array default exists nope::x => 0 0 / NONE
+array default get e => 1 "e" isn't an array / TCL LOOKUP ARRAY e
+array default exists e => 0 0 / NONE
+set e => 0 1 / NONE
+info exists e => 0 0 / NONE
+append e 1 => 0 11 / NONE
+unset e => 0  / NONE
+set e => 0 1 / NONE
+lappend e 2 => 0 1 2 / NONE
+unset e => 0  / NONE
+incr e 4 => 0 5 / NONE
+unset e => 0  / NONE
+expr {$e+1} => 0 2 / NONE
+string cat $e => 0 1 / NONE
+dict get $e x => 1 missing value to go with key / TCL VALUE DICTIONARY
+llength $e => 0 1 / NONE
+info exists e => 0 0 / NONE
+array size ::a => 0 0 / NONE
+dict set e k v => 1 missing value to go with key / TCL VALUE DICTIONARY
+foreach q $e {} => 0  / NONE
+lassign $e z => 0  / NONE
+array get ::a => 0  / NONE
+catch {unset e} => 0 1 / TCL UNSET VARNAME
+regsub 1 $e 2 e => 0 1 / NONE
+set e => 0 2 / NONE
+unset e => 0  / NONE
+unset e => 1 can't unset "e": no such variable / TCL UNSET VARNAME
+set ::a(x) => 0 1 / NONE
+lset e 0 5 => 0 5 / NONE
+set e => 0 5 / NONE
+set e => 0 5 / NONE
+unset e => 0  / NONE
+set e => 1 can't read "e": no such variable / TCL READ VARNAME
+set e => 0 9 / NONE
+uplevel 1 {set a(x)} => 0 9 / NONE
+set e => 1 can't read "e": no such variable / TCL READ VARNAME
+set e 3 => 1 can't set "e": upvar refers to element in deleted array / TCL WRITE VARNAME
+set m => 0 2
+incr m => 0 3
+list $l(k) $m => 0 3 3
+0 D
+00 D
+T z,q,read
+T z,q,read
+0 D
+04
+0 4
+array default get nosuch => 1 "nosuch" isn't an array / TCL LOOKUP ARRAY nosuch
+array default set nope::y 1 => 1 can't array default set "nope::y": parent namespace doesn't exist / TCL LOOKUP VARNAME nope::y
+array default get nope::y => 1 "nope::y" isn't an array / TCL LOOKUP ARRAY nope::y
+array default set zz 1 => 1 can't array default set "zz": variable isn't array / TCL WRITE ARRAY
+const ca(x) 2 => 1 can't make constant "ca(x)": name refers to an element in an array / TCL LOOKUP CONST
+cp => 1 can't make constant "ca(x)": name refers to an element in an array / TCL LOOKUP CONST
+const s 2 => 1 can't make constant "s": variable already exists / TCL LOOKUP CONST
+array set q {a 1}; const q 1 => 1 can't make constant "q": variable is array / TCL LOOKUP CONST
+const nope::x 1 => 1 can't const "nope::x": parent namespace doesn't exist / TCL LOOKUP VARNAME nope::x
+const k 1; const k 2 => 0  / NONE
+set k 3 => 1 can't set "k": variable is a constant / TCL WRITE VARNAME
+unset k => 1 can't unset "k": variable is a constant / TCL UNSET CONST
+const (a) 1 => 1 can't make constant "(a)": name refers to an element in an array / TCL LOOKUP CONST
+const nope::x(1) 1 => 1 can't const "nope::x(1)": parent namespace doesn't exist / TCL LOOKUP VARNAME nope::x
+p2 => 1 can't make constant "v": variable already exists / TCL LOOKUP CONST
+p3 => 1 can't set "w": variable is a constant / TCL WRITE VARNAME
+==== 9.1 file ====
+array default set b(x) 1 => 1 can't array default set "b(x)": variable isn't array / TCL LOOKUP VARNAME b(x)
+array exists b => 0 1 / NONE
+info exists b(x) => 0 0 / NONE
+array names b => 0  / NONE
+info vars b => 0 b / NONE
+info exists b => 0 1 / NONE
+array default set c(x) 1 => 1 can't array default set "c(x)": variable isn't array / TCL LOOKUP VARNAME c(x)
+array default get c(x) => 1 "c(x)" isn't an array / TCL LOOKUP ARRAY c(x)
+array default exists c(x) => 1 "c(x)" isn't an array / TCL LOOKUP ARRAY c(x)
+array default unset c(x) => 1 "c(x)" isn't an array / TCL LOOKUP ARRAY c(x)
+array default exists c(no) => 0 0 / NONE
+array default unset c(no) => 0  / NONE
+array default set s(x) 1 => 1 can't array default set "s(x)": variable isn't array / TCL LOOKUP VARNAME s
+array default get s(x) => 1 "s(x)" isn't an array / TCL LOOKUP ARRAY s(x)
+array default exists s(x) => 0 0 / NONE
+array default unset s(x) => 0  / NONE
+array default unset nope::x => 0  / NONE
+array default exists nope::x => 0 0 / NONE
+array default get e => 1 "e" isn't an array / TCL LOOKUP ARRAY e
+array default exists e => 0 0 / NONE
+set e => 0 1 / NONE
+info exists e => 0 0 / NONE
+append e 1 => 0 11 / NONE
+unset e => 0  / NONE
+set e => 0 1 / NONE
+lappend e 2 => 0 1 2 / NONE
+unset e => 0  / NONE
+incr e 4 => 0 5 / NONE
+unset e => 0  / NONE
+expr {$e+1} => 0 2 / NONE
+string cat $e => 0 1 / NONE
+dict get $e x => 1 missing value to go with key / TCL VALUE DICTIONARY
+llength $e => 0 1 / NONE
+info exists e => 0 0 / NONE
+array size ::a => 0 0 / NONE
+dict set e k v => 1 missing value to go with key / TCL VALUE DICTIONARY
+foreach q $e {} => 0  / NONE
+lassign $e z => 0  / NONE
+array get ::a => 0  / NONE
+catch {unset e} => 0 1 / TCL UNSET VARNAME
+regsub 1 $e 2 e => 0 1 / NONE
+set e => 0 2 / NONE
+unset e => 0  / NONE
+unset e => 1 can't unset "e": no such variable / TCL UNSET VARNAME
+set ::a(x) => 0 1 / NONE
+lset e 0 5 => 0 5 / NONE
+set e => 0 5 / NONE
+set e => 0 5 / NONE
+unset e => 0  / NONE
+set e => 1 can't read "e": no such variable / TCL READ VARNAME
+set e => 0 9 / NONE
+uplevel 1 {set a(x)} => 0 9 / NONE
+set e => 1 can't read "e": no such variable / TCL READ VARNAME
+set e 3 => 1 can't set "e": upvar refers to element in deleted array / TCL WRITE VARNAME
+set m => 0 2
+incr m => 0 3
+list $l(k) $m => 0 3 3
+0 D
+00 D
+T z,q,read
+T z,q,read
+0 D
+04
+0 4
+array default get nosuch => 1 "nosuch" isn't an array / TCL LOOKUP ARRAY nosuch
+array default set nope::y 1 => 1 can't array default set "nope::y": parent namespace doesn't exist / TCL LOOKUP VARNAME nope::y
+array default get nope::y => 1 "nope::y" isn't an array / TCL LOOKUP ARRAY nope::y
+array default set zz 1 => 1 can't array default set "zz": variable isn't array / TCL WRITE ARRAY
+const ca(x) 2 => 1 can't make constant "ca(x)": name refers to an element in an array / TCL LOOKUP CONST
+cp => 1 can't make constant "ca(x)": name refers to an element in an array / TCL LOOKUP CONST
+const s 2 => 1 can't make constant "s": variable already exists / TCL LOOKUP CONST
+array set q {a 1}; const q 1 => 1 can't make constant "q": variable is array / TCL LOOKUP CONST
+const nope::x 1 => 1 can't const "nope::x": parent namespace doesn't exist / TCL LOOKUP VARNAME nope::x
+const k 1; const k 2 => 0  / NONE
+set k 3 => 1 can't set "k": variable is a constant / TCL WRITE VARNAME
+unset k => 1 can't unset "k": variable is a constant / TCL UNSET CONST
+const (a) 1 => 1 can't make constant "(a)": name refers to an element in an array / TCL LOOKUP CONST
+const nope::x(1) 1 => 1 can't const "nope::x(1)": parent namespace doesn't exist / TCL LOOKUP VARNAME nope::x
+p2 => 1 can't make constant "v": variable already exists / TCL LOOKUP CONST
+p3 => 1 can't set "w": variable is a constant / TCL WRITE VARNAME
+==== 9.1 stdin ====
+array default set b(x) 1 => 1 can't array default set "b(x)": variable isn't array / TCL LOOKUP VARNAME b(x)
+array exists b => 0 1 / NONE
+info exists b(x) => 0 0 / NONE
+array names b => 0  / NONE
+info vars b => 0 b / NONE
+info exists b => 0 1 / NONE
+array default set c(x) 1 => 1 can't array default set "c(x)": variable isn't array / TCL LOOKUP VARNAME c(x)
+array default get c(x) => 1 "c(x)" isn't an array / TCL LOOKUP ARRAY c(x)
+array default exists c(x) => 1 "c(x)" isn't an array / TCL LOOKUP ARRAY c(x)
+array default unset c(x) => 1 "c(x)" isn't an array / TCL LOOKUP ARRAY c(x)
+array default exists c(no) => 0 0 / NONE
+array default unset c(no) => 0  / NONE
+array default set s(x) 1 => 1 can't array default set "s(x)": variable isn't array / TCL LOOKUP VARNAME s
+array default get s(x) => 1 "s(x)" isn't an array / TCL LOOKUP ARRAY s(x)
+array default exists s(x) => 0 0 / NONE
+array default unset s(x) => 0  / NONE
+array default unset nope::x => 0  / NONE
+array default exists nope::x => 0 0 / NONE
+array default get e => 1 "e" isn't an array / TCL LOOKUP ARRAY e
+array default exists e => 0 0 / NONE
+set e => 0 1 / NONE
+info exists e => 0 0 / NONE
+append e 1 => 0 11 / NONE
+unset e => 0  / NONE
+set e => 0 1 / NONE
+lappend e 2 => 0 1 2 / NONE
+unset e => 0  / NONE
+incr e 4 => 0 5 / NONE
+unset e => 0  / NONE
+expr {$e+1} => 0 2 / NONE
+string cat $e => 0 1 / NONE
+dict get $e x => 1 missing value to go with key / TCL VALUE DICTIONARY
+llength $e => 0 1 / NONE
+info exists e => 0 0 / NONE
+array size ::a => 0 0 / NONE
+dict set e k v => 1 missing value to go with key / TCL VALUE DICTIONARY
+foreach q $e {} => 0  / NONE
+lassign $e z => 0  / NONE
+array get ::a => 0  / NONE
+catch {unset e} => 0 1 / TCL UNSET VARNAME
+regsub 1 $e 2 e => 0 1 / NONE
+set e => 0 2 / NONE
+unset e => 0  / NONE
+unset e => 1 can't unset "e": no such variable / TCL UNSET VARNAME
+set ::a(x) => 0 1 / NONE
+lset e 0 5 => 0 5 / NONE
+set e => 0 5 / NONE
+set e => 0 5 / NONE
+unset e => 0  / NONE
+set e => 1 can't read "e": no such variable / TCL READ VARNAME
+set e => 0 9 / NONE
+uplevel 1 {set a(x)} => 0 9 / NONE
+set e => 1 can't read "e": no such variable / TCL READ VARNAME
+set e 3 => 1 can't set "e": upvar refers to element in deleted array / TCL WRITE VARNAME
+set m => 0 2
+incr m => 0 3
+list $l(k) $m => 0 3 3
+0 D
+00 D
+T z,q,read
+T z,q,read
+0 D
+04
+0 4
+array default get nosuch => 1 "nosuch" isn't an array / TCL LOOKUP ARRAY nosuch
+array default set nope::y 1 => 1 can't array default set "nope::y": parent namespace doesn't exist / TCL LOOKUP VARNAME nope::y
+array default get nope::y => 1 "nope::y" isn't an array / TCL LOOKUP ARRAY nope::y
+array default set zz 1 => 1 can't array default set "zz": variable isn't array / TCL WRITE ARRAY
+const ca(x) 2 => 1 can't make constant "ca(x)": name refers to an element in an array / TCL LOOKUP CONST
+cp => 1 can't make constant "ca(x)": name refers to an element in an array / TCL LOOKUP CONST
+const s 2 => 1 can't make constant "s": variable already exists / TCL LOOKUP CONST
+array set q {a 1}; const q 1 => 1 can't make constant "q": variable is array / TCL LOOKUP CONST
+const nope::x 1 => 1 can't const "nope::x": parent namespace doesn't exist / TCL LOOKUP VARNAME nope::x
+const k 1; const k 2 => 0  / NONE
+set k 3 => 1 can't set "k": variable is a constant / TCL WRITE VARNAME
+unset k => 1 can't unset "k": variable is a constant / TCL UNSET CONST
+const (a) 1 => 1 can't make constant "(a)": name refers to an element in an array / TCL LOOKUP CONST
+const nope::x(1) 1 => 1 can't const "nope::x(1)": parent namespace doesn't exist / TCL LOOKUP VARNAME nope::x
+p2 => 1 can't make constant "v": variable already exists / TCL LOOKUP CONST
+p3 => 1 can't set "w": variable is a constant / TCL WRITE VARNAME

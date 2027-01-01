@@ -33,6 +33,10 @@ use bitflags::bitflags;
 use tcl_core_types::DiagCode;
 use tcl_dialect::model::SurfaceQuery;
 
+mod stored_text;
+
+pub use stored_text::{StoredText, stored_text};
+
 bitflags! {
     /// Properties carried by a tainted value — the taint *colour* lattice.
     ///
@@ -368,7 +372,9 @@ pub fn is_taint_source(
         {
             return true;
         }
-        if spec.traits.contains(Traits::TAINT_SOURCE_ZERO_ARGS) && args.is_empty() {
+        if spec.traits.contains(Traits::TAINT_SOURCE_ZERO_ARGS) && args.is_empty()
+            || reads_socket_option(spec, args, "-peername")
+        {
             return true;
         }
         // Tcl ensemble dispatch accepts a unique prefix (`chan g` ⇒ `gets`,
@@ -504,6 +510,18 @@ pub fn is_irules_data_getter(command: &str) -> bool {
         .any(|p| command.starts_with(p))
 }
 
+/// Whether the call is of a source that stores what it reads, so that its
+/// result is only a count: `gets $chan line`.
+#[must_use]
+pub fn gives_a_count(registry: &CommandRegistry, command: &str, args: &[&str]) -> bool {
+    registry.get(command).is_some_and(|spec| {
+        spec.traits.contains(Traits::TAINT_SOURCE)
+            && spec
+                .assigns_variable_at
+                .is_some_and(|at| args.len() > usize::from(at))
+    })
+}
+
 /// Return `true` when `command` (with optional subcommand in `args`)
 /// is a sanitiser — its return value is a fixed numeric type that
 /// cannot carry taint through it.
@@ -522,10 +540,34 @@ pub fn is_sanitiser(registry: &CommandRegistry, command: &str, args: &[&str]) ->
     let Some(spec) = registry.get(command) else {
         return false;
     };
-    matches!(
-        spec.return_type_for_call(args),
-        Some(TclType::Int | TclType::Boolean)
-    )
+    if reads_socket_option(spec, args, "-sockname")
+        || stored_text::converts_to_numbers(registry, command, args)
+    {
+        return true;
+    }
+    match spec.return_type_for_call(args) {
+        Some(TclType::Int | TclType::Boolean) => true,
+        // `socket` is a source itself.
+        Some(TclType::Channel) => !is_taint_source(registry, command, args, None),
+        _ => false,
+    }
+}
+
+/// Whether the call asks a socket for `name`: `-sockname`, this end's address,
+/// which the peer does not choose, or `-peername`, which it does. Tcl takes a
+/// prefix of the option.
+fn reads_socket_option(spec: &crate::CommandSpec, args: &[&str], name: &str) -> bool {
+    let sub = args.first().and_then(|word| spec.resolve_subcommand(word));
+    let (options, args) = match sub {
+        Some(sub) => (sub.options, &args[1..]),
+        None => (spec.options, args),
+    };
+    let &[_, option] = args else {
+        return false;
+    };
+    option.len() > 1
+        && name.starts_with(option)
+        && options.iter().any(|option| option.name == "-translation")
 }
 
 /// Single-pass taint-sink classification for a `(command, subcommand)`
@@ -1397,25 +1439,24 @@ y"}"#,
         assert_eq!(domain.output_sink, None);
     }
 
-    /// a unique-prefix abbreviation of a sink subcommand
-    /// (`HTTP::cookie ins` ⇒ `insert`) must still be classified as the
-    /// IRULE3002 sink — an exact `contains` let it dodge the check.
+    /// BIG-IP refuses `HTTP::cookie ins`, so only the full subcommand names
+    /// are sinks (#3490).
     #[test]
-    fn cookie_output_sink_matches_prefix_abbreviation() {
+    fn cookie_output_sink_takes_no_abbreviation() {
         let mut registry = CommandRegistry::build_default();
         registry.load_irules();
         let dialect = Some(SurfaceQuery::any_release(Family::F5Irules));
-        for abbr in ["ins", "inse", "insert", "rep", "replace"] {
-            let info = classify_taint_sinks(&registry, "HTTP::cookie", Some(abbr), dialect);
-            assert_eq!(
-                info.output_sink,
-                Some("IRULE3002"),
-                "`HTTP::cookie {abbr}` should resolve to a sink",
-            );
+        for (word, sink) in [
+            ("insert", Some("IRULE3002")),
+            ("replace", Some("IRULE3002")),
+            ("ins", None),
+            ("inse", None),
+            ("rep", None),
+            ("dom", None),
+        ] {
+            let info = classify_taint_sinks(&registry, "HTTP::cookie", Some(word), dialect);
+            assert_eq!(info.output_sink, sink, "`HTTP::cookie {word}`");
         }
-        // A non-sink subcommand (and its abbreviation) still isn't a sink.
-        let dom = classify_taint_sinks(&registry, "HTTP::cookie", Some("dom"), dialect);
-        assert_eq!(dom.output_sink, None);
     }
 
     /// The registry-driven setter-constraint table is

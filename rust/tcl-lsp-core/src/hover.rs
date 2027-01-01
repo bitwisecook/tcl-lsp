@@ -50,7 +50,7 @@ use tcl_dialect::model::surface_admits;
 
 use rustc_hash::FxHashSet;
 use tcl_cmd_core::regex::RegexFlags;
-use tcl_compiler::analyser::{AnalysisResult, ClassDef, ProcDef, VarDef};
+use tcl_compiler::analyser::{AnalysisResult, ClassDef, MethodDef, ProcDef, VarDef};
 use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
 use tcl_compiler::regex_source::{MAX_INSPECT_BYTES, PatternSource, regex_unit_bytes};
 use tcl_compiler::registry_invocation::segmented_command_arguments;
@@ -385,15 +385,28 @@ fn command_declaration_hover_at(
     ) {
         return Some(Hover::markdown(proc_hover_text_named(proc_def, &name)));
     }
-    let proc_def = crate::definition::resolve_called_proc(
+    if let Some(proc_def) = crate::definition::resolve_called_proc(
         analysis,
         source,
         &namespace,
         word,
         cursor_offset,
         ctx,
-    )?;
-    Some(Hover::markdown(proc_hover_text(proc_def)))
+    ) {
+        return Some(Hover::markdown(proc_hover_text(proc_def)));
+    }
+    let made = crate::definition::materialised_proc_called_at(analysis, cursor_offset)?;
+    let signature = if made.params_computed {
+        // Its parameter list is a run-time value, so none is shown.
+        format!("```tcl\nproc {} ...\n```", made.qualified_name)
+    } else {
+        proc_hover_text(made)
+    };
+    let factory = source.get(made.name_span.start() as usize..made.name_span.end() as usize)?;
+    let factory = factory.lines().next().unwrap_or_default();
+    Some(Hover::markdown(format!(
+        "{signature}\n\nCreated by:\n\n```tcl\n{factory}\n```"
+    )))
 }
 
 /// Variable hover at the cursor: a `$`-prefixed read first (surfacing the
@@ -642,6 +655,7 @@ fn proven_text_at_token(
                 external_call_sites: None,
                 declared_commands: Some(&declared),
                 source_binding_files: None,
+                other_irules: None,
             },
         )
     });
@@ -897,6 +911,43 @@ pub fn hover_with_profile(
     hover_in_program(source, line, character, analysis, registry, profile, None)
 }
 
+/// Hover on a word whose span names a namespace, a test, a constraint or a
+/// match mode.
+///
+/// A word naming a namespace — span-precise, so it is asked
+/// before every word-based resolver AND it is **definitive**: once the
+/// cursor is provably inside a registry-declared `ArgRole::NamespaceName`
+/// argument, a proc, class, or built-in command of the same spelling is
+/// not what it refers to.  Tcl keeps namespaces in their own symbol
+/// space, so falling through on an empty local answer produced *command*
+/// documentation for `namespace exists string` whenever `::string` was
+/// declared in a sibling document — and, because that is a `Some`, the
+/// server returned it and never consulted the cross-document namespace
+/// tier at all.  `None` here means "no
+/// local answer", which is exactly the signal that tier needs.
+fn symbol_hover(
+    source: &str,
+    analysis: &AnalysisResult,
+    registry: &CommandRegistry,
+    line: u32,
+    character: u32,
+) -> PositionHover {
+    let text = if let Some(cell) =
+        crate::namespace_symbol::namespace_cell_at(source, analysis, line, character)
+    {
+        crate::namespace_symbol::namespace_hover_text(analysis, &cell)
+    } else if let Some(name) =
+        crate::test_symbol::test_name_at_position(source, analysis, line, character)
+    {
+        crate::test_symbol::hover_text(source, analysis, Some(registry), name, &[])
+    } else {
+        return PositionHover::FallThrough;
+    };
+    text.map_or(PositionHover::Abstain, |text| {
+        PositionHover::Answer(Hover::markdown(text))
+    })
+}
+
 /// The body of [`hover_with_profile`] / [`hover_in_program`], stated once over
 /// the [`crate::definition::CallResolution`] both build.
 fn hover_impl(
@@ -940,24 +991,12 @@ fn hover_impl(
         return None;
     }
 
-    // A word naming a namespace — span-precise, so it is asked
-    // before every word-based resolver AND it is **definitive**: once the
-    // cursor is provably inside a registry-declared `ArgRole::NamespaceName`
-    // argument, a proc, class, or built-in command of the same spelling is
-    // not what it refers to.  Tcl keeps namespaces in their own symbol
-    // space, so falling through on an empty local answer produced *command*
-    // documentation for `namespace exists string` whenever `::string` was
-    // declared in a sibling document — and, because that is a `Some`, the
-    // server returned it and never consulted the cross-document namespace
-    // tier at all.  `None` here means "no
-    // local answer", which is exactly the signal that tier needs.
-    if let Some(cell) =
-        crate::namespace_symbol::namespace_cell_at(source, analysis, line, character)
-    {
-        return crate::namespace_symbol::namespace_hover_text(analysis, &cell).map(Hover::markdown);
-    }
-
     let hover_registry = registry.unwrap_or_else(|| crate::registry_for_dialect_profile(profile));
+    match symbol_hover(source, analysis, hover_registry, line, character) {
+        PositionHover::Answer(hover) => return Some(hover),
+        PositionHover::Abstain => return None,
+        PositionHover::FallThrough => {}
+    }
     if let Some(hover) = registry_pattern_format_hover(
         source,
         line,
@@ -994,6 +1033,22 @@ fn hover_impl(
     // only the pair `widget make` dispatches.
     if let Some(hover) = ensemble_subcommand_hover(source, line, character, analysis, ctx) {
         return Some(hover);
+    }
+
+    let definition = crate::definition_words::DefinitionPosition {
+        source,
+        line,
+        character,
+        offset: cursor_offset,
+        analysis,
+        registry: hover_registry,
+        profile,
+    };
+    if let Some(text) = crate::definition_words::definition_word_hover(definition, &word) {
+        // `constructor` and `destructor` are also the names of what they
+        // declare.
+        let member = class_member_hover_text(analysis, &word, cursor_offset);
+        return Some(Hover::markdown(member.unwrap_or(text)));
     }
 
     // Proc and alias hover follow C Tcl's command resolution
@@ -1048,7 +1103,9 @@ fn hover_impl(
         {
             return Some(Hover::markdown(text));
         }
-        if let Some(text) = builtin_command_hover_text(registry, &word, analysis, cursor_offset) {
+        if let Some(text) =
+            builtin_command_hover_text(registry, &word, analysis, cursor_offset, dialect)
+        {
             return Some(Hover::markdown(text));
         }
     }
@@ -1060,45 +1117,6 @@ fn hover_impl(
     None
 }
 
-/// Resolve an unqualified command `name` at byte offset `cursor_offset` to its
-/// qualified registry spec via the document's `namespace import`s
-/// (`namespace import ::tcltest::*` → `test` resolves to `tcltest::test`).
-/// Mirrors the analyser's imported-command body resolution, respecting the
-/// import's **scope** and **source order**: only an import made at global scope
-/// (`ns == "::"`, in effect everywhere via Tcl's unqualified-name fallback) and
-/// positioned *before* the hovered word applies — a nested-namespace import
-/// (e.g. inside `namespace eval ns { … }`) or one appearing after the cursor
-/// must not retroactively resolve a bare name here.  Returns the qualified name
-/// and its spec, or `None`.  Only unqualified names are resolved.
-fn resolve_imported_command<'r>(
-    registry: &'r CommandRegistry,
-    name: &str,
-    analysis: &AnalysisResult,
-    cursor_offset: u32,
-) -> Option<(String, &'r tcl_registry::CommandSpec)> {
-    if name.contains("::") {
-        return None;
-    }
-    // Iterate imports newest-first (`namespace_imports` is in source order): when
-    // several in-scope imports could provide the same bare name, Tcl's later
-    // `namespace import` (notably `-force`) wins, so the most recent one before
-    // the cursor is the effective binding.
-    for imp in analysis.namespace_imports.iter().rev() {
-        if imp.ns != "::" || imp.range.end() > cursor_offset {
-            continue;
-        }
-        let Some(candidate) =
-            tcl_cmd_core::namespace::imported_command_candidate(&imp.pattern, name)
-        else {
-            continue;
-        };
-        if let Some(spec) = registry.get(&candidate) {
-            return Some((candidate, spec));
-        }
-    }
-    None
-}
-
 /// Render a hover snippet for a built-in command name.
 /// Looks up `name` in the registry, uses the matched spec's
 /// `hover.summary` / `synopsis` to produce a markdown block.
@@ -1107,20 +1125,21 @@ fn builtin_command_hover_text(
     name: &str,
     analysis: &AnalysisResult,
     cursor_offset: u32,
+    dialect: Option<SurfaceQuery<'_>>,
 ) -> Option<String> {
-    use std::borrow::Cow;
     use std::fmt::Write;
     // Resolve the head through the document's `namespace import`s: a bare
     // `test` under `namespace import ::tcltest::*` hovers as `tcltest::test`
     // (mirrors the analyser's imported-command body resolution, scoped + ordered
     // to imports actually in effect at the cursor).
-    let (name, spec): (Cow<'_, str>, _) = if let Some(spec) = registry.get(name) {
-        (Cow::Borrowed(name), spec)
-    } else {
-        let (qual, spec) = resolve_imported_command(registry, name, analysis, cursor_offset)?;
-        (Cow::Owned(qual), spec)
-    };
+    let (name, spec) = crate::command_head::spec_at(registry, name, analysis, cursor_offset)?;
     let name = name.as_ref();
+    // Tcl's own command, where a package has one of the same name for another
+    // release.
+    let spec = registry
+        .get_for_surface(name, dialect)
+        .filter(|own| spec.required_package.is_some() && own.required_package.is_none())
+        .unwrap_or(spec);
     // A command whose *bare* spelling only works inside a `TclOO` method
     // context (`link` / `my` / `next` / `nextto` / `self` /
     // `classvariable`) has no hover anywhere else: at the top level real Tcl
@@ -1135,14 +1154,26 @@ fn builtin_command_hover_text(
     if !crate::oo_dispatch::OoFrame::at(analysis, cursor_offset).admits(registry, name) {
         return None;
     }
-    let hover = spec.hover.as_ref()?;
-    let mut out = format!("**`{name}`** — built-in command\n");
-    if !hover.summary.is_empty() {
-        let _ = write!(out, "\n{}\n", hover.summary);
-    }
-    if let Some(synopsis) = hover.synopsis.first() {
-        let _ = write!(out, "\n```tcl\n{synopsis}\n```\n");
-    }
+    let mut out = if let Some(hover) = spec.hover.as_ref() {
+        let mut out = format!("**`{name}`** — built-in command\n");
+        if !hover.summary.is_empty() {
+            let _ = write!(out, "\n{}\n", hover.summary);
+        }
+        if let Some(synopsis) = hover.synopsis.first() {
+            let _ = write!(out, "\n```tcl\n{synopsis}\n```\n");
+        }
+        out
+    } else {
+        // A pack need not document a command to declare its shape.
+        let origin = registry.pack_origin(spec)?;
+        let mut out = format!("**`{name}`** — command from the `{}` pack\n", origin.pack);
+        if let Some(synopsis) = spec.primary_synopsis(None) {
+            let _ = write!(out, "\n```tcl\n{synopsis}\n```\n");
+        } else {
+            let _ = write!(out, "\nArguments: {}\n", argument_count_text(spec.arity));
+        }
+        out
+    };
     if !spec.subcommands.is_empty() {
         let mut names: Vec<&str> = spec.subcommands.iter().map(|s| s.name).collect();
         names.sort_unstable();
@@ -1182,6 +1213,31 @@ fn builtin_command_hover_text(
         }
     }
     Some(out)
+}
+
+/// The argument counts `arity` accepts, for a command with no synopsis.
+fn argument_count_text(arity: tcl_registry::Arity) -> String {
+    let (min, max) = (arity.min, arity.max);
+    let range = if max == tcl_registry::Arity::UNLIMITED {
+        if min == 0 {
+            "any number".to_owned()
+        } else {
+            format!("{min} or more")
+        }
+    } else if min == max {
+        min.to_string()
+    } else {
+        format!("{min} to {max}")
+    };
+    let stepped = if arity.step > 1 {
+        format!("{range}, in steps of {}", arity.step)
+    } else {
+        range
+    };
+    match arity.also_exact {
+        Some(exact) => format!("{exact}, or {stepped}"),
+        None => stepped,
+    }
 }
 
 /// Augment a command's `EventRequires` with namespace-backed profile
@@ -1280,16 +1336,11 @@ fn subcommand_hover_text(
     cursor_word: &str,
     dialect: Option<SurfaceQuery<'_>>,
 ) -> Option<String> {
-    use std::fmt::Write;
     let line_text = source.split('\n').nth(line as usize)?;
     let chars: Vec<char> = line_text.chars().collect();
     let col = utf16_col_to_char_col(line_text, character).min(chars.len());
     let prefix: String = chars[..col].iter().collect();
-    let tokens: Vec<&str> = prefix.split_whitespace().collect();
-    if tokens.is_empty() {
-        return None;
-    }
-    let cmd_name = tokens[0];
+    let cmd_name = innermost_open_command(&prefix).split_whitespace().next()?;
     // The cursor word IS the subcommand — use it directly as
     // the lookup key.  The prefix-tokenised second token might
     // be a partial (if cursor is mid-word).
@@ -1304,6 +1355,16 @@ fn subcommand_hover_text(
     // Resolve unique-prefix abbreviations (`string le` ⇒ `length`) like Tcl,
     // honouring the active dialect for the prefix's uniqueness.
     let sub = spec.resolve_subcommand_for_dialect(sub_name, dialect)?;
+    Some(subcommand_text(registry, spec, cmd_name, sub))
+}
+
+pub(crate) fn subcommand_text(
+    registry: &CommandRegistry,
+    spec: &tcl_registry::CommandSpec,
+    cmd_name: &str,
+    sub: &tcl_registry::SubCommand,
+) -> String {
+    use std::fmt::Write;
     let mut out = format!("**`{cmd_name} {}`** — subcommand\n", sub.name);
     if let Some(hover) = sub.hover.as_ref() {
         if !hover.summary.is_empty() {
@@ -1312,10 +1373,40 @@ fn subcommand_hover_text(
         if let Some(synopsis) = hover.synopsis.first() {
             let _ = write!(out, "\n```tcl\n{synopsis}\n```\n");
         }
-    } else {
+    } else if sub.detail.is_empty() {
         let _ = write!(out, "\nSubcommand of `{cmd_name}`.\n");
+        if let Some(synopsis) = sub
+            .primary_synopsis()
+            .filter(|_| registry.pack_origin(spec).is_some())
+        {
+            let _ = write!(out, "\n```tcl\n{synopsis}\n```\n");
+        }
+    } else {
+        let _ = write!(out, "\n{}\n", sub.detail);
+        if !sub.synopsis.is_empty() {
+            let _ = write!(out, "\n```tcl\n{}\n```\n", sub.synopsis);
+        }
     }
-    Some(out)
+    out
+}
+
+/// The part of `prefix` after its last unclosed `[`: the command being
+/// written at its end.
+fn innermost_open_command(prefix: &str) -> &str {
+    let mut open = Vec::new();
+    let mut escaped = false;
+    for (at, c) in prefix.char_indices() {
+        match c {
+            _ if escaped => escaped = false,
+            '\\' => escaped = true,
+            '[' => open.push(at + 1),
+            ']' => {
+                open.pop();
+            }
+            _ => {}
+        }
+    }
+    open.last().map_or(prefix, |&at| &prefix[at..])
 }
 
 /// Render a hover for a command inside a scoped command environment — a
@@ -2698,8 +2789,49 @@ fn proc_hover_text(proc_def: &ProcDef) -> String {
 
 /// [`proc_hover_text`] under the command name the call reaches.
 fn proc_hover_text_named(proc_def: &ProcDef, name: &str) -> String {
-    let params: Vec<String> = proc_def
-        .params
+    let sig = format!("proc {name} {{{}}} {{...}}", params_text(&proc_def.params));
+    signature_with_doc(&sig, "", &proc_def.doc)
+}
+
+/// The hover of a method: its declaration, `heading` with the class that
+/// provides it, and its comment. `note` follows the heading.
+fn method_hover_text(label: &str, class_q: &str, method: &MethodDef, note: &str) -> String {
+    let name = &method.name;
+    let sig = if let Some((target, args)) = &method.forward_target {
+        let words: Vec<&str> = std::iter::once(target.as_str())
+            .chain(args.iter().map(String::as_str))
+            .collect();
+        format!("forward {name} {}", words.join(" "))
+    } else if method.params_computed {
+        format!("{label} {name} ...")
+    } else {
+        format!("{label} {name} {{{}}} {{...}}", params_text(&method.params))
+    };
+    let heading = format!("**{label}** `{class_q}::{name}`{note}");
+    signature_with_doc(&sig, &heading, &method.doc)
+}
+
+fn constructor_hover_text(class_q: &str, constructor: &MethodDef) -> String {
+    let kind = &constructor.kind;
+    let sig = format!("{kind} {{{}}} {{...}}", params_text(&constructor.params));
+    let heading = format!("**{kind}** of `{class_q}`");
+    signature_with_doc(&sig, &heading, &constructor.doc)
+}
+
+fn signature_with_doc(sig: &str, heading: &str, doc: &str) -> String {
+    let mut parts = vec![format!("```tcl\n{sig}\n```")];
+    if !heading.is_empty() {
+        parts.push(heading.to_owned());
+    }
+    if !doc.is_empty() {
+        parts.push(format_docstring(doc));
+    }
+    parts.join("\n\n")
+}
+
+/// A parameter list as Tcl writes it, without the outer braces.
+pub(crate) fn params_text(params: &[tcl_compiler::signature_scan::types::ParamDef]) -> String {
+    let params: Vec<String> = params
         .iter()
         .map(|p| {
             if p.has_default {
@@ -2710,18 +2842,7 @@ fn proc_hover_text_named(proc_def: &ProcDef, name: &str) -> String {
             }
         })
         .collect();
-    let sig = format!("proc {name} {{{}}} {{...}}", params.join(" "));
-    let mut parts = vec![format!("```tcl\n{sig}\n```")];
-    if !proc_def.doc.is_empty() {
-        // Render `@param` / `@return` /
-        // `@brief` tagged docstrings as structured Markdown
-        // sections rather than the raw harvested text.  Lines
-        // that don't carry a tag fall through into the
-        // description block, preserving free-form comments
-        // for procs that don't use Doxygen-style tags.
-        parts.push(format_docstring(&proc_def.doc));
-    }
-    parts.join("\n\n")
+    params.join(" ")
 }
 
 /// Parse a raw docstring and render it as Markdown for LSP
@@ -3046,6 +3167,7 @@ fn infer_var_type_and_taint(
             external_call_sites: None,
             declared_commands: Some(&declared),
             source_binding_files: None,
+            other_irules: None,
         },
     );
     let first_use = tcl_compiler::shimmer::first_use_commitments_for_cu(&unit, registry);
@@ -3254,20 +3376,18 @@ fn class_member_hover_text(
         if let Some(m) = class_def.methods.get(target) {
             let note = oo_method_resolution_note(analysis, qname, target)
                 .map_or(String::new(), |n| format!("  \n{n}"));
-            return Some(format!(
-                "**method** `{qname}::{name}` ({nparam} param(s)){note}{linked_note}",
-                name = m.name,
-                nparam = m.params.len(),
+            return Some(method_hover_text(
+                "method",
+                qname,
+                m,
+                &format!("{note}{linked_note}"),
             ));
         }
         if let Some(m) = class_def.class_methods.get(target) {
             let note = oo_method_resolution_note(analysis, qname, target)
                 .map_or(String::new(), |n| format!("  \n{n}"));
-            return Some(format!(
-                "**classmethod** `{qname}::{name}` ({nparam} param(s)){note}{linked_note}",
-                name = m.name,
-                nparam = m.params.len(),
-            ));
+            let note = format!("{note}{linked_note}");
+            return Some(method_hover_text("classmethod", qname, m, &note));
         }
         if let Some(p) = class_def.properties.get(target) {
             return Some(format!(
@@ -3283,11 +3403,7 @@ fn class_member_hover_text(
         .first()
         .filter(|c| c.is_declared_by_keyword(word))
     {
-        let nparam = ctor.params.len();
-        return Some(format!(
-            "**{}** of `{qname}` ({nparam} param(s))",
-            ctor.kind
-        ));
+        return Some(constructor_hover_text(qname, ctor));
     }
     if let Some(dtor) = class_def
         .destructor
@@ -3331,11 +3447,7 @@ fn member_declaration_hover_text(
     let note = |label: &str, m: &tcl_compiler::analyser::types::MethodDef| {
         let suffix = oo_method_resolution_note(analysis, qname, &m.name)
             .map_or(String::new(), |n| format!("  \n{n}"));
-        format!(
-            "**{label}** `{qname}::{name}` ({nparam} param(s)){suffix}",
-            name = m.name,
-            nparam = m.params.len(),
-        )
+        method_hover_text(label, qname, m, &suffix)
     };
     match kind {
         MemberSel::Method => class_def.methods.get(word).map(|m| note("method", m)),
@@ -3412,27 +3524,59 @@ fn method_dispatch_hover(
         return ControlFlow::Continue(());
     };
 
-    if let Some(class_q) = crate::definition::receiver_class_from_bindings_at(
-        analysis,
-        &inst,
-        is_dollar,
-        cursor_offset,
-    ) && let Some(text) =
-        obj_method_hover_text(analysis, class_q, &method, true, registry, profile)
+    let head = if is_dollar {
+        format!("${inst}")
+    } else {
+        inst.clone()
+    };
+    let site = crate::oo_dispatch::CallSite {
+        source,
+        line,
+        character,
+        offset: cursor_offset,
+    };
+    if let Some(member) =
+        crate::oo_dispatch::called_member(analysis, &head, std::slice::from_ref(&method), site)
+        && let Some(class_q) = member.provider
+        && member.def.is_declared_by_keyword(&member.def.kind)
+    {
+        let text = constructor_hover_text(class_q, member.def);
+        return ControlFlow::Break(Some(Hover::markdown(text)));
+    }
+
+    if let Some(class_q) =
+        crate::definition::receiver_instance_class_at(analysis, &inst, is_dollar, cursor_offset)
+        && let Some(text) =
+            obj_method_hover_text(analysis, class_q, &method, true, registry, profile)
     {
         return ControlFlow::Break(Some(Hover::markdown(text)));
     }
 
-    // `my method` dispatch uses the enclosing class, including a class
-    // declared across separate `oo::define` blocks.
-    if crate::definition::is_self_dispatch_keyword(&inst)
-        && let Some(class_q) = crate::definition::enclosing_class_at(analysis, cursor_offset)
+    // `my method` and `[self] method` dispatch use the enclosing class,
+    // including a class declared across separate `oo::define` blocks.
+    let config = tcl_lexer::LexerConfig::for_profile(Some(profile));
+    if (crate::definition::is_self_dispatch_keyword(&inst)
+        || crate::definition::is_self_receiver_call(&inst, config))
+        && let Some((class_q, _)) =
+            crate::definition::self_dispatch_class_at(analysis, source, cursor_offset)
         && let Some(text) =
             obj_method_hover_text(analysis, class_q, &method, false, registry, profile)
     {
         return ControlFlow::Break(Some(Hover::markdown(text)));
     }
-    ControlFlow::Continue(())
+    let at = crate::definition_words::DefinitionPosition {
+        source,
+        line,
+        character,
+        offset: cursor_offset,
+        analysis,
+        registry: registry.unwrap_or_else(|| crate::registry_for_dialect_profile(profile)),
+        profile,
+    };
+    crate::oo_words::object_word_hover(at, (&inst, &method, is_dollar))
+        .map_or(ControlFlow::Continue(()), |text| {
+            ControlFlow::Break(Some(Hover::markdown(text)))
+        })
 }
 
 /// The one-line method summary for a dispatch whose **provider was resolved
@@ -3459,8 +3603,7 @@ fn method_dispatch_hover(
 pub fn cross_document_method_hover(
     receiver_class_q: &str,
     provider_q: &str,
-    method_name: &str,
-    nparams: usize,
+    method: &MethodDef,
     is_classmethod: bool,
 ) -> Hover {
     let label = if is_classmethod {
@@ -3473,9 +3616,7 @@ pub fn cross_document_method_hover(
     } else {
         format!("  \n_inherited from `{provider_q}`_")
     };
-    Hover::markdown(format!(
-        "**{label}** `{provider_q}::{method_name}` ({nparams} param(s)){note}"
-    ))
+    Hover::markdown(method_hover_text(label, provider_q, method, &note))
 }
 
 fn obj_method_hover_text(
@@ -3498,15 +3639,30 @@ fn obj_method_hover_text(
             };
             let suffix = oo_resolution_note_for_provider(analysis, class_q, provider_q, method)
                 .map_or(String::new(), |n| format!("  \n{n}"));
-            return Some(format!(
-                "**{label}** `{provider_q}::{name}` ({nparam} param(s)){suffix}",
-                name = m.name,
-                nparam = m.params.len(),
-            ));
+            return Some(method_hover_text(label, provider_q, m, &suffix));
         }
-        return None;
+        // A base class only the registry knows.
+        return analysis
+            .class_hierarchy()
+            .mro_map
+            .get(class_q)?
+            .iter()
+            .filter(|ancestor| !analysis.all_classes.contains_key(*ancestor))
+            .find_map(|ancestor| {
+                registry_method_hover_text(analysis, ancestor, method, registry?, profile)
+            })
+            .map(|text| format!("{text}  \n_inherited by `{class_q}`_"));
     }
-    let registry = registry?;
+    registry_method_hover_text(analysis, class_q, method, registry?, profile)
+}
+
+fn registry_method_hover_text(
+    analysis: &AnalysisResult,
+    class_q: &str,
+    method: &str,
+    registry: &CommandRegistry,
+    profile: &'static tcl_dialect::DialectProfile,
+) -> Option<String> {
     let package_version = registry.get(class_q).and_then(|spec| {
         crate::document_floor::DocumentFloor::new(analysis, profile).for_spec(spec)
     });
@@ -4184,9 +4340,13 @@ mod tests {
     fn irules_command_hover_lists_valid_events() {
         let mut registry = CommandRegistry::build_default();
         registry.load_surface(SurfaceLayer::Core(Family::F5Irules, ""));
-        if let Some(text) =
-            builtin_command_hover_text(&registry, "ASM::is_authenticated", &analyse(""), u32::MAX)
-        {
+        if let Some(text) = builtin_command_hover_text(
+            &registry,
+            "ASM::is_authenticated",
+            &analyse(""),
+            u32::MAX,
+            None,
+        ) {
             assert!(text.contains("**Valid events**"), "{text}");
             assert!(text.contains("ASM_REQUEST_BLOCKING"), "{text}");
             assert!(text.contains("**Requires**: profile ASM"), "{text}");
@@ -4206,6 +4366,7 @@ mod tests {
             "DIAMETER::retransmission_default",
             &analyse(""),
             u32::MAX,
+            None,
         )
         .expect("hover");
         assert!(
@@ -5496,8 +5657,8 @@ moved 1 2
     #[test]
     fn builtin_command_hover_surfaces_summary_from_registry() {
         let registry = tcl_registry::CommandRegistry::build_default();
-        let t =
-            builtin_command_hover_text(&registry, "puts", &analyse(""), u32::MAX).expect("hover");
+        let t = builtin_command_hover_text(&registry, "puts", &analyse(""), u32::MAX, None)
+            .expect("hover");
         assert!(t.contains("built-in command"), "{t}");
         assert!(t.contains("`puts`"), "{t}");
     }
@@ -5505,8 +5666,8 @@ moved 1 2
     #[test]
     fn builtin_command_hover_lists_subcommands() {
         let registry = tcl_registry::CommandRegistry::build_default();
-        let t =
-            builtin_command_hover_text(&registry, "string", &analyse(""), u32::MAX).expect("hover");
+        let t = builtin_command_hover_text(&registry, "string", &analyse(""), u32::MAX, None)
+            .expect("hover");
         assert!(t.contains("Subcommands:"), "{t}");
         assert!(t.contains("length"), "{t}");
     }
@@ -5515,8 +5676,14 @@ moved 1 2
     fn builtin_command_hover_returns_none_for_unknown() {
         let registry = tcl_registry::CommandRegistry::build_default();
         assert!(
-            builtin_command_hover_text(&registry, "totallyMadeUpCommand", &analyse(""), u32::MAX,)
-                .is_none()
+            builtin_command_hover_text(
+                &registry,
+                "totallyMadeUpCommand",
+                &analyse(""),
+                u32::MAX,
+                None
+            )
+            .is_none()
         );
     }
 
@@ -5800,7 +5967,7 @@ moved 1 2
         let h = hover(src, 3, 22, &analysis, None).expect("hover");
         assert!(h.value.contains("**method**"), "{}", h.value);
         assert!(h.value.contains("C::greet"), "{}", h.value);
-        assert!(h.value.contains("1 param"), "{}", h.value);
+        assert!(h.value.contains("method greet {who}"), "{}", h.value);
         assert!(!h.value.contains("linked from"), "{}", h.value);
     }
 
@@ -5901,7 +6068,7 @@ moved 1 2
         let h = hover(src, 1, 13, &analysis, None).expect("hover");
         assert!(h.value.contains("**method**"), "{}", h.value);
         assert!(h.value.contains("::Foo::plain"), "{}", h.value);
-        assert!(h.value.contains("1 param"), "{}", h.value);
+        assert!(h.value.contains("method plain {a}"), "{}", h.value);
     }
 
     #[test]
@@ -5918,7 +6085,7 @@ moved 1 2
         let h = hover(src, 4, 13, &analysis, None).expect("hover");
         assert!(h.value.contains("**method**"), "{}", h.value);
         assert!(h.value.contains("::Foo::reopened"), "{}", h.value);
-        assert!(h.value.contains("1 param"), "{}", h.value);
+        assert!(h.value.contains("method reopened {val}"), "{}", h.value);
     }
 
     #[test]

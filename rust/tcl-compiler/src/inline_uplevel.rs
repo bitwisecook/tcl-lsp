@@ -28,7 +28,8 @@ use std::collections::HashMap;
 use crate::ir::{Module, Procedure, Script, Statement};
 use crate::lowering::Lowerer;
 use tcl_registry::frame_effect::{FrameArgLayout, FrameLevel};
-use tcl_registry::{CommandRegistry, FRAME_REACH_TRAITS};
+use tcl_registry::hooks::LoweringHookId;
+use tcl_registry::{CommandRegistry, FRAME_REACH_TRAITS, Traits};
 
 /// Recognised passthrough proc shape used by the rewriter.
 #[derive(Debug, Clone)]
@@ -131,7 +132,11 @@ fn static_passthrough_body(proc: &Procedure, registry: &CommandRegistry) -> Opti
             body,
             ..
         } if !*absolute && *frame_shift == 1 => {
-            if body_has_frame_reach(body, registry) || body_has_completion_escape(body) {
+            // A copy would share the positions of a carried script in it.
+            if crate::carried::contains_carried(body)
+                || body_has_frame_reach(body, registry)
+                || body_has_completion_escape(body, registry)
+            {
                 None
             } else {
                 Some(body.clone())
@@ -152,7 +157,10 @@ fn static_passthrough_body(proc: &Procedure, registry: &CommandRegistry) -> Opti
 /// The actual frame-reach check still runs on the *callsite's*
 /// inlined body inside the rewriter — at detector time we only
 /// confirm the dispatcher's surface shape.
-fn param_body_passthrough_param(proc: &Procedure, registry: &CommandRegistry) -> Option<String> {
+pub(crate) fn param_body_passthrough_param(
+    proc: &Procedure,
+    registry: &CommandRegistry,
+) -> Option<String> {
     if proc.params.len() != 1 {
         return None;
     }
@@ -355,16 +363,31 @@ pub fn possible_traits(
 /// `break`/`continue`; `catch` absorbs every non-`OK` code, so its body
 /// can never contribute an escape.
 #[must_use]
-pub fn body_has_completion_escape(script: &Script) -> bool {
-    script.statements.iter().any(|s| {
-        statement_has_completion_escape(
-            s,
-            Escape {
-                returns: true,
-                in_loop: false,
-            },
-        )
-    })
+pub fn body_has_completion_escape(script: &Script, registry: &CommandRegistry) -> bool {
+    let mut escapes = body_iter_escape(
+        script,
+        Escape {
+            returns: true,
+            in_loop: false,
+        },
+    );
+    crate::ir::for_each_statement(script, &mut |stmt| {
+        escapes = escapes || substitution_escapes(stmt, registry);
+    });
+    escapes
+}
+
+/// Whether a substitution of `stmt` runs a `return`, `break` or `continue`.
+fn substitution_escapes(stmt: &Statement, registry: &CommandRegistry) -> bool {
+    crate::ir_helpers::evaluated_command_substitutions(stmt, registry)
+        .all_commands()
+        .filter_map(|words| registry.get(words.first()?.literal()?))
+        .any(|spec| {
+            spec.lowering_hook == Some(LoweringHookId::Return)
+                || spec
+                    .traits
+                    .intersects(Traits::BREAKS_LOOP | Traits::CONTINUES_LOOP)
+        })
 }
 
 /// True if a `break` or `continue` leaves *script* itself. A procedure turns
@@ -402,6 +425,7 @@ fn statement_has_completion_escape(stmt: &Statement, escape: Escape) -> bool {
         // `return` propagates to the proc boundary regardless of any
         // enclosing loop, so it always escapes the body.
         Statement::Return { .. } => escape.returns,
+        Statement::Barrier { .. } if stmt.is_return_barrier() => escape.returns,
         // A bare `break`/`continue` escapes unless a loop *inside the
         // body* absorbs it.
         Statement::Call { .. } | Statement::Barrier { .. }
@@ -493,18 +517,107 @@ pub fn inline_uplevel_passthrough(module: &mut Module, registry: &CommandRegistr
     if candidates.is_empty() {
         return;
     }
+    let inlining = Inlining {
+        candidates,
+        returning: ProcedureReturns::of(module, registry),
+        registry,
+    };
+    let mut next = crate::carried::next_free(module);
     let mut top = std::mem::take(&mut module.top_level);
-    rewrite_script_in_place(&mut top, &candidates, "::", registry);
+    rewrite_script_in_place(&mut top, &inlining, "::", &mut next);
     module.top_level = top;
     let proc_qnames: Vec<String> = module.procedures.keys().cloned().collect();
     for qname in proc_qnames {
         let caller_ns = namespace_of(&qname);
         if let Some(proc) = module.procedures.get_mut(&qname) {
             let mut body = std::mem::take(&mut proc.body);
-            rewrite_script_in_place(&mut body, &candidates, &caller_ns, registry);
+            rewrite_script_in_place(&mut body, &inlining, &caller_ns, &mut next);
             proc.body = body;
         }
     }
+}
+
+/// What a rewrite of the module's callsites reads.
+struct Inlining<'a> {
+    candidates: HashMap<String, PassthroughShape>,
+    returning: ProcedureReturns,
+    registry: &'a CommandRegistry,
+}
+
+/// The module's procedures, each with whether a call to it only ever returns
+/// a value or raises: a `return -code return` in one ends the script that
+/// calls it, which a spliced body would carry on to its caller.
+struct ProcedureReturns(HashMap<String, bool>);
+
+impl ProcedureReturns {
+    fn of(module: &Module, registry: &CommandRegistry) -> Self {
+        let completes = |procedure: &Procedure| {
+            let mut completes = true;
+            crate::ir::for_each_statement(&procedure.body, &mut |stmt| {
+                completes = completes
+                    && !stmt.is_return_barrier()
+                    && command_heads(stmt, registry).iter().all(|head| {
+                        head.as_deref()
+                            .and_then(|head| registry.get(head))
+                            .is_none_or(|spec| {
+                                spec.lowering_hook != Some(LoweringHookId::Return)
+                                    && !spec.traits.contains(Traits::REPLACES_FRAME)
+                            })
+                    });
+            });
+            completes
+        };
+        Self(
+            module
+                .procedures
+                .iter()
+                .map(|(name, procedure)| {
+                    let redefined = module.redefined_procedures.contains(name);
+                    (name.clone(), !redefined && completes(procedure))
+                })
+                .collect(),
+        )
+    }
+
+    /// Whether every command `body` runs is a registry command under its own
+    /// name, or a procedure of the module that returns no other way.
+    fn all_complete(&self, body: &Script, namespace: &str, registry: &CommandRegistry) -> bool {
+        let mut complete = true;
+        crate::ir::for_each_statement(body, &mut |stmt| {
+            complete = complete
+                && command_heads(stmt, registry).iter().all(|head| {
+                    let Some(head) = head else {
+                        return false;
+                    };
+                    let found =
+                        crate::naming::resolve_command_with::<&str, _>(namespace, &[], head, |q| {
+                            self.0.contains_key(q)
+                        });
+                    found.map_or_else(|| registry.get(head).is_some(), |name| self.0[&name])
+                });
+        });
+        complete
+    }
+}
+
+/// The heads of the commands `stmt` calls and its words and scripts run,
+/// `None` for one computed at run time.
+fn command_heads(stmt: &Statement, registry: &CommandRegistry) -> Vec<Option<String>> {
+    let words = crate::ir_helpers::statement_command_words(stmt);
+    let scripts = words
+        .as_ref()
+        .map(|words| crate::ir_helpers::commands_of_scripts(words, registry, None));
+    let embedded = crate::ir_helpers::evaluated_command_substitutions(stmt, registry);
+    words
+        .iter()
+        .chain(
+            scripts
+                .iter()
+                .flat_map(crate::ir_helpers::EvaluatedCommandSubstitutions::all_commands),
+        )
+        .chain(embedded.all_commands())
+        .map(|words| Some(words.first()?.literal()?.to_owned()))
+        .collect()
 }
 
 fn namespace_of(qname: &str) -> String {
@@ -524,34 +637,34 @@ fn namespace_of(qname: &str) -> String {
 
 fn rewrite_script_in_place(
     script: &mut Script,
-    candidates: &HashMap<String, PassthroughShape>,
+    inlining: &Inlining<'_>,
     namespace: &str,
-    registry: &CommandRegistry,
+    next: &mut u32,
 ) {
     for stmt in &mut script.statements {
-        rewrite_statement_in_place(stmt, candidates, namespace, registry);
+        rewrite_statement_in_place(stmt, inlining, namespace, next);
     }
 }
 
 fn rewrite_statement_in_place(
     stmt: &mut Statement,
-    candidates: &HashMap<String, PassthroughShape>,
+    inlining: &Inlining<'_>,
     namespace: &str,
-    registry: &CommandRegistry,
+    next: &mut u32,
 ) {
     // First recurse into nested scripts so the inner-most rewrites
     // happen before the outer one.
     walk_nested_scripts(
         stmt,
         |body, ns| {
-            rewrite_script_in_place(body, candidates, ns, registry);
+            rewrite_script_in_place(body, inlining, ns, next);
         },
         namespace,
     );
 
     // Then attempt to rewrite this statement itself if it's a
     // matching callsite.
-    let replacement = try_inline_callsite(stmt, candidates, namespace, registry);
+    let replacement = try_inline_callsite(stmt, inlining, namespace, next);
     if let Some(new_stmt) = replacement {
         *stmt = new_stmt;
     }
@@ -559,10 +672,15 @@ fn rewrite_statement_in_place(
 
 fn try_inline_callsite(
     stmt: &Statement,
-    candidates: &HashMap<String, PassthroughShape>,
+    inlining: &Inlining<'_>,
     namespace: &str,
-    registry: &CommandRegistry,
+    next: &mut u32,
 ) -> Option<Statement> {
+    let Inlining {
+        candidates,
+        returning,
+        registry,
+    } = inlining;
     let (command, args, span, tokens) = match stmt {
         Statement::Call {
             command,
@@ -591,12 +709,12 @@ fn try_inline_callsite(
 
     match shape {
         PassthroughShape::Static { body } => {
-            if !args.is_empty() {
+            if !args.is_empty() || !returning.all_complete(body, namespace, registry) {
                 return None;
             }
             Some(Statement::Block {
                 span,
-                body: body.clone(),
+                body: carried_copy(body, next),
                 namespace: namespace.to_string(),
                 tokens: tokens.clone(),
                 error_context: None,
@@ -628,10 +746,19 @@ fn try_inline_callsite(
                 return None;
             }
             let literal = &args[0];
-            // The literal's text follows its opening brace.
-            let offset = tk.argv[1].start() + 1;
-            let inlined = lower_literal_script(literal, offset, namespace, registry);
-            if body_has_frame_reach(&inlined, registry) || body_has_completion_escape(&inlined) {
+            // Edits are made where the statements say they stand, so the script
+            // must read in the file as it does here: a backslash-newline does
+            // not. The word's span ends before its closing brace.
+            let word = tk.argv[1];
+            if (word.end() - word.start()) as usize != literal.len() + 1 {
+                return None;
+            }
+            let inlined =
+                lower_literal_script(literal, word.start() + 1, namespace, registry, next);
+            if body_has_frame_reach(&inlined, registry)
+                || body_has_completion_escape(&inlined, registry)
+                || !returning.all_complete(&inlined, namespace, registry)
+            {
                 return None;
             }
             Some(Statement::Block {
@@ -718,18 +845,38 @@ where
 
 /// Lower a brace-literal script into a [`Script`] for the inline
 /// rewriter. Used by the `ParamBody` rewrite path to materialise
-/// the callsite's brace-literal body before splicing.
+/// the callsite's brace-literal body before splicing. A carried script inside
+/// it goes at `next`.
 fn lower_literal_script(
     literal: &str,
     offset: u32,
     namespace: &str,
     registry: &CommandRegistry,
+    next: &mut u32,
 ) -> Script {
     let mut lowerer = Lowerer::with_config(
         registry,
         tcl_lexer::LexerConfig::for_profile(registry.profile()),
     );
-    lowerer.lower_into_script_at(literal, offset, namespace)
+    let (script, free) = lowerer.lower_into_script_at(literal, offset, *next, namespace);
+    *next = free;
+    script
+}
+
+/// A copy of a passthrough procedure's body at positions of its own: one
+/// caller's facts must not edit text every caller runs (#3289).
+fn carried_copy(body: &Script, next: &mut u32) -> Script {
+    let mut copy = body.clone();
+    let spans = || body.statements.iter().map(Statement::span);
+    let (Some(start), Some(end)) = (
+        spans().map(tcl_lexer::Span::start).min(),
+        spans().map(tcl_lexer::Span::end).max(),
+    ) else {
+        return copy;
+    };
+    crate::lattice_rebase::rebase_script(&mut copy, i64::from(*next) - i64::from(start));
+    *next = crate::carried::after(*next, (end - start) as usize);
+    copy
 }
 
 #[cfg(test)]

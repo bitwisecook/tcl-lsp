@@ -22,10 +22,16 @@ use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use tcl_compiler::analyser::namespace_exports::admits;
 use tcl_compiler::analyser::{AnalysisResult, indirection::in_effect_within};
+use tcl_lsp_core::import_rename::lost_export;
 use tcl_lsp_core::package_resolver::{PackagePrefer, PackageResolver};
+use tcl_lsp_core::rename::WorkspaceTextEdit;
+use tcl_lsp_core::rename_safety::RenameRefusal;
 use tcl_lsp_core::source_graph::RunPoint;
-use tcl_lsp_core::workspace_index::{SourceOrder, WorkspaceIndex, WorkspacePackageRequire};
+use tcl_lsp_core::workspace_index::{
+    SourceOrder, WorkspaceIndex, WorkspaceInvocation, WorkspacePackageRequire,
+};
 
 use crate::canonical_file_uri;
 
@@ -61,6 +67,26 @@ impl Selection {
             }
         });
     }
+}
+
+/// A command's rename. `covered` is the document whose own edits are made
+/// from its text, or empty.
+#[derive(Clone, Copy)]
+struct Renamed<'a> {
+    qualified: &'a str,
+    new_name: &'a str,
+    covered: &'a str,
+}
+
+fn refusal(reason: String) -> RenameRefusal {
+    RenameRefusal {
+        reason,
+        range: None,
+    }
+}
+
+fn file_name(uri: &str) -> &str {
+    uri.rsplit('/').next().unwrap_or(uri)
 }
 
 pub(super) struct Navigation<'a> {
@@ -247,13 +273,20 @@ impl<'a> Navigation<'a> {
         qualified: &str,
         new_name: &str,
         origin: RunPoint<'_>,
-        mut intents: Vec<tcl_lsp_core::rename::WorkspaceTextEdit>,
-    ) -> Option<Vec<tcl_lsp_core::rename::WorkspaceTextEdit>> {
+        covered: &str,
+        mut intents: Vec<WorkspaceTextEdit>,
+    ) -> Result<Option<Vec<WorkspaceTextEdit>>, RenameRefusal> {
+        let renamed = Renamed {
+            qualified,
+            new_name,
+            covered,
+        };
         let Some(scope) = self.symbol(qualified, origin) else {
-            return Some(intents);
+            intents.extend(self.import_rename_edits(renamed, None)?);
+            return Ok(Some(intents));
         };
         if scope.ambiguous || scope.selected.is_empty() {
-            return None;
+            return Ok(None);
         }
         let bodies: HashMap<_, _> = self
             .index
@@ -291,101 +324,162 @@ impl<'a> Navigation<'a> {
             site == Site::Selected
         });
         if ambiguous {
-            return None;
+            return Ok(None);
         }
-        self.add_import_rename_edits(qualified, new_name, &scope, &mut intents)?;
-        Some(intents)
+        intents.extend(self.import_rename_edits(renamed, Some(&scope))?);
+        Ok(Some(intents))
     }
 
-    fn add_import_rename_edits(
+    /// The edits that let every import of the command, and every call through
+    /// one, follow its rename.
+    fn import_rename_edits(
         &self,
-        qualified: &str,
-        new_name: &str,
-        scope: &SymbolScope,
-        intents: &mut Vec<tcl_lsp_core::rename::WorkspaceTextEdit>,
-    ) -> Option<()> {
-        use tcl_lsp_core::rename::WorkspaceTextEdit;
+        renamed: Renamed<'_>,
+        scope: Option<&SymbolScope>,
+    ) -> Result<Vec<WorkspaceTextEdit>, RenameRefusal> {
+        let Renamed {
+            qualified,
+            new_name,
+            covered,
+        } = renamed;
+        let (own, old_name) = tcl_compiler::naming::key_holder_and_tail(qualified);
+        let own = tcl_compiler::naming::normalise_qualified_name(own);
+        let site = |point: RunPoint<'_>| {
+            scope.map_or(Site::Selected, |scope| {
+                scope.site(self, point.uri, point.at, point.enclosing_body)
+            })
+        };
         let imports: Vec<_> = self
             .index
-            .exact_imports_of(qualified)
+            .imports_taking(qualified)
             .into_iter()
-            .filter(|link| {
-                link.import_gate.as_ref().is_some_and(|gate| {
-                    scope.site(self, &link.uri, gate.at, gate.enclosing_body) == Site::Selected
-                })
-            })
+            .filter(|import| site(import.point()) == Site::Selected)
             .collect();
-        if imports.is_empty() {
-            return Some(());
-        }
-        if imports
+        let mut namespaces: HashSet<String> = imports
             .iter()
-            .any(|link| self.index.import_name_conflicts(link, new_name))
-        {
-            return None;
-        }
-
-        let (_, old_name) = tcl_compiler::naming::key_holder_and_tail(qualified);
-        let mut exported = false;
-        for export in self
-            .index
-            .exports_of(qualified)
-            .filter(|export| scope.is_provider(&export.uri))
-        {
-            if export.pattern == old_name {
-                exported = true;
-                intents.push(WorkspaceTextEdit {
-                    uri: export.uri.clone(),
-                    span: export.range,
-                    new_text: new_name.to_owned(),
+            .map(|import| tcl_compiler::naming::normalise_qualified_name(&import.ns))
+            .collect();
+        let mut edits = Vec::new();
+        for import in &imports {
+            if !admits(&import.tail, new_name) && import.word.is_none() {
+                return Err(refusal(format!(
+                    "`namespace import {}::{}` in {} does not match `{new_name}`",
+                    import.source_ns,
+                    import.tail,
+                    file_name(&import.uri)
+                )));
+            }
+            if self.index.name_taken_in(&import.uri, &import.ns, new_name) {
+                return Err(refusal(format!(
+                    "the import in {} would then meet the command `{new_name}` that `{}` already \
+                     has",
+                    file_name(&import.uri),
+                    import.ns
+                )));
+            }
+            if let Some(span) = import.word.filter(|_| import.uri != covered) {
+                edits.push(WorkspaceTextEdit {
+                    uri: import.uri.clone(),
+                    span,
+                    new_text: tcl_compiler::naming::qualify(&import.source_ns, new_name),
                 });
-            } else if export.matches(new_name) {
-                exported = true;
             }
         }
-        if !exported {
-            return None;
+        if !imports.is_empty() {
+            self.add_imported_calls(renamed, &namespaces, site, &mut edits)?;
         }
+        namespaces.insert(own.clone());
+        if let Some(uri) = self.index.forgets_by_name(&namespaces, old_name)
+            && uri != covered
+        {
+            return Err(refusal(format!(
+                "{} takes the import away with `namespace forget`, which would keep the old name",
+                file_name(uri)
+            )));
+        }
+        let provides =
+            |ns: &str, uri: &str| ns != own || scope.is_none_or(|scope| scope.is_provider(uri));
+        match self
+            .index
+            .export_words_after_rename(&namespaces, (old_name, new_name), provides)
+        {
+            Ok(words) => edits.extend(words.into_iter().filter(|(uri, _)| *uri != covered).map(
+                |(uri, span)| WorkspaceTextEdit {
+                    uri: uri.to_owned(),
+                    span,
+                    new_text: new_name.to_owned(),
+                },
+            )),
+            Err((ns, pattern)) if !imports.is_empty() => {
+                return Err(refusal(lost_export(&ns, &pattern, new_name)));
+            }
+            Err(_) => {}
+        }
+        Ok(edits)
+    }
 
+    fn add_imported_calls(
+        &self,
+        renamed: Renamed<'_>,
+        importing: &HashSet<String>,
+        site: impl Fn(RunPoint<'_>) -> Site,
+        edits: &mut Vec<WorkspaceTextEdit>,
+    ) -> Result<(), RenameRefusal> {
+        let Renamed {
+            qualified,
+            new_name,
+            covered,
+        } = renamed;
+        let old_name = tcl_compiler::naming::key_tail(qualified);
+        let at = |call: &WorkspaceInvocation| (call.uri.clone(), call.range.start());
         let direct: HashSet<_> = self
             .index
-            .invocations_of(qualified, "")
+            .invocations_of(qualified, covered)
             .into_iter()
-            .map(|call| (call.uri.as_str(), call.range.start()))
+            .map(at)
             .collect();
-        for (call, proven) in self.index.calls_with_exact_import(qualified, &imports) {
-            if direct.contains(&(call.uri.as_str(), call.range.start())) {
+        let through = self.index.calls_through_imports(qualified);
+        let proven: HashSet<_> = through.iter().map(|call| at(call)).collect();
+        // A call the workspace links to the command without a live import.
+        let unproven = self
+            .index
+            .linked_invocations_of(qualified, covered)
+            .into_iter()
+            .filter(|call| {
+                !proven.contains(&at(call))
+                    && tcl_compiler::naming::key_tail(&call.name) == old_name
+                    && call.resolution_candidates.iter().any(|name| {
+                        let (ns, _) = tcl_compiler::naming::key_holder_and_tail(name);
+                        importing.contains(&tcl_compiler::naming::normalise_qualified_name(ns))
+                    })
+            });
+        for call in through.iter().copied().chain(unproven) {
+            if call.uri == covered || direct.contains(&at(call)) {
                 continue;
             }
-            let Some(name) = call
-                .name
-                .rsplit("::")
-                .next()
-                .filter(|name| *name == old_name)
-            else {
-                continue;
-            };
-            let point = RunPoint {
+            match site(RunPoint {
                 uri: &call.uri,
                 at: call.range.start(),
                 enclosing_body: call.enclosing_body,
-            };
-            match scope.site(self, point.uri, point.at, point.enclosing_body) {
+            }) {
                 Site::Other => continue,
-                Site::Ambiguous => return None,
-                Site::Selected => {}
+                Site::Selected if proven.contains(&at(call)) && !call.indirect => {}
+                Site::Selected | Site::Ambiguous => {
+                    return Err(refusal(format!(
+                        "{} calls `{}` through an import that may be another command there",
+                        file_name(&call.uri),
+                        call.name
+                    )));
+                }
             }
-            if !proven || call.indirect || !call.rename_safe {
-                return None;
-            }
-            let prefix = &call.name[..call.name.len() - name.len()];
-            intents.push(WorkspaceTextEdit {
+            let prefix = &call.name[..call.name.len() - old_name.len()];
+            edits.push(WorkspaceTextEdit {
                 uri: call.uri.clone(),
                 span: call.range,
                 new_text: format!("{prefix}{new_name}"),
             });
         }
-        Some(())
+        Ok(())
     }
 
     fn routes(
@@ -543,6 +637,23 @@ pub(super) enum Site {
 impl SymbolScope {
     pub(super) fn is_provider(&self, uri: &str) -> bool {
         self.selected.contains(uri)
+    }
+
+    /// Whether the code at `at` gets the command from another release: its
+    /// file is a part of one, or requires one.
+    pub(super) fn is_of_another_release(
+        &self,
+        navigation: &Navigation<'_>,
+        point: RunPoint<'_>,
+    ) -> bool {
+        let is_part = self
+            .providers
+            .values()
+            .any(|files| files.contains(point.uri));
+        let requires = || !navigation.routes(point, Some(&self.names), true).is_empty();
+        !self.ambiguous
+            && (is_part || requires())
+            && self.site(navigation, point.uri, point.at, point.enclosing_body) == Site::Other
     }
 
     pub(super) fn site(

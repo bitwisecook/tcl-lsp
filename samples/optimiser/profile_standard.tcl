@@ -96,7 +96,7 @@ puts always
 
 # O108: aggressive DCE
 set rolling 1
-set rolling [expr {$rolling + 1}]
+incr rolling
 set rolling 5
 puts 5
 
@@ -131,7 +131,7 @@ proc sum_list {lst} {
 
 
 # -------------
-# optimised: 22 rewrite(s)
+# optimised: 23 rewrite(s)
 # O114  Use incr instead of set/expr
 # O100  Inline the constant value of 'count' proved at this read
 # O117  Simplify string length zero-check
@@ -153,4 +153,5 @@ proc sum_list {lst} {
 # O102  Forward literal load of 'b' from its single reaching definition
 # O102  Forward literal load of 'c' from its single reaching definition
 # O102  Forward literal load of 'stale' from its single reaching definition
+# O114  Use incr instead of set/expr
 # O102  Forward literal load of 'rolling' from its single reaching definition

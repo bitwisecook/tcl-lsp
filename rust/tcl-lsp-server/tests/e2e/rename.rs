@@ -367,8 +367,8 @@ fn rejects_proc_collision() {
     let uri = unique_uri("tcl");
     let src = "proc greet {name} { puts \"Hello $name\" }\nproc hello {name} { puts \"Hi $name\" }\ngreet World\n";
     lsp.open_ready(&uri, src);
-    let result = lsp.rename(&uri, 0, 6, "hello");
-    assert!(rename_edits(&result).is_empty());
+    let refusal = lsp.rename_error(&uri, 0, 6, "hello").to_string();
+    assert!(refusal.contains("already exists"), "{refusal}");
 }
 
 #[test]
@@ -879,5 +879,60 @@ fn did_rename_files_retires_the_old_path_and_keeps_source_rehoming() {
         &mut lsp,
         &new_uri,
         "after the rename the re-homed definition must follow the file",
+    );
+}
+
+#[test]
+fn the_mapped_name_in_a_script_word_renames_its_command() {
+    let source = "namespace eval n {
+    proc work {x} {return $x}
+    namespace ensemble create -map {go work}
+}
+eval {n go a}
+";
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, source);
+    let edits = rename_edits(&lsp.rename(&uri, 4, 9, "fresh"));
+    let mut lines: Vec<u64> = edits[&uri]
+        .iter()
+        .filter_map(|edit| edit["range"]["start"]["line"].as_u64())
+        .collect();
+    lines.sort_unstable();
+    assert_eq!(lines, [1, 2]);
+}
+
+#[test]
+fn a_procedure_of_another_file_is_not_renamed_with_one_of_a_namespace() {
+    let mut lsp = Lsp::tcl();
+    let (main, lib) = (unique_uri("tcl"), unique_uri("tcl"));
+    lsp.open_ready(&lib, "proc work a {return $a}\n");
+    lsp.open_ready(
+        &main,
+        "eval [list work 3]\nnamespace eval app {proc work a {return new$a}}\n",
+    );
+    let refusal = lsp.rename_error(&main, 0, 12, "fresh").to_string();
+    assert!(
+        refusal.contains("another command with this name"),
+        "{refusal}"
+    );
+}
+
+#[test]
+fn a_call_that_finds_a_command_of_another_file_by_a_namespace_path_is_refused() {
+    let mut lsp = Lsp::tcl();
+    let (main, lib) = (unique_uri("tcl"), unique_uri("tcl"));
+    lsp.open_ready(
+        &lib,
+        "proc workp a {return $a}\nnamespace eval appp {proc workp a {return new$a}}\n",
+    );
+    lsp.open_ready(
+        &main,
+        "proc run {} {namespace eval pp {\n    namespace path ::appp\n    workp 1\n}}\nrun\n",
+    );
+    let refusal = lsp.rename_error(&main, 2, 4, "fresh").to_string();
+    assert!(
+        refusal.contains("another command with the same name"),
+        "{refusal}"
     );
 }

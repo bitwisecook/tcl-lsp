@@ -39,7 +39,10 @@ use std::rc::Rc;
 
 use tcl_runtime_api::{Code, Completion, FatalTail};
 
-use crate::command::{completion_from_tcl_error, completion_options, opt_get, options_dict};
+use crate::cmd_frames::ScriptFrame;
+use crate::command::{
+    completion_from_tcl_error, completion_options, opt_get, options_dict, with_carried,
+};
 use crate::interp::{Vm, err, ok};
 use crate::value::Value;
 
@@ -70,6 +73,8 @@ struct Handler {
 struct TryPlan {
     handlers: Vec<Handler>,
     finally: Option<Value>,
+    /// Where `info frame` places each handler's script, then `finally`'s.
+    frames: Vec<ScriptFrame>,
     /// The release compiles this `try` (`TclCompileTryCmd`), whose matched
     /// clause binds its own variables before a `-` script falls through,
     /// where the command (`TryPostBody`) binds those of the clause whose
@@ -114,6 +119,7 @@ impl TryState {
 /// `Vm.pending.try_phase` by `cmd_try`/[`advance_try`], drained into a try activation
 /// (see [`Frame::new_try`](crate::exec::Frame::new_try)).
 pub(crate) struct TryReq {
+    pub(crate) location: ScriptFrame,
     pub(crate) script: crate::compiled::CompiledUnit,
     pub(crate) state: TryState,
 }
@@ -145,22 +151,25 @@ fn code_word_to_int(spec: &str) -> Option<i64> {
     }
 }
 
-/// Append `-during prior` to an error's options dict (TIP 329 exception
-/// chaining): the superseded exception's options ride along on the new one.
-/// Replaces an existing `-during` (a handler over a handler) rather than dup it.
+/// `options` with `-during prior` (TIP 329 exception chaining): the superseded
+/// exception's options ride along on the new one, which carries all of them as
+/// if a script had set them (`During`, `tclCmdMZ.c`).
 fn add_during(options: &Value, prior: &Value) -> Value {
-    let mut out: Vec<Value> = options.as_list().map_or_default(|l| (*l).clone());
-    let mut i = 0;
-    while i + 1 < out.len() {
-        if &*out[i].to_str() == "-during" {
-            out[i + 1] = prior.clone();
-            return Value::list(out);
+    let mut code_and_level = Vec::with_capacity(4);
+    let mut carried = Vec::new();
+    if let Ok(items) = options.as_list() {
+        for [key, value] in items.as_slice().as_chunks::<2>().0 {
+            let pairs = match &*key.to_str() {
+                "-code" | "-level" => &mut code_and_level,
+                "-during" => continue,
+                _ => &mut carried,
+            };
+            pairs.extend([key.clone(), value.clone()]);
         }
-        i += 2;
     }
-    out.push(Value::string("-during"));
-    out.push(prior.clone());
-    Value::list(out)
+    carried.extend([Value::string("-during"), prior.clone()]);
+    carried.extend(code_and_level);
+    Value::list(carried)
 }
 
 /// `bad completion code "X": must be ok, error, return, break, continue, or an
@@ -313,16 +322,30 @@ fn cmd_try(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         Ok(parsed) => parsed,
         Err(e) => return e,
     };
+    let evaluation = vm.script_evaluation(std::slice::from_ref(body));
+    let evaluates_word = compiled.is_some_and(|compiled| compiled.script_word.is_some());
+    let location = if evaluates_word {
+        ScriptFrame::Eval
+    } else {
+        vm.command_body_frame(args, 0, compiled.is_some())
+    };
+    // Each handler is four words, its script the last.
+    let mut scripts: Vec<usize> = (0..handlers.len()).map(|index| 4 * index + 4).collect();
+    scripts.extend(finally.is_some().then(|| args.len() - 1));
     let plan = Rc::new(TryPlan {
+        frames: scripts
+            .into_iter()
+            .map(|word| vm.command_body_frame(args, word, compiled.is_some()))
+            .collect(),
         handlers,
         finally,
         compiled: compiled.is_some(),
-        evaluates_word: compiled.is_some_and(|compiled| compiled.script_word.is_some()),
+        evaluates_word,
     });
-    let evaluation = vm.script_evaluation(std::slice::from_ref(body));
     match vm.prepare_script_commands_as(&body.to_str(), evaluation) {
         Ok(prepared) if prepared.prefix.is_some() => {
             vm.pending.try_phase = Some(TryReq {
+                location,
                 script: prepared.prefix.expect("checked above"),
                 state: TryState {
                     plan,
@@ -434,6 +457,7 @@ fn advance_after_body(vm: &mut Vm, plan: &Rc<TryPlan>, body_comp: Completion<Val
             let evaluation = vm.script_evaluation(std::slice::from_ref(&plan.handlers[b].script));
             match vm.prepare_script_commands_as(&plan.handlers[b].script.to_str(), evaluation) {
                 Ok(prepared) if prepared.prefix.is_some() => TryOutcome::Push(Box::new(TryReq {
+                    location: plan.frames[b].clone(),
                     script: prepared.prefix.expect("checked above"),
                     state: TryState {
                         plan: Rc::clone(plan),
@@ -512,6 +536,7 @@ fn finish_body_or_handler(
         return advance_after_finally(vm, outcome, completion);
     };
     TryOutcome::Push(Box::new(TryReq {
+        location: plan.frames[plan.handlers.len()].clone(),
         script,
         state: TryState {
             plan: Rc::clone(plan),
@@ -553,14 +578,12 @@ fn cmd_throw(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     }
     // Like `return -code error -errorcode $type $msg`: the message is the result,
     // the `while executing`/`invoked from within` trace accumulates as it unwinds.
-    let options = options_dict(
+    let settled = options_dict(
         Code::Error,
         0,
-        &[
-            ("-errorcode", ty.clone()),
-            ("-errorinfo", Value::string(msg.to_str().to_string())),
-        ],
+        &[("-errorinfo", Value::string(msg.to_str().to_string()))],
     );
+    let options = with_carried(vec![Value::string("-errorcode"), ty.clone()], &settled);
     let _ = vm;
     Completion::new(Code::Error, msg.clone(), options)
 }

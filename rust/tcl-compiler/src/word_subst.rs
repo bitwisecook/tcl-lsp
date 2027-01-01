@@ -92,6 +92,25 @@ pub struct LiftedCall {
     pub span: Span,
 }
 
+impl LiftedCall {
+    /// Whether a word of the call spells `name` without a `$`: as a name, or
+    /// in a script (`eval {set i 0}`) through which the call may write it.
+    pub(crate) fn spells(&self, name: &str) -> bool {
+        let Some(words) = &self.words else {
+            return true;
+        };
+        let part = |c: char| c.is_alphanumeric() || c == '_';
+        !name.is_empty()
+            && words.argv_texts.iter().any(|word| {
+                word.match_indices(name).any(|(at, _)| {
+                    !word[..at].ends_with(|c: char| part(c) || c == '$')
+                        && !word[..at].ends_with("${")
+                        && !word[at + name.len()..].starts_with(part)
+                })
+            })
+    }
+}
+
 /// Every command substitution nested in `tokens`' words, innermost-first.
 ///
 /// Returns an empty vector for a statement whose words hold no substitution —
@@ -261,12 +280,38 @@ fn collect_surface_text(
     } else {
         Provenance::Opaque
     };
+    if surface.is_none() {
+        for token in tokens
+            .iter()
+            .filter(|token| token.kind == tcl_lexer::TokenType::Var)
+        {
+            if let Some(index) = var_index(text, *token, config) {
+                let start = u32::try_from(index.start).ok();
+                let base = start.and_then(|start| base?.checked_add(start));
+                collect_surface_text(&text[index], base, config, None, depth + 1, out);
+            }
+        }
+    }
     let base = base.unwrap_or(0);
-    for token in tokens
-        .iter()
-        .filter(|token| token.kind == tcl_lexer::TokenType::Cmd)
-    {
+    for token in &tokens {
         let start = token.span.start() as usize;
+        if token.kind == tcl_lexer::TokenType::ExprSugar {
+            let body = start + usize::from(token.content_offset);
+            let Some(surface) = surface else {
+                continue;
+            };
+            if let Some(body_text) = text.get(body..token.span.end() as usize) {
+                let expr = crate::parse_expr_for_profile(body_text, surface.commands().profile());
+                let base = (provenance == Provenance::Source).then(|| {
+                    base.saturating_add(token.span.start()) + u32::from(token.content_offset)
+                });
+                collect_expr_node(&expr, base, config, surface, depth + 1, out);
+            }
+            continue;
+        }
+        if token.kind != tcl_lexer::TokenType::Cmd {
+            continue;
+        }
         // A `Cmd` token's span runs to the last byte *inside* the brackets;
         // `push_substitution` parses a whole `[…]`, so the closing bracket is
         // taken back. Without one the `[` never closed, which is a parse error
@@ -400,6 +445,33 @@ pub(crate) fn quoted_operand_body(text: &str) -> Option<&str> {
     tcl_syntax::expr::quoted_string_body(text).filter(|inner| inner.contains('['))
 }
 
+/// A lexer for the text of a word that Tcl substitutes: a quoted word, a bare
+/// one, an index, or a `subst` template. A brace, `#`, `;` or newline in it is
+/// plain text: `"x {[incr i]}"` and `"# [incr i]"` run `incr`.
+pub(crate) fn substituted_text_lexer(
+    text: &str,
+    config: tcl_lexer::LexerConfig,
+) -> tcl_lexer::Lexer<'_> {
+    tcl_lexer::Lexer::with_config(text, config).as_quoted_body()
+}
+
+/// Where `text` holds the index of the `$name(index)` that its variable token
+/// `token` reads. Tcl substitutes it as it does a word.
+pub(crate) fn var_index(
+    text: &str,
+    token: tcl_lexer::Token,
+    config: tcl_lexer::LexerConfig,
+) -> Option<std::ops::Range<usize>> {
+    tcl_lexer::var_ref_extent(text.as_bytes(), token.span.start() as usize, config)?.index
+}
+
+/// The text of a `$name(index)` operand that may run a command in its index, or
+/// `None` for one with no `[` and for `${…}`, whose name is literal: `$a([incr
+/// i])` increments `i` on tclsh 8.4 to 9.1, and `${a([incr i])}` does not.
+pub(crate) fn indexed_operand(text: &str) -> Option<&str> {
+    (text.contains('[') && !text.starts_with("${")).then_some(text)
+}
+
 /// Walk one word, pushing every substitution it evaluates.
 fn collect_word(
     word: &WordExpr,
@@ -420,10 +492,20 @@ fn collect_word(
         // parts evaluate left to right.
         WordExpr::Template { parts, .. } => {
             for part in parts {
-                if let WordPart::CommandSubstitution { spelling, source } = part {
-                    push_substitution(spelling, source, config, surface, depth, out);
+                match part {
+                    WordPart::CommandSubstitution { spelling, source } => {
+                        push_substitution(spelling, source, config, surface, depth, out);
+                    }
+                    WordPart::Variable { spelling, source } => {
+                        collect_index(spelling, source, config, surface, depth, out);
+                    }
+                    WordPart::Text { .. } | WordPart::Opaque { .. } => {}
                 }
             }
+        }
+        // `$a([cmd …])` runs the command in its index.
+        WordExpr::Variable { spelling, source } => {
+            collect_index(spelling, source, config, surface, depth, out);
         }
         // `{*}[cmd …]` still evaluates the substitution before expanding it.
         WordExpr::Expand { word, .. } => collect_word(word, config, surface, depth, out),
@@ -431,11 +513,32 @@ fn collect_word(
         // `word_exprs` rather than the argument text is the whole point of
         // knowing that. Whether the command it is an argument *to* re-parses
         // it as an expression is `collect_command_words`' question, not this
-        // one. `Literal`, `Variable` and `Opaque` carry no substitution.
-        WordExpr::Literal { .. }
-        | WordExpr::BracedLiteral { .. }
-        | WordExpr::Variable { .. }
-        | WordExpr::Opaque { .. } => {}
+        // one. `Literal` and any other `Opaque` carry no substitution.
+        WordExpr::Opaque {
+            text,
+            source,
+            reason: crate::ir::WordOpacity::DialectSubstitution,
+        } => {
+            let base = (source.provenance == Provenance::Source).then(|| source.span.start());
+            collect_surface_text(text, base, config, surface, depth + 1, out);
+        }
+        WordExpr::Literal { .. } | WordExpr::BracedLiteral { .. } | WordExpr::Opaque { .. } => {}
+    }
+}
+
+/// Push the substitutions in the index of a `$name(index)`. A walk with a
+/// surface leaves them out, as it does those of an expression's `$name(index)`.
+fn collect_index(
+    spelling: &str,
+    source: &SourceSite,
+    config: tcl_lexer::LexerConfig,
+    surface: Option<&DocumentCommandSurface<'_>>,
+    depth: u32,
+    out: &mut Vec<LiftedCall>,
+) {
+    if surface.is_none() && indexed_operand(spelling).is_some() {
+        let base = (source.provenance == Provenance::Source).then(|| source.span.start());
+        collect_surface_text(spelling, base, config, None, depth, out);
     }
 }
 

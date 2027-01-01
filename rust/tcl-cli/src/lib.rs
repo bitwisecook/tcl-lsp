@@ -32,6 +32,7 @@
 
 mod cli;
 mod commands;
+mod parallel;
 #[cfg(feature = "tui")]
 mod tui;
 
@@ -168,8 +169,16 @@ fn dispatch(command: &Command) -> anyhow::Result<u8> {
             profile,
             disable,
             enable,
+            all_irules,
             colour,
-        } => commands::transform::run_opt(input, profile.as_deref(), disable, enable, colour),
+        } => commands::transform::run_opt(
+            input,
+            profile.as_deref(),
+            disable,
+            enable,
+            all_irules,
+            colour,
+        ),
         Command::Format {
             input,
             indent_size,
@@ -280,6 +289,7 @@ fn dispatch(command: &Command) -> anyhow::Result<u8> {
         } => commands::minimize::run_minimize(input, *no_rename, *json),
         Command::IssueReport(args) => commands::report::run(args),
         Command::Pkg { action } => commands::pkg::run(action),
+        Command::Test(args) => commands::test::run(args),
         Command::Venv { action } => commands::venv::run(action),
         Command::Docker { action } => commands::docker::run(action),
         #[cfg(not(target_family = "wasm"))]

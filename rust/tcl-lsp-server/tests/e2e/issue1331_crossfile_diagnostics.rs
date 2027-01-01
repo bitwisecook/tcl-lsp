@@ -641,3 +641,23 @@ fn a_sourced_files_procs_resolve_in_the_sourcing_file() {
         codes(&diags),
     );
 }
+
+/// #3628: once a file's program is known, a procedure in a file that never
+/// runs with it is no evidence. Opening the script that sources `types` makes
+/// its program known, so the error goes on both surfaces.
+#[test]
+fn an_unrelated_file_stops_judging_a_call_when_its_program_is_known() {
+    let mut lsp = Lsp::tcl();
+    let html = unique_uri("tcl");
+    lsp.open_ready(&html, "proc wrap3628 {content gi} {return $content}\n");
+    let types = unique_uri("tcl");
+    lsp.open_ready(&types, "proc make {v} {return [wrap3628 $v]}\n");
+    settled(&lsp, &types, |diags| has(diags, "E002"));
+
+    let main = unique_uri("tcl");
+    lsp.open_ready(&main, &format!("source {}\nmake 1\n", basename(&types)));
+    settled(&lsp, &types, |diags| !has(diags, "E002"));
+    let pulled = final_diagnostics(&mut lsp, &types);
+    assert!(!has(&pulled, "E002"), "{:?}", codes(&pulled));
+    assert!(!has(&pulled, "W123"), "{:?}", codes(&pulled));
+}

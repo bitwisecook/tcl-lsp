@@ -57,6 +57,7 @@ use super::helpers::expr_simplify::{
     try_strength_reduce_expr_typed, try_strlen_simplify_expr, try_unwrap_expr_in_expr,
 };
 use super::helpers::literals::quoted_text;
+use super::helpers::spans::condition_word_span;
 use super::propagation::{render_propagation_word, sccp_constants_for, simple_var_ref};
 use super::{Optimisation, PassContext};
 
@@ -84,7 +85,7 @@ use super::{Optimisation, PassContext};
 pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
     for fu in cu.analysable_functions() {
         fold_constant_branches(ctx, fu);
-        propagate_into_branches(ctx, fu);
+        propagate_into_branches(ctx, cu, fu);
     }
 }
 
@@ -92,7 +93,7 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
 /// per-function lattice into a constants map and try to rewrite
 /// the condition text via [`substitute_expr_constants`]. Emits
 /// `O100` on any text change.
-fn propagate_into_branches(ctx: &mut PassContext<'_>, fu: &FunctionUnit) {
+fn propagate_into_branches(ctx: &mut PassContext<'_>, cu: &CompilationUnit, fu: &FunctionUnit) {
     // Note: `constants` may be empty — the cascade (strength-reduce, streq,
     // instcombine) and the O115 redundant-`expr` unwrap still apply to a
     // branch condition with no propagable constants; this does not gate on a
@@ -106,7 +107,7 @@ fn propagate_into_branches(ctx: &mut PassContext<'_>, fu: &FunctionUnit) {
     let constants = sccp_constants_for(fu);
     // Numeric-type context so identity rewrites (`$x + 0` → `$x`, etc.) on a
     // branch condition fire only when the dropped operand is provably numeric.
-    let numeric = operand_types(fu);
+    let numeric = operand_types(cu, fu, ctx.dialect);
     // A `Selected` fact is no branch: its block holds a statement, and the
     // terminator it ends in is some other condition's to fold.
     let folded: HashSet<String> = fu
@@ -142,11 +143,13 @@ fn propagate_into_branches(ctx: &mut PassContext<'_>, fu: &FunctionUnit) {
         // The condition span is the lexer's own word span, so a braced
         // condition stops one byte short of its closing `}` (`while {1 < 2}`
         // slices as `{1 < 2`), and the brace unwrap below would then strip an
-        // opener with no matching closer. `word_span_at` owns that widening:
-        // deciding it here from the slice's last byte reads `{$x eq {}}` —
-        // which already ends in the *inner* pair's `}` — as already whole, and
-        // drops the outer brace from the rewrite target.
-        let span = tcl_lexer::word_span_at(ctx.source, span);
+        // opener with no matching closer. So does one that ends in a `[…]` or
+        // `${…}`, whose closer the rewrite would leave behind (#3570).
+        let span = condition_word_span(
+            ctx.source,
+            span,
+            tcl_lexer::LexerConfig::for_profile(ctx.dialect),
+        );
         let range = span.as_range();
         if range.end > ctx.source.len() {
             continue;
@@ -348,6 +351,14 @@ fn fold_constant_branches(ctx: &mut PassContext<'_>, fu: &FunctionUnit) {
         if is_switch_dispatch(condition, cb) {
             continue;
         }
+        // `if {[catch {error x}]}`: the caught error writes `errorCode`.
+        if fu
+            .cfg
+            .block_id(&cb.block)
+            .is_some_and(|id| fu.sccp.conditions_catching_errors.contains(&id))
+        {
+            continue;
+        }
         // The entry test of a rotated `for` shares this word and holds there:
         // a false decision after a pass leaves the word undecided.
         if !cb.value
@@ -368,11 +379,13 @@ fn fold_constant_branches(ctx: &mut PassContext<'_>, fu: &FunctionUnit) {
         // The condition span is the lexer's own word span, so a braced
         // condition stops one byte short of its closing `}` (`while {1 < 2}`
         // slices as `{1 < 2`), and the brace unwrap below would then strip an
-        // opener with no matching closer. `word_span_at` owns that widening:
-        // deciding it here from the slice's last byte reads `{$x eq {}}` —
-        // which already ends in the *inner* pair's `}` — as already whole, and
-        // drops the outer brace from the rewrite target.
-        let span = tcl_lexer::word_span_at(ctx.source, span);
+        // opener with no matching closer. So does one that ends in a `[…]` or
+        // `${…}`, whose closer the rewrite would leave behind (#3570).
+        let span = condition_word_span(
+            ctx.source,
+            span,
+            tcl_lexer::LexerConfig::for_profile(ctx.dialect),
+        );
         let source = ctx.source;
         let range = span.as_range();
         if range.end > source.len() {
@@ -535,12 +548,14 @@ mod tests {
     fn compilation_unit(source: &str, fu: FunctionUnit) -> CompilationUnit {
         CompilationUnit {
             source: source.into(),
+            source_encoding: None,
             ir_module: crate::ir::Module {
                 top_level_kind: crate::ir::TopLevelKind::Script,
                 source: String::new(),
                 top_level_namespace: "::".to_owned(),
                 dialect: None,
                 plain_command_dispatch: false,
+                computed_definitions: crate::ir::ComputedDefinitions::default(),
                 top_level_evaluation: crate::ir::CommandEvaluation::Compiled,
                 top_level: crate::ir::Script::new(),
                 procedures: HashMap::new(),
@@ -559,6 +574,7 @@ mod tests {
                 has_dynamic_trace: false,
                 traced_variables: std::collections::BTreeSet::new(),
                 has_dynamic_variable_trace: false,
+                stated_variable_traces: crate::ir::StatedVariableTraces::default(),
                 deferred_writes: crate::ir::DeferredWrites::default(),
                 reference_bodies: crate::ir::ReferenceBodies::default(),
                 declared_frame_effects: std::collections::BTreeMap::new(),
@@ -578,6 +594,8 @@ mod tests {
             caller_scope: crate::compilation_unit::UnitCallerScope::default(),
             declared_commands: tcl_registry::model::DeclaredSurface::new(),
             transfers: crate::interprocedural::TransferSummaries::default(),
+            other_irules: crate::other_irules::OtherIrules::default(),
+            rewrite_unit: None,
         }
     }
 
@@ -642,6 +660,7 @@ mod tests {
             folded_types: HashMap::new(),
             preserved: HashMap::new(),
             raised: HashSet::default(),
+            conditions_catching_errors: HashSet::new(),
             template_plans: Vec::new(),
             selections: Vec::new(),
             existence: HashMap::new(),
@@ -653,12 +672,14 @@ mod tests {
             value_entries: HashMap::new(),
             query_places: Vec::new(),
             existence_guards: Vec::new(),
+            unseen_unset_arms: Vec::new(),
             loop_enumerations: Vec::new(),
             reads_module: false,
             completion: crate::sccp::RunCompletion::default(),
             values: HashMap::new(),
             executable_blocks: id_set(&cfg, &["entry", "t"]),
             executable_edges: HashSet::default(),
+            never_taken: HashSet::new(),
             constant_branches: vec![ConstantBranch {
                 block: "entry".into(),
                 span: Some(cond_span),
@@ -719,6 +740,7 @@ mod tests {
             folded_types: HashMap::new(),
             preserved: HashMap::new(),
             raised: HashSet::default(),
+            conditions_catching_errors: HashSet::new(),
             template_plans: Vec::new(),
             selections: Vec::new(),
             existence: HashMap::new(),
@@ -730,12 +752,14 @@ mod tests {
             value_entries: HashMap::new(),
             query_places: Vec::new(),
             existence_guards: Vec::new(),
+            unseen_unset_arms: Vec::new(),
             loop_enumerations: Vec::new(),
             reads_module: false,
             completion: crate::sccp::RunCompletion::default(),
             values: HashMap::new(),
             executable_blocks: id_set(&cfg, &["entry", "e"]),
             executable_edges: HashSet::default(),
+            never_taken: HashSet::new(),
             constant_branches: vec![ConstantBranch {
                 block: "entry".into(),
                 span: Some(cond_span),
@@ -790,6 +814,7 @@ mod tests {
             folded_types: HashMap::new(),
             preserved: HashMap::new(),
             raised: HashSet::default(),
+            conditions_catching_errors: HashSet::new(),
             template_plans: Vec::new(),
             selections: Vec::new(),
             existence: HashMap::new(),
@@ -801,12 +826,14 @@ mod tests {
             value_entries: HashMap::new(),
             query_places: Vec::new(),
             existence_guards: Vec::new(),
+            unseen_unset_arms: Vec::new(),
             loop_enumerations: Vec::new(),
             reads_module: false,
             completion: crate::sccp::RunCompletion::default(),
             values: HashMap::new(),
             executable_blocks: id_set(&cfg, &["entry", "e"]),
             executable_edges: HashSet::default(),
+            never_taken: HashSet::new(),
             constant_branches: vec![ConstantBranch {
                 block: "entry".into(),
                 span: Some(cond_span),
@@ -858,6 +885,7 @@ mod tests {
             folded_types: HashMap::new(),
             preserved: HashMap::new(),
             raised: HashSet::default(),
+            conditions_catching_errors: HashSet::new(),
             template_plans: Vec::new(),
             selections: Vec::new(),
             existence: HashMap::new(),
@@ -869,12 +897,14 @@ mod tests {
             value_entries: HashMap::new(),
             query_places: Vec::new(),
             existence_guards: Vec::new(),
+            unseen_unset_arms: Vec::new(),
             loop_enumerations: Vec::new(),
             reads_module: false,
             completion: crate::sccp::RunCompletion::default(),
             values: HashMap::new(),
             executable_blocks: id_set(&cfg, &["entry", "mid", "inner_else"]),
             executable_edges: HashSet::default(),
+            never_taken: HashSet::new(),
             constant_branches: vec![
                 ConstantBranch {
                     block: "entry".into(),
@@ -957,6 +987,7 @@ mod tests {
             folded_types: HashMap::new(),
             preserved: HashMap::new(),
             raised: HashSet::default(),
+            conditions_catching_errors: HashSet::new(),
             template_plans: Vec::new(),
             selections: Vec::new(),
             existence: HashMap::new(),
@@ -968,6 +999,7 @@ mod tests {
             value_entries: HashMap::new(),
             query_places: Vec::new(),
             existence_guards: Vec::new(),
+            unseen_unset_arms: Vec::new(),
             loop_enumerations: Vec::new(),
             reads_module: false,
             completion: crate::sccp::RunCompletion::default(),
@@ -976,6 +1008,7 @@ mod tests {
             executable_edges: HashSet::default(),
             // Only the SCCP-proved constant branch appears here —
             // the ConstSet lattice does not produce one.
+            never_taken: HashSet::new(),
             constant_branches: vec![ConstantBranch {
                 block: "mid".into(),
                 span: Some(folded_span),
@@ -1031,6 +1064,7 @@ mod tests {
             folded_types: HashMap::new(),
             preserved: HashMap::new(),
             raised: HashSet::default(),
+            conditions_catching_errors: HashSet::new(),
             template_plans: Vec::new(),
             selections: Vec::new(),
             existence: HashMap::new(),
@@ -1042,12 +1076,14 @@ mod tests {
             value_entries: HashMap::new(),
             query_places: Vec::new(),
             existence_guards: Vec::new(),
+            unseen_unset_arms: Vec::new(),
             loop_enumerations: Vec::new(),
             reads_module: false,
             completion: crate::sccp::RunCompletion::default(),
             values,
             executable_blocks: id_set(&cfg, &["entry", "t", "e"]),
             executable_edges: HashSet::default(),
+            never_taken: HashSet::new(),
             constant_branches: Vec::new(),
         };
         let cu = compilation_unit(source, function_unit("::top", cfg, ssa, sccp));
@@ -1084,6 +1120,7 @@ mod tests {
             folded_types: HashMap::new(),
             preserved: HashMap::new(),
             raised: HashSet::default(),
+            conditions_catching_errors: HashSet::new(),
             template_plans: Vec::new(),
             selections: Vec::new(),
             existence: HashMap::new(),
@@ -1095,12 +1132,14 @@ mod tests {
             value_entries: HashMap::new(),
             query_places: Vec::new(),
             existence_guards: Vec::new(),
+            unseen_unset_arms: Vec::new(),
             loop_enumerations: Vec::new(),
             reads_module: false,
             completion: crate::sccp::RunCompletion::default(),
             values: HashMap::new(),
             executable_blocks: id_set(&cfg, &["entry", "t"]),
             executable_edges: HashSet::default(),
+            never_taken: HashSet::new(),
             constant_branches: vec![ConstantBranch {
                 block: "entry".into(),
                 span: Some(cond_span),
@@ -1151,6 +1190,7 @@ mod tests {
             folded_types: HashMap::new(),
             preserved: HashMap::new(),
             raised: HashSet::default(),
+            conditions_catching_errors: HashSet::new(),
             template_plans: Vec::new(),
             selections: Vec::new(),
             existence: HashMap::new(),
@@ -1162,12 +1202,14 @@ mod tests {
             value_entries: HashMap::new(),
             query_places: Vec::new(),
             existence_guards: Vec::new(),
+            unseen_unset_arms: Vec::new(),
             loop_enumerations: Vec::new(),
             reads_module: false,
             completion: crate::sccp::RunCompletion::default(),
             values: HashMap::new(),
             executable_blocks: id_set(&cfg, &["switch_probe_0", "arm_a"]),
             executable_edges: HashSet::default(),
+            never_taken: HashSet::new(),
             constant_branches: vec![ConstantBranch {
                 block: "switch_probe_0".into(),
                 span: Some(cond_span),
