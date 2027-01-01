@@ -480,6 +480,17 @@ fn not_readable(interp: &mut Interp, id: &[u8]) -> Code {
     interp.set_error(&m)
 }
 
+/// C's refusal (no `-errorcode`) to write to a channel that has no write side.
+fn not_writable(interp: &mut Interp, id: &[u8]) -> Code {
+    interp.set_error(
+        format!(
+            "channel \"{}\" wasn't opened for writing",
+            String::from_utf8_lossy(id)
+        )
+        .as_bytes(),
+    )
+}
+
 /// Whether `id` names a channel opened only for writing (a write-only file or
 /// `stdout`/`stderr`).
 fn is_write_only(channels: &ChannelTable, id: &[u8]) -> bool {
@@ -779,7 +790,7 @@ pub(crate) fn puts_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         return no_channel(interp, &chan);
     };
     if chan == b"stdin" {
-        return interp.set_error(b"channel \"stdin\" wasn't opened for writing");
+        return not_writable(interp, &chan);
     }
     let before = config.output;
     let encoded = encode_output_bytes(&string, newline, &mut config);
@@ -788,15 +799,7 @@ pub(crate) fn puts_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     }
     let write_result = match write_channel(interp, &chan, &encoded.bytes) {
         RawWrite::Done(result) => result,
-        RawWrite::NotWritable => {
-            return interp.set_error(
-                format!(
-                    "channel \"{}\" wasn't opened for writing",
-                    String::from_utf8_lossy(&chan)
-                )
-                .as_bytes(),
-            );
-        }
+        RawWrite::NotWritable => return not_writable(interp, &chan),
         RawWrite::NoChannel => return no_channel(interp, &chan),
     };
     if write_result.is_err() {
@@ -836,22 +839,13 @@ fn flush_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         b"stdout" => interp.host().stdio().flush_stdout(),
         b"stderr" => interp.host().stdio().flush_stderr(),
         _ => {
-            let found = {
-                let chan_state = interp.channels.borrow().get(&id);
-                let mut chan_state = chan_state.as_deref().map(RefCell::borrow_mut);
-                match chan_state.as_deref_mut() {
-                    Some(st) => {
-                        if let Some(w) = st.writer.as_mut() {
-                            let _ = w.flush();
-                        }
-                        true
-                    }
-                    None => false,
-                }
+            let chan_state = interp.channels.borrow().get(&id);
+            let mut chan_state = chan_state.as_deref().map(RefCell::borrow_mut);
+            let writer = chan_state.as_deref_mut().and_then(|st| st.writer.as_mut());
+            let Some(writer) = writer else {
+                return not_writable(interp, &id);
             };
-            if !found {
-                return no_channel(interp, &id);
-            }
+            let _ = writer.flush();
         }
     }
     interp.set_result_bytes(b"");

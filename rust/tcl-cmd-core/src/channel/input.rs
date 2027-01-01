@@ -216,8 +216,10 @@ impl<R: BufRead + Seek + ?Sized> Reader<'_, R> {
             push_codepoint(&mut self.out, unit);
             self.count += 1;
         }
+        let mut lone_return = false;
         while !self.is_full() {
             if self.take_plain_run()? {
+                lone_return = false;
                 continue;
             }
             let point = match self.next_char()? {
@@ -240,7 +242,18 @@ impl<R: BufRead + Seek + ?Sized> Reader<'_, R> {
                 }
                 OutputTranslation::Auto | OutputTranslation::Lf => point == newline,
                 OutputTranslation::Cr => point == carriage_return,
-                OutputTranslation::CrLf => point == carriage_return && self.take_newline()?,
+                OutputTranslation::CrLf => {
+                    // C's `gets` skips the character after a lone return, so
+                    // it overlooks a pair that starts there.
+                    let skipped = std::mem::take(&mut lone_return) && self.extent == Extent::Line;
+                    let pair = point == carriage_return && !skipped && self.take_newline()?;
+                    lone_return = point == carriage_return && !skipped && !pair;
+                    if lone_return && self.source.fill_buf()?.is_empty() {
+                        self.push(point);
+                        return Ok(Stop::End);
+                    }
+                    pair
+                }
             };
             if !ends_line {
                 self.push(point);
