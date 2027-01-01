@@ -156,3 +156,56 @@ fn a_class_of_the_same_name_in_the_namespace() {
         &["f", "g"],
     );
 }
+
+#[test]
+fn a_computed_definer_adds_a_method_3825() {
+    for definition in [
+        "set k oo::define; $k C {method h {} {}}\n",
+        "set k oo::define; $k C method h {} {}\n",
+        "set k {oo::define C}; {*}$k {method h {} {}}\n",
+        "set k [list oo::define C]; {*}$k {method h {} {}}\n",
+        "namespace path ::oo; define C {method h {} {}}\n",
+    ] {
+        let source = format!("{C}{definition}[C new] h\n[C new] nope\n");
+        reports(&source, &["nope"]);
+    }
+    reports(
+        &format!(
+            "{C}rename C D; oo::define D {{method h {{}} {{}}}}; interp alias {{}} C {{}} D\n[C new] h\n"
+        ),
+        &[],
+    );
+    for other in [
+        "oo::class create D\nset k oo::define; $k D {method h {} {}}\n",
+        "set k oo::define; $k C {method g {} {}}\n",
+        "set o [C new]; set p $o; $p m\n",
+        "set k {oo::define C}; {*}$k {method g {} {}}\n",
+        "namespace path ::oo; define C {method g {} {}}\n",
+    ] {
+        reports(&format!("{C}{other}[C new] h\n"), &["h"]);
+    }
+}
+
+#[test]
+fn a_computed_definer_changes_an_argument_count_3825() {
+    let count = |source: &str| {
+        let result = Analyser::new().analyse(source, "tcl9.0");
+        (result.diagnostics.iter())
+            .filter(|d| matches!(d.code.as_str(), "E002" | "E003"))
+            .count()
+    };
+    let class = "proc f x {}\noo::class create C {forward s f}\n";
+    let call = "set o [C new]\n$o s 1 2\n";
+    for (definition, expected) in [
+        ("", 1),
+        ("set k oo::define; $k C {forward s list}\n", 0),
+        ("set k oo::define; $k C {forward t list}\n", 1),
+        (
+            "interp alias {} def {} oo::define; def C {forward s list}\n",
+            0,
+        ),
+    ] {
+        let source = format!("{class}{definition}{call}");
+        assert_eq!(count(&source), expected, "{source}");
+    }
+}

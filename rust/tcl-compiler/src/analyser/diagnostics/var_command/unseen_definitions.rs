@@ -69,6 +69,145 @@ impl Analyser {
         !self.is_made_in_a_placed_file(classes) && self.sources_a_computed_file()
             || self.is_made_under_a_computed_name(receivers, &words, hierarchy)
             || self.aliased_definition_adds(receivers, &words, hierarchy)
+            || self.computed_definition_adds(receivers, &words, hierarchy)
+            || self.definition_by_path_adds(receivers, &words, hierarchy)
+            || self.other_name_has(receivers, &words, hierarchy)
+    }
+
+    /// Whether a call through a variable, `$define C …` or `{*}$prefix …`, may
+    /// define one of `words`, where the document keeps the name of a definer
+    /// in a value.
+    fn computed_definition_adds(
+        &self,
+        receivers: Receivers<'_>,
+        words: &[&str],
+        hierarchy: &ClassHierarchy,
+    ) -> bool {
+        let calls =
+            || (self.result.command_invocations.iter()).filter(|call| is_dynamic_word(&call.name));
+        if calls().next().is_none() {
+            return false;
+        }
+        let Some((side, grammar)) = self.definer_in_a_value() else {
+            return false;
+        };
+        calls().any(|call| {
+            let at = call.range.start();
+            let Some(command) = self.command_written_at(at) else {
+                return false;
+            };
+            let arguments = &command.texts[1..];
+            let expands =
+                (self.source.get(..at as usize)).is_some_and(|before| before.ends_with("{*}"));
+            if expands {
+                return match arguments {
+                    [] => false,
+                    [_] => self.definition_names(arguments, grammar, words),
+                    _ => true,
+                };
+            }
+            let [target, definition @ ..] = arguments else {
+                return false;
+            };
+            !definition.is_empty()
+                && !is_dynamic_word(target)
+                && self.defines_a_receiver((side, target, at), receivers, hierarchy)
+                && (self.result.all_classes.keys())
+                    .any(|class| crate::naming::key_tail(class) == crate::naming::key_tail(target))
+                && self.definition_names(definition, grammar, words)
+        })
+    }
+
+    /// The definer that a word of the document names as a value: `set k
+    /// oo::define`, `set k {oo::define C}`, `set k [list oo::define C]`.
+    fn definer_in_a_value(&self) -> Option<(TclOoDefinitionSide, &'static DefinitionBodyGrammar)> {
+        let registry = self.registry.as_deref()?;
+        self.result.command_invocations.iter().find_map(|call| {
+            let command = self.command_written_at(call.range.start())?;
+            command.texts.iter().skip(1).find_map(|text| {
+                let value = text.trim_matches(['[', ']', '{', '}', '"', ' ']);
+                let mut parts = value.split_whitespace();
+                let (first, second) = (parts.next()?, parts.next().unwrap_or_default());
+                [first, second].into_iter().find_map(|word| {
+                    let hook = registry.get(word)?.analyser_hook?;
+                    let side = TclOoDefinitionSide::for_hook(hook)?;
+                    let grammar = self.definition_grammar(word.trim_start_matches("::"))?;
+                    Some((side, grammar))
+                })
+            })
+        })
+    }
+
+    /// Whether `define C …`, a definer found through the namespace path, may
+    /// define one of `words`.
+    fn definition_by_path_adds(
+        &self,
+        receivers: Receivers<'_>,
+        words: &[&str],
+        hierarchy: &ClassHierarchy,
+    ) -> bool {
+        let Some(registry) = self.registry.as_deref() else {
+            return false;
+        };
+        if !self.looks_commands_up_elsewhere(registry) {
+            return false;
+        }
+        let definers: Vec<(&str, TclOoDefinitionSide)> = registry
+            .command_names()
+            .filter_map(|name| {
+                let side = TclOoDefinitionSide::for_hook(registry.get(name)?.analyser_hook?)?;
+                name.contains("::").then_some((name, side))
+            })
+            .collect();
+        self.result.command_invocations.iter().any(|call| {
+            let Some((name, side)) =
+                (definers.iter()).find(|(name, _)| crate::naming::key_tail(name) == call.name)
+            else {
+                return false;
+            };
+            let at = call.range.start();
+            let found = self
+                .definition_grammar(name.trim_start_matches("::"))
+                .zip(self.command_written_at(at));
+            found.is_some_and(|(grammar, command)| {
+                let [_, target, definition @ ..] = command.texts.as_slice() else {
+                    return false;
+                };
+                self.defines_a_receiver((*side, target, at), receivers, hierarchy)
+                    && self.definition_names(definition, grammar, words)
+            })
+        })
+    }
+
+    /// Whether a class of `receivers` is renamed, and a definition under its
+    /// other name has one of `words`.
+    fn other_name_has(
+        &self,
+        receivers: Receivers<'_>,
+        words: &[&str],
+        hierarchy: &ClassHierarchy,
+    ) -> bool {
+        if self.renamed_commands.is_empty() {
+            return false;
+        }
+        let classes = match receivers {
+            Receivers::ObjectsOf(classes) => classes,
+            Receivers::Class(ref class) => std::slice::from_ref(class),
+        };
+        let has = |name: &String| {
+            self.result.all_classes.get(name).is_some_and(|class| {
+                words.iter().any(|word| match receivers {
+                    Receivers::ObjectsOf(_) => class.methods.contains_key(*word),
+                    Receivers::Class(_) => class.class_methods.contains_key(*word),
+                })
+            })
+        };
+        (classes.iter())
+            .flat_map(|class| hierarchy.mro_or_self(class))
+            .any(|class| {
+                (self.renamed_commands.iter())
+                    .any(|(new, old)| *new == class && has(old) || *old == class && has(new))
+            })
     }
 
     /// Whether another file of the workspace makes one of `classes`. The host

@@ -934,6 +934,14 @@ impl Analyser {
             None,
         )
         .filter(|_| !runs_a_member || self.methods_are_settled(receiver_class, hierarchy))
+        .filter(|_| {
+            !self.unread_definition_may_add([receiver_class], method_name, hierarchy)
+                && !self.unseen_definition_may_add(
+                    Receivers::ObjectsOf(&[receiver_class]),
+                    method_name,
+                    hierarchy,
+                )
+        })
     }
 
     /// Build the [`W307KnownNames`] universe: registry command names, user proc

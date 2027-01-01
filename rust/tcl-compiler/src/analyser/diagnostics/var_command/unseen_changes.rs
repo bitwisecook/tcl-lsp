@@ -122,7 +122,7 @@ impl Analyser {
     }
 
     /// Whether the document changes where a command name is looked up.
-    fn looks_commands_up_elsewhere(&self, registry: &CommandRegistry) -> bool {
+    pub(super) fn looks_commands_up_elsewhere(&self, registry: &CommandRegistry) -> bool {
         self.result.command_invocations.iter().any(|call| {
             let word = call
                 .subcommand_word

@@ -27,7 +27,9 @@ The check only fires when the receiver's class is statically known and the
 class defines no `method unknown` catch-all — a snit-typed receiver, a
 forwarded method, or an object of an unknown class is left alone to avoid
 false positives. So is a class that can get methods the analyser has not read:
-from a loop, a string, or a procedure that defines them.
+from a loop, a string, a procedure that defines them, a definer held in a
+variable (`set define oo::define; $define Point …`), or another name of the
+class.
 
 "Statically known" includes every flow the compiler's object-type lattice
 proves, not just a direct `set p [Point new]` assignment: a handle returned
