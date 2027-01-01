@@ -72,6 +72,8 @@ impl Analyser {
     /// Fold the workspace's foreign class records into `all_classes`,
     /// returning what was displaced.
     pub(super) fn admit_foreign_classes(&mut self) -> DisplacedClasses {
+        // Collected again for the classes of this view.
+        self.computed_definitions.take();
         let Some(foreign) = self.workspace_class_defs.clone() else {
             return Vec::new();
         };
