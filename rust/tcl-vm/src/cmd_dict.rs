@@ -597,7 +597,7 @@ fn prepare_located_body(
     body: &Value,
 ) -> Result<(CompiledUnit, Option<FatalTail>, ScriptFrame), Completion<Value>> {
     let evaluation = vm.script_evaluation(std::slice::from_ref(body));
-    let location = vm.body_frame(1, before, evaluation);
+    let location = vm.body_frame(1, before, body, evaluation);
     let (script, fatal_tail) = prepare_body(vm, body)?;
     Ok((script, fatal_tail, location))
 }

@@ -19,22 +19,21 @@
 //! `oo::define` and `oo::objdefine`: the call frame a definition runs in and
 //! the commands of the definition namespaces (`tclOODefineCmds.c`).
 
-use std::rc::Rc;
-
 use tcl_cmd_core::prefix::OptionTable;
 use tcl_core_types::OoId;
 use tcl_dialect::TclVersion;
 use tcl_registry::usage::ArityError;
 
 use super::{
-    definition_body_src, edit_methods, exported_by_default, helpers, install_method_on, not_object,
-    prop_define, Class, DefTarget, Method, MethodVis,
+    definition_body_origin, edit_methods, exported_by_default, helpers, install_method_on,
+    not_object, prop_define, Class, DefTarget, Method, MethodVis,
 };
 use crate::arity::Rewrite;
 use crate::cmd_coro::without_yield;
 use crate::interp::{error_code_list, obj_bytes, Code, Command, Interp};
 use crate::namespace::NsId;
 use crate::obj::{self, Owned, TclObj};
+use crate::origin::ScriptOrigin;
 
 /// What a definition command changes: a class, or an object, which may be a
 /// class too. The command's namespace decides, as each has its own.
@@ -188,7 +187,7 @@ struct Definition<'a> {
     words: &'a [*mut TclObj],
     private: bool,
     /// Where a script begins.
-    src: Option<(Rc<[u8]>, u32)>,
+    origin: Option<ScriptOrigin>,
 }
 
 /// The namespace of the commands that define `object`: what its classes say
@@ -242,8 +241,8 @@ fn run(interp: &mut Interp, definition: &Definition<'_>) -> Code {
         let code = match *words {
             [script] => {
                 let body = obj_bytes(script);
-                let src = definition.src.clone();
-                without_yield(|| interp.eval_def_body(&body, src))
+                let origin = definition.origin.clone();
+                without_yield(|| interp.eval_def_body(&body, origin))
             }
             _ => {
                 let given = definition.call.len() - words.len();
@@ -358,7 +357,7 @@ fn oo_define(interp: &mut Interp, side: Side, argv: &[*mut TclObj]) -> Code {
         call: argv,
         words: &argv[2..],
         private: false,
-        src: script_src(interp, argv, 2),
+        origin: script_origin(interp, argv, 2),
     };
     run(interp, &definition)
 }
@@ -369,12 +368,11 @@ pub(super) fn not_a_class(interp: &mut Interp, message: &str, written: &[u8]) ->
 }
 
 /// Where the script that is word `index`, the last, of the call `argv` begins.
-fn script_src(interp: &Interp, argv: &[*mut TclObj], index: usize) -> Option<(Rc<[u8]>, u32)> {
+fn script_origin(interp: &Interp, argv: &[*mut TclObj], index: usize) -> Option<ScriptOrigin> {
     if argv.len() != index + 1 {
         return None;
     }
-    let (file, line) = interp.original_arg_location(argv, None)?;
-    Some((file, line.saturating_sub(1)))
+    interp.original_arg_origin(argv, None)
 }
 
 /// Run `script`, which begins at `src`, as the definition that `class` is
@@ -383,7 +381,7 @@ pub(super) fn define_new_class(
     interp: &mut Interp,
     class: OoId,
     script: *mut TclObj,
-    src: Option<(Rc<[u8]>, u32)>,
+    origin: Option<ScriptOrigin>,
 ) -> Code {
     let command = Owned::fresh(obj::new_string_bytes(b"::oo::define"));
     let name = Owned::fresh(obj::new_string_bytes(&interp.oo_name(class)));
@@ -395,7 +393,7 @@ pub(super) fn define_new_class(
         call: &call,
         words: &call[2..],
         private: false,
-        src,
+        origin,
     };
     match run(interp, &definition) {
         code @ (Code::Ok | Code::Error) => code,
@@ -437,7 +435,7 @@ fn define_self(interp: &mut Interp, side: Side, argv: &[*mut TclObj]) -> Code {
         call: argv,
         words: &argv[1..],
         private,
-        src: script_src(interp, argv, 1),
+        origin: script_origin(interp, argv, 1),
     };
     run(interp, &definition)
 }
@@ -461,8 +459,8 @@ fn define_private(interp: &mut Interp, side: Side, argv: &[*mut TclObj]) -> Code
     };
     let name = interp.oo_name(object);
     let code = if let [_, script] = *argv {
-        let src = script_src(interp, argv, 1);
-        interp.eval_def_body(&obj_bytes(script), src)
+        let origin = script_origin(interp, argv, 1);
+        interp.eval_def_body(&obj_bytes(script), origin)
     } else {
         let head = [obj_bytes(argv[0]), obj_bytes(argv[1])];
         invoke(interp, &head, &argv[1..])
@@ -548,7 +546,7 @@ fn define_method(interp: &mut Interp, side: Side, argv: &[*mut TclObj]) -> Code 
     let method = Method::Body {
         params,
         body: obj_bytes(body),
-        src: definition_body_src(interp, argv),
+        origin: definition_body_origin(interp, argv),
     };
     install_method_on(interp, &target, name, method, vis)
 }
@@ -624,7 +622,7 @@ fn define_lifecycle(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             Ok(params) => Some(Method::Body {
                 params,
                 body,
-                src: definition_body_src(interp, argv),
+                origin: definition_body_origin(interp, argv),
             }),
             Err(error) => return interp.set_error(&error),
         }

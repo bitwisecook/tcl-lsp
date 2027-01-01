@@ -865,6 +865,9 @@ pub(crate) struct PendingControl {
     /// The line of the enclosing body before the one the command
     /// substitution `EVAL_STK` is about to run starts on.
     pub(crate) script_line_base: u32,
+    /// The text of a script about to run as part of the current command, one
+    /// with folded lines.
+    pub(crate) script_text: Option<Box<str>>,
     /// Next `package unknown` or `package ifneeded` script of a require.
     pub(crate) package: Option<crate::cmd_package::PackageReq>,
     /// Body of a `dict with` or `dict update`.
@@ -990,6 +993,7 @@ struct GuardedCommands {
 /// the scripts of late ([`Recent`]), as a loop may build a new one on every pass.
 #[derive(Default)]
 struct ScriptCaches {
+    folded: crate::cmd_frames::FoldedLiterals,
     /// Cache of compiled scripts for the runtime-`eval` / command-substitution
     /// path (`eval_source`), keyed by constructed namespace and source text.
     /// Compilation is a pure function of those values and the currently
@@ -12098,6 +12102,59 @@ impl Vm {
         self.literal_argument_location(0, body)
     }
 
+    /// Where the script that is the sole word `words` of an `uplevel` is written.
+    pub(crate) fn uplevel_location(
+        &self,
+        words: &[Value],
+    ) -> Option<crate::cmd_frames::FrameOrigin> {
+        let [body] = words else {
+            return None;
+        };
+        // A literal compiled with an `uplevel` that the release compiles into a
+        // procedure does not keep the lines it folds.
+        let compiled = || {
+            self.runtime_version >= tcl_dialect::TclVersion::V9_1
+                && self.command_frame.as_ref().is_some_and(|frame| {
+                    frame.in_procedure_body()
+                        && frame.runs_compiled_command()
+                        && frame
+                            .literal_argument(self.lexer_config(), 0, body)
+                            .is_some()
+                })
+        };
+        self.direct_literal_body_location(body)
+            .or_else(|| self.forwarded_literal_location(body))
+            .or_else(|| {
+                (!compiled())
+                    .then(|| self.folded_script(&body.to_str()))
+                    .flatten()
+            })
+    }
+
+    /// The origin of `script`, the last word of the command running now, which
+    /// C places at the word that `place` is.
+    pub(crate) fn located_by(
+        &self,
+        place: crate::cmd_frames::FrameOrigin,
+        script: &Value,
+    ) -> crate::cmd_frames::FrameOrigin {
+        let script = self.literal_body_location(script);
+        crate::cmd_frames::FrameOrigin {
+            folds: script.and_then(|script| script.folds),
+            ..place
+        }
+    }
+
+    /// Where the body of a definition made now is written.
+    pub(crate) fn definition_location(
+        &self,
+        body: &Value,
+    ) -> Option<crate::cmd_frames::FrameOrigin> {
+        self.literal_body_location(body)
+            .map(crate::cmd_frames::FrameOrigin::of_definition)
+            .or_else(|| self.folded_script(&body.to_str()))
+    }
+
     pub(crate) fn direct_source_frame_active(&self) -> bool {
         self.command_frame
             .as_ref()
@@ -12109,23 +12166,10 @@ impl Vm {
         body: &Value,
     ) -> Option<crate::cmd_frames::FrameOrigin> {
         let frame = self.command_frame.as_ref()?;
-        self.evaluates_words_directly(frame)
+        frame
+            .evaluates_words_directly()
             .then(|| frame.literal_argument(self.lexer_config(), 0, body))
             .flatten()
-    }
-
-    /// Whether the frame's current command is evaluated straight from a file.
-    /// Only such a command publishes the locations of its literal words.
-    fn evaluates_words_directly(&self, frame: &crate::cmd_frames::CommandFrame) -> bool {
-        if !frame.context.direct_source {
-            return false;
-        }
-        let eval_runs_directly = tcl_registry::release_compilation::evaluates_script_directly(
-            self.runtime_version,
-            "eval",
-            1,
-        );
-        !frame.in_compiled_body(eval_runs_directly)
     }
 
     /// Locate a script an active call received as a literal argument, however
@@ -12138,9 +12182,7 @@ impl Vm {
         std::iter::successors(self.command_frame.clone(), |frame| frame.physical_caller())
             .filter(|frame| frame.context.procedure_body)
             .find_map(|body| {
-                let caller = body
-                    .physical_caller()
-                    .filter(|caller| self.evaluates_words_directly(caller))?;
+                let caller = body.physical_caller()?;
                 let scope = body.context.scope?;
                 let argv = self.active_call_words(scope)?;
                 argv.iter()
@@ -12150,7 +12192,23 @@ impl Vm {
                     .find_map(|(from_end, _)| {
                         caller.literal_argument(self.lexer_config(), from_end, script)
                     })
+                    .and_then(|origin| {
+                        if caller.evaluates_words_directly() {
+                            Some(origin)
+                        } else {
+                            origin.folds.is_some().then(|| origin.relative())
+                        }
+                    })
             })
+    }
+
+    /// The origin of a script of no known place, which counts its own lines, if
+    /// it is the value of a literal word that folded some.
+    pub(crate) fn folded_script(&self, script: &str) -> Option<crate::cmd_frames::FrameOrigin> {
+        self.command_frame
+            .as_ref()
+            .and_then(|frame| frame.folded_word(self.lexer_config(), script))
+            .or_else(|| self.script_caches.folded.origin(script))
     }
 
     /// The words of the active call whose frame is `id`, also while an
@@ -12175,6 +12233,41 @@ impl Vm {
             return None;
         }
         self.literal_argument_location(args.len() - 1 - word, &args[word])
+            .or_else(|| self.folded_script(&args[word].to_str()))
+    }
+
+    /// Where the element `index` of the literal list that ends the command
+    /// running now is written. In no file, a command not compiled with the
+    /// script around it leaves the element to count its own lines, and none of
+    /// the element's folded lines count.
+    pub(crate) fn command_list_body_origin(
+        &self,
+        args: &[Value],
+        index: usize,
+        compiled: bool,
+    ) -> Option<crate::cmd_frames::FrameOrigin> {
+        let list = args.last()?;
+        let mut origin = self.command_body_origin(args, args.len() - 1, compiled);
+        if let Some(origin) = origin.as_mut().filter(|origin| origin.file.is_none()) {
+            if self.runs_command_directly() {
+                return Some(crate::cmd_frames::FrameOrigin::default());
+            }
+            if origin.in_procedure {
+                return None;
+            }
+            origin.folds = None;
+        }
+        origin?.list_element(&list.to_str(), index)
+    }
+
+    /// Whether the command running now is evaluated straight from its script's
+    /// text.
+    fn runs_command_directly(&self) -> bool {
+        self.command_frame.as_ref().is_some_and(|frame| {
+            !frame.in_compiled_body()
+                && (self.runtime_version < tcl_dialect::TclVersion::V8_6
+                    || frame.physical_caller().is_none())
+        })
     }
 
     /// Where `info frame` places the script `args[word]` of the command
@@ -12196,7 +12289,7 @@ impl Vm {
                 let line =
                     frame.literal_word_line(self.lexer_config(), word + 1, args.len() + 1)?;
                 Some(ScriptFrame::Substitution {
-                    first_line: Some(frame.body_line(line)),
+                    place: Some(frame.nested_place(frame.body_line(line), &args[word].to_str())),
                     display_file: None,
                 })
             })
@@ -12219,9 +12312,12 @@ impl Vm {
         &self,
         from_end: usize,
         word: &Value,
+        body: &Value,
         evaluation: CommandEvaluation,
     ) -> crate::cmd_frames::ScriptFrame {
         self.literal_argument_location(from_end, word)
+            .map(|origin| self.located_by(origin, body))
+            .or_else(|| self.folded_script(&body.to_str()))
             .map_or(crate::cmd_frames::ScriptFrame::Eval, |origin| {
                 self.located_frame(origin, evaluation)
             })
@@ -12264,6 +12360,7 @@ impl Vm {
         };
         self.literal_body_location(body)
             .or_else(|| self.forwarded_literal_location(body))
+            .or_else(|| self.folded_script(&body.to_str()))
     }
 
     pub(crate) fn located_frame(
@@ -12271,7 +12368,11 @@ impl Vm {
         origin: crate::cmd_frames::FrameOrigin,
         evaluation: CommandEvaluation,
     ) -> crate::cmd_frames::ScriptFrame {
-        if evaluation == CommandEvaluation::Direct && self.direct_source_frame_active() {
+        if evaluation != CommandEvaluation::Direct {
+            crate::cmd_frames::ScriptFrame::Source(origin)
+        } else if origin.file.is_none() {
+            crate::cmd_frames::ScriptFrame::Source(origin.relative())
+        } else if self.direct_source_frame_active() {
             crate::cmd_frames::ScriptFrame::DirectSource(origin)
         } else {
             crate::cmd_frames::ScriptFrame::Source(origin)
@@ -15527,6 +15628,7 @@ impl Vm {
             .filter(|frame| {
                 self.runtime_version >= tcl_dialect::TclVersion::V8_6
                     && frame.runs_compiled_command()
+                    && !(self.runs_command_directly() && frame.last_word_folds(self.lexer_config()))
             })?
             .last_literal_line(self.lexer_config(), argc)
     }
@@ -15928,7 +16030,7 @@ impl Vm {
             .unwrap_or_else(|| Rc::from(path.as_bytes()));
         let origin = crate::cmd_frames::FrameOrigin {
             file: Some(physical_path),
-            line_base: 0,
+            ..crate::cmd_frames::FrameOrigin::default()
         };
         let location = if evaluation == CommandEvaluation::Direct {
             crate::cmd_frames::ScriptFrame::DirectSource(origin)
@@ -16043,7 +16145,7 @@ impl Vm {
         src: &str,
         first_line: Option<u32>,
     ) -> Completion<Value> {
-        let location = self.word_substitution_location(first_line, None);
+        let location = self.word_substitution_location(src, first_line, None);
         let role = crate::exec::ActivationRole::Plain;
         let start = self.script_activation(src, CommandEvaluation::Compiled, role, None, location);
         self.defer_script(start, crate::exec::CommandExit::Substitution(first_line))
@@ -16051,6 +16153,7 @@ impl Vm {
 
     fn word_substitution_location(
         &self,
+        src: &str,
         first_line: Option<u32>,
         display_file: Option<Rc<[u8]>>,
     ) -> crate::cmd_frames::ScriptFrame {
@@ -16059,14 +16162,13 @@ impl Vm {
             .command_frame
             .as_ref()
             .and_then(|frame| frame.expression_line());
-        let first_line = first_line.map(|line| {
-            self.command_frame
-                .as_ref()
-                .map_or(line, |frame| frame.body_line(line))
+        let place = first_line.and_then(|line| {
+            let frame = self.command_frame.as_ref()?;
+            Some(frame.nested_place(frame.body_line(line), src))
         });
         expression_line.map_or(
             crate::cmd_frames::ScriptFrame::Substitution {
-                first_line,
+                place,
                 display_file,
             },
             crate::cmd_frames::ScriptFrame::Expression,
@@ -16080,7 +16182,7 @@ impl Vm {
         first_line: Option<u32>,
         display_file: Option<Rc<[u8]>>,
     ) -> Result<Completion<Value>, TclError> {
-        let location = self.word_substitution_location(first_line, display_file);
+        let location = self.word_substitution_location(src, first_line, display_file);
         self.eval_source_in_role(
             src,
             evaluation,
@@ -16192,6 +16294,12 @@ impl Vm {
         if let Some(completion) = self.poll_cancellation() {
             return Ok(ScriptStart::Done(completion));
         }
+        let profile = self.pin.profile;
+        self.script_caches.folded.note(src, profile);
+        let location = match location {
+            crate::cmd_frames::ScriptFrame::Eval => self.folded_script(src).into(),
+            location => location,
+        };
         if let Some(file) = file
             && let Some(module) = self.restore_sourced_module(src, evaluation, file)
         {

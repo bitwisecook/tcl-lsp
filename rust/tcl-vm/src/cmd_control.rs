@@ -69,7 +69,7 @@ pub(crate) enum ControlStep {
 pub(crate) enum Control {
     If(If),
     While(While),
-    For(For),
+    For(Box<For>),
     Word(crate::subst::Word),
 }
 
@@ -348,12 +348,12 @@ fn cmd_for(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let frames = [0, 2, 3].map(|word| vm.command_body_frame(args, word, compiled));
     run_control(
         vm,
-        Control::For(For {
+        Control::For(Box::new(For {
             frames,
             words: [start.clone(), test.clone(), next.clone(), body.clone()],
             running: 0,
             compiled,
-        }),
+        })),
     )
 }
 

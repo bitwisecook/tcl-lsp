@@ -34,6 +34,7 @@
 //! - [`case_list`] — splitting a `{pattern body …}` clause list into clauses.
 //! - [`event_handler`] — the `when EVENT ?priority N? { … }` boundary grammar.
 //! - [`expr`] — the `expr` AST, Pratt parser, and shared evaluator walk.
+//! - [`folded_lines`] — where a braced word's collapsed line continuations were.
 //! - [`formal_params`] — strict `proc` / method / lambda formal-list parsing.
 //! - [`mod@format`] — the `format` conversion-specifier grammar.
 //! - [`glob`] — `Tcl_StringCaseMatch` (`string match`).
@@ -61,6 +62,7 @@ pub mod boolean;
 pub mod case_list;
 pub mod event_handler;
 pub mod expr;
+pub mod folded_lines;
 pub mod formal_params;
 pub mod format;
 pub mod glob;

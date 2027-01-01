@@ -1004,7 +1004,8 @@ fn ns_eval(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
     let location = match body_parts {
         [body] => vm
             .literal_body_location(body)
-            .or_else(|| vm.forwarded_literal_location(body)),
+            .or_else(|| vm.forwarded_literal_location(body))
+            .or_else(|| vm.folded_script(&body.to_str())),
         _ => None,
     };
     eval_in_ns(

@@ -266,10 +266,22 @@ impl SubstState {
     /// Where `info frame` places the commands of the `[…]` that runs: in the
     /// command, or as code of its own, each `[…]` of which is a script counting
     /// its own lines before 8.6.
-    pub(crate) fn bracket_location(&self, version: tcl_dialect::TclVersion) -> ScriptFrame {
+    pub(crate) fn bracket_location(
+        &self,
+        version: tcl_dialect::TclVersion,
+        config: tcl_lexer::LexerConfig,
+        command: Option<&crate::cmd_frames::CommandFrame>,
+    ) -> ScriptFrame {
         match self.first_line {
             Some(line) => ScriptFrame::Substitution {
-                first_line: Some(line.saturating_add(self.bracket_line)),
+                place: command.map(|frame| {
+                    let script = self.bracket_at + 1..self.cursor - 1;
+                    frame
+                        .place_in_last_word(config, self.bracket_line, script)
+                        .unwrap_or_else(|| {
+                            frame.nested_place(line.saturating_add(self.bracket_line), "")
+                        })
+                }),
                 display_file: None,
             },
             None if version < tcl_dialect::TclVersion::V8_6 => ScriptFrame::Eval,

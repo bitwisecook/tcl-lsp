@@ -50,7 +50,6 @@ mod slots;
 mod variables;
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::rc::Rc;
 
 use tcl_core_types::{OoId, RecursionLimit};
 use tcl_registry::commands::tcl::{
@@ -72,6 +71,7 @@ use crate::list;
 use crate::namespace::{NsId, GLOBAL};
 use crate::obj::Owned;
 use crate::obj::{self, TclObj};
+use crate::origin::ScriptOrigin;
 
 /// Maximum superclass/mixin linearisation depth for a class's providers
 /// / [`Interp::gather_class_props`]. `tcl_syntax::mro::MAX_MRO_DEPTH` fixes
@@ -113,11 +113,10 @@ enum Method {
     Body {
         params: Vec<Param>,
         body: Vec<u8>,
-        /// Source provenance (TIP 280) when the method was defined while a file
-        /// was being sourced: `(file, body_line_base)`. Its `info frame` is then
-        /// `type source` with file-absolute lines (`line_base` = the body's
-        /// starting file line minus one). `None` for an eval-defined method.
-        src: Option<(Rc<[u8]>, u32)>,
+        /// Where the body is written (TIP 280). One a file holds makes its
+        /// `info frame` `type source` with file-absolute lines; any other
+        /// counts its own.
+        origin: ScriptOrigin,
     },
     Forward {
         prefix: Vec<Vec<u8>>,
@@ -700,7 +699,7 @@ fn install_property_method(
         Method::Body {
             params,
             body: body.to_vec(),
-            src: None,
+            origin: ScriptOrigin::default(),
         },
         MethodVis::Unexported,
     )
@@ -1258,16 +1257,20 @@ fn install_method_on(
     Code::Ok
 }
 
-/// The source provenance `(file, body_line_base)` of the body a `method`,
-/// `constructor` or `destructor` definition supplies, or `None` for a body
-/// with no literal location. Tcl 8.6 reads word 3 of the original call even
-/// when `oo::define` has dispatched a shorter argv. Tcl 9 reads the last word,
-/// the body.
-fn definition_body_src(interp: &Interp, argv: &[*mut TclObj]) -> Option<(Rc<[u8]>, u32)> {
+/// Where the body a `method`, `constructor` or `destructor` definition supplies
+/// is written. Tcl 8.6 reads word 3 of the original call even when
+/// `oo::define` has dispatched a shorter argv. Tcl 9 reads the last word, the
+/// body.
+fn definition_body_origin(interp: &Interp, argv: &[*mut TclObj]) -> ScriptOrigin {
     let word = (interp.runtime_version() < tcl_dialect::TclVersion::V9_0).then_some(3);
-    interp
-        .original_arg_location(argv, word)
-        .map(|(file, line)| (file, line.saturating_sub(1)))
+    let folds = argv.last().and_then(|&body| interp.value_folds(body));
+    match interp.original_arg_origin(argv, word) {
+        Some(mut origin) if origin.file.is_some() => {
+            origin.place.folds = folds;
+            origin
+        }
+        _ => ScriptOrigin::relative(folds),
+    }
 }
 
 /// A method/forward is exported by default only when its name begins with an
@@ -2473,9 +2476,10 @@ impl Interp {
     /// Where a class constructor's definition script begins. C hands it to
     /// `oo::define`, which reads the line of word 2 of the command that was
     /// written: usually the class name.
-    fn class_body_src(&self, args: &[*mut TclObj]) -> Option<(Rc<[u8]>, u32)> {
-        self.original_arg_location(args, Some(2))
-            .map(|(file, line)| (file, line.saturating_sub(1)))
+    fn class_body_origin(&self, args: &[*mut TclObj]) -> Option<ScriptOrigin> {
+        let mut origin = self.original_arg_origin(args, Some(2))?;
+        origin.place.folds = args.last().and_then(|&body| self.value_folds(body));
+        Some(origin)
     }
 
     /// The variable frame's method: the one whose body, or whose `eval`
@@ -3170,8 +3174,8 @@ impl Interp {
                 self.set_result_bytes(b"");
                 Code::Ok
             } else {
-                let body_src = self.class_body_src(args);
-                define::define_new_class(self, obj, args[0], body_src)
+                let origin = self.class_body_origin(args);
+                define::define_new_class(self, obj, args[0], origin)
             };
             if code == Code::Ok {
                 helpers::mix_in_delegate(self, obj);
@@ -3277,7 +3281,12 @@ impl Interp {
             return code;
         }
 
-        let Method::Body { params, body, src } = m else {
+        let Method::Body {
+            params,
+            body,
+            origin,
+        } = m
+        else {
             unreachable!("forward handled above");
         };
         // The declared instance variables visible to the method, as `(local,
@@ -3363,10 +3372,6 @@ impl Interp {
         });
         // A method defined while sourcing a file carries that file + the body's
         // line base, so `info frame` reports file-absolute lines (TIP 280).
-        let (source, body_line_base) = match &src {
-            Some((file, base)) => (Some(file.clone()), *base),
-            None => (None, 0),
-        };
         let usage_prefix = invocation.head_bytes().join(&b' ');
         // A filter step runs with
         // `filter_handling` set, so its own `my` calls — and everything they
@@ -3391,8 +3396,7 @@ impl Interp {
                     what,
                 },
                 identity: None,
-                source,
-                body_line_base,
+                origin,
                 link_vars: &vars,
                 // Property accessors propagate break/continue to `configure`.
                 keep_loop_codes: method.starts_with(b"<ReadProp-")

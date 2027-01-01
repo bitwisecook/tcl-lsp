@@ -1954,7 +1954,11 @@ impl Vm {
                     ScriptNamespace::Inherit => {
                         let parent = acts.last().expect("child script has a parent");
                         frame.location = match &parent.subst {
-                            Some(subst) => subst.bracket_location(self.runtime_version()),
+                            Some(subst) => subst.bracket_location(
+                                self.runtime_version(),
+                                self.lexer_config(),
+                                self.command_frame.as_deref(),
+                            ),
                             None => self.substitution_location(parent, frame.script_line_base),
                         };
                     }
@@ -2028,7 +2032,17 @@ impl Vm {
         TickAction::Resume
     }
 
-    fn substitution_location(&self, parent: &Frame, line_base: u32) -> ScriptFrame {
+    /// Keep the text of a script about to run as part of the current command
+    /// where that has folded lines.
+    fn note_script_text(&mut self, text: &str) {
+        self.pending.script_text = self
+            .command_frame
+            .as_ref()
+            .filter(|frame| frame.context.origin.folds.is_some())
+            .map(|_| text.into());
+    }
+
+    fn substitution_location(&mut self, parent: &Frame, line_base: u32) -> ScriptFrame {
         let instruction = parent.asm.instructions.get(parent.pc.saturating_sub(1));
         if let Some(line) = instruction
             .map(|instruction| instruction.expression_line)
@@ -2044,11 +2058,13 @@ impl Vm {
         } else {
             None
         };
+        let line = crate::cmd_frames::body_line(&parent.asm, line_base.saturating_add(1));
+        let script = self.pending.script_text.take();
         ScriptFrame::Substitution {
-            first_line: Some(crate::cmd_frames::body_line(
-                &parent.asm,
-                line_base.saturating_add(1),
-            )),
+            place: self
+                .command_frame
+                .as_ref()
+                .map(|frame| frame.nested_place(line, script.as_deref().unwrap_or_default())),
             display_file,
         }
     }
@@ -2067,10 +2083,16 @@ impl Vm {
                 .location
                 .context(self.current_frame_id(), parent.map(Rc::as_ref))
         {
+            let eval_runs_directly = tcl_registry::release_compilation::evaluates_script_directly(
+                self.runtime_version(),
+                "eval",
+                1,
+            );
             let frame = Rc::new(CommandFrame::new(
                 Rc::clone(&top.asm),
                 context,
                 top.part_of_procedure,
+                eval_runs_directly,
             ));
             frame.attach(parent);
             top.command_location = Some(frame);
@@ -6234,13 +6256,14 @@ impl Vm {
                 // yieldable. Its result/`break`/`continue`/error
                 // is delivered to this frame by `unwind` exactly as the old inline
                 // push/`Tick::Return` did.
-                let script = pop(f).to_str().to_string();
+                let text = pop(f).to_str().to_string();
                 // A command substitution's script: `errorLine` counts from the
                 // line before the one its `[` is on.
                 let line_base = instr.nested_script_line.saturating_sub(1);
-                match self.compile_script_cached(&script) {
+                match self.compile_script_cached(&text) {
                     Ok(script) => {
                         self.pending.script_line_base = line_base;
+                        self.note_script_text(&text);
                         return Tick::PushScript {
                             script,
                             label: None,

@@ -272,7 +272,7 @@ pub(super) fn def_classmethod(interp: &mut Interp, argv: &[*mut TclObj]) -> Code
         let method = Method::Body {
             params,
             body: obj_bytes(argv[3]),
-            src: super::definition_body_src(interp, argv),
+            origin: super::definition_body_origin(interp, argv),
         };
         let Some(delegate) = delegate(interp, class) else {
             let holder = delegate_name(interp, class);

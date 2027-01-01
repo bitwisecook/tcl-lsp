@@ -1,0 +1,400 @@
+==== 8.4 file ====
+no info frame
+==== 8.4 stdin ====
+no info frame
+==== 8.5 file ====
+source 13 1 info frame
+source 16 1 info frame
+source 18 1 info frame
+source 22 1 info frame
+source 27 1 info frame
+source 30 1 info frame
+source 38 1 info frame
+source 42 1 info frame
+eval 4 0 info frame
+eval 5 0 info frame
+eval 6 0 info frame
+eval 4 0 info frame
+eval 5 0 info frame
+eval 6 0 info frame
+eval 4 0 info frame
+eval 5 0 info frame
+eval 6 0 info frame
+eval 4 0 info frame
+eval 5 0 info frame
+eval 6 0 info frame
+eval 4 0 info frame
+eval 5 0 info frame
+eval 6 0 info frame
+eval 4 0 info frame
+eval 5 0 info frame
+eval 6 0 info frame
+eval 4 0 info frame
+eval 5 0 info frame
+eval 6 0 info frame
+eval 4 0 info frame
+eval 5 0 info frame
+eval 6 0 info frame
+source 68 1 info frame
+source 68 1 info frame
+eval 3 0 info frame
+eval 4 0 info frame
+source 85 1 info frame
+source 95 1 info frame
+source 99 1 info frame
+source 110 1 info frame
+source 116 1 info frame
+here
+    while executing
+"error here"
+    (procedure "fails" line 5)
+    invoked from within
+"fails"
+==== 8.5 stdin ====
+proc 3 0 info frame
+proc 6 0 info frame
+proc 8 0 info frame
+proc 12 0 info frame
+proc 17 0 info frame
+proc 20 0 info frame
+eval 5 0 info frame
+eval 4 0 info frame
+eval 4 0 info frame
+eval 5 0 info frame
+eval 6 0 info frame
+eval 4 0 info frame
+eval 5 0 info frame
+eval 6 0 info frame
+eval 4 0 info frame
+eval 5 0 info frame
+eval 6 0 info frame
+eval 4 0 info frame
+eval 5 0 info frame
+eval 6 0 info frame
+eval 4 0 info frame
+eval 5 0 info frame
+eval 6 0 info frame
+eval 4 0 info frame
+eval 5 0 info frame
+eval 6 0 info frame
+eval 4 0 info frame
+eval 5 0 info frame
+eval 6 0 info frame
+eval 4 0 info frame
+eval 5 0 info frame
+eval 6 0 info frame
+eval 4 0 info frame
+eval 4 0 info frame
+eval 3 0 info frame
+eval 4 0 info frame
+proc 15 0 info frame
+proc 6 0 info frame
+proc 10 0 info frame
+eval 5 0 info frame
+proc 3 0 info frame
+here
+    while executing
+"error here"
+    (procedure "fails" line 5)
+    invoked from within
+"fails"
+==== 8.6 file ====
+source 13 1 info frame
+source 16 1 info frame
+source 18 1 info frame
+source 22 1 info frame
+source 27 1 info frame
+source 30 1 info frame
+source 38 1 info frame
+source 42 1 info frame
+eval 4 0 info frame
+eval 5 0 info frame
+eval 6 0 info frame
+eval 4 0 info frame
+eval 5 0 info frame
+eval 6 0 info frame
+eval 4 0 info frame
+eval 5 0 info frame
+eval 6 0 info frame
+eval 4 0 info frame
+eval 5 0 info frame
+eval 6 0 info frame
+eval 4 0 info frame
+eval 5 0 info frame
+eval 6 0 info frame
+eval 4 0 info frame
+eval 5 0 info frame
+eval 6 0 info frame
+eval 4 0 info frame
+eval 5 0 info frame
+eval 6 0 info frame
+eval 4 0 info frame
+eval 5 0 info frame
+eval 6 0 info frame
+source 68 1 info frame
+source 68 1 info frame
+eval 3 0 info frame
+eval 4 0 info frame
+source 85 1 info frame
+source 95 1 info frame
+source 99 1 info frame
+source 110 1 info frame
+source 116 1 info frame
+source 129 1 info frame
+source 127 1 info frame
+here
+    while executing
+"error here"
+    (procedure "fails" line 5)
+    invoked from within
+"fails"
+==== 8.6 stdin ====
+proc 3 0 info frame
+proc 6 0 info frame
+proc 8 0 info frame
+proc 12 0 info frame
+proc 17 0 info frame
+proc 20 0 info frame
+eval 5 0 info frame
+eval 9 0 info frame
+eval 4 0 info frame
+eval 5 0 info frame
+eval 6 0 info frame
+eval 4 0 info frame
+eval 5 0 info frame
+eval 6 0 info frame
+eval 4 0 info frame
+eval 5 0 info frame
+eval 6 0 info frame
+eval 4 0 info frame
+eval 5 0 info frame
+eval 6 0 info frame
+eval 4 0 info frame
+eval 5 0 info frame
+eval 6 0 info frame
+eval 4 0 info frame
+eval 5 0 info frame
+eval 6 0 info frame
+eval 4 0 info frame
+eval 5 0 info frame
+eval 6 0 info frame
+eval 4 0 info frame
+eval 5 0 info frame
+eval 6 0 info frame
+eval 4 0 info frame
+eval 4 0 info frame
+eval 3 0 info frame
+eval 4 0 info frame
+proc 15 0 info frame
+proc 6 0 info frame
+proc 10 0 info frame
+eval 5 0 info frame
+proc 3 0 info frame
+eval 10 0 info frame
+proc 4 0 info frame
+here
+    while executing
+"error here"
+    (procedure "fails" line 5)
+    invoked from within
+"fails"
+==== 9.0 file ====
+source 13 1 info frame
+source 16 1 info frame
+source 18 1 info frame
+source 22 1 info frame
+source 27 1 info frame
+source 30 1 info frame
+source 38 1 info frame
+source 42 1 info frame
+eval 4 0 info frame
+eval 5 0 info frame
+eval 6 0 info frame
+eval 4 0 info frame
+eval 5 0 info frame
+eval 6 0 info frame
+eval 4 0 info frame
+eval 5 0 info frame
+eval 6 0 info frame
+eval 4 0 info frame
+eval 5 0 info frame
+eval 6 0 info frame
+eval 4 0 info frame
+eval 5 0 info frame
+eval 6 0 info frame
+eval 4 0 info frame
+eval 5 0 info frame
+eval 6 0 info frame
+eval 4 0 info frame
+eval 5 0 info frame
+eval 6 0 info frame
+eval 4 0 info frame
+eval 5 0 info frame
+eval 6 0 info frame
+source 68 1 info frame
+source 68 1 info frame
+eval 3 0 info frame
+eval 4 0 info frame
+source 85 1 info frame
+source 95 1 info frame
+source 99 1 info frame
+source 110 1 info frame
+source 116 1 info frame
+source 129 1 info frame
+source 127 1 info frame
+here
+    while executing
+"error here"
+    (procedure "fails" line 5)
+    invoked from within
+"fails"
+==== 9.0 stdin ====
+proc 3 0 info frame
+proc 6 0 info frame
+proc 8 0 info frame
+proc 12 0 info frame
+proc 17 0 info frame
+proc 20 0 info frame
+eval 5 0 info frame
+eval 9 0 info frame
+eval 4 0 info frame
+eval 5 0 info frame
+eval 6 0 info frame
+eval 4 0 info frame
+eval 5 0 info frame
+eval 6 0 info frame
+eval 4 0 info frame
+eval 5 0 info frame
+eval 6 0 info frame
+eval 4 0 info frame
+eval 5 0 info frame
+eval 6 0 info frame
+eval 4 0 info frame
+eval 5 0 info frame
+eval 6 0 info frame
+eval 4 0 info frame
+eval 5 0 info frame
+eval 6 0 info frame
+eval 4 0 info frame
+eval 5 0 info frame
+eval 6 0 info frame
+eval 4 0 info frame
+eval 5 0 info frame
+eval 6 0 info frame
+eval 4 0 info frame
+eval 4 0 info frame
+eval 3 0 info frame
+eval 4 0 info frame
+proc 15 0 info frame
+proc 6 0 info frame
+proc 10 0 info frame
+eval 5 0 info frame
+proc 3 0 info frame
+eval 10 0 info frame
+proc 4 0 info frame
+here
+    while executing
+"error here"
+    (procedure "fails" line 5)
+    invoked from within
+"fails"
+==== 9.1 file ====
+source 13 1 info frame
+source 16 1 info frame
+source 18 1 info frame
+source 22 1 info frame
+source 27 1 info frame
+source 30 1 info frame
+source 38 1 info frame
+source 42 1 info frame
+eval 4 0 info frame
+eval 5 0 info frame
+eval 6 0 info frame
+eval 4 0 info frame
+eval 5 0 info frame
+eval 6 0 info frame
+eval 4 0 info frame
+eval 5 0 info frame
+eval 6 0 info frame
+eval 4 0 info frame
+eval 5 0 info frame
+eval 6 0 info frame
+eval 4 0 info frame
+eval 5 0 info frame
+eval 6 0 info frame
+eval 4 0 info frame
+eval 5 0 info frame
+eval 6 0 info frame
+eval 4 0 info frame
+eval 5 0 info frame
+eval 6 0 info frame
+eval 4 0 info frame
+eval 5 0 info frame
+eval 6 0 info frame
+source 68 1 info frame
+source 68 1 info frame
+eval 3 0 info frame
+eval 4 0 info frame
+source 85 1 info frame
+source 95 1 info frame
+source 99 1 info frame
+source 110 1 info frame
+source 116 1 info frame
+source 129 1 info frame
+source 127 1 info frame
+here
+    while executing
+"error here"
+    (procedure "fails" line 5)
+    invoked from within
+"fails"
+==== 9.1 stdin ====
+proc 3 0 info frame
+proc 6 0 info frame
+proc 8 0 info frame
+proc 12 0 info frame
+proc 17 0 info frame
+proc 20 0 info frame
+eval 5 0 info frame
+eval 9 0 info frame
+eval 4 0 info frame
+eval 5 0 info frame
+eval 6 0 info frame
+eval 4 0 info frame
+eval 5 0 info frame
+eval 6 0 info frame
+eval 4 0 info frame
+eval 5 0 info frame
+eval 6 0 info frame
+eval 4 0 info frame
+eval 5 0 info frame
+eval 6 0 info frame
+eval 4 0 info frame
+eval 5 0 info frame
+eval 6 0 info frame
+eval 4 0 info frame
+eval 5 0 info frame
+eval 6 0 info frame
+eval 4 0 info frame
+eval 5 0 info frame
+eval 6 0 info frame
+eval 4 0 info frame
+eval 5 0 info frame
+eval 6 0 info frame
+eval 4 0 info frame
+eval 4 0 info frame
+eval 3 0 info frame
+eval 4 0 info frame
+proc 15 0 info frame
+proc 6 0 info frame
+proc 10 0 info frame
+eval 5 0 info frame
+proc 3 0 info frame
+eval 10 0 info frame
+proc 4 0 info frame
+here
+    while executing
+"error here"
+    (procedure "fails" line 5)
+    invoked from within
+"fails"

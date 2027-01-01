@@ -774,10 +774,8 @@ fn subst_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             .is_some_and(|literal| literal.iter().all(|&word| word));
     let place = if compiled {
         interp
-            .literal_arg_loc(last, true)
-            .map_or(SubstPlace::Enclosing, |(file, line)| {
-                SubstPlace::Inline(file, line)
-            })
+            .literal_origin(last, true)
+            .map_or(SubstPlace::Enclosing, SubstPlace::Inline)
     } else {
         SubstPlace::Own
     };
@@ -882,16 +880,19 @@ impl<'a> InterpExprCtx<'a> {
         }
     }
 
-    /// Run `evaluate` for the operand about to be evaluated, at its own line.
-    fn at_operand<T>(&mut self, evaluate: impl FnOnce(&mut Interp) -> T) -> T {
+    /// Run `evaluate` for the operand `text` about to be evaluated, at its own
+    /// line.
+    fn at_operand<T>(&mut self, text: &str, evaluate: impl FnOnce(&mut Interp) -> T) -> T {
         let mut before = self.source.get(..self.operand_start).unwrap_or("");
         if !self.compiled {
             // `info frame` counts the lines ahead of the first operand.
             before = &before[..before.len() - before.trim_start().len()];
         }
         let lines = before.bytes().filter(|&byte| byte == b'\n').count() as u32;
+        // Past its bracket or quote.
+        let start = self.operand_start + 1;
         self.interp
-            .eval_expression_operand(lines, self.place, evaluate)
+            .eval_expression_operand(lines, start..start + text.len(), self.place, evaluate)
     }
 }
 
@@ -957,7 +958,9 @@ impl crate::expr::ExprCtx for InterpExprCtx<'_> {
         // returns the code, which unwinds the `expr`-bearing command. For an
         // error the interp result already holds the message + `::errorInfo`; for
         // the others it holds the substitution's result value.
-        let code = self.at_operand(|interp| interp.eval_shared_script(script.as_bytes()));
+        let code = self.at_operand(script, |interp| {
+            interp.eval_shared_script(script.as_bytes())
+        });
         if code != Code::Ok {
             if code == Code::Error
                 && !self.compiled
@@ -980,7 +983,7 @@ impl crate::expr::ExprCtx for InterpExprCtx<'_> {
     fn subst_string(&mut self, inner: &str) -> Result<crate::expr::Owned, crate::expr::ExprError> {
         // A `"…"` operand substitutes like a double-quoted word ($var/[cmd]/\).
         let substituted = if inner.contains('[') {
-            self.at_operand(|interp| {
+            self.at_operand(inner, |interp| {
                 interp.do_subst(inner.as_bytes(), crate::subst::SubstFlags::default())
             })
         } else {
@@ -1073,9 +1076,7 @@ fn expr_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         Err(e) => return raise_expr_parse_error(interp, src, &e),
     };
     let replaces = words.is_some() && interp.runtime_version() < tcl_dialect::TclVersion::V8_6;
-    let saved = cached_on
-        .and_then(|word| interp.arg_line(word))
-        .and_then(|line| interp.push_cond_line_base(line));
+    let saved = cached_on.and_then(|word| interp.enter_expression(word));
     let mut ctx = InterpExprCtx::new(&mut *interp, src, compiled);
     if replaces && !compiled {
         ctx.place = ExpressionPlace::Replacing;
@@ -1084,7 +1085,7 @@ fn expr_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     let propagated = ctx.propagated;
     let propagated_code = ctx.propagated_code;
     if let Some(old) = saved {
-        interp.restore_line_base(old);
+        interp.restore_place(old);
     }
     match result {
         Ok(r) => {
@@ -1156,9 +1157,9 @@ pub(crate) fn eval_expr_obj(interp: &mut Interp, src: &[u8]) -> Result<*mut TclO
 /// Evaluate the condition object `cond` as a Tcl expression and coerce the result
 /// to a boolean — the condition evaluator `if`/`while`/`for` share. `Err(code)`
 /// carries the completion code (with the interp result already set to the error
-/// message). A located-literal condition shifts the shared frame's `line_base` to
+/// message). A located-literal condition points the shared frame at
 /// the condition word so a `[cmd]` substitution inside reports its file-absolute
-/// line (TIP 280); the base is restored afterward. `compiled` says whether the
+/// line (TIP 280); the place is restored afterward. `compiled` says whether the
 /// release compiles the command holding the condition.
 #[cfg(have_tommath)]
 pub(crate) fn eval_bool_expr(
@@ -1170,15 +1171,12 @@ pub(crate) fn eval_bool_expr(
     let Ok(s) = core::str::from_utf8(&src) else {
         return Err(interp.set_error(b"expr operand is not valid UTF-8"));
     };
-    let saved = match interp.arg_line(cond) {
-        Some(line) => interp.push_cond_line_base(line),
-        None => None,
-    };
+    let saved = interp.enter_expression(cond);
     let node = match parse_runtime_expr_cached(interp, Some(cond), s, false) {
         Ok(node) => node,
         Err(e) => {
             if let Some(old) = saved {
-                interp.restore_line_base(old);
+                interp.restore_place(old);
             }
             return Err(raise_expr_parse_error(interp, s, &e));
         }
@@ -1194,7 +1192,7 @@ pub(crate) fn eval_bool_expr(
     let propagated = ctx.propagated;
     let propagated_code = ctx.propagated_code;
     if let Some(old) = saved {
-        interp.restore_line_base(old);
+        interp.restore_place(old);
     }
     match result {
         // The boolean-context refusal keeps its own `-errorcode` (tclsh:

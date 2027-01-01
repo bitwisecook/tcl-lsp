@@ -544,7 +544,14 @@ pub(crate) fn build_lambda_proc(
     let name = fresh_apply_name();
     let ns_id = vm.definition_namespace_token(&namespace);
     let command_ns_id = vm.definition_namespace_token("tcl::apply");
-    let body_location = location.and_then(|origin| origin.list_element(&lambda.to_str(), 1));
+    let body_location = location
+        .and_then(|origin| origin.list_element(&lambda.to_str(), 1))
+        .filter(|origin| origin.file.is_some())
+        .map(|origin| crate::cmd_frames::FrameOrigin {
+            // C finds the body's line without noting the lines it folds.
+            folds: None,
+            ..origin
+        });
     vm.define_proc(ProcDef {
         identity: Rc::default(),
         name: name.clone(),
@@ -1488,7 +1495,7 @@ fn cmd_proc(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         has_args,
         body,
         body_src: body_text.clone(),
-        body_location: vm.literal_body_location(body_text),
+        body_location: vm.definition_location(body_text),
         usage_name: None,
         call_identity: None,
         lambda_term: None,
@@ -2991,12 +2998,7 @@ fn cmd_uplevel(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                     cleanup_proc: None,
                     fatal_tail: prepared.fatal_tail,
                     level: (target != cur).then_some(target),
-                    location: crate::cmd_frames::ScriptFrame::Uplevel(match rest {
-                        [body] => vm
-                            .direct_literal_body_location(body)
-                            .or_else(|| vm.forwarded_literal_location(body)),
-                        _ => None,
-                    }),
+                    location: crate::cmd_frames::ScriptFrame::Uplevel(vm.uplevel_location(rest)),
                 });
                 ok(Value::empty())
             }

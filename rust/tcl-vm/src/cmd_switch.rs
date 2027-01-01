@@ -139,8 +139,7 @@ fn cmd_switch(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let body = &pairs[b].1;
     let evaluation = vm.script_evaluation(std::slice::from_ref(body));
     let location = if rest.len() == 1 {
-        vm.command_body_origin(args, args.len() - 1, compiled)
-            .and_then(|list| list.list_element(&rest[0].to_str(), 2 * b + 1))
+        vm.command_list_body_origin(args, 2 * b + 1, compiled)
     } else {
         vm.command_body_origin(args, opts.value_index + 2 * b + 2, compiled)
     };
