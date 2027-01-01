@@ -124,7 +124,7 @@ pub(crate) use embedded::{code_run_by, find_hidden_code_warnings};
 pub(crate) use nested::NestedCache;
 use nested::Placed;
 pub(crate) use nested::{run_in_frame_of, solve_constants};
-pub(crate) use shared::{Frame, SharedNames, SharedStores, SharedTaints};
+pub(crate) use shared::{Frame, SharedNames, SharedStores, SharedTaints, written_shared};
 
 use crate::cfg::{BlockId, Function as CfgFunction, Terminator};
 use crate::depth_guard::{MAX_BRACKET_TEXT_DEPTH, MAX_EXPR_NODE_DEPTH};

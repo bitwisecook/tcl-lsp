@@ -1541,3 +1541,63 @@ fn issue_3812_text_typed_into_a_widget_that_a_parameter_names_is_input() {
         check(&source(calls), &[]);
     }
 }
+
+/// A global that a procedure writes holds what is stored there, not what the
+/// procedure returns.
+#[test]
+fn a_global_does_not_hold_the_result_of_the_procedure_that_writes_it() {
+    for (link, name) in [
+        ("", "::exe"),
+        ("global exe", "exe"),
+        ("variable exe", "exe"),
+        ("upvar #0 exe e", "e"),
+        ("", "::n::exe"),
+    ] {
+        for store in [
+            "if {![info exists NAME]} {set NAME VALUE}",
+            "if {$::q} {} else {set NAME VALUE}",
+            "switch -- $::q {a {set NAME VALUE}}",
+            "catch {set NAME VALUE}",
+        ] {
+            for call in ["f", "puts [f]"] {
+                let source = |value: &str| {
+                    let store = store.replace("NAME", name).replace("VALUE", value);
+                    format!(
+                        "namespace eval n {{}}\nproc f {{}} {{\n{link}\n{store}\nreturn [exec ${name} x]\n}}\n{call}"
+                    )
+                };
+                check(&source("fossil"), &[]);
+                check_line(&source("[gets stdin]"), "5");
+            }
+        }
+    }
+}
+
+#[test]
+fn a_global_set_to_a_constant_is_clean_after_a_procedure_that_returns_input() {
+    for body in [
+        "set ::exe ls\nreturn [gets stdin]",
+        "if {$::q} {set ::exe ls}\nreturn [exec ls $::exe]",
+        "puts [eval [list $::exe a]]\nset ::exe ls\nreturn [exec ls]",
+    ] {
+        for call in ["f", "puts [f]", "proc g {} {f}\ng"] {
+            check(
+                &format!("proc f {{}} {{\n{body}\n}}\n{call}\nexec $::exe x"),
+                &[],
+            );
+        }
+    }
+    for (body, line) in [
+        ("set ::exe [gets stdin]\nreturn 1", "6"),
+        ("global exe\nset exe [gets stdin]", "6"),
+        ("set ::exe ls\nuplevel #0 {set exe [gets stdin]}", "6"),
+        ("set ::exe ls\nset ::$::n [gets stdin]\nreturn [gets stdin]", "7"),
+    ] {
+        for call in ["f", "puts [f]"] {
+            let source = format!("proc f {{}} {{\n{body}\n}}\n{call}\nexec $::exe x");
+            let found = t100(&source, "tcl8.6");
+            let is_there = |at: &String| at.starts_with(&format!("{line}:"));
+            assert!(!found.is_empty() && found.iter().all(is_there), "{source}");
+        }
+    }
+}
