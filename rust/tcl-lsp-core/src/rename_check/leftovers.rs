@@ -19,6 +19,7 @@
 //! The places where a rename leaves the old name and the program can still
 //! run it or use it as a name.
 
+use tcl_compiler::analyser::class_hierarchy::resolve_written_class_name;
 use tcl_compiler::naming::is_dynamic_word;
 use tcl_lexer::{Span, TokenType};
 
@@ -1117,6 +1118,35 @@ impl<'p> Scan<'p, '_> {
             })
     }
 
+    /// Whether an instance method of the family is a method of the class itself,
+    /// which has no method of that name of its own.
+    fn class_object_gets_it(&self, family: &Family, class_q: &str) -> bool {
+        let name = &self.program.target.name;
+        let has_its_own = self
+            .program
+            .class(class_q)
+            .is_some_and(|class| class.class_methods.contains_key(name));
+        !has_its_own
+            && (self.class_object_has_one_of(class_q, &family.classes)
+                || self.is_made_by_one_of(class_q, &family.classes))
+    }
+
+    /// Whether the class itself, as an object, is an instance of one of
+    /// `classes` (`M create C {…}`), or of a class that nothing declares.
+    fn is_made_by_one_of(&self, class_q: &str, classes: &[String]) -> bool {
+        self.program.files.iter().any(|file| {
+            let document = file.document;
+            let Some(class) = document.analysis.all_classes.get(class_q) else {
+                return false;
+            };
+            if document.registry.get(&class.metaclass).is_some() {
+                return false;
+            }
+            resolve_written_class_name(&class.metaclass, &self.program.hierarchy.classes)
+                .is_none_or(|metaclass| self.program.is_related(&metaclass, classes))
+        })
+    }
+
     /// Whether a definition acts on the side of its class that does not have
     /// the renamed method: `self export m` for a method of the instances,
     /// `export m` for a method that only the class itself has.
@@ -1128,16 +1158,7 @@ impl<'p> Scan<'p, '_> {
             return false;
         }
         if definition.side == MethodBucket::Class {
-            // An instance method reaches the class itself through a class of
-            // classes or a mixin.
-            return !self.class_object_has_one_of(class_q, &family.classes)
-                && self.program.files.iter().all(|file| {
-                    file.document
-                        .analysis
-                        .all_classes
-                        .get(class_q)
-                        .is_none_or(|class| file.document.registry.get(&class.metaclass).is_some())
-                });
+            return !self.class_object_gets_it(family, class_q);
         }
         let mut declared = family
             .classes
@@ -1164,10 +1185,12 @@ impl<'p> Scan<'p, '_> {
             return Verdict::Harmless;
         }
         let concerns_family = || {
-            definition
-                .class_q
-                .as_ref()
-                .is_none_or(|class| self.program.is_related(class, &family.classes))
+            definition.class_q.as_ref().is_none_or(|class| {
+                self.program.is_related(class, &family.classes)
+                    || family.bucket == MethodBucket::Instance
+                        && definition.side == MethodBucket::Class
+                        && self.class_object_gets_it(family, class)
+            })
         };
         let used = |reason| {
             if concerns_family() && !self.is_on_the_other_side(family, definition) {
@@ -1200,6 +1223,14 @@ impl<'p> Scan<'p, '_> {
                 } else {
                     Verdict::Text
                 }
+            }
+            // `self deletemethod m` acts on a method that the class itself
+            // declares, never on one that it gets.
+            MemberEffect::Retraction
+                if family.bucket == MethodBucket::Instance
+                    && definition.side == MethodBucket::Class =>
+            {
+                Verdict::Harmless
             }
             MemberEffect::Retraction | MemberEffect::Visibility => used(DEFINES),
             _ if member.all_args_ref == Some(MemberRefKind::Method) => used(DEFINES),
