@@ -39,8 +39,8 @@ use tcl_registry::{
 };
 
 use super::{
-    CommandBindingRealm, FactBinding, ImportScan, ImportState, NamespaceScope, PathFact, View,
-    alias_namespace, available_spec, command_slot, is_static_name, namespace_tree_contains,
+    CommandBindingRealm, FactBinding, ImportScan, ImportState, NamespaceScope, PathFact, Reading,
+    View, alias_namespace, available_spec, command_slot, is_static_name, namespace_tree_contains,
     qualify_namespace, record_binding_transition, record_proc, static_subject,
     valid_irules_procedure_declaration,
 };
@@ -437,15 +437,19 @@ impl<'a> Scan<'a> {
         segments: &[SegmentedCommand],
         config: tcl_lexer::LexerConfig,
         registry: &'a CommandRegistry,
+        reading: Reading,
     ) -> CommandBindingRealm {
         let mutators = mutators(registry, source);
         if mutators.is_empty() {
-            let map = Self::new(source, config, registry, Vec::new(), false).run(segments);
+            let map = Self::new(source, config, registry, Vec::new()).run(segments);
             if map.facts.is_empty() {
                 return map;
             }
         }
-        Self::new(source, config, registry, mutators, true).run(segments)
+        let mut scan = Self::new(source, config, registry, mutators);
+        scan.follows = true;
+        scan.map.reading = reading;
+        scan.run(segments)
     }
 
     fn new(
@@ -453,7 +457,6 @@ impl<'a> Scan<'a> {
         config: tcl_lexer::LexerConfig,
         registry: &'a CommandRegistry,
         mutators: Vec<Mutator>,
-        follows: bool,
     ) -> Self {
         let cursor = Cursor {
             readers: vec![Reader {
@@ -471,7 +474,7 @@ impl<'a> Scan<'a> {
             source,
             config,
             registry,
-            follows,
+            follows: false,
             mutators,
             procedures: Rc::default(),
             named: Vec::new(),
@@ -1502,7 +1505,8 @@ impl<'a> Scan<'a> {
                 // A guarded definition of a command the release has is a
                 // stand-in for it, so the name keeps the command's meaning.
                 let before = self.binding(&slot, fork.seq);
-                let binding = if guarded && defines && before.is_none() {
+                let quiet = self.map.reading == Reading::Reports;
+                let binding = if quiet && guarded && defines && before.is_none() {
                     None
                 } else {
                     self.binding(&slot, u32::MAX)

@@ -852,6 +852,22 @@ fn a_definition_in_a_switch_arm_is_read_3795() {
     assert_taken_over("8.4", &before_a_use(ahead, &calls));
 }
 
+/// #3794: a branch that may not run can give the name away too.
+#[test]
+fn a_command_replaced_only_in_a_branch_keeps_its_words_3794() {
+    let ahead = format!("set flag [llength [pid]]\nproc change {{}} {{{TAKES}}}\n");
+    let calls = [
+        format!("if {{$flag}} {{{TAKES}}}"),
+        "if {$flag} change".to_owned(),
+        "if {$flag} {change}".to_owned(),
+        "switch $flag {1 change}".to_owned(),
+        "while {$flag} {set flag 0; change}".to_owned(),
+        "proc go {} {if {$::flag} {change}}\ngo".to_owned(),
+    ];
+    let calls: Vec<&str> = calls.iter().map(String::as_str).collect();
+    assert_taken_over("8.4", &before_a_use(&ahead, &calls));
+}
+
 /// `tcl opt` and `tcl minify` keep the words that the procedure `if` prints.
 fn assert_taken_over(since: &str, programs: &[String]) {
     let expected = "<1   +  1|puts    hello>\n";
