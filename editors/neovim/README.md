@@ -159,6 +159,7 @@ Settings are sent under the `tclLsp` namespace. Key options:
 | `formatting.indentStyle` | string | `spaces` | `spaces` or `tabs` |
 | `formatting.braceStyle` | string | `k_and_r` | `k_and_r` |
 | `formatting.maxLineLength` | integer | `120` | Maximum line length |
+| `formatting.alignment` | string | `collapse` | Columns: `collapse`, `preserve` or `align` |
 
 <!-- <generated: neovim-dialects> -->
 `dialect` takes any of `bpf`, `expect`, `f5-bigip`, `f5-iapps`, `f5-irules`,

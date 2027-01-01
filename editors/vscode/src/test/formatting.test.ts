@@ -87,4 +87,34 @@ suite("Formatting", () => {
     const editCount = edits ? edits.length : 0;
     assert.strictEqual(editCount, 0, `Expected no edits for well-formatted code, got ${editCount}`);
   });
+
+  test("formatting one row of a table keeps its columns", async () => {
+    await activate(docUri);
+    const editor = vscode.window.activeTextEditor!;
+    const lines = [
+      "# tcl-lsp: format alignment=align",
+      "puts  before",
+      "",
+      "set host     localhost",
+      "set port     8080",
+      "set path     /srv",
+      "set connection_timeout 30",
+      "",
+      "puts  after",
+      "",
+    ];
+    await setTestContent(editor, lines.join("\n"));
+
+    editor.selection = new vscode.Selection(6, 0, 6, 10);
+    await vscode.commands.executeCommand("editor.action.formatSelection");
+
+    assert.deepStrictEqual(editor.document.getText().split("\n"), [
+      ...lines.slice(0, 3),
+      "set host               localhost",
+      "set port               8080",
+      "set path               /srv",
+      "set connection_timeout 30",
+      ...lines.slice(7),
+    ]);
+  });
 });

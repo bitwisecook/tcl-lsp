@@ -645,6 +645,7 @@ diagnostic_codes! {
     W159 => "W159", diag(Warning, true, "`next` or `nextto` has nothing to call — no superclass or mixin of any class that runs the method defines it, so Tcl raises an error.");
     W160 => "W160", diag(Warning, true, "Object or class created under a name that is a command already — Tcl raises an error instead of replacing it.");
     W161 => "W161", diag(Warning, true, "Class or object introspection, or `oo::copy`, names a command that is no class or object — Tcl raises an error.");
+    W162 => "W162", diag(Warning, true, "A `# tcl-lsp: format` comment says something the formatter cannot follow — an unknown option, a value the option does not take, or a block without its `format-begin` or `format-end`.");
     W200 => "W200", diag(Warning, true, "Unsigned (`u`) suffix on a `binary format`/`binary scan` field requires a newer Tcl release.");
     W201 => "W201", diag(Warning, true, "Manual path concatenation — use `file join` instead.");
     W202 => "W202", diag(Warning, true, "`binary format`/`binary scan` field letter requires a newer Tcl release — `t`, `n`, `m`, `r`, `R`, `q` and `Q` arrive in Tcl 8.5.");

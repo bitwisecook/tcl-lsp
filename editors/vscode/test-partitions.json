@@ -9,8 +9,8 @@
   ],
   "expected_tests": {
     "single_root": {
-      "identities": 997,
-      "passed": 996,
+      "identities": 1005,
+      "passed": 1004,
       "pending": 1
     },
     "multi_folder": {

@@ -4895,6 +4895,7 @@ dependencies = [
  "tcl-sslictcl",
  "tcl-syntax",
  "tcl-test-support",
+ "unicode-width",
  "xxhash-rust",
 ]
 

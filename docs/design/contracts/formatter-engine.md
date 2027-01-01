@@ -39,7 +39,11 @@ the formatter's registry lookups agree with the analyser's.
    cap.
 5. A new formatting option requires config wiring plus regression coverage.
    Settings are declared once on `FormatterConfig` and code-generated into the
-   editor extensions by `cargo xtask gen-editor-settings`.
+   editor extensions by `cargo xtask gen-editor-settings`. `formatting::options`
+   holds one row per field: its two spellings, its values, and where a comment
+   may set it. The server, the INI reader, the CLI, the MCP tool and the
+   formatting comments all read options through that table, and its tests fail
+   to compile when a field has no row.
 6. The formatter never rewrites an *existing* docstring. Docstring generation
    is an explicit code action — see
    [docstring-handling.md](docstring-handling.md).
@@ -57,11 +61,43 @@ the formatter's registry lookups agree with the analyser's.
    knob is `target_range_override`, for a document that must also keep working
    on a release *older* than its own profile.
 
+8. **A formatting comment outranks every setting.** `file_config` adds the
+   `# tcl-lsp: format` comments before the first command to the caller's config.
+   `format-begin` and `format-end` change it from command to command inside one
+   script, and the bodies of a command inherit it. Only the comments that the
+   engine itself sees between commands count, so text in a string or a braced
+   list never does. Every caller that needs an option outside `format_tcl` (the
+   line ending of a code action, a generated docstring) asks `file_config` or
+   `config_at`, never the settings alone.
+
+9. **Alignment works on finished lines and moves only blanks.** `layout_script`
+   hands each one-line command, comment and directive to a `Sheet`. At a blank
+   line, a directive or a command over several lines, the sheet cuts its rows
+   into cells at the separators that the tokeniser gives, never at blanks it
+   finds itself. The columns are judged on where the cells stood in the
+   **source**, and placed on the laid-out text.
+   - The layout is repeated until nothing moves, at most `MAX_ROUNDS` times, so
+     that the finished text gives itself again. A table that doesn't settle is
+     laid out without padding. Only that table, not the file.
+   - With `alignment=collapse` none of this runs.
+   - Cells are measured in screen columns (`unicode-width`), the line limit in
+     bytes, as everywhere else in the engine.
+   - `range_formatting` grows a selection over the rows next to it, because one
+     row can move the others.
+
+10. **A line that has to be split loses its padding first.** Blanks inside
+    `[…]` otherwise stay as written. The places where a line is split depend on
+    its width, so padding left in it would move them on the next run.
+
 ## File-path anchors
 
 - `rust/tcl-lsp-core/src/formatting/engine.rs` — `format_tcl` and its machinery.
 - `rust/tcl-lsp-core/src/formatting/config.rs` — `FormatterConfig` and every
   setting.
+- `rust/tcl-lsp-core/src/formatting/options.rs` — the table of options.
+- `rust/tcl-lsp-core/src/formatting/directives.rs` — the formatting comments.
+- `rust/tcl-lsp-core/src/formatting/alignment.rs` — finding and placing columns.
+- `rust/tcl-lsp-core/src/formatting/alignment/rows.rs` — cutting lines into rows.
 - `rust/tcl-lsp-core/src/formatting/keywords.rs` — the keyword-canonicalisation
   rewrites (themselves idempotent).
 - `rust/tcl-lsp-core/src/formatting/docstring.rs` — docstring parse/render.

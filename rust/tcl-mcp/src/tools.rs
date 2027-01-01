@@ -661,6 +661,9 @@ fn format_source(args: &Value) -> Value {
     if arg_str(args, "indent_style").eq_ignore_ascii_case("tabs") {
         config.indent_style = tcl_lsp_core::formatting::IndentStyle::Tabs;
     }
+    if let Some(options) = args.get("options").and_then(Value::as_object) {
+        tcl_lsp_core::formatting::options::apply_settings(options, &mut config);
+    }
     let formatted =
         tcl_lsp_core::formatting::engine::format_tcl(source, &config, &registry(&dialect));
     json!({ "formatted": formatted, "changed": formatted != source })
@@ -1506,8 +1509,24 @@ fn generate_docstring(args: &Value) -> Value {
     match proc {
         Some(proc) => {
             let tag = tcl_lsp_core::formatting::resolve_tag_style(style);
+            let config = tcl_lsp_core::formatting::FormatterConfig {
+                docstring_tag_style: tag,
+                docstring_decoration: decoration,
+                ..tcl_lsp_core::formatting::FormatterConfig::for_dialect(&dialect)
+            };
+            let config = tcl_lsp_core::formatting::config_at(
+                source,
+                proc.name_span.start(),
+                &config,
+                &registry(&dialect),
+            );
             let docstring = tcl_lsp_core::formatting::generate_stub_for_proc(
-                proc, tag, decoration, '.', 70, "",
+                proc,
+                config.docstring_tag_style,
+                config.docstring_decoration,
+                config.docstring_decoration_char,
+                config.docstring_decoration_width,
+                "",
             );
             json!({ "proc": proc_name, "docstring": docstring })
         }
@@ -1873,6 +1892,12 @@ const TOOLS: &[ToolDef] = &[
                 "max_line_length",
                 "integer",
                 "Max line length (default 120)",
+            ),
+            (
+                "options",
+                "object",
+                "Any `tclLsp.formatting` settings, such as {\"booleanForm\": \"yes/no\"}. A \
+                 `# tcl-lsp: format` comment in the source outranks them",
             ),
         ],
         required: &["source"],

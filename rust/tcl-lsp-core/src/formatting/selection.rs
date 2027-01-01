@@ -24,22 +24,24 @@
 
 use std::ops::RangeInclusive;
 
-use tcl_lexer::{LineIndex, SourceMap, TokenType};
+use tcl_lexer::{LineIndex, SourceMap};
 use tcl_registry::CommandRegistry;
 
-use super::config::FormatterConfig;
+use super::config::{Alignment, FormatterConfig};
+use super::directives::{Blocks, is_directive};
 use super::engine::{
-    ArgKind, MAX_FORMAT_DEPTH, ParsedCommand, case_list_body_index, identify_body_args,
-    parse_commands,
+    ArgKind, CommentLine, MAX_FORMAT_DEPTH, ParsedCommand, case_list_body_index,
+    identify_body_args, parse_commands,
 };
 use super::script_layout::closed_tokens;
 
 /// Whole commands of one script, on lines of their own.
-#[derive(Debug, PartialEq, Eq)]
 pub(super) struct Selected {
     pub(super) lines: RangeInclusive<u32>,
     /// How deep the script is nested, which is the level it is indented at.
     pub(super) level: usize,
+    /// The options in force where the lines begin.
+    pub(super) blocks: Blocks,
 }
 
 /// What the search reads: a document and how it is formatted.
@@ -52,22 +54,90 @@ pub(super) struct Document<'d> {
 }
 
 /// A script of the document: its bytes, and its nesting.
-struct Script {
-    start: u32,
-    end: u32,
-    level: usize,
+pub(super) struct Script {
+    pub(super) start: u32,
+    pub(super) end: u32,
+    pub(super) level: usize,
+}
+
+/// `lines` and the `rows` above and below them with no blank line between:
+/// they may share columns.
+fn with_neighbours(
+    (mut start, mut end): (u32, u32),
+    mut rows: Vec<RangeInclusive<u32>>,
+) -> (u32, u32) {
+    rows.sort_by_key(|row| *row.start());
+    if rows.iter().any(|row| row.contains(&start)) {
+        for row in rows.iter().rev() {
+            if row.contains(&start) || *row.end() + 1 == start {
+                start = *row.start();
+            }
+        }
+    }
+    if rows.iter().any(|row| row.contains(&end)) {
+        for row in &rows {
+            if row.contains(&end) || *row.start() == end + 1 {
+                end = *row.end();
+            }
+        }
+    }
+    (start, end)
+}
+
+/// The commands of a script, and the comments behind the last one.
+pub(super) struct Parsed {
+    pub(super) commands: Vec<ParsedCommand>,
+    pub(super) trailing: Vec<CommentLine>,
 }
 
 impl Document<'_> {
     /// The commands that `lines` touches. `None` where the document does not
     /// tokenise.
     pub(super) fn selected(&self, lines: &RangeInclusive<u32>) -> Option<Selected> {
-        let whole = Script {
+        self.selected_in(&self.whole(), lines, self.config)
+    }
+
+    /// Call `read` with `source` as a document, in the line endings of Tcl.
+    pub(super) fn with<T>(
+        source: &str,
+        config: &FormatterConfig,
+        registry: &CommandRegistry,
+        read: impl FnOnce(&Document<'_>) -> T,
+    ) -> T {
+        let identities = tcl_compiler::realm::document_realm_bindings_with_config(
+            source,
+            config.lexer_config(),
+            registry,
+        );
+        read(&Document {
+            source,
+            index: &LineIndex::new(source),
+            config,
+            registry,
+            identities: &identities,
+        })
+    }
+
+    pub(super) fn whole(&self) -> Script {
+        Script {
             start: 0,
-            end: u32::try_from(self.source.len()).ok()?,
+            end: u32::try_from(self.source.len()).unwrap_or(u32::MAX),
             level: 0,
-        };
-        self.selected_in(&whole, lines)
+        }
+    }
+
+    /// The commands of `script`. `None` where the formatter leaves it as it
+    /// is: it doesn't tokenise, or is nested too deep.
+    pub(super) fn parsed(&self, script: &Script) -> Option<Parsed> {
+        if MAX_FORMAT_DEPTH.exceeded(u32::try_from(script.level).ok()?) {
+            return None;
+        }
+        let text = self
+            .source
+            .get(script.start as usize..script.end as usize)?;
+        let tokens = closed_tokens(text, self.config.lexer_config())?;
+        let (commands, trailing) = parse_commands(text, &SourceMap::new(text), &tokens);
+        Some(Parsed { commands, trailing })
     }
 
     fn line(&self, offset: u32) -> u32 {
@@ -90,41 +160,54 @@ impl Document<'_> {
         self.line(script.start) + 1..=self.line(script.end).saturating_sub(1)
     }
 
-    fn selected_in(&self, script: &Script, lines: &RangeInclusive<u32>) -> Option<Selected> {
+    /// `config` is what holds where `script` begins.
+    fn selected_in(
+        &self,
+        script: &Script,
+        lines: &RangeInclusive<u32>,
+        config: &FormatterConfig,
+    ) -> Option<Selected> {
         let own = self.own_lines(script);
-        if !(own.contains(lines.start()) && own.contains(lines.end()))
-            || MAX_FORMAT_DEPTH.exceeded(u32::try_from(script.level).ok()?)
-        {
+        if !(own.contains(lines.start()) && own.contains(lines.end())) {
             return None;
         }
-        let text = &self.source[script.start as usize..script.end as usize];
-        let sm = SourceMap::new(text);
-        let tokens = closed_tokens(text, self.config.lexer_config())?;
+        let Parsed { commands, trailing } = self.parsed(script)?;
         let place =
             |start: u32, end: u32| self.line(script.start + start)..=self.line(script.start + end);
-        let mut units: Vec<_> = tokens
-            .iter()
-            .filter(|token| token.kind == TokenType::Comment)
-            .map(|token| place(token.span.start(), token.span.end()))
-            .collect();
-        for mut command in parse_commands(text, &sm, &tokens).0 {
-            let mut words = command.args.iter().flat_map(|arg| &arg.tokens);
-            let Some(first) = words.next() else {
+        let mut units = Vec::new();
+        let mut blocks = Blocks::new(config.clone());
+        let mut comments = Vec::new();
+        for mut command in commands {
+            units.extend(
+                command
+                    .comments()
+                    .map(|comment| place(comment.span.start(), comment.span.end())),
+            );
+            for comment in command.standalone_comments() {
+                blocks.pass(&comment.text, script.level);
+                comments.push(comment.clone());
+            }
+            let Some(span) = command.span() else {
                 continue;
             };
-            let last = words.next_back().unwrap_or(first);
-            let unit = place(first.span.start(), last.span.end());
+            let unit = place(span.start(), span.end());
             if unit.start() <= lines.start() && lines.end() <= unit.end() {
                 let inner = self
                     .scripts_of(&mut command, script)
                     .iter()
-                    .find_map(|inner| self.selected_in(inner, lines));
+                    .find_map(|inner| self.selected_in(inner, lines, blocks.current()));
                 if inner.is_some() {
                     return inner;
                 }
             }
             units.push(unit);
         }
+        comments.extend(trailing.iter().cloned());
+        units.extend(
+            trailing
+                .iter()
+                .map(|comment| place(comment.span.start(), comment.span.end())),
+        );
         let (mut start, mut end) = (*lines.start(), *lines.end());
         loop {
             let before = (start, end);
@@ -143,15 +226,40 @@ impl Document<'_> {
                 break;
             }
         }
+        let place = |comment: &CommentLine| self.line(script.start + comment.span.start());
+        let blocks_at = |line: u32| {
+            let mut blocks = Blocks::new(config.clone());
+            for comment in comments.iter().filter(|comment| place(comment) < line) {
+                blocks.pass(&comment.text, script.level);
+            }
+            blocks
+        };
+        let mut blocks = blocks_at(start);
+        if blocks.current().alignment != Alignment::Collapse {
+            let limits: Vec<u32> = comments
+                .iter()
+                .filter(|comment| is_directive(&comment.text))
+                .map(place)
+                .collect();
+            units.retain(|unit| self.may_be_row(unit) && !limits.contains(unit.start()));
+            (start, end) = with_neighbours((start, end), units);
+            blocks = blocks_at(start);
+        }
         (own.contains(&start) && own.contains(&end)).then_some(Selected {
             lines: start..=end,
             level: script.level,
+            blocks,
         })
+    }
+
+    /// Whether the formatter may lay the lines of `unit` out as one.
+    fn may_be_row(&self, unit: &RangeInclusive<u32>) -> bool {
+        (*unit.start()..*unit.end()).all(|line| self.continues(line))
     }
 
     /// The scripts of `command`, a command of `script`, that the formatter
     /// lays out on lines of their own.
-    fn scripts_of(&self, command: &mut ParsedCommand, script: &Script) -> Vec<Script> {
+    pub(super) fn scripts_of(&self, command: &mut ParsedCommand, script: &Script) -> Vec<Script> {
         identify_body_args(command, self.registry, self.identities, script.start);
         let clauses = case_list_body_index(command, self.config, self.registry);
         let mut scripts = Vec::new();

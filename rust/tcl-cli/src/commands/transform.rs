@@ -31,7 +31,10 @@ use tcl_cli_support::{
 use tcl_compiler::other_irules::OtherIrules;
 use tcl_dialect::{DeclaredEncoding, DialectProfile};
 use tcl_lsp_core::bigip::{irules_in, is_bigip_dialect};
-use tcl_lsp_core::formatting::{FormatterConfig, IndentStyle, formatting_with};
+use tcl_lsp_core::formatting::options::FormatEntry;
+use tcl_lsp_core::formatting::{
+    FormatterConfig, IndentStyle, formatting_with, has_formatting_comment,
+};
 use tcl_lsp_core::minify::{
     SymbolMap, minify_tcl, minify_tcl_aggressive_with, minify_tcl_compact, remap_line_references,
     unminify_error,
@@ -61,6 +64,7 @@ fn format_config(
     indent_size: Option<usize>,
     indent_style: Option<&str>,
     max_line_length: Option<usize>,
+    options: &[FormatEntry],
 ) -> FormatterConfig {
     let mut config =
         FormatterConfig::for_profile(tcl_cli_support::environment::profile_for_dialect(dialect));
@@ -77,6 +81,9 @@ fn format_config(
     if let Some(max) = max_line_length {
         config.max_line_length = max;
     }
+    for (option, value) in options {
+        option.set(&mut config, value);
+    }
     config
 }
 
@@ -89,27 +96,50 @@ fn format_config(
 /// constant propagation does, so concatenating documents before formatting
 /// cannot produce the "ran a variable's *value* across a file boundary that
 /// never shares a scope at run time" defect #2120 is about.
+///
+/// A formatting comment speaks for its own document, so documents that hold
+/// one are formatted one by one.
 pub fn run_format(
     input: &InputArgs,
     indent_size: Option<usize>,
     indent_style: Option<&str>,
     max_line_length: Option<usize>,
+    options: &[FormatEntry],
     colour: &ColourArgs,
 ) -> anyhow::Result<u8> {
     let documents = input.read_documents()?;
     let dialect = combined_effective_dialect(&documents, input.dialect_profile()?);
-    let source = combine_sources(&documents);
     let registry = registry_for_dialect(dialect.name);
-
-    let config = format_config(dialect.name, indent_size, indent_style, max_line_length);
-
+    let config = format_config(
+        dialect.name,
+        indent_size,
+        indent_style,
+        max_line_length,
+        options,
+    );
     // `formatting_with` returns a single whole-document edit, or an empty Vec
     // when the source is already canonical.
-    let edits = formatting_with(&source, &config, &registry);
-    let formatted = edits
-        .into_iter()
-        .next()
-        .map_or(source, |edit| edit.new_text);
+    let format = |source: String| {
+        formatting_with(&source, &config, &registry)
+            .into_iter()
+            .next()
+            .map_or(source, |edit| edit.new_text)
+    };
+    let formatted = if documents.len() > 1
+        && documents
+            .iter()
+            .any(|document| has_formatting_comment(&document.source))
+    {
+        let texts: Vec<_> = documents
+            .iter()
+            .map(|document| format(document.analysis_source().into_owned()))
+            .collect();
+        let mut combined = combine_texts(texts.iter().map(String::as_str));
+        combined.push('\n');
+        combined
+    } else {
+        format(combine_sources(&documents))
+    };
 
     let target = OutputTarget::from_arg(input.output.as_deref());
     let use_colour = tcl_cli_support::resolve_use_colour(colour.colour, colour.no_colour, &target);
@@ -563,7 +593,7 @@ mod tests {
     /// parses it as two words, stock Tcl does not.
     #[test]
     fn the_resolved_dialect_reaches_the_formatter() {
-        let irules = format_config("f5-irules", None, None, None);
+        let irules = format_config("f5-irules", None, None, None, &[]);
         assert!(irules.profile.is_irules());
         assert!(irules.lexer_config().irules_brace_separator);
 
@@ -575,7 +605,7 @@ mod tests {
 
         // A Tcl release resolves its own profile, and leaves those bytes
         // alone.
-        let tcl9 = format_config("tcl9.0", None, None, None);
+        let tcl9 = format_config("tcl9.0", None, None, None, &[]);
         assert!(!tcl9.lexer_config().irules_brace_separator);
         let out = tcl_lsp_core::formatting::format_tcl(source, &tcl9, registry);
         assert!(out.contains("}{"), "{out}");
@@ -584,7 +614,7 @@ mod tests {
     /// The style overrides still apply on top of the profile.
     #[test]
     fn the_style_overrides_apply_on_top_of_the_profile() {
-        let cfg = format_config("f5-irules", Some(2), Some("tabs"), Some(70));
+        let cfg = format_config("f5-irules", Some(2), Some("tabs"), Some(70), &[]);
         assert!(cfg.profile.is_irules());
         assert_eq!(cfg.indent_size, 2);
         assert_eq!(

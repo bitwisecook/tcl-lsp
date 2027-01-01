@@ -247,6 +247,7 @@ const EXPECTED_DIAGNOSTIC_STAGES: &[(&str, &str)] = &[
     ("W159", "command-walk"),
     ("W160", "command-walk"),
     ("W161", "command-walk"),
+    ("W162", "lexing"),
     ("W200", "command-walk"),
     ("W201", "taint"),
     ("W202", "command-walk"),

@@ -58,7 +58,7 @@ use tcl_compiler::analyser::utils::extract_body_docstring;
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
 use tcl_lsp_core::code_actions::{ActionKind, CodeAction, code_actions, code_actions_in_program};
 use tcl_lsp_core::definition::LspRange;
-use tcl_lsp_core::formatting::DocstringStyle;
+use tcl_lsp_core::formatting::{DocstringStyle, FormatterConfig};
 use tcl_lsp_core::hover::hover;
 
 /// The analyser's diagnostics as a report that shows every one of them — a
@@ -597,6 +597,47 @@ fn generate_stub_absent_when_cursor_off_declaration_line() {
 // docstring_style parameter, the resolved `tclLsp.formatting.docstringStyle`
 // setting's actual consumer.
 
+fn placed(docstring_style: DocstringStyle) -> FormatterConfig {
+    FormatterConfig {
+        docstring_style,
+        ..FormatterConfig::default()
+    }
+}
+
+#[test]
+fn a_comment_sets_the_docstring_options_of_its_block() {
+    let src = concat!(
+        "# tcl-lsp: format docstringTagStyle=plain\n",
+        "# tcl-lsp: format-begin docstringStyle=body docstringDecoration=true\n",
+        "proc a {x} {\n  puts $x\n}\n",
+        "# tcl-lsp: format-end\n",
+        "proc b {x} {\n  puts $x\n}\n",
+    );
+    let analysis = analyse(src);
+    let report = report_of(&analysis);
+    let at = |line, style| {
+        code_actions_in_program(
+            src,
+            cursor(line, 0),
+            Some(&analysis),
+            &report,
+            None,
+            &placed(style),
+        )
+    };
+    let inner = at(2, DocstringStyle::None);
+    let inner = &find(&inner, "Generate docstring for 'a'").expect("a").edits[0];
+    assert_eq!(inner.range.start_line, 2);
+    assert!(inner.new_text.contains("# ......"), "{inner:?}");
+    assert!(inner.new_text.contains("Arguments:"), "{inner:?}");
+    let none = at(6, DocstringStyle::None);
+    assert!(find(&none, "Generate docstring for 'b'").is_none());
+    let outer = at(6, DocstringStyle::Preceding);
+    let outer = &find(&outer, "Generate docstring for 'b'").expect("b").edits[0];
+    assert!(outer.new_text.contains("Arguments:"), "{outer:?}");
+    assert!(!outer.new_text.contains("# ......"), "{outer:?}");
+}
+
 #[test]
 fn docstring_style_none_offers_no_action() {
     // FN-shape: `None` — "do not generate or reformat docstrings", the
@@ -610,7 +651,7 @@ fn docstring_style_none_offers_no_action() {
         Some(&analysis),
         &report_of(&analysis),
         None,
-        DocstringStyle::None,
+        &placed(DocstringStyle::None),
     );
     assert!(
         find(&actions, "Generate docstring for 'greet'").is_none(),
@@ -632,7 +673,7 @@ fn docstring_style_preceding_matches_plain_code_actions_default() {
         Some(&analysis),
         &report_of(&analysis),
         None,
-        DocstringStyle::Preceding,
+        &placed(DocstringStyle::Preceding),
     );
     let default = code_actions(src, cursor(0, 0), Some(&analysis), &report_of(&analysis));
     let explicit_edit = &find(&explicit, "Generate docstring for 'greet'")
@@ -659,7 +700,7 @@ fn docstring_style_body_inserts_after_the_opening_brace_not_on_decl_line() {
         Some(&analysis),
         &report_of(&analysis),
         None,
-        DocstringStyle::Body,
+        &placed(DocstringStyle::Body),
     );
     let edit = &find(&actions, "Generate docstring for 'greet'")
         .expect("a Body-placement generate action")
@@ -691,7 +732,7 @@ fn docstring_style_body_matches_the_bodys_existing_indent() {
         Some(&analysis),
         &report_of(&analysis),
         None,
-        DocstringStyle::Body,
+        &placed(DocstringStyle::Body),
     );
     let edit = &find(&actions, "Generate docstring for 'greet'")
         .expect("a Body-placement generate action")
@@ -717,7 +758,7 @@ fn docstring_style_body_falls_back_to_four_spaces_for_a_single_line_proc() {
         Some(&analysis),
         &report_of(&analysis),
         None,
-        DocstringStyle::Body,
+        &placed(DocstringStyle::Body),
     );
     let edit = &find(&actions, "Generate docstring for 'greet'")
         .expect("a Body-placement generate action")

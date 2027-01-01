@@ -22,7 +22,9 @@ break tools that assume a reasonable line width.
 
 The limit is `tclLsp.style.lineLength`, which defaults to 120 characters. A
 trailing carriage return is stripped before counting, so CRLF endings do not
-inflate the length.
+inflate the length. The formatter's limit, `tclLsp.formatting.maxLineLength`, is
+a setting of its own: a `# tcl-lsp: format maxLineLength=…` comment doesn't move
+this warning.
 
 ## Symptoms
 

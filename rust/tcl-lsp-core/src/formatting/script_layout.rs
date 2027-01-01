@@ -144,6 +144,53 @@ pub(super) fn join_continued_lines(script: &str, config: LexerConfig) -> Cow<'_,
     Cow::Owned(out)
 }
 
+/// Blanks between two words of a script, or of a command substitution in it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct Separator {
+    pub(super) span: Range<usize>,
+    /// How many `[…]` enclose it.
+    pub(super) depth: u32,
+}
+
+/// The separators of `text`, a backslash-newline with the blanks around it as
+/// one of them. Those in a `"…"` word aren't there. `None` where the text does
+/// not tokenise.
+pub(super) fn separators(text: &str, config: LexerConfig) -> Option<Vec<Separator>> {
+    let mut out: Vec<Separator> = Vec::new();
+    for token in placed_tokens(text, config)? {
+        if token.kind != TokenType::Sep || token.quoted {
+            continue;
+        }
+        match out.last_mut() {
+            Some(last) if last.span.end == token.span.start && last.depth == token.depth => {
+                last.span.end = token.span.end;
+            }
+            _ => out.push(Separator {
+                span: token.span,
+                depth: token.depth,
+            }),
+        }
+    }
+    Some(out)
+}
+
+/// Whether `left` and `right` have the same words, in the same `[…]`. Only the
+/// blanks between them may differ.
+pub(super) fn same_words(left: &str, right: &str, config: LexerConfig) -> bool {
+    let words = |text: &str| {
+        let text = text.trim_start();
+        let mut from = (0, 0);
+        let mut words = Vec::new();
+        for separator in separators(text, config)? {
+            words.push((text[from.0..separator.span.start].to_owned(), from.1));
+            from = (separator.span.end, separator.depth);
+        }
+        words.push((text[from.0..].to_owned(), from.1));
+        Some(words)
+    };
+    words(left).is_some_and(|words_left| words(right) == Some(words_left))
+}
+
 /// Each space of `line` that separates two words, with the number of `[…]`
 /// around it. A backslash-newline may stand there instead.
 pub(super) fn separator_spaces(line: &str, config: LexerConfig) -> Vec<(usize, u32)> {
@@ -226,6 +273,23 @@ mod tests {
             ("a \"[b \\\n c]\"", "a \"[b c]\""),
         ] {
             assert_eq!(join_continued_lines(script, config()), joined);
+        }
+    }
+
+    #[test]
+    fn only_the_blanks_between_words_may_differ() {
+        for (left, right, same) in [
+            ("a  b [c   d]", "  a b [c d]", true),
+            ("a \\\n  b", "a b", true),
+            ("a   b ;# c  d", "a b ;# c  d", true),
+            ("set h ello", "set hello", false),
+            ("a {b  c}", "a {b c}", false),
+            (r#"a "b  c""#, r#"a "b c""#, false),
+            ("a ;# b  c", "a ;# b c", false),
+            ("a [b c]", "a [b] c", false),
+            ("a b", "a b c", false),
+        ] {
+            assert_eq!(same_words(left, right, config()), same, "{left} | {right}");
         }
     }
 
