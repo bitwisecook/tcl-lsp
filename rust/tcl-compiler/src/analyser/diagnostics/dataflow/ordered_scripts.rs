@@ -30,9 +30,9 @@ use tcl_registry::result_stability::ResultStability;
 use tcl_registry::spec::OrderedCallerScripts;
 use tcl_registry::value_transfer::{AnalysisTier, BindingKind, DomainFact, Existence, FactView};
 use tcl_registry::{
-    ArgRole, BodyKind, ClausePlan, ClauseTiming, CommandRegistry, InterpreterScope, IntrinsicId,
-    InvocationArguments, InvocationWord, InvocationWords, ResolvedInvocation, ScriptTiming,
-    SemanticOperationId, Traits,
+    ArgRole, BodyKind, ClausePlan, ClauseTiming, CommandBindingTransition, CommandRegistry,
+    InterpreterScope, IntrinsicId, InvocationArguments, InvocationWord, InvocationWords,
+    ResolvedInvocation, ScriptTiming, SemanticOperationId, StateTransition, Traits,
 };
 
 use super::ordered_guards::{Guards, divides_by_zero, spellings_in};
@@ -1469,6 +1469,7 @@ impl Reads<'_> {
                 self.unknown_command(flow);
             }
             if !self.guards.defines(&lookup, at) {
+                self.may_write(Some(self.guards.written_by_script_definitions()), flow);
                 Self::may_write_given(&values, flow);
                 return;
             }
@@ -1527,7 +1528,8 @@ impl Reads<'_> {
         }
         let before = flow.normal.as_ref().filter(|_| self.around.may_stop());
         let before = before.cloned();
-        self.effects(&call, args, writes, initialises, flow);
+        let command = whole_span(&self.analyser.source, (head, args), base);
+        self.effects(&call, args, writes, initialises, command, flow);
         self.may_fail(&call, (head, args), base, before, flow);
         if opaque_body {
             self.unknown_script(flow);
@@ -1957,7 +1959,10 @@ impl Reads<'_> {
         let word = crate::registry_invocation::invocation_word(head);
         let at = head.source().span.start() + base;
         match word.literal() {
-            None => Self::may_write_given(words, flow),
+            None => {
+                self.may_write(Some(self.guards.written_by_script_definitions()), flow);
+                Self::may_write_given(words, flow);
+            }
             Some(name) if self.guards.defines(name, at) => {
                 self.defined_command(name, words, at, flow);
             }
@@ -2935,6 +2940,7 @@ impl Reads<'_> {
         args: &[WordExpr],
         writes: tcl_registry::VariableWriteProjection,
         initialises: bool,
+        command: Span,
         flow: &mut Flow,
     ) {
         let traits = call.semantics.traits;
@@ -2951,6 +2957,17 @@ impl Reads<'_> {
         };
         let dispatch_uncertain = facts.dispatch_uncertain;
         let transitions = call.state_transitions();
+        for fact in transitions.facts() {
+            match fact.transition {
+                StateTransition::CommandBinding(CommandBindingTransition::Define { .. }) => {
+                    self.guards.define_in_script(command);
+                }
+                StateTransition::CommandBinding(CommandBindingTransition::Alias { .. }) => {
+                    self.guards.alias_in_script(call.words.arguments());
+                }
+                _ => {}
+            }
+        }
         let establishes_trace = transitions.facts().iter().any(|fact| {
             crate::command_binding::may_establish_alias_trace(&fact.transition, traits)
         });

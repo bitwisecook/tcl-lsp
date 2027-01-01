@@ -985,3 +985,31 @@ fn w210_after_a_write_that_a_trace_undoes_3126() {
     ];
     check(CASES);
 }
+
+/// A test's script may define the command that sets the variable.
+#[test]
+fn w210_after_a_command_that_the_set_up_defines_3093() {
+    let program = |setup: &str, body: &str, unset| {
+        let script = format!(
+            "package require tcltest\n::tcltest::test t d -setup {{{setup}}} -body {body}",
+        );
+        right(script.leak(), unset)
+    };
+    for body in ["{set b}", "[list set b]"] {
+        check(&[
+            program("proc q {} {set ::b 1}; q", body, &[]),
+            program("proc q {} {global b; set b 1}; q", body, &[]),
+            program("eval {proc q {} {set ::b 1}}; q", body, &[]),
+            program("interp alias {} q {} set b; q 1", body, &[]),
+            program("proc q {} {set ::b 1}", body, &["b"]),
+            program("proc q {} {set ::c 1}; q", body, &["b"]),
+            program("proc q {} {set b 1}; q", body, &["b"]),
+        ]);
+        let class = program(
+            "oo::class create C {constructor {} {set ::b 1}}; C new",
+            body,
+            &[],
+        );
+        check_reports(&["8.6", "9.0"], &[class]);
+    }
+}

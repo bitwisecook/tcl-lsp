@@ -480,6 +480,8 @@ pub(in crate::analyser::diagnostics) struct GuardCache {
     placed: Cell<bool>,
     /// Where the document may have caught an error, and which procedures do.
     caught: OnceCell<caught_errors::CaughtErrors>,
+    /// What the commands write that the scripts of tests define.
+    defined_in_scripts: RefCell<FxHashSet<String>>,
     catching: RefCell<caught_errors::Catching>,
 }
 
@@ -2766,6 +2768,29 @@ impl<'a> Guards<'a> {
         uses.commands
             .insert((self.namespace_at(at), head.to_owned()));
         self.written_with_calls(&uses)
+    }
+
+    /// Record `command`, in a script that the index leaves out, as one that
+    /// defines a command.
+    pub(super) fn define_in_script(&self, command: Span) {
+        let own = self.namespace_at(command.start());
+        let uses = self.span_uses(command, Skip::Defined, true, &own);
+        let named = uses.written.iter().chain(&uses.linked).chain(&uses.names);
+        let mut written = self.cache.defined_in_scripts.borrow_mut();
+        written.extend(named.cloned());
+    }
+
+    /// Record the words of an alias that a script of a test makes.
+    pub(super) fn alias_in_script(&self, words: InvocationArguments<'_>) {
+        let words = (0..words.len()).filter_map(|index| words.literal_at(index));
+        let names = words.filter(|word| tcl_syntax::naming::is_bare_var_name(word));
+        let mut written = self.cache.defined_in_scripts.borrow_mut();
+        written.extend(names.map(ToOwned::to_owned));
+    }
+
+    /// The variables that a command defined in the script of a test may write.
+    pub(super) fn written_by_script_definitions(&self) -> FxHashSet<String> {
+        self.cache.defined_in_scripts.borrow().clone()
     }
 
     /// The variables that the procedure `head`, called at `at`, is certain to
