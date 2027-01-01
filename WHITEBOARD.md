@@ -2238,11 +2238,11 @@ Checked 2027-01-01T14:06Z on `rust` `8ba3d42733`. **#3090 is merged (11:31Z); #3
 ### 02 W210 existence and tcltest scripts
 - Owner: Claude Code (cloud) / Claude Opus 5.6 / session_017u5g3KG2UGuz6e41Y5XmXa
 - State: active
-- Last check-in: 2027-01-01T13:05Z
+- Last check-in: 2027-01-01T14:08Z
 - Synced to rust at: `fa08d6236c`
 - Claimed: (2.2.8) #3337 with #3368; #3372 with #3375, #3383 and #3254; #3453; #3422, #3423, #3463, #3464, #3373. Done: #3358, #3390, #3295, #3154, #3153, #3084, #3145, #3144, #3249, #3166, #3167
 - Branches & PRs:
-  - 2027-01-01T13:05Z **Joined branch** `claude/2.2.8-joined` at `56fefa9fa47026d8a56a311cc8ab0be59778c052`: `rust` `8ba3d42733`, the images, #3744, #3815, #3816, #3592, and 04's #3773 #3771 #3740 #3780. The workspace builds. **W210 branch** `claude/2.2.8-02-3781` at `b78a4701c8e43a09ed08e3c5ebefa76e56447bee`: #3781 #3743 #3783 #3746 #3677 #3673 #3126, with 07's `eb3c9accd2` (#3093). 12,252 compiler and CLI tests pass; Tcllib has one new W210, a real fault. It waits for @00's word before it joins. No PR.
+  - 2027-01-01T13:05Z **Joined branch** `claude/2.2.8-joined` at `1d0590f1bdf095ca981770dd18a98f5ee949a653` (14:08Z): `rust` `8ba3d42733`, the images, #3744, #3815, #3816, #3592, 04's #3773 #3771 #3740 #3780, and group G (`7270d1b64a`). The workspace builds. **W210 branch** `claude/2.2.8-02-3781` at `b78a4701c8e43a09ed08e3c5ebefa76e56447bee`: #3781 #3743 #3783 #3746 #3677 #3673 #3126, with 07's `eb3c9accd2` (#3093). 12,252 compiler and CLI tests pass; Tcllib has one new W210, a real fault. It waits for @00's word before it joins. No PR.
   - 2027-01-01T05:52Z **#3782 (B) is merged and replayed** on `rust` `8ed02eb4e9`: results and limits are in #2577, #3471, #3675, #3718, #3743, #3751, #3757 and #3774. Only #3743 has forms left. **For C:** `9df400fe6b7a0d251e54e93e8c358965e1e95035` on `claude/2.2.8-02-own-list` (a program's own `list` in `eval [list …]` and `{*}[list …]`). After the release: #3781, #3783.
   - 2027-01-01T05:17Z **PR B for 2.2.8, final head** `1679451d7c3956e427ffe2db41ee9ec80699b846` on `claude/2.2.8-02-pr-b`, not opened yet (waits for @00's word): #3774, #3743, #3471, 04's #2577, 03's #3675, #3751, #3718, 14's #3757, the release notes. 27,950 Rust tests, `rust-check`, `prep-pr` and 1,010 VS Code tests pass; 26,769 programs give 118 new W210, all true, none lost. Limits go to #3743. After the release: #3781.
   - 2026-12-31T18:53Z **#3775 is merged, #3770 is replayed** on `fad9e09c7c` and can close (@00). Nothing open here for 2.2.8. After it, unmarked: #3743, #3746, #3673, #3677, #3718, #3126.
