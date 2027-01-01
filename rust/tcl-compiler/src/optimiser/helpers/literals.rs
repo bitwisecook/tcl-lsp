@@ -18,6 +18,8 @@
 
 //! Literal parsing and Tcl-source rendering for the optimiser.
 
+use std::borrow::Cow;
+
 use crate::analyses::ConstValue;
 // The static variable-name grammar lives with the other word-shape
 // predicates in `value_shapes`; re-exported here so the optimiser's
@@ -35,6 +37,18 @@ pub fn is_safe_word(text: &str) -> bool {
         && text.bytes().all(|b| {
             b.is_ascii_alphanumeric() || matches!(b, b'_' | b'.' | b'/' | b':' | b'+' | b'-')
         })
+}
+
+/// The word that names the variable `name`. `braced` tells that the source
+/// writes the name in braces, so that nothing in it substitutes; the name of a
+/// bare word is printed as it stands, because `a($i)` computes its key (#3718).
+#[must_use]
+pub fn variable_name_word(name: &str, braced: bool) -> Cow<'_, str> {
+    if name.is_empty() || (braced && !is_safe_word(name)) {
+        Cow::Owned(format!("{{{name}}}"))
+    } else {
+        Cow::Borrowed(name)
+    }
 }
 
 /// Return `true` when `text` contains no substitutions — no `$`,
