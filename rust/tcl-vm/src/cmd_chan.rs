@@ -211,8 +211,13 @@ fn cmd_open(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         return open_pipe(vm, &words, config);
     }
 
+    let host = vm.host_rc();
+    let path = match tcl_cmd_core::path::file_to_open(name.as_bytes(), version, host.env()) {
+        Ok(path) => String::from_utf8_lossy(&path).into_owned(),
+        Err(error) => return vm.cmd_error(error),
+    };
     if access.is_readable() && !access.is_writable() {
-        match std::fs::read(native_path(&name)) {
+        match std::fs::read(native_path(&path)) {
             Ok(data) => {
                 let id = vm.add_channel(Channel::Read {
                     data: Cursor::new(data),
@@ -232,7 +237,7 @@ fn cmd_open(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             .create(access.creates())
             .create_new(access.creates() && access.is_exclusive());
         // `Tcl_FSOpenFileChannel` starts an appending channel at the end.
-        let opened = open_file(&opts, &name).and_then(|mut file| {
+        let opened = open_file(&opts, &path).and_then(|mut file| {
             if access.appends() {
                 file.seek(SeekFrom::End(0))?;
             }

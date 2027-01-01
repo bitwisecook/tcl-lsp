@@ -14061,7 +14061,10 @@ mod tests {
                 ok(i, b"lsort [array names ::tcl_platform]"),
                 expected.join(" ").as_bytes()
             );
-            assert_eq!(ok(i, b"set ::tcl_platform(osVersion)"), b"");
+            assert_eq!(
+                ok(i, b"set ::tcl_platform(osVersion)").is_empty(),
+                cfg!(target_arch = "wasm32")
+            );
             assert!(!ok(i, b"set ::tcl_platform(machine)").is_empty());
             assert_eq!(
                 ok(

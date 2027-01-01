@@ -528,7 +528,14 @@ fn open_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         Ok(access) => access,
         Err(error) => return interp.report_cmd_error(error),
     };
-    let opened = interp.channels.borrow_mut().open(path_s, access, version);
+    let host = interp.host();
+    let opened = match tcl_cmd_core::path::file_to_open(&path, version, host.env()) {
+        Ok(name) => {
+            let name = String::from_utf8_lossy(&name);
+            interp.channels.borrow_mut().open(&name, access, version)
+        }
+        Err(error) => return interp.report_cmd_error(error),
+    };
     match opened {
         Ok(id) => {
             interp.set_result_bytes(&id);

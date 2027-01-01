@@ -1,0 +1,710 @@
+==== 8.4 file ====
+file normalize link -> 0 {BASE/link} 
+file normalize link/ -> 0 {BASE/link} 
+file normalize link/. -> 0 {BASE/link} 
+file normalize link/x -> 0 {BASE/dir/x} 
+file normalize link/f -> 0 {BASE/dir/f} 
+file normalize link/nope/x -> 0 {BASE/dir/nope/x} 
+file normalize chain/x -> 0 {BASE/dir/x} 
+file normalize link/down -> 0 {BASE/dir/down} 
+file normalize link/down/x -> 0 {BASE/dir/sub/x} 
+file normalize link/.. -> 0 {BASE} 
+file normalize link/../x -> 0 {BASE/x} 
+file normalize chain/../x -> 0 {BASE/x} 
+file normalize dir/up/.. -> 0 {BASE/dir} 
+file normalize dir/up/../x -> 0 {BASE/dir/x} 
+file normalize dir/up/../.. -> 0 {BASE} 
+file normalize dir/./up/x -> 0 {BASE/x} 
+file normalize nope/../link/x -> 0 {BASE/dir/x} 
+file normalize nope/../link/../x -> 0 {BASE/x} 
+file normalize link/./../x -> 0 {BASE/x} 
+file normalize link//down/x -> 0 {BASE/dir/sub/x} 
+file normalize dir/down/../f -> 0 {BASE/dir/f} 
+cd link -> 0 {} 
+pwd -> 0 {BASE/dir} 
+file normalize x -> 0 {BASE/dir/x} 
+file normalize ../x -> 0 {BASE/x} 
+cd sub -> 0 {} 
+pwd -> 0 {BASE/dir/sub} 
+file normalize x -> 0 {BASE/dir/sub/x} 
+file normalize ../x -> 0 {BASE/dir/x} 
+cd .. -> 0 {} 
+pwd -> 0 {BASE/dir} 
+file normalize x -> 0 {BASE/dir/x} 
+file normalize ../x -> 0 {BASE/x} 
+cd ../chain -> 0 {} 
+pwd -> 0 {BASE/dir} 
+file normalize x -> 0 {BASE/dir/x} 
+file normalize ../x -> 0 {BASE/x} 
+cd ../link/sub -> 0 {} 
+pwd -> 0 {BASE/dir/sub} 
+file normalize x -> 0 {BASE/dir/sub/x} 
+file normalize ../x -> 0 {BASE/dir/x} 
+cd ../../dir/../link -> 0 {} 
+pwd -> 0 {BASE/dir} 
+file normalize x -> 0 {BASE/dir/x} 
+file normalize ../x -> 0 {BASE/x} 
+cd . -> 0 {} 
+pwd -> 0 {BASE/dir} 
+file normalize x -> 0 {BASE/dir/x} 
+file normalize ../x -> 0 {BASE/x} 
+cd ../chain/down -> 0 {} 
+pwd -> 0 {BASE/dir/sub} 
+file normalize x -> 0 {BASE/dir/sub/x} 
+file normalize ../x -> 0 {BASE/dir/x} 
+cd dir/f -> 1 {couldn't change working directory to "dir/f": no such file or directory} POSIX ENOENT {no such file or directory}
+cd nope -> 1 {couldn't change working directory to "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+cd {} -> 1 {couldn't change working directory to "": no such file or directory} POSIX ENOENT {no such file or directory}
+pwd -> 0 {BASE} 
+cd -> 0 {} 
+pwd -> 0 {BASE/dir} 
+cd ~ -> 0 {} 
+cd ~/sub -> 0 {} 
+pwd -> 0 {BASE/dir/sub} 
+cd ~no-such-user -> 1 {user "no-such-user" doesn't exist} NONE
+open ~/f -> 0 {channel} 
+open ~no-such-user/f -> 1 {user "no-such-user" doesn't exist} NONE
+open ~/nope -> 1 {couldn't open "~/nope": no such file or directory} POSIX ENOENT {no such file or directory}
+cd -> 1 {couldn't find HOME environment variable to expand path} NONE
+cd ~ -> 1 {couldn't find HOME environment variable to expand path} NONE
+open ~/f -> 1 {couldn't find HOME environment variable to expand path} NONE
+file exists BASE -> 0 {0} 
+==== 8.4 stdin ====
+file normalize link -> 0 {BASE/link} 
+file normalize link/ -> 0 {BASE/link} 
+file normalize link/. -> 0 {BASE/link} 
+file normalize link/x -> 0 {BASE/dir/x} 
+file normalize link/f -> 0 {BASE/dir/f} 
+file normalize link/nope/x -> 0 {BASE/dir/nope/x} 
+file normalize chain/x -> 0 {BASE/dir/x} 
+file normalize link/down -> 0 {BASE/dir/down} 
+file normalize link/down/x -> 0 {BASE/dir/sub/x} 
+file normalize link/.. -> 0 {BASE} 
+file normalize link/../x -> 0 {BASE/x} 
+file normalize chain/../x -> 0 {BASE/x} 
+file normalize dir/up/.. -> 0 {BASE/dir} 
+file normalize dir/up/../x -> 0 {BASE/dir/x} 
+file normalize dir/up/../.. -> 0 {BASE} 
+file normalize dir/./up/x -> 0 {BASE/x} 
+file normalize nope/../link/x -> 0 {BASE/dir/x} 
+file normalize nope/../link/../x -> 0 {BASE/x} 
+file normalize link/./../x -> 0 {BASE/x} 
+file normalize link//down/x -> 0 {BASE/dir/sub/x} 
+file normalize dir/down/../f -> 0 {BASE/dir/f} 
+cd link -> 0 {} 
+pwd -> 0 {BASE/dir} 
+file normalize x -> 0 {BASE/dir/x} 
+file normalize ../x -> 0 {BASE/x} 
+cd sub -> 0 {} 
+pwd -> 0 {BASE/dir/sub} 
+file normalize x -> 0 {BASE/dir/sub/x} 
+file normalize ../x -> 0 {BASE/dir/x} 
+cd .. -> 0 {} 
+pwd -> 0 {BASE/dir} 
+file normalize x -> 0 {BASE/dir/x} 
+file normalize ../x -> 0 {BASE/x} 
+cd ../chain -> 0 {} 
+pwd -> 0 {BASE/dir} 
+file normalize x -> 0 {BASE/dir/x} 
+file normalize ../x -> 0 {BASE/x} 
+cd ../link/sub -> 0 {} 
+pwd -> 0 {BASE/dir/sub} 
+file normalize x -> 0 {BASE/dir/sub/x} 
+file normalize ../x -> 0 {BASE/dir/x} 
+cd ../../dir/../link -> 0 {} 
+pwd -> 0 {BASE/dir} 
+file normalize x -> 0 {BASE/dir/x} 
+file normalize ../x -> 0 {BASE/x} 
+cd . -> 0 {} 
+pwd -> 0 {BASE/dir} 
+file normalize x -> 0 {BASE/dir/x} 
+file normalize ../x -> 0 {BASE/x} 
+cd ../chain/down -> 0 {} 
+pwd -> 0 {BASE/dir/sub} 
+file normalize x -> 0 {BASE/dir/sub/x} 
+file normalize ../x -> 0 {BASE/dir/x} 
+cd dir/f -> 1 {couldn't change working directory to "dir/f": no such file or directory} POSIX ENOENT {no such file or directory}
+cd nope -> 1 {couldn't change working directory to "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+cd {} -> 1 {couldn't change working directory to "": no such file or directory} POSIX ENOENT {no such file or directory}
+pwd -> 0 {BASE} 
+cd -> 0 {} 
+pwd -> 0 {BASE/dir} 
+cd ~ -> 0 {} 
+cd ~/sub -> 0 {} 
+pwd -> 0 {BASE/dir/sub} 
+cd ~no-such-user -> 1 {user "no-such-user" doesn't exist} NONE
+open ~/f -> 0 {channel} 
+open ~no-such-user/f -> 1 {user "no-such-user" doesn't exist} NONE
+open ~/nope -> 1 {couldn't open "~/nope": no such file or directory} POSIX ENOENT {no such file or directory}
+cd -> 1 {couldn't find HOME environment variable to expand path} NONE
+cd ~ -> 1 {couldn't find HOME environment variable to expand path} NONE
+open ~/f -> 1 {couldn't find HOME environment variable to expand path} NONE
+file exists BASE -> 0 {0} 
+==== 8.5 file ====
+file normalize link -> 0 {BASE/link} 
+file normalize link/ -> 0 {BASE/link} 
+file normalize link/. -> 0 {BASE/link} 
+file normalize link/x -> 0 {BASE/dir/x} 
+file normalize link/f -> 0 {BASE/dir/f} 
+file normalize link/nope/x -> 0 {BASE/dir/nope/x} 
+file normalize chain/x -> 0 {BASE/dir/x} 
+file normalize link/down -> 0 {BASE/dir/down} 
+file normalize link/down/x -> 0 {BASE/dir/sub/x} 
+file normalize link/.. -> 0 {BASE} 
+file normalize link/../x -> 0 {BASE/x} 
+file normalize chain/../x -> 0 {BASE/x} 
+file normalize dir/up/.. -> 0 {BASE/dir} 
+file normalize dir/up/../x -> 0 {BASE/dir/x} 
+file normalize dir/up/../.. -> 0 {BASE} 
+file normalize dir/./up/x -> 0 {BASE/x} 
+file normalize nope/../link/x -> 0 {BASE/dir/x} 
+file normalize nope/../link/../x -> 0 {BASE/x} 
+file normalize link/./../x -> 0 {BASE/x} 
+file normalize link//down/x -> 0 {BASE/dir/sub/x} 
+file normalize dir/down/../f -> 0 {BASE/dir/f} 
+cd link -> 0 {} 
+pwd -> 0 {BASE/link} 
+file normalize x -> 0 {BASE/dir/x} 
+file normalize ../x -> 0 {BASE/x} 
+cd sub -> 0 {} 
+pwd -> 0 {BASE/dir/sub} 
+file normalize x -> 0 {BASE/dir/sub/x} 
+file normalize ../x -> 0 {BASE/dir/x} 
+cd .. -> 0 {} 
+pwd -> 0 {BASE/dir} 
+file normalize x -> 0 {BASE/dir/x} 
+file normalize ../x -> 0 {BASE/x} 
+cd ../chain -> 0 {} 
+pwd -> 0 {BASE/dir} 
+file normalize x -> 0 {BASE/dir/x} 
+file normalize ../x -> 0 {BASE/x} 
+cd ../link/sub -> 0 {} 
+pwd -> 0 {BASE/dir/sub} 
+file normalize x -> 0 {BASE/dir/sub/x} 
+file normalize ../x -> 0 {BASE/dir/x} 
+cd ../../dir/../link -> 0 {} 
+pwd -> 0 {BASE/link} 
+file normalize x -> 0 {BASE/dir/x} 
+file normalize ../x -> 0 {BASE/x} 
+cd . -> 0 {} 
+pwd -> 0 {BASE/link} 
+file normalize x -> 0 {BASE/dir/x} 
+file normalize ../x -> 0 {BASE/x} 
+cd ../chain/down -> 0 {} 
+pwd -> 0 {BASE/dir/down} 
+file normalize x -> 0 {BASE/dir/sub/x} 
+file normalize ../x -> 0 {BASE/dir/x} 
+cd dir/f -> 1 {couldn't change working directory to "dir/f": not a directory} POSIX ENOTDIR {not a directory}
+cd nope -> 1 {couldn't change working directory to "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+cd {} -> 1 {couldn't change working directory to "": no such file or directory} POSIX ENOENT {no such file or directory}
+pwd -> 0 {BASE} 
+cd -> 0 {} 
+pwd -> 0 {BASE/link} 
+cd ~ -> 0 {} 
+cd ~/sub -> 0 {} 
+pwd -> 0 {BASE/dir/sub} 
+cd ~no-such-user -> 1 {user "no-such-user" doesn't exist} NONE
+open ~/f -> 0 {channel} 
+open ~no-such-user/f -> 1 {user "no-such-user" doesn't exist} NONE
+open ~/nope -> 1 {couldn't open "~/nope": no such file or directory} POSIX ENOENT {no such file or directory}
+cd -> 1 {couldn't find HOME environment variable to expand path} NONE
+cd ~ -> 1 {couldn't find HOME environment variable to expand path} NONE
+open ~/f -> 1 {couldn't find HOME environment variable to expand path} NONE
+file exists BASE -> 0 {0} 
+==== 8.5 stdin ====
+file normalize link -> 0 {BASE/link} 
+file normalize link/ -> 0 {BASE/link} 
+file normalize link/. -> 0 {BASE/link} 
+file normalize link/x -> 0 {BASE/dir/x} 
+file normalize link/f -> 0 {BASE/dir/f} 
+file normalize link/nope/x -> 0 {BASE/dir/nope/x} 
+file normalize chain/x -> 0 {BASE/dir/x} 
+file normalize link/down -> 0 {BASE/dir/down} 
+file normalize link/down/x -> 0 {BASE/dir/sub/x} 
+file normalize link/.. -> 0 {BASE} 
+file normalize link/../x -> 0 {BASE/x} 
+file normalize chain/../x -> 0 {BASE/x} 
+file normalize dir/up/.. -> 0 {BASE/dir} 
+file normalize dir/up/../x -> 0 {BASE/dir/x} 
+file normalize dir/up/../.. -> 0 {BASE} 
+file normalize dir/./up/x -> 0 {BASE/x} 
+file normalize nope/../link/x -> 0 {BASE/dir/x} 
+file normalize nope/../link/../x -> 0 {BASE/x} 
+file normalize link/./../x -> 0 {BASE/x} 
+file normalize link//down/x -> 0 {BASE/dir/sub/x} 
+file normalize dir/down/../f -> 0 {BASE/dir/f} 
+cd link -> 0 {} 
+pwd -> 0 {BASE/link} 
+file normalize x -> 0 {BASE/dir/x} 
+file normalize ../x -> 0 {BASE/x} 
+cd sub -> 0 {} 
+pwd -> 0 {BASE/dir/sub} 
+file normalize x -> 0 {BASE/dir/sub/x} 
+file normalize ../x -> 0 {BASE/dir/x} 
+cd .. -> 0 {} 
+pwd -> 0 {BASE/dir} 
+file normalize x -> 0 {BASE/dir/x} 
+file normalize ../x -> 0 {BASE/x} 
+cd ../chain -> 0 {} 
+pwd -> 0 {BASE/dir} 
+file normalize x -> 0 {BASE/dir/x} 
+file normalize ../x -> 0 {BASE/x} 
+cd ../link/sub -> 0 {} 
+pwd -> 0 {BASE/dir/sub} 
+file normalize x -> 0 {BASE/dir/sub/x} 
+file normalize ../x -> 0 {BASE/dir/x} 
+cd ../../dir/../link -> 0 {} 
+pwd -> 0 {BASE/link} 
+file normalize x -> 0 {BASE/dir/x} 
+file normalize ../x -> 0 {BASE/x} 
+cd . -> 0 {} 
+pwd -> 0 {BASE/link} 
+file normalize x -> 0 {BASE/dir/x} 
+file normalize ../x -> 0 {BASE/x} 
+cd ../chain/down -> 0 {} 
+pwd -> 0 {BASE/dir/down} 
+file normalize x -> 0 {BASE/dir/sub/x} 
+file normalize ../x -> 0 {BASE/dir/x} 
+cd dir/f -> 1 {couldn't change working directory to "dir/f": not a directory} POSIX ENOTDIR {not a directory}
+cd nope -> 1 {couldn't change working directory to "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+cd {} -> 1 {couldn't change working directory to "": no such file or directory} POSIX ENOENT {no such file or directory}
+pwd -> 0 {BASE} 
+cd -> 0 {} 
+pwd -> 0 {BASE/link} 
+cd ~ -> 0 {} 
+cd ~/sub -> 0 {} 
+pwd -> 0 {BASE/dir/sub} 
+cd ~no-such-user -> 1 {user "no-such-user" doesn't exist} NONE
+open ~/f -> 0 {channel} 
+open ~no-such-user/f -> 1 {user "no-such-user" doesn't exist} NONE
+open ~/nope -> 1 {couldn't open "~/nope": no such file or directory} POSIX ENOENT {no such file or directory}
+cd -> 1 {couldn't find HOME environment variable to expand path} NONE
+cd ~ -> 1 {couldn't find HOME environment variable to expand path} NONE
+open ~/f -> 1 {couldn't find HOME environment variable to expand path} NONE
+file exists BASE -> 0 {0} 
+==== 8.6 file ====
+file normalize link -> 0 {BASE/link} 
+file normalize link/ -> 0 {BASE/link} 
+file normalize link/. -> 0 {BASE/link} 
+file normalize link/x -> 0 {BASE/dir/x} 
+file normalize link/f -> 0 {BASE/dir/f} 
+file normalize link/nope/x -> 0 {BASE/dir/nope/x} 
+file normalize chain/x -> 0 {BASE/dir/x} 
+file normalize link/down -> 0 {BASE/dir/down} 
+file normalize link/down/x -> 0 {BASE/dir/sub/x} 
+file normalize link/.. -> 0 {BASE} 
+file normalize link/../x -> 0 {BASE/x} 
+file normalize chain/../x -> 0 {BASE/x} 
+file normalize dir/up/.. -> 0 {BASE/dir} 
+file normalize dir/up/../x -> 0 {BASE/dir/x} 
+file normalize dir/up/../.. -> 0 {BASE} 
+file normalize dir/./up/x -> 0 {BASE/x} 
+file normalize nope/../link/x -> 0 {BASE/dir/x} 
+file normalize nope/../link/../x -> 0 {BASE/x} 
+file normalize link/./../x -> 0 {BASE/x} 
+file normalize link//down/x -> 0 {BASE/dir/sub/x} 
+file normalize dir/down/../f -> 0 {BASE/dir/f} 
+cd link -> 0 {} 
+pwd -> 0 {BASE/link} 
+file normalize x -> 0 {BASE/dir/x} 
+file normalize ../x -> 0 {BASE/x} 
+cd sub -> 0 {} 
+pwd -> 0 {BASE/dir/sub} 
+file normalize x -> 0 {BASE/dir/sub/x} 
+file normalize ../x -> 0 {BASE/dir/x} 
+cd .. -> 0 {} 
+pwd -> 0 {BASE/dir} 
+file normalize x -> 0 {BASE/dir/x} 
+file normalize ../x -> 0 {BASE/x} 
+cd ../chain -> 0 {} 
+pwd -> 0 {BASE/dir} 
+file normalize x -> 0 {BASE/dir/x} 
+file normalize ../x -> 0 {BASE/x} 
+cd ../link/sub -> 0 {} 
+pwd -> 0 {BASE/dir/sub} 
+file normalize x -> 0 {BASE/dir/sub/x} 
+file normalize ../x -> 0 {BASE/dir/x} 
+cd ../../dir/../link -> 0 {} 
+pwd -> 0 {BASE/link} 
+file normalize x -> 0 {BASE/dir/x} 
+file normalize ../x -> 0 {BASE/x} 
+cd . -> 0 {} 
+pwd -> 0 {BASE/link} 
+file normalize x -> 0 {BASE/dir/x} 
+file normalize ../x -> 0 {BASE/x} 
+cd ../chain/down -> 0 {} 
+pwd -> 0 {BASE/dir/down} 
+file normalize x -> 0 {BASE/dir/sub/x} 
+file normalize ../x -> 0 {BASE/dir/x} 
+cd dir/f -> 1 {couldn't change working directory to "dir/f": not a directory} POSIX ENOTDIR {not a directory}
+cd nope -> 1 {couldn't change working directory to "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+cd {} -> 1 {couldn't change working directory to "": no such file or directory} POSIX ENOENT {no such file or directory}
+pwd -> 0 {BASE} 
+cd -> 0 {} 
+pwd -> 0 {BASE/link} 
+cd ~ -> 0 {} 
+cd ~/sub -> 0 {} 
+pwd -> 0 {BASE/dir/sub} 
+cd ~no-such-user -> 1 {user "no-such-user" doesn't exist} TCL VALUE PATH NOUSER
+open ~/f -> 0 {channel} 
+open ~no-such-user/f -> 1 {user "no-such-user" doesn't exist} TCL VALUE PATH NOUSER
+open ~/nope -> 1 {couldn't open "~/nope": no such file or directory} POSIX ENOENT {no such file or directory}
+cd -> 1 {couldn't find HOME environment variable to expand path} TCL VALUE PATH HOMELESS
+cd ~ -> 1 {couldn't find HOME environment variable to expand path} TCL VALUE PATH HOMELESS
+open ~/f -> 1 {couldn't find HOME environment variable to expand path} TCL VALUE PATH HOMELESS
+file exists BASE -> 0 {0} 
+==== 8.6 stdin ====
+file normalize link -> 0 {BASE/link} 
+file normalize link/ -> 0 {BASE/link} 
+file normalize link/. -> 0 {BASE/link} 
+file normalize link/x -> 0 {BASE/dir/x} 
+file normalize link/f -> 0 {BASE/dir/f} 
+file normalize link/nope/x -> 0 {BASE/dir/nope/x} 
+file normalize chain/x -> 0 {BASE/dir/x} 
+file normalize link/down -> 0 {BASE/dir/down} 
+file normalize link/down/x -> 0 {BASE/dir/sub/x} 
+file normalize link/.. -> 0 {BASE} 
+file normalize link/../x -> 0 {BASE/x} 
+file normalize chain/../x -> 0 {BASE/x} 
+file normalize dir/up/.. -> 0 {BASE/dir} 
+file normalize dir/up/../x -> 0 {BASE/dir/x} 
+file normalize dir/up/../.. -> 0 {BASE} 
+file normalize dir/./up/x -> 0 {BASE/x} 
+file normalize nope/../link/x -> 0 {BASE/dir/x} 
+file normalize nope/../link/../x -> 0 {BASE/x} 
+file normalize link/./../x -> 0 {BASE/x} 
+file normalize link//down/x -> 0 {BASE/dir/sub/x} 
+file normalize dir/down/../f -> 0 {BASE/dir/f} 
+cd link -> 0 {} 
+pwd -> 0 {BASE/link} 
+file normalize x -> 0 {BASE/dir/x} 
+file normalize ../x -> 0 {BASE/x} 
+cd sub -> 0 {} 
+pwd -> 0 {BASE/dir/sub} 
+file normalize x -> 0 {BASE/dir/sub/x} 
+file normalize ../x -> 0 {BASE/dir/x} 
+cd .. -> 0 {} 
+pwd -> 0 {BASE/dir} 
+file normalize x -> 0 {BASE/dir/x} 
+file normalize ../x -> 0 {BASE/x} 
+cd ../chain -> 0 {} 
+pwd -> 0 {BASE/dir} 
+file normalize x -> 0 {BASE/dir/x} 
+file normalize ../x -> 0 {BASE/x} 
+cd ../link/sub -> 0 {} 
+pwd -> 0 {BASE/dir/sub} 
+file normalize x -> 0 {BASE/dir/sub/x} 
+file normalize ../x -> 0 {BASE/dir/x} 
+cd ../../dir/../link -> 0 {} 
+pwd -> 0 {BASE/link} 
+file normalize x -> 0 {BASE/dir/x} 
+file normalize ../x -> 0 {BASE/x} 
+cd . -> 0 {} 
+pwd -> 0 {BASE/link} 
+file normalize x -> 0 {BASE/dir/x} 
+file normalize ../x -> 0 {BASE/x} 
+cd ../chain/down -> 0 {} 
+pwd -> 0 {BASE/dir/down} 
+file normalize x -> 0 {BASE/dir/sub/x} 
+file normalize ../x -> 0 {BASE/dir/x} 
+cd dir/f -> 1 {couldn't change working directory to "dir/f": not a directory} POSIX ENOTDIR {not a directory}
+cd nope -> 1 {couldn't change working directory to "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+cd {} -> 1 {couldn't change working directory to "": no such file or directory} POSIX ENOENT {no such file or directory}
+pwd -> 0 {BASE} 
+cd -> 0 {} 
+pwd -> 0 {BASE/link} 
+cd ~ -> 0 {} 
+cd ~/sub -> 0 {} 
+pwd -> 0 {BASE/dir/sub} 
+cd ~no-such-user -> 1 {user "no-such-user" doesn't exist} TCL VALUE PATH NOUSER
+open ~/f -> 0 {channel} 
+open ~no-such-user/f -> 1 {user "no-such-user" doesn't exist} TCL VALUE PATH NOUSER
+open ~/nope -> 1 {couldn't open "~/nope": no such file or directory} POSIX ENOENT {no such file or directory}
+cd -> 1 {couldn't find HOME environment variable to expand path} TCL VALUE PATH HOMELESS
+cd ~ -> 1 {couldn't find HOME environment variable to expand path} TCL VALUE PATH HOMELESS
+open ~/f -> 1 {couldn't find HOME environment variable to expand path} TCL VALUE PATH HOMELESS
+file exists BASE -> 0 {0} 
+==== 9.0 file ====
+file normalize link -> 0 {BASE/link} 
+file normalize link/ -> 0 {BASE/link} 
+file normalize link/. -> 0 {BASE/link} 
+file normalize link/x -> 0 {BASE/dir/x} 
+file normalize link/f -> 0 {BASE/dir/f} 
+file normalize link/nope/x -> 0 {BASE/dir/nope/x} 
+file normalize chain/x -> 0 {BASE/dir/x} 
+file normalize link/down -> 0 {BASE/dir/down} 
+file normalize link/down/x -> 0 {BASE/dir/sub/x} 
+file normalize link/.. -> 0 {BASE} 
+file normalize link/../x -> 0 {BASE/x} 
+file normalize chain/../x -> 0 {BASE/x} 
+file normalize dir/up/.. -> 0 {BASE/dir} 
+file normalize dir/up/../x -> 0 {BASE/dir/x} 
+file normalize dir/up/../.. -> 0 {BASE} 
+file normalize dir/./up/x -> 0 {BASE/x} 
+file normalize nope/../link/x -> 0 {BASE/dir/x} 
+file normalize nope/../link/../x -> 0 {BASE/x} 
+file normalize link/./../x -> 0 {BASE/x} 
+file normalize link//down/x -> 0 {BASE/dir/sub/x} 
+file normalize dir/down/../f -> 0 {BASE/dir/f} 
+cd link -> 0 {} 
+pwd -> 0 {BASE/link} 
+file normalize x -> 0 {BASE/dir/x} 
+file normalize ../x -> 0 {BASE/x} 
+cd sub -> 0 {} 
+pwd -> 0 {BASE/dir/sub} 
+file normalize x -> 0 {BASE/dir/sub/x} 
+file normalize ../x -> 0 {BASE/dir/x} 
+cd .. -> 0 {} 
+pwd -> 0 {BASE/dir} 
+file normalize x -> 0 {BASE/dir/x} 
+file normalize ../x -> 0 {BASE/x} 
+cd ../chain -> 0 {} 
+pwd -> 0 {BASE/dir} 
+file normalize x -> 0 {BASE/dir/x} 
+file normalize ../x -> 0 {BASE/x} 
+cd ../link/sub -> 0 {} 
+pwd -> 0 {BASE/dir/sub} 
+file normalize x -> 0 {BASE/dir/sub/x} 
+file normalize ../x -> 0 {BASE/dir/x} 
+cd ../../dir/../link -> 0 {} 
+pwd -> 0 {BASE/link} 
+file normalize x -> 0 {BASE/dir/x} 
+file normalize ../x -> 0 {BASE/x} 
+cd . -> 0 {} 
+pwd -> 0 {BASE/link} 
+file normalize x -> 0 {BASE/dir/x} 
+file normalize ../x -> 0 {BASE/x} 
+cd ../chain/down -> 0 {} 
+pwd -> 0 {BASE/dir/down} 
+file normalize x -> 0 {BASE/dir/sub/x} 
+file normalize ../x -> 0 {BASE/dir/x} 
+cd dir/f -> 1 {couldn't change working directory to "dir/f": not a directory} POSIX ENOTDIR {not a directory}
+cd nope -> 1 {couldn't change working directory to "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+cd {} -> 1 {couldn't change working directory to "": no such file or directory} POSIX ENOENT {no such file or directory}
+pwd -> 0 {BASE} 
+cd -> 0 {} 
+pwd -> 0 {BASE/link} 
+cd ~ -> 1 {couldn't change working directory to "~": no such file or directory} POSIX ENOENT {no such file or directory}
+cd ~/sub -> 1 {couldn't change working directory to "~/sub": no such file or directory} POSIX ENOENT {no such file or directory}
+pwd -> 0 {BASE/link} 
+cd ~no-such-user -> 1 {couldn't change working directory to "~no-such-user": no such file or directory} POSIX ENOENT {no such file or directory}
+open ~/f -> 1 {couldn't open "~/f": no such file or directory} POSIX ENOENT {no such file or directory}
+open ~no-such-user/f -> 1 {couldn't open "~no-such-user/f": no such file or directory} POSIX ENOENT {no such file or directory}
+open ~/nope -> 1 {couldn't open "~/nope": no such file or directory} POSIX ENOENT {no such file or directory}
+cd -> 1 {couldn't find HOME environment variable to expand path} TCL VALUE PATH HOMELESS
+cd ~ -> 1 {couldn't change working directory to "~": no such file or directory} POSIX ENOENT {no such file or directory}
+open ~/f -> 1 {couldn't open "~/f": no such file or directory} POSIX ENOENT {no such file or directory}
+file exists BASE -> 0 {0} 
+==== 9.0 stdin ====
+file normalize link -> 0 {BASE/link} 
+file normalize link/ -> 0 {BASE/link} 
+file normalize link/. -> 0 {BASE/link} 
+file normalize link/x -> 0 {BASE/dir/x} 
+file normalize link/f -> 0 {BASE/dir/f} 
+file normalize link/nope/x -> 0 {BASE/dir/nope/x} 
+file normalize chain/x -> 0 {BASE/dir/x} 
+file normalize link/down -> 0 {BASE/dir/down} 
+file normalize link/down/x -> 0 {BASE/dir/sub/x} 
+file normalize link/.. -> 0 {BASE} 
+file normalize link/../x -> 0 {BASE/x} 
+file normalize chain/../x -> 0 {BASE/x} 
+file normalize dir/up/.. -> 0 {BASE/dir} 
+file normalize dir/up/../x -> 0 {BASE/dir/x} 
+file normalize dir/up/../.. -> 0 {BASE} 
+file normalize dir/./up/x -> 0 {BASE/x} 
+file normalize nope/../link/x -> 0 {BASE/dir/x} 
+file normalize nope/../link/../x -> 0 {BASE/x} 
+file normalize link/./../x -> 0 {BASE/x} 
+file normalize link//down/x -> 0 {BASE/dir/sub/x} 
+file normalize dir/down/../f -> 0 {BASE/dir/f} 
+cd link -> 0 {} 
+pwd -> 0 {BASE/link} 
+file normalize x -> 0 {BASE/dir/x} 
+file normalize ../x -> 0 {BASE/x} 
+cd sub -> 0 {} 
+pwd -> 0 {BASE/dir/sub} 
+file normalize x -> 0 {BASE/dir/sub/x} 
+file normalize ../x -> 0 {BASE/dir/x} 
+cd .. -> 0 {} 
+pwd -> 0 {BASE/dir} 
+file normalize x -> 0 {BASE/dir/x} 
+file normalize ../x -> 0 {BASE/x} 
+cd ../chain -> 0 {} 
+pwd -> 0 {BASE/dir} 
+file normalize x -> 0 {BASE/dir/x} 
+file normalize ../x -> 0 {BASE/x} 
+cd ../link/sub -> 0 {} 
+pwd -> 0 {BASE/dir/sub} 
+file normalize x -> 0 {BASE/dir/sub/x} 
+file normalize ../x -> 0 {BASE/dir/x} 
+cd ../../dir/../link -> 0 {} 
+pwd -> 0 {BASE/link} 
+file normalize x -> 0 {BASE/dir/x} 
+file normalize ../x -> 0 {BASE/x} 
+cd . -> 0 {} 
+pwd -> 0 {BASE/link} 
+file normalize x -> 0 {BASE/dir/x} 
+file normalize ../x -> 0 {BASE/x} 
+cd ../chain/down -> 0 {} 
+pwd -> 0 {BASE/dir/down} 
+file normalize x -> 0 {BASE/dir/sub/x} 
+file normalize ../x -> 0 {BASE/dir/x} 
+cd dir/f -> 1 {couldn't change working directory to "dir/f": not a directory} POSIX ENOTDIR {not a directory}
+cd nope -> 1 {couldn't change working directory to "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+cd {} -> 1 {couldn't change working directory to "": no such file or directory} POSIX ENOENT {no such file or directory}
+pwd -> 0 {BASE} 
+cd -> 0 {} 
+pwd -> 0 {BASE/link} 
+cd ~ -> 1 {couldn't change working directory to "~": no such file or directory} POSIX ENOENT {no such file or directory}
+cd ~/sub -> 1 {couldn't change working directory to "~/sub": no such file or directory} POSIX ENOENT {no such file or directory}
+pwd -> 0 {BASE/link} 
+cd ~no-such-user -> 1 {couldn't change working directory to "~no-such-user": no such file or directory} POSIX ENOENT {no such file or directory}
+open ~/f -> 1 {couldn't open "~/f": no such file or directory} POSIX ENOENT {no such file or directory}
+open ~no-such-user/f -> 1 {couldn't open "~no-such-user/f": no such file or directory} POSIX ENOENT {no such file or directory}
+open ~/nope -> 1 {couldn't open "~/nope": no such file or directory} POSIX ENOENT {no such file or directory}
+cd -> 1 {couldn't find HOME environment variable to expand path} TCL VALUE PATH HOMELESS
+cd ~ -> 1 {couldn't change working directory to "~": no such file or directory} POSIX ENOENT {no such file or directory}
+open ~/f -> 1 {couldn't open "~/f": no such file or directory} POSIX ENOENT {no such file or directory}
+file exists BASE -> 0 {0} 
+==== 9.1 file ====
+file normalize link -> 0 {BASE/link} 
+file normalize link/ -> 0 {BASE/link} 
+file normalize link/. -> 0 {BASE/link} 
+file normalize link/x -> 0 {BASE/dir/x} 
+file normalize link/f -> 0 {BASE/dir/f} 
+file normalize link/nope/x -> 0 {BASE/dir/nope/x} 
+file normalize chain/x -> 0 {BASE/dir/x} 
+file normalize link/down -> 0 {BASE/dir/down} 
+file normalize link/down/x -> 0 {BASE/dir/sub/x} 
+file normalize link/.. -> 0 {BASE} 
+file normalize link/../x -> 0 {BASE/x} 
+file normalize chain/../x -> 0 {BASE/x} 
+file normalize dir/up/.. -> 0 {BASE/dir} 
+file normalize dir/up/../x -> 0 {BASE/dir/x} 
+file normalize dir/up/../.. -> 0 {BASE} 
+file normalize dir/./up/x -> 0 {BASE/x} 
+file normalize nope/../link/x -> 0 {BASE/dir/x} 
+file normalize nope/../link/../x -> 0 {BASE/x} 
+file normalize link/./../x -> 0 {BASE/x} 
+file normalize link//down/x -> 0 {BASE/dir/sub/x} 
+file normalize dir/down/../f -> 0 {BASE/dir/f} 
+cd link -> 0 {} 
+pwd -> 0 {BASE/link} 
+file normalize x -> 0 {BASE/dir/x} 
+file normalize ../x -> 0 {BASE/x} 
+cd sub -> 0 {} 
+pwd -> 0 {BASE/dir/sub} 
+file normalize x -> 0 {BASE/dir/sub/x} 
+file normalize ../x -> 0 {BASE/dir/x} 
+cd .. -> 0 {} 
+pwd -> 0 {BASE/dir} 
+file normalize x -> 0 {BASE/dir/x} 
+file normalize ../x -> 0 {BASE/x} 
+cd ../chain -> 0 {} 
+pwd -> 0 {BASE/dir} 
+file normalize x -> 0 {BASE/dir/x} 
+file normalize ../x -> 0 {BASE/x} 
+cd ../link/sub -> 0 {} 
+pwd -> 0 {BASE/dir/sub} 
+file normalize x -> 0 {BASE/dir/sub/x} 
+file normalize ../x -> 0 {BASE/dir/x} 
+cd ../../dir/../link -> 0 {} 
+pwd -> 0 {BASE/link} 
+file normalize x -> 0 {BASE/dir/x} 
+file normalize ../x -> 0 {BASE/x} 
+cd . -> 0 {} 
+pwd -> 0 {BASE/link} 
+file normalize x -> 0 {BASE/dir/x} 
+file normalize ../x -> 0 {BASE/x} 
+cd ../chain/down -> 0 {} 
+pwd -> 0 {BASE/dir/down} 
+file normalize x -> 0 {BASE/dir/sub/x} 
+file normalize ../x -> 0 {BASE/dir/x} 
+cd dir/f -> 1 {couldn't change working directory to "dir/f": not a directory} POSIX ENOTDIR {not a directory}
+cd nope -> 1 {couldn't change working directory to "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+cd {} -> 1 {couldn't change working directory to "": no such file or directory} POSIX ENOENT {no such file or directory}
+pwd -> 0 {BASE} 
+cd -> 0 {} 
+pwd -> 0 {BASE/link} 
+cd ~ -> 1 {couldn't change working directory to "~": no such file or directory} POSIX ENOENT {no such file or directory}
+cd ~/sub -> 1 {couldn't change working directory to "~/sub": no such file or directory} POSIX ENOENT {no such file or directory}
+pwd -> 0 {BASE/link} 
+cd ~no-such-user -> 1 {couldn't change working directory to "~no-such-user": no such file or directory} POSIX ENOENT {no such file or directory}
+open ~/f -> 1 {couldn't open "~/f": no such file or directory} POSIX ENOENT {no such file or directory}
+open ~no-such-user/f -> 1 {couldn't open "~no-such-user/f": no such file or directory} POSIX ENOENT {no such file or directory}
+open ~/nope -> 1 {couldn't open "~/nope": no such file or directory} POSIX ENOENT {no such file or directory}
+cd -> 1 {couldn't find HOME environment variable to expand path} TCL VALUE PATH HOMELESS
+cd ~ -> 1 {couldn't change working directory to "~": no such file or directory} POSIX ENOENT {no such file or directory}
+open ~/f -> 1 {couldn't open "~/f": no such file or directory} POSIX ENOENT {no such file or directory}
+file exists BASE -> 0 {0} 
+==== 9.1 stdin ====
+file normalize link -> 0 {BASE/link} 
+file normalize link/ -> 0 {BASE/link} 
+file normalize link/. -> 0 {BASE/link} 
+file normalize link/x -> 0 {BASE/dir/x} 
+file normalize link/f -> 0 {BASE/dir/f} 
+file normalize link/nope/x -> 0 {BASE/dir/nope/x} 
+file normalize chain/x -> 0 {BASE/dir/x} 
+file normalize link/down -> 0 {BASE/dir/down} 
+file normalize link/down/x -> 0 {BASE/dir/sub/x} 
+file normalize link/.. -> 0 {BASE} 
+file normalize link/../x -> 0 {BASE/x} 
+file normalize chain/../x -> 0 {BASE/x} 
+file normalize dir/up/.. -> 0 {BASE/dir} 
+file normalize dir/up/../x -> 0 {BASE/dir/x} 
+file normalize dir/up/../.. -> 0 {BASE} 
+file normalize dir/./up/x -> 0 {BASE/x} 
+file normalize nope/../link/x -> 0 {BASE/dir/x} 
+file normalize nope/../link/../x -> 0 {BASE/x} 
+file normalize link/./../x -> 0 {BASE/x} 
+file normalize link//down/x -> 0 {BASE/dir/sub/x} 
+file normalize dir/down/../f -> 0 {BASE/dir/f} 
+cd link -> 0 {} 
+pwd -> 0 {BASE/link} 
+file normalize x -> 0 {BASE/dir/x} 
+file normalize ../x -> 0 {BASE/x} 
+cd sub -> 0 {} 
+pwd -> 0 {BASE/dir/sub} 
+file normalize x -> 0 {BASE/dir/sub/x} 
+file normalize ../x -> 0 {BASE/dir/x} 
+cd .. -> 0 {} 
+pwd -> 0 {BASE/dir} 
+file normalize x -> 0 {BASE/dir/x} 
+file normalize ../x -> 0 {BASE/x} 
+cd ../chain -> 0 {} 
+pwd -> 0 {BASE/dir} 
+file normalize x -> 0 {BASE/dir/x} 
+file normalize ../x -> 0 {BASE/x} 
+cd ../link/sub -> 0 {} 
+pwd -> 0 {BASE/dir/sub} 
+file normalize x -> 0 {BASE/dir/sub/x} 
+file normalize ../x -> 0 {BASE/dir/x} 
+cd ../../dir/../link -> 0 {} 
+pwd -> 0 {BASE/link} 
+file normalize x -> 0 {BASE/dir/x} 
+file normalize ../x -> 0 {BASE/x} 
+cd . -> 0 {} 
+pwd -> 0 {BASE/link} 
+file normalize x -> 0 {BASE/dir/x} 
+file normalize ../x -> 0 {BASE/x} 
+cd ../chain/down -> 0 {} 
+pwd -> 0 {BASE/dir/down} 
+file normalize x -> 0 {BASE/dir/sub/x} 
+file normalize ../x -> 0 {BASE/dir/x} 
+cd dir/f -> 1 {couldn't change working directory to "dir/f": not a directory} POSIX ENOTDIR {not a directory}
+cd nope -> 1 {couldn't change working directory to "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+cd {} -> 1 {couldn't change working directory to "": no such file or directory} POSIX ENOENT {no such file or directory}
+pwd -> 0 {BASE} 
+cd -> 0 {} 
+pwd -> 0 {BASE/link} 
+cd ~ -> 1 {couldn't change working directory to "~": no such file or directory} POSIX ENOENT {no such file or directory}
+cd ~/sub -> 1 {couldn't change working directory to "~/sub": no such file or directory} POSIX ENOENT {no such file or directory}
+pwd -> 0 {BASE/link} 
+cd ~no-such-user -> 1 {couldn't change working directory to "~no-such-user": no such file or directory} POSIX ENOENT {no such file or directory}
+open ~/f -> 1 {couldn't open "~/f": no such file or directory} POSIX ENOENT {no such file or directory}
+open ~no-such-user/f -> 1 {couldn't open "~no-such-user/f": no such file or directory} POSIX ENOENT {no such file or directory}
+open ~/nope -> 1 {couldn't open "~/nope": no such file or directory} POSIX ENOENT {no such file or directory}
+cd -> 1 {couldn't find HOME environment variable to expand path} TCL VALUE PATH HOMELESS
+cd ~ -> 1 {couldn't change working directory to "~": no such file or directory} POSIX ENOENT {no such file or directory}
+open ~/f -> 1 {couldn't open "~/f": no such file or directory} POSIX ENOENT {no such file or directory}
+file exists BASE -> 0 {0} 
