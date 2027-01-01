@@ -69,6 +69,10 @@ use tcl_runtime::{CompletionCode, ScriptCompletion};
 const EVAL_STACK_BYTES: usize = 512 * 1024 * 1024;
 
 fn main() {
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Err(error) = tcl_host_native::report_oversized_writes() {
+        eprintln!("run_script: cannot catch the file size signal: {error}");
+    }
     let code = std::thread::Builder::new()
         .stack_size(EVAL_STACK_BYTES)
         .spawn(run)

@@ -45,6 +45,8 @@ tcl-platform = { path = "../tcl-platform" }
 # calls `std::fs` has no safe form of (`access`, `mkfifo`, `mknod`, `utimensat`).
 [target.'cfg(unix)'.dependencies]
 nix = { version = "0.32", default-features = false, features = ["fs", "hostname", "signal", "user"] }
+# A safe way to catch a signal, for `report_oversized_writes`.
+signal-hook = { version = "0.3", default-features = false }
 
 [lints]
 workspace = true

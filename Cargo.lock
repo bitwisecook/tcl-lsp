@@ -5746,6 +5746,7 @@ name = "tcl-host-native"
 version = "0.1.0"
 dependencies = [
  "nix 0.32.0",
+ "signal-hook",
  "tcl-platform",
 ]
 
@@ -6160,6 +6161,7 @@ dependencies = [
  "tcl-cshim",
  "tcl-dialect",
  "tcl-engine-tclvm",
+ "tcl-host-native",
  "tcl-lexer",
  "tcl-registry",
  "tcl-runtime-api",

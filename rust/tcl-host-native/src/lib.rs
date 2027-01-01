@@ -163,6 +163,30 @@ fn locale_system_encoding(locale: Option<&str>) -> SystemEncoding {
     SystemEncoding::Utf8
 }
 
+/// Let a write beyond the process's file size limit (`ulimit -f`) fail with
+/// `EFBIG`, where the system would otherwise end the process.
+///
+/// The setting is process-wide, so it is for a program to make as it starts,
+/// not for a library. It catches `SIGXFSZ`, and doesn't ignore it, because a
+/// caught signal has its default again in the programs this one runs.
+///
+/// # Errors
+/// The system refuses the handler.
+#[cfg(unix)]
+pub fn report_oversized_writes() -> std::io::Result<()> {
+    let caught = std::sync::Arc::default();
+    signal_hook::flag::register(signal_hook::consts::SIGXFSZ, caught).map(drop)
+}
+
+/// Other systems have no such signal.
+///
+/// # Errors
+/// None.
+#[cfg(not(unix))]
+pub fn report_oversized_writes() -> std::io::Result<()> {
+    Ok(())
+}
+
 /// Map a `std::io::Error` onto the host-neutral [`HostError`].
 /// The host failure a standard library error stands for.
 #[must_use]

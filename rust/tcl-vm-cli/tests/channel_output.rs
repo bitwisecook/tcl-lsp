@@ -298,3 +298,33 @@ fn the_environment_is_read_and_written_in_the_locales_encoding() {
         );
     }
 }
+
+/// The write fails as in Tcl 9.0.5, whatever the release, and a child still
+/// ends by the signal.
+#[cfg(unix)]
+#[test]
+fn a_write_beyond_the_file_size_limit_is_an_error() {
+    let path = std::env::temp_dir().join(format!("tclvm-size-limit-{}", std::process::id()));
+    let script = "set f [open $env(TCLVM_PROBE) w]; \
+                  puts [catch {puts $f [string repeat x 200000]; flush $f} m]; \
+                  puts [regsub {file\\d+} $m FILE]; puts $errorCode; close $f; \
+                  catch {exec sh -c {exec cat /dev/zero >\"$TCLVM_PROBE\"}}; \
+                  puts [lindex $errorCode 0],[lindex $errorCode 2]";
+    for version in ["8.5", "8.6", "9.0", "9.1"] {
+        let output = Command::new("sh")
+            .args(["-c", "ulimit -f 64; exec \"$@\"", "sh"])
+            .arg(env!("CARGO_BIN_EXE_tclvm"))
+            .args(["--tcl-version", version, "-c", script])
+            .env("TCLVM_PROBE", &path)
+            .output()
+            .expect("run tclvm");
+        assert_eq!(
+            String::from_utf8_lossy(&output.stdout),
+            "1\nerror writing \"FILE\": file too large\nPOSIX EFBIG {file too large}\n\
+             CHILDKILLED,SIGXFSZ\n",
+            "{version}: {:?}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+    }
+    std::fs::remove_file(path).expect("remove the file");
+}
