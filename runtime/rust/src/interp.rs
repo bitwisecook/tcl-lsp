@@ -9809,12 +9809,11 @@ impl Interp {
         // offset (to measure each word's line within the command).
         let located = self.command_words(src, words);
 
-        let mut argv: Vec<*mut TclObj> = Vec::new();
-        // Per-**argv-element** place (aligned with `argv`, so `{*}`
-        // expansion stays correct), and the argv indices of literal arguments to
-        // record in the LABC table (`eval`/`uplevel`/proc body source locations).
-        let mut places: Vec<ScriptPlace> = Vec::new();
-        let mut labc: Vec<usize> = Vec::new();
+        let mut argv: Vec<*mut TclObj> = Vec::with_capacity(words.len());
+        // The argv indices and places of the literal arguments to record in the
+        // LABC table (`eval`/`uplevel`/proc body source locations). The command
+        // word is no script.
+        let mut places: Vec<(usize, ScriptPlace)> = Vec::with_capacity(words.len());
         // The literal words of a command the release compiles. The parser
         // expands a literal `{*}` whose elements are all literal into literal
         // words; any other `{*}` leaves the command to the generic
@@ -9828,7 +9827,7 @@ impl Interp {
             src.get(words[k].start..end).unwrap_or_default()
         };
         for (position, w) in words.iter().enumerate() {
-            let mut place = located.word(w, written(position));
+            let place = located.word(w, written(position));
             // The release's compiler takes no word with a continuation in it
             // for a literal.
             let folds_here = place.folds.is_some() && located.place.folds.is_none();
@@ -9876,13 +9875,13 @@ impl Interp {
                         .and_then(|o| o.get(k))
                         .copied()
                         .unwrap_or((0, false));
-                    places.push(ScriptPlace {
-                        line_base: place.line_base + nl,
-                        folded: place.folded,
-                        folds: None,
-                    });
-                    if lit {
-                        labc.push(idx);
+                    if lit && idx > 0 {
+                        let place = ScriptPlace {
+                            line_base: place.line_base + nl,
+                            folded: place.folded,
+                            folds: None,
+                        };
+                        places.push((idx, place));
                     }
                     literals.push(idx);
                 }
@@ -9894,9 +9893,8 @@ impl Interp {
                 if let Some(folds) = place.folds.as_ref().filter(|_| located.notes_folds) {
                     self.folded_literals.note(&obj_bytes(obj), folds);
                 }
-                places.push(std::mem::take(&mut place));
-                if w.is_known() {
-                    labc.push(idx);
+                if idx > 0 && w.is_known() {
+                    places.push((idx, place));
                 }
                 if is_literal {
                     literals.push(idx);
@@ -9920,10 +9918,9 @@ impl Interp {
         if !compiled || literals.first() != Some(&0) {
             literals.clear();
         }
-        let recorded = labc.as_slice();
-        let pushed = recorded.len();
+        let pushed = places.len();
         if pushed > 0 {
-            self.push_arg_locations(&argv, &mut places, &located, recorded);
+            self.push_arg_locations(&argv, places, &located);
         }
         let replaced = self.replaced_values.borrow().len();
         self.source_argv.set(Some(argv.as_ptr() as usize));
@@ -9960,19 +9957,18 @@ impl Interp {
     fn push_arg_locations(
         &self,
         argv: &[*mut TclObj],
-        places: &mut [ScriptPlace],
+        places: Vec<(usize, ScriptPlace)>,
         located: &CommandWords,
-        indices: &[usize],
     ) {
         let mut locations = self.arg_locs.borrow_mut();
         let argv_end = argv.as_ptr_range().end;
         let depth = self.cmd_frames.borrow().len();
         let compiled = self.evaluation.get() == CommandEvaluation::Compiled;
-        locations.extend(indices.iter().map(|&index| ArgLoc {
+        locations.extend(places.into_iter().map(|(index, place)| ArgLoc {
             obj: argv[index],
             origin: ScriptOrigin {
                 file: located.file.clone(),
-                place: std::mem::take(&mut places[index]),
+                place,
                 in_procedure: located.in_procedure,
             },
             argv_end,
