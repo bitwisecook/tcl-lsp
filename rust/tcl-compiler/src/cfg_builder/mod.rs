@@ -6377,7 +6377,7 @@ pub(crate) fn prepare_cfg_context_bundle(
     module: &Module,
     registry: &CommandRegistry,
 ) -> PreparedCfgContext {
-    let read_scripts = ReadScripts::default();
+    let read_scripts = ReadScripts::of(module);
     let (mut command_bindings, alias_trace) =
         ModuleCommandBindings::analyse_with_alias_trace_reading(module, registry, &read_scripts);
     let rules = tcl_syntax::word_rules::WordValueRules::of_dialect_name(module.dialect.as_deref());

@@ -558,6 +558,7 @@ mod tests {
                 computed_definitions: crate::ir::ComputedDefinitions::default(),
                 structure_names: crate::ir::StructureNames::default(),
                 top_level_evaluation: crate::ir::CommandEvaluation::Compiled,
+                procedure_compilation: crate::ir::ProcedureCompilation::WithScript,
                 top_level: crate::ir::Script::new(),
                 procedures: HashMap::new(),
                 methods: HashMap::new(),

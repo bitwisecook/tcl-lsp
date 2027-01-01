@@ -3530,8 +3530,7 @@ pub fn function_optimisations<'db>(
         stated_variable_traces: tcl_compiler::ir::StatedVariableTraces::default(),
         deferred_writes: tcl_compiler::ir::DeferredWrites::default(),
         reference_bodies: tcl_compiler::ir::ReferenceBodies::default(),
-        declared_frame_effects: std::collections::BTreeMap::new(),
-        source_binding_files: Arc::default(),
+        ..tcl_compiler::ir::Module::default()
     };
     let empty_cfg = tcl_compiler::cfg::Function::new("::", "entry");
     let top_fu = FunctionUnit::build(
@@ -3805,6 +3804,7 @@ fn top_level_only_unit(
             computed_definitions: cu.ir_module.computed_definitions,
             structure_names: cu.ir_module.structure_names,
             top_level_evaluation: cu.ir_module.top_level_evaluation,
+            procedure_compilation: cu.ir_module.procedure_compilation,
             top_level: cu.ir_module.top_level.clone(),
             procedures: HashMap::new(),
             methods: HashMap::new(),

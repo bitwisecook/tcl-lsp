@@ -1374,7 +1374,7 @@ impl ModuleCommandBindings {
     /// Build the closed may-binding state for every retained executable root.
     #[must_use]
     pub(crate) fn analyse(module: &Module, registry: &CommandRegistry) -> Self {
-        Self::analyse_inner(module, registry, None, &ReadScripts::default())
+        Self::analyse_inner(module, registry, None, &ReadScripts::of(module))
     }
 
     /// Collect trace registrations across resolved paths for caller-alias writes.
@@ -1382,7 +1382,7 @@ impl ModuleCommandBindings {
         module: &Module,
         registry: &CommandRegistry,
     ) -> (Self, bool) {
-        Self::analyse_with_alias_trace_reading(module, registry, &ReadScripts::default())
+        Self::analyse_with_alias_trace_reading(module, registry, &ReadScripts::of(module))
     }
 
     /// [`Self::analyse_with_alias_trace`], reading only text `read` has not.
@@ -2962,6 +2962,10 @@ fn discarded_procedure_history(
     }
 
     let mut history = DiscardedProcedureHistory::default();
+    if module.procedure_compilation == crate::ir::ProcedureCompilation::AtFirstCall {
+        history.opaque = true;
+        return history;
+    }
     let retained_procedures = module
         .procedures
         .iter()
@@ -4400,12 +4404,14 @@ fn recover_procedure_definition(
             .is_some_and(|proc| {
                 proc.params_raw == params && proc.body_source.as_deref() == Some(body)
             });
-    let module = context.retained_roots.read.procedure(
+    let Some(module) = context.retained_roots.read.procedure(
         &qname,
         body,
         registry,
         lower_recovered_procedure_body,
-    );
+    ) else {
+        return ProcedureDefinitionReplay::Unavailable;
+    };
     ProcedureDefinitionReplay::Recovered {
         qname,
         module,
@@ -4678,6 +4684,9 @@ fn apply_readable_evaluated_body(
             });
         let mut lowerer = crate::lowering::Lowerer::with_config(registry, config)
             .with_dialect(registry.profile());
+        if context.retained_roots.read.leaves_procedures_unread() {
+            lowerer = lowerer.procedures_at_first_call();
+        }
         let unrooted_namespace = body_namespace.strip_prefix("::").unwrap_or(&body_namespace);
         if procedure_target {
             lowerer.lower_procedure_target(&source, unrooted_namespace);

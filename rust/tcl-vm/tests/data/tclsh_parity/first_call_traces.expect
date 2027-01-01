@@ -1,0 +1,160 @@
+==== 8.4 file ====
+enter_leave {{{plain abc} enter} {{plain abc} 0 3 leave}}
+again {{{plain abcd} enter} {{plain abcd} 0 4 leave}}
+removed {}
+steps {{{set y 1} enterstep} {{set y 1} 0 1 leavestep} {{incr y 2} enterstep} {{incr y 2} 0 3 leavestep} {{return 3} enterstep} {{return 3} 2 3 leavestep}}
+steps_again {{{set y 1} enterstep} {{set y 1} 0 1 leavestep} {{incr y 3} enterstep} {{incr y 3} 0 4 leavestep} {{return 4} enterstep} {{return 4} 2 4 leavestep}}
+steps_removed {}
+renamed {{::moved ::elsewhere rename}}
+replaced
+replaced {{::elsewhere {} delete}}
+<1>
+<2>
+<3> <3>
+0 swapped
+0 swapped
+answer 2
+==== 8.4 stdin ====
+enter_leave {{{plain abc} enter} {{plain abc} 0 3 leave}}
+again {{{plain abcd} enter} {{plain abcd} 0 4 leave}}
+removed {}
+steps {{{set y 1} enterstep} {{set y 1} 0 1 leavestep} {{incr y 2} enterstep} {{incr y 2} 0 3 leavestep} {{return 3} enterstep} {{return 3} 2 3 leavestep}}
+steps_again {{{set y 1} enterstep} {{set y 1} 0 1 leavestep} {{incr y 3} enterstep} {{incr y 3} 0 4 leavestep} {{return 4} enterstep} {{return 4} 2 4 leavestep}}
+steps_removed {}
+renamed {{::moved ::elsewhere rename}}
+replaced
+replaced {{::elsewhere {} delete}}
+<1>
+<2>
+<3> <3>
+0 swapped
+0 swapped
+answer 2
+==== 8.5 file ====
+enter_leave {{{plain abc} enter} {{plain abc} 0 3 leave}}
+again {{{plain abcd} enter} {{plain abcd} 0 4 leave}}
+removed {}
+steps {{{set y 1} enterstep} {{set y 1} 0 1 leavestep} {{incr y 2} enterstep} {{incr y 2} 0 3 leavestep} {{return 3} enterstep} {{return 3} 2 3 leavestep}}
+steps_again {{{set y 1} enterstep} {{set y 1} 0 1 leavestep} {{incr y 3} enterstep} {{incr y 3} 0 4 leavestep} {{return 4} enterstep} {{return 4} 2 4 leavestep}}
+steps_removed {}
+renamed {{::moved ::elsewhere rename}}
+replaced
+replaced {{::elsewhere {} delete}}
+<1>
+<2>
+<3> <3>
+0 swapped
+0 swapped
+answer 2
+==== 8.5 stdin ====
+enter_leave {{{plain abc} enter} {{plain abc} 0 3 leave}}
+again {{{plain abcd} enter} {{plain abcd} 0 4 leave}}
+removed {}
+steps {{{set y 1} enterstep} {{set y 1} 0 1 leavestep} {{incr y 2} enterstep} {{incr y 2} 0 3 leavestep} {{return 3} enterstep} {{return 3} 2 3 leavestep}}
+steps_again {{{set y 1} enterstep} {{set y 1} 0 1 leavestep} {{incr y 3} enterstep} {{incr y 3} 0 4 leavestep} {{return 4} enterstep} {{return 4} 2 4 leavestep}}
+steps_removed {}
+renamed {{::moved ::elsewhere rename}}
+replaced
+replaced {{::elsewhere {} delete}}
+<1>
+<2>
+<3> <3>
+0 swapped
+0 swapped
+answer 2
+==== 8.6 file ====
+enter_leave {{{plain abc} enter} {{plain abc} 0 3 leave}}
+again {{{plain abcd} enter} {{plain abcd} 0 4 leave}}
+removed {}
+steps {{{set y 1} enterstep} {{set y 1} 0 1 leavestep} {{incr y 2} enterstep} {{incr y 2} 0 3 leavestep} {{return 3} enterstep} {{return 3} 2 3 leavestep}}
+steps_again {{{set y 1} enterstep} {{set y 1} 0 1 leavestep} {{incr y 3} enterstep} {{incr y 3} 0 4 leavestep} {{return 4} enterstep} {{return 4} 2 4 leavestep}}
+steps_removed {}
+renamed {{::moved ::elsewhere rename}}
+replaced
+replaced {{::elsewhere {} delete}}
+<1>
+<2>
+<3> <3>
+0 swapped
+0 swapped
+answer 2
+==== 8.6 stdin ====
+enter_leave {{{plain abc} enter} {{plain abc} 0 3 leave}}
+again {{{plain abcd} enter} {{plain abcd} 0 4 leave}}
+removed {}
+steps {{{set y 1} enterstep} {{set y 1} 0 1 leavestep} {{incr y 2} enterstep} {{incr y 2} 0 3 leavestep} {{return 3} enterstep} {{return 3} 2 3 leavestep}}
+steps_again {{{set y 1} enterstep} {{set y 1} 0 1 leavestep} {{incr y 3} enterstep} {{incr y 3} 0 4 leavestep} {{return 4} enterstep} {{return 4} 2 4 leavestep}}
+steps_removed {}
+renamed {{::moved ::elsewhere rename}}
+replaced
+replaced {{::elsewhere {} delete}}
+<1>
+<2>
+<3> <3>
+0 swapped
+0 swapped
+answer 2
+==== 9.0 file ====
+enter_leave {{{plain abc} enter} {{plain abc} 0 3 leave}}
+again {{{plain abcd} enter} {{plain abcd} 0 4 leave}}
+removed {}
+steps {{{set y 1} enterstep} {{set y 1} 0 1 leavestep} {{incr y 2} enterstep} {{incr y 2} 0 3 leavestep} {{return 3} enterstep} {{return 3} 2 3 leavestep}}
+steps_again {{{set y 1} enterstep} {{set y 1} 0 1 leavestep} {{incr y 3} enterstep} {{incr y 3} 0 4 leavestep} {{return 4} enterstep} {{return 4} 2 4 leavestep}}
+steps_removed {}
+renamed {{::moved ::elsewhere rename}}
+replaced
+replaced {{::elsewhere {} delete}}
+<1>
+<2>
+<3> <3>
+0 swapped
+0 swapped
+answer 2
+==== 9.0 stdin ====
+enter_leave {{{plain abc} enter} {{plain abc} 0 3 leave}}
+again {{{plain abcd} enter} {{plain abcd} 0 4 leave}}
+removed {}
+steps {{{set y 1} enterstep} {{set y 1} 0 1 leavestep} {{incr y 2} enterstep} {{incr y 2} 0 3 leavestep} {{return 3} enterstep} {{return 3} 2 3 leavestep}}
+steps_again {{{set y 1} enterstep} {{set y 1} 0 1 leavestep} {{incr y 3} enterstep} {{incr y 3} 0 4 leavestep} {{return 4} enterstep} {{return 4} 2 4 leavestep}}
+steps_removed {}
+renamed {{::moved ::elsewhere rename}}
+replaced
+replaced {{::elsewhere {} delete}}
+<1>
+<2>
+<3> <3>
+0 swapped
+0 swapped
+answer 2
+==== 9.1 file ====
+enter_leave {{{plain abc} enter} {{plain abc} 0 3 leave}}
+again {{{plain abcd} enter} {{plain abcd} 0 4 leave}}
+removed {}
+steps {{{set y 1} enterstep} {{set y 1} 0 1 leavestep} {{incr y 2} enterstep} {{incr y 2} 0 3 leavestep} {{return 3} enterstep} {{return 3} 2 3 leavestep}}
+steps_again {{{set y 1} enterstep} {{set y 1} 0 1 leavestep} {{incr y 3} enterstep} {{incr y 3} 0 4 leavestep} {{return 4} enterstep} {{return 4} 2 4 leavestep}}
+steps_removed {}
+renamed {{::moved ::elsewhere rename}}
+replaced
+replaced {{::elsewhere {} delete}}
+<1>
+<2>
+<3> <3>
+0 swapped
+0 swapped
+answer 2
+==== 9.1 stdin ====
+enter_leave {{{plain abc} enter} {{plain abc} 0 3 leave}}
+again {{{plain abcd} enter} {{plain abcd} 0 4 leave}}
+removed {}
+steps {{{set y 1} enterstep} {{set y 1} 0 1 leavestep} {{incr y 2} enterstep} {{incr y 2} 0 3 leavestep} {{return 3} enterstep} {{return 3} 2 3 leavestep}}
+steps_again {{{set y 1} enterstep} {{set y 1} 0 1 leavestep} {{incr y 3} enterstep} {{incr y 3} 0 4 leavestep} {{return 4} enterstep} {{return 4} 2 4 leavestep}}
+steps_removed {}
+renamed {{::moved ::elsewhere rename}}
+replaced
+replaced {{::elsewhere {} delete}}
+<1>
+<2>
+<3> <3>
+0 swapped
+0 swapped
+answer 2

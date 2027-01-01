@@ -30,7 +30,7 @@ use rustc_hash::FxHashMap;
 use tcl_lexer::LexerConfig;
 use tcl_registry::CommandRegistry;
 
-use crate::ir::Module;
+use crate::ir::{Module, ProcedureCompilation};
 use crate::ir_helpers::{CommandWord, tokenise_command_words};
 
 type SplitCommands = Rc<Vec<Vec<CommandWord>>>;
@@ -42,6 +42,8 @@ type LoweredBodies = Vec<(String, Rc<Module>)>;
 struct Tables {
     commands: RefCell<FxHashMap<String, SplitCommands>>,
     procedures: RefCell<FxHashMap<String, LoweredBodies>>,
+    /// [`Module::procedure_compilation`].
+    procedures_unread: bool,
 }
 
 /// The tables of one module and one registry. Never share them between
@@ -50,6 +52,19 @@ struct Tables {
 pub(crate) struct ReadScripts(Rc<Tables>);
 
 impl ReadScripts {
+    /// Empty tables for the passes over `module`.
+    pub(crate) fn of(module: &Module) -> Self {
+        Self(Rc::new(Tables {
+            procedures_unread: module.procedure_compilation == ProcedureCompilation::AtFirstCall,
+            ..Tables::default()
+        }))
+    }
+
+    /// Whether procedure bodies stay unread ([`Module::procedure_compilation`]).
+    pub(crate) fn leaves_procedures_unread(&self) -> bool {
+        self.0.procedures_unread
+    }
+
     /// [`tokenise_command_words`] of `source`.
     pub(crate) fn commands(&self, source: &str, config: LexerConfig) -> SplitCommands {
         if let Some(commands) = self.0.commands.borrow().get(source) {
@@ -63,18 +78,22 @@ impl ReadScripts {
         commands
     }
 
-    /// The module `lower` makes of `body`, the body of procedure `qname`.
+    /// The module `lower` makes of `body`, the body of procedure `qname`, or
+    /// `None` where the compile leaves bodies unread.
     pub(crate) fn procedure(
         &self,
         qname: &str,
         body: &str,
         registry: &CommandRegistry,
         lower: impl FnOnce(&str, &str, &CommandRegistry) -> Module,
-    ) -> Rc<Module> {
+    ) -> Option<Rc<Module>> {
+        if self.leaves_procedures_unread() {
+            return None;
+        }
         if let Some(bodies) = self.0.procedures.borrow().get(qname)
             && let Some((_, module)) = bodies.iter().find(|(source, _)| source == body)
         {
-            return Rc::clone(module);
+            return Some(Rc::clone(module));
         }
         let module = Rc::new(lower(body, qname, registry));
         self.0
@@ -83,7 +102,7 @@ impl ReadScripts {
             .entry(qname.to_owned())
             .or_default()
             .push((body.to_owned(), Rc::clone(&module)));
-        module
+        Some(module)
     }
 }
 
@@ -111,11 +130,24 @@ mod tests {
                 lowered += 1;
                 crate::lowering::lower_to_ir(body, registry)
             })
+            .expect("a module with its procedures")
         };
         let first = procedure("::a::p", "set x 1");
         assert!(Rc::ptr_eq(&first, &procedure("::a::p", "set x 1")));
         procedure("::b::p", "set x 1");
         procedure("::a::p", "set x 2");
         assert_eq!(lowered, 3);
+    }
+
+    #[test]
+    fn a_module_with_unread_procedures_lowers_no_body() {
+        let module = Module {
+            procedure_compilation: ProcedureCompilation::AtFirstCall,
+            ..Module::default()
+        };
+        let read = ReadScripts::of(&module);
+        let registry = CommandRegistry::build_default();
+        let body = read.procedure("::p", "set x 1", &registry, |_, _, _| unreachable!());
+        assert!(body.is_none());
     }
 }

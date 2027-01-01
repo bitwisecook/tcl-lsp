@@ -960,6 +960,7 @@ fn codegen_module_with_no_procs() {
         computed_definitions: tcl_compiler::ir::ComputedDefinitions::default(),
         structure_names: tcl_compiler::ir::StructureNames::default(),
         top_level_evaluation: tcl_compiler::ir::CommandEvaluation::Compiled,
+        procedure_compilation: tcl_compiler::ir::ProcedureCompilation::WithScript,
         source: String::new(),
         top_level_namespace: "::".to_owned(),
         dialect: None,
