@@ -141,9 +141,10 @@ def crates(root: Path) -> dict[tuple[str, str], dict]:
         vendor = root / "rust/vendor"
         for package in metadata["packages"]:
             key = (package["name"], "v" + package["version"])
-            outside = package["source"] or vendor in Path(
-                package["manifest_path"]
-            ).resolve().parents
+            outside = (
+                package["source"]
+                or vendor in Path(package["manifest_path"]).resolve().parents
+            )
             if outside and key in wanted:
                 found[key] = package
     return found
@@ -202,7 +203,7 @@ def package_name(place: str) -> str:
 
 def mermaid_version(root: Path) -> str:
     found = re.search(
-        r"^MERMAID_VERSION\s*:=\s*(\S+)", (root / "Makefile").read_text("utf-8"), re.M
+        r"^MERMAID_VERSION\s*:=\s*(\S+)", (root / "Makefile").read_text("utf-8"), re.MULTILINE
     )
     if not found:
         raise Problem("the Makefile has no MERMAID_VERSION")
