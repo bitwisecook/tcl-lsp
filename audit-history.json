@@ -8102,5 +8102,12 @@
     "title": "A non-ASCII character in a `[…]` directly after a braced body crashes `tcl diag` and the editor",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3842",
     "added_after_initial_inventory": true
+  },
+  {
+    "number": 3843,
+    "state": "open",
+    "title": "`tcl diag`: time grows with the cube of the `info exists` checks in one procedure (1,000 checks: 20 s, v2.2.7: 3 s)",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3843",
+    "added_after_initial_inventory": true
   }
 ]

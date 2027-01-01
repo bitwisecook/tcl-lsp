@@ -126,3 +126,4 @@
 3840	Runtimes: `return -options` with a value that is not a dict has the wrong error
 3841	T100 to T102 miss every use of outside input inside the body of a `catch`
 3842	A non-ASCII character in a `[…]` directly after a braced body crashes `tcl diag` and the editor
+3843	`tcl diag`: time grows with the cube of the `info exists` checks in one procedure (1,000 checks: 20 s, v2.2.7: 3 s)
