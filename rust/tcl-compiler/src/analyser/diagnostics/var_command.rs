@@ -3142,10 +3142,12 @@ impl Analyser {
     }
 
     /// Whether every block of `state` is an `oo::objdefine C …` that names a
-    /// class of this document and runs once, as the file loads.
+    /// class of this document and runs, if at all, as the file loads.
     fn defines_a_class_object(&self, receiver: &str, state: &ObjectMemberState) -> bool {
-        !state.conditional
-            && !self.command_name_disturbed(receiver)
+        let bare = receiver.rsplit("::").next().unwrap_or(receiver);
+        let names_an_object = self.result.instance_classes.contains_key(bare)
+            || self.result.created_instance_commands.contains(bare);
+        !names_an_object
             && state.block_offsets.iter().all(|&offset| {
                 let is_written = self
                     .source
@@ -3155,15 +3157,33 @@ impl Analyser {
                     &self.result.global_scope,
                     offset,
                 );
-                let class = if receiver.starts_with("::") {
+                let named = if receiver.starts_with("::") {
                     receiver.to_owned()
                 } else {
                     format!("{}::{receiver}", namespace.trim_end_matches("::"))
                 };
+                let class = self.class_moved_to(&named).unwrap_or(&named);
                 is_written
+                    && (class != named || !self.command_name_disturbed(receiver))
                     && !self.result.offset_is_inside_any_definition_body(offset)
-                    && self.class_live_for_call(&class, offset)
+                    && (class != named || self.class_live_for_call(class, offset))
             })
+    }
+
+    /// The class of this document that its only `rename` moved to `name`.
+    fn class_moved_to(&self, name: &str) -> Option<&str> {
+        let result = &self.result;
+        let (old, _) = result
+            .all_classes
+            .get_key_value(self.renamed_commands.get(name)?)?;
+        let is_only_move = self.renamed_commands.len() == 1
+            && self.deleted_commands.keys().eq([old])
+            && self.command_aliases.is_empty()
+            && !result.all_classes.contains_key(name)
+            && !result.all_procs.contains_key(name)
+            && !result.all_procs.contains_key(old)
+            && (self.command_establishments.get(old)).is_none_or(|made| made.len() == 1);
+        is_only_move.then_some(old.as_str())
     }
 
     /// Whether some `oo::objdefine` declares `method`. A later one may delete it

@@ -92,7 +92,7 @@ impl Analyser {
         let Some(registry) = self.registry.as_deref() else {
             return;
         };
-        if self.result.all_classes.is_empty() && !self.source.contains("::define") {
+        if self.result.all_classes.is_empty() && !self.calls_a_tcloo_definer(registry) {
             return;
         }
         let mut load = Load {
@@ -106,6 +106,12 @@ impl Analyser {
         load.script(whole, "::", 0);
         let found = load.found;
         self.result.diagnostics.extend(found);
+    }
+
+    fn calls_a_tcloo_definer(&self, registry: &CommandRegistry) -> bool {
+        (self.result.command_invocations.iter())
+            .filter_map(|call| registry.get(&call.name)?.definition_body)
+            .any(|grammar| grammar.family == DefinerFamily::TclOo)
     }
 
     /// Whether any code here, whenever it runs, can delete or rename a
@@ -646,10 +652,13 @@ impl Load<'_> {
         let Some((operation, values)) = member.slot.and_then(|slot| slot.split_call(words)) else {
             return;
         };
+        let superclass = slot == RelationSlot::Superclass;
         if operation == SlotOp::Remove {
+            if superclass && let Some(superclasses) = self.superclasses_of(class) {
+                superclasses.clear();
+            }
             return;
         }
-        let superclass = slot == RelationSlot::Superclass;
         let skipped = words.len() - values.len();
         let mut parents = Vec::new();
         for (written, token) in values.iter().zip(&tokens[skipped..]) {
@@ -679,13 +688,18 @@ impl Load<'_> {
                 return;
             }
         }
-        if superclass
-            && let Some(Known {
-                thing: Thing::Class { superclasses },
-                ..
-            }) = self.known.get_mut(class)
-        {
-            *superclasses = parents;
+        if superclass && let Some(superclasses) = self.superclasses_of(class) {
+            if matches!(operation, SlotOp::Set | SlotOp::Clear) {
+                superclasses.clear();
+            }
+            superclasses.extend(parents);
+        }
+    }
+
+    fn superclasses_of(&mut self, class: &str) -> Option<&mut Vec<String>> {
+        match &mut self.known.get_mut(class)?.thing {
+            Thing::Class { superclasses } => Some(superclasses),
+            _ => None,
         }
     }
 

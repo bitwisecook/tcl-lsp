@@ -93,6 +93,69 @@ fn a_misspelt_info_operation() {
     }
 }
 
+/// #3752, form 7. Two of these read a file, which Tcl needs beside them.
+#[test]
+fn an_info_of_the_program_has_its_own_operations() {
+    let class = "oo::class create A {}\n";
+    let own = "namespace eval w {proc info args {return i}; namespace export info}\n";
+    let object = "oo::class create I {method class args {return i}}\n";
+    for rest in [
+        format!("{own}namespace import -force w::info\nputs [info class extra A]\n"),
+        format!("{own}namespace eval q {{namespace path ::w\nputs [info class extra A]}}\n"),
+        format!("{object}namespace eval q {{I create info\nputs [info class extra A]}}\n"),
+        "source inc.tcl\nputs [info class extra A]\n".to_owned(),
+    ] {
+        silent(&format!("{class}{rest}"), BOTH);
+    }
+    for rest in [
+        format!("{own}puts [info class extra A]\n"),
+        "source inc.tcl\nputs [info class methds A]\n".to_owned(),
+    ] {
+        let word = if rest.contains("extra") {
+            "extra"
+        } else {
+            "methds"
+        };
+        reports(&format!("{class}{rest}"), BOTH, "W001", word);
+    }
+}
+
+/// #3752, form 5: the method is the class's own, so its objects lack it.
+#[test]
+fn a_method_of_the_class_object_called_on_an_object() {
+    let class = "oo::class create C {method k {} {}}\noo::class create X {method f {} {}}\n";
+    for definition in [
+        "if 1 {oo::objdefine C method f {} {}}",
+        "catch {oo::objdefine C {method f {} {}}}",
+        "if 1 {oo::objdefine C mixin X}",
+    ] {
+        reports(
+            &format!("{class}{definition}\n[C new] f\n"),
+            BOTH,
+            "W308",
+            "f",
+        );
+        silent(&format!("{class}{definition}\nC f\n"), BOTH);
+        silent(
+            &format!("{class}{definition}\nset o [C new]\noo::objdefine $o mixin X\n$o f\n"),
+            BOTH,
+        );
+    }
+    reports(
+        "oo::class create C0 {method k {} {}}\nrename C0 C\noo::objdefine C method f {} {}\n[C new] f\n",
+        BOTH,
+        "W308",
+        "f",
+    );
+    for source in [
+        // `C` is an object by the time it gets its method.
+        "if 1 {C destroy; oo::object create C}\nif 1 {oo::objdefine C method f {} {}}\nset c C\n$c f\n",
+        "oo::define C method mk {} {oo::objdefine [self] method f {} {}}\nif 1 {oo::objdefine C method f {} {}}\nset c [C new]\n$c mk\n$c f\n",
+    ] {
+        silent(&format!("{class}{source}"), BOTH);
+    }
+}
+
 #[test]
 fn an_unknown_slot_operation() {
     let class = "oo::class create M {}\n";

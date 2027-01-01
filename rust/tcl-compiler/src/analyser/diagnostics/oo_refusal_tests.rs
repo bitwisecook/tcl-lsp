@@ -199,6 +199,17 @@ fn a_class_word_that_names_something_else() {
             ),
             "D",
         ),
+        (
+            "proc p {} {}\noo::objdefine p method m {} {}\n".to_owned(),
+            "p",
+        ),
+        (
+            format!(
+                "{a}oo::class create X\noo::class create B {{superclass A}}\n\
+                 oo::define B superclass -append X\noo::define A superclass B\n"
+            ),
+            "B",
+        ),
         ("oo::class create A {variable a::b}\n".to_owned(), "a::b"),
         ("oo::class create A {variable x a(1)}\n".to_owned(), "a(1)"),
     ] {
@@ -230,6 +241,15 @@ fn relations_that_tcl_accepts() {
         "oo::class create A {}\noo::class create M\noo::class create B {superclass M}\noo::class create C {superclass M}\noo::class create D {superclass B C}\noo::define A superclass D\n",
     ] {
         silent(source);
+    }
+}
+
+#[test]
+fn a_removed_superclass_makes_no_circle() {
+    let source = "oo::class create A\noo::class create X\noo::class create B {superclass A X}\n\
+                  oo::define B superclass -remove A\noo::define A superclass B\n";
+    for dialect in NINE {
+        assert_eq!(marks(source, dialect), [], "{dialect}");
     }
 }
 
