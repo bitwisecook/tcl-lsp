@@ -60,6 +60,8 @@ enum Source {
     Shipped(TimeZone),
     /// The zone of C's `localtime`, which has no such end.
     Host(TimeZone),
+    /// The same from a POSIX string, whose rules start in 1970.
+    HostRules(TimeZone),
 }
 
 /// A resolved `clock` time zone.
@@ -156,15 +158,28 @@ impl Zone {
     where
         O: ValueOps<Value = V> + VarStore<Value = V>,
     {
-        let named = environment(ops, "TZ").and_then(|spec| {
-            let spec = spec.strip_prefix(':').unwrap_or(&spec);
-            let zone = Self::in_database(spec, zones, release).ok().flatten();
-            zone.or_else(|| {
-                let rows = posix::rows(spec, TclVersion::V9_0).ok()?;
-                Some(Self::new(Source::Table(rows.into())))
-            })
-        });
-        named.unwrap_or_else(|| Self::new(Source::Host(zones.local())))
+        /// What the C library takes where a string names no rules.
+        const AMERICAN: &str = ",M3.2.0,M11.1.0";
+        let Some(spec) = environment(ops, "TZ") else {
+            return Self::new(Source::Host(zones.local()));
+        };
+        let spec = spec.strip_prefix(':').unwrap_or(&spec);
+        if let Ok(Some(Self {
+            source: Source::Database(zone) | Source::Shipped(zone),
+            ..
+        })) = Self::in_database(spec, zones, release)
+        {
+            return Self::new(Source::Host(zone));
+        }
+        let rules =
+            TimeZone::posix(spec).or_else(|_| TimeZone::posix(&format!("{spec}{AMERICAN}")));
+        if let Ok(zone) = rules {
+            return Self::new(Source::HostRules(zone));
+        }
+        // That is UTC under the name that the string starts with.
+        let letters = spec.bytes().take_while(u8::is_ascii_alphabetic).count();
+        let name = if letters < 3 { "" } else { &spec[..letters] };
+        Self::fixed(0, name)
     }
 
     /// `:localtime`.
@@ -293,8 +308,8 @@ impl Zone {
                     name.to_owned()
                 }
             }
-            Source::Host(zone) => {
-                let info = zone.to_offset_info(timestamp(secs));
+            Source::Host(zone) | Source::HostRules(zone) => {
+                let info = zone.to_offset_info(self.host_timestamp(secs));
                 info.abbreviation().to_owned()
             }
         };
@@ -306,12 +321,14 @@ impl Zone {
 
     /// The offset in force at UTC second `secs`.
     pub fn offset_at(&self, secs: i64) -> i64 {
-        let (zone, secs) = match &self.source {
+        let (zone, at) = match &self.source {
             Source::Table(rows) => return row_at(rows, secs).offset,
-            Source::Database(zone) | Source::Shipped(zone) => (zone, secs.min(LAST_TRANSITIONS)),
-            Source::Host(zone) => (zone, secs),
+            Source::Database(zone) | Source::Shipped(zone) => {
+                (zone, timestamp(secs.min(LAST_TRANSITIONS)))
+            }
+            Source::Host(zone) | Source::HostRules(zone) => (zone, self.host_timestamp(secs)),
         };
-        zone.to_offset(timestamp(secs)).seconds().into()
+        zone.to_offset(at).seconds().into()
     }
 
     /// C's `tm_isdst` at UTC second `secs`.
@@ -321,10 +338,29 @@ impl Zone {
                 let standard = rows.iter().map(|row| row.offset).min();
                 standard.is_some_and(|standard| row_at(rows, secs).offset > standard)
             }
-            Source::Database(zone) | Source::Shipped(zone) | Source::Host(zone) => {
-                zone.to_offset_info(timestamp(secs)).dst().is_dst()
-            }
+            Source::Database(zone)
+            | Source::Shipped(zone)
+            | Source::Host(zone)
+            | Source::HostRules(zone) => zone
+                .to_offset_info(self.host_timestamp(secs))
+                .dst()
+                .is_dst(),
         }
+    }
+
+    /// The instant that C's `localtime` looks up. Past jiff's last year it is
+    /// the same one of the calendar's 400 years.
+    fn host_timestamp(&self, secs: i64) -> Timestamp {
+        const CYCLE: i64 = 146_097 * 86_400;
+        let last = Timestamp::MAX.as_second();
+        let secs = if secs > last {
+            last - CYCLE + (secs - last).rem_euclid(CYCLE)
+        } else if matches!(self.source, Source::HostRules(_)) {
+            secs.max(0)
+        } else {
+            secs
+        };
+        timestamp(secs)
     }
 
     /// Map local seconds (UTC seconds shifted by the zone offset) back to UTC.
@@ -778,6 +814,24 @@ mod tests {
             reading(":Europe/Paris", 5_000_000_000),
             (3600, "CET".into())
         );
+    }
+
+    /// tclsh 8.4.20 with `TZ` set to the string: clock format <seconds>
+    /// -format %Z
+    #[test]
+    fn rules_of_the_c_library_start_in_1970_and_never_end() {
+        let zone = TimeZone::posix("EST5EDT,M4.1.0,M10.5.0").expect("a valid string");
+        let zone = Zone::new(Source::HostRules(zone));
+        for (secs, name) in [
+            (-1_000_000_000, "EST"),
+            (1_000_000_000, "EDT"),
+            (5_000_000_000, "EDT"),
+            (154_461_042_651, "EDT"),
+            (30_000_000_000_000, "EST"),
+            (30_000_010_000_000, "EDT"),
+        ] {
+            assert_eq!(zone.at(secs).abbreviation, name, "{secs}");
+        }
     }
 
     #[test]
