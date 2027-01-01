@@ -1387,9 +1387,15 @@ impl Analyser {
         // deleted away before this call, e.g. `::tcl::mathfunc::sin` after
         // `rename ::tcl::mathfunc::sin {}`, must not resolve here either —
         // confirmed against tclsh 9.0.4).
+        // Most qualified names are registered without the leading `::`
+        // (`oo::define`).
+        let is_registered = |candidate: &str| {
+            known.registry_names.contains(candidate)
+                || (candidate.strip_prefix("::"))
+                    .is_some_and(|name| name.contains("::") && known.registry_names.contains(name))
+        };
         if let Some(candidate) = resolution_candidates.iter().find(|cand| {
-            known.registry_names.contains(cand.as_str())
-                && !self.qualified_name_deleted_before(cand, range.start())
+            is_registered(cand) && !self.qualified_name_deleted_before(cand, range.start())
         }) {
             return BindingKnowledge::Must(spec_target(candidate));
         }
