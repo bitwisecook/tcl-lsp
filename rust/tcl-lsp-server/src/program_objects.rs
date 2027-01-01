@@ -155,16 +155,15 @@ impl Reaching {
             && has_word(&self.text, name)
     }
 
-    /// Whether the file can name one of `classes`: `library` alone is only the
-    /// class `::practcl::library` where the namespace is entered or imported
-    /// from.
+    /// Whether the file can name one of `classes`. The last part of the name is
+    /// enough, because another file can import the class or source this one into
+    /// its namespace.
     fn may_name_one_of(&self, classes: &[String]) -> bool {
         let mut reached = self.reached.classes.iter();
         reached.any(|(_, class, _)| classes.contains(class))
-            || classes.iter().any(|class| {
-                let names = class.rsplit("::").filter(|name| !name.is_empty());
-                names.take(2).all(|name| self.writes(name))
-            })
+            || classes
+                .iter()
+                .any(|class| self.writes(class.rsplit("::").next().unwrap_or(class)))
     }
 }
 

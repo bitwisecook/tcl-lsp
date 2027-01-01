@@ -95,7 +95,7 @@ faster and closer to C Tcl.
 - A rename is refused more often, also where it would have been safe. In a very
   large folder, such as all of Tcllib, a common name such as `join` is refused
   when the check would take more than two minutes or too much memory, and the
-  first rename of a method can take 20 seconds. All packages of one
+  first rename of a method can take a minute or more. All packages of one
   `pkgIndex.tcl` count as one program, so a common name in one can block a
   rename in another. Opening a smaller folder can help. (#3731, #3758)
 - Rare forms of a rename still miss a use, as in 2.2.7, such as a procedure

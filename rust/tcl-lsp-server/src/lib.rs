@@ -58134,11 +58134,17 @@ proc p {} {
             ("escaped", "set a [\\x41nimal new]\n$a $m\n".into()),
             ("other", "set b [list 1]\n[set b] $m\n".into()),
             ("animals", "proc animals {x} { $x go }\n".into()),
+            (
+                "far",
+                "oo::class create ::app::Fish { superclass Animal }\n".into(),
+            ),
+            ("bare", "set f [Fish new]\n$f $m\n".into()),
         ] {
             register(&backend, &at(name), &text).await;
         }
         let index = backend.settled_workspace().await.index;
-        let family = ["Animal", "Cat", "Dog", "Cow", "Ant"].map(|name| format!("::{name}"));
+        let family =
+            ["Animal", "Cat", "Dog", "Cow", "Ant", "app::Fish"].map(|name| format!("::{name}"));
         let found = backend
             .files_that_may_use_a_member(
                 &index,
@@ -58150,7 +58156,8 @@ proc p {} {
         let mut found: Vec<&str> = found.iter().map(String::as_str).collect();
         found.sort_unstable();
         let mut expected: Vec<Uri> = [
-            "called", "escaped", "make", "own_set", "shared", "shop", "sold", "taken",
+            "bare", "called", "escaped", "far", "make", "own_set", "shared", "shop", "sold",
+            "taken",
         ]
         .map(at)
         .into();
