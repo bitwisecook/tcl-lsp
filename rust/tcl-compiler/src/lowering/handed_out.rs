@@ -233,8 +233,9 @@ impl Scan<'_> {
 
     /// Take the defaults of a parameter list (`{{n i}}`).
     fn defaults(&mut self, text: &str) {
-        for parameter in tcl_syntax::list::split_list(text).unwrap_or_default() {
-            let parts = tcl_syntax::list::split_list(&parameter).unwrap_or_default();
+        let rules = tcl_syntax::word_rules::WordValueRules::from_config(&self.config);
+        for parameter in rules.split_list(text).unwrap_or_default() {
+            let parts = rules.split_list(&parameter).unwrap_or_default();
             for default in parts.iter().skip(1) {
                 self.text(default);
             }
