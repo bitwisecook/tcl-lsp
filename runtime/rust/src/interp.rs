@@ -55,6 +55,7 @@ use tcl_runtime_api::{CommandEvaluation, RegisteredBacking};
 
 use crate::arity::{Rewrite, UsageWords};
 use crate::builtins;
+use crate::cmd_trace::VarTraceAction;
 use crate::frame::{FrameStack, Link, VarError, VarHome};
 use crate::namespace::{CommandBinding, Namespaces, NsId, RenameOutcome, GLOBAL};
 use crate::obj::{self, Owned, TclObj};
@@ -335,7 +336,7 @@ pub(crate) struct ChildScript {
 /// prefix, and whether it was registered through the deprecated 8.x
 /// `trace variable` form — which decides the op word its callback receives,
 /// here exactly as on the explicit-unset path.
-type VarTeardownCallback = (Vec<u8>, Vec<u8>, Vec<u8>, bool);
+type VarTeardownCallback = (Vec<u8>, Vec<u8>, VarTraceAction, bool);
 
 /// The outcome of an ensemble `-unknown` handler (`EnsembleUnknownCallback`).
 enum EnsembleUnknown {
@@ -2419,7 +2420,7 @@ impl Interp {
         }
         let traces = self.traces.borrow();
         if (domains.contains(GuardDomain::CommandTrace) && !traces.cmd_traces.is_empty())
-            || (domains.contains(GuardDomain::VariableTrace) && !traces.traces.is_empty())
+            || (domains.contains(GuardDomain::VariableTrace) && traces.has_script_var_trace())
         {
             return Err(GuardError::PrerequisiteUnsatisfied);
         }
@@ -3854,12 +3855,12 @@ impl Interp {
     ///
     /// Taken only when nothing can observe the read differently from a plain
     /// cell load: the cell holds a scalar (not a link, which crosses tables and
-    /// is the coordinator's walk), and the interpreter has no variable traces at
-    /// all. `None` means "no fast path" — an unbound slot, an undefined or
+    /// is the coordinator's walk), and no script has a variable trace. A running
+    /// `vwait`'s trace is not for reads. `None` means "no fast path" — an unbound slot, an undefined or
     /// linked cell, or a traced interpreter — and the caller takes the name path,
     /// which owns the link walk, the trace firing, and the error text.
     pub(crate) fn codegen_slot_scalar(&self, slot: usize) -> Option<*mut TclObj> {
-        if !self.traces.borrow().traces.is_empty() {
+        if self.traces.borrow().has_script_var_trace() {
             return None;
         }
         match self.frames.borrow().compiled_slot_var(slot)? {
@@ -5017,6 +5018,11 @@ impl Interp {
         )
     }
 
+    /// Whether a link under another name reaches the variable at `home`.
+    pub(crate) fn links_rename(&self, home: &crate::vars::TraceHome) -> bool {
+        crate::vars::links_rename(&self.frames.borrow(), &self.namespaces.borrow(), home)
+    }
+
     pub(crate) fn discard_trace_binding(&self, name: &[u8]) {
         crate::vars::discard_trace_binding(
             &mut self.frames.borrow_mut(),
@@ -5581,15 +5587,22 @@ impl Interp {
             for id in order {
                 // Still registered? A previous callback in this group may
                 // have removed it from C's live linked-list walk.
-                let Some((cmd, old_style)) = self
+                let Some((action, old_style)) = self
                     .traces
                     .borrow()
                     .traces
                     .iter()
                     .find(|trace| trace.id == id)
-                    .map(|trace| (trace.command.clone(), trace.old_style))
+                    .map(|trace| (trace.action.clone(), trace.old_style))
                 else {
                     continue;
+                };
+                let cmd = match action {
+                    VarTraceAction::Script(command) => command,
+                    VarTraceAction::Wait(changed) => {
+                        changed.set(true);
+                        continue;
+                    }
                 };
                 let op_word = tcl_cmd_core::trace::callback_op_word(&op_name, old_style);
                 let args = crate::list::new_list_obj(&[
@@ -6927,7 +6940,7 @@ impl Interp {
                 (
                     report_name.to_vec(),
                     report_elem.to_vec(),
-                    t.command.clone(),
+                    t.action.clone(),
                     t.old_style,
                 )
             })
@@ -6966,7 +6979,7 @@ impl Interp {
                     fqn.extend_from_slice(e);
                     fqn.push(b')');
                 }
-                victims.push((fqn, Vec::new(), t.command.clone(), t.old_style));
+                victims.push((fqn, Vec::new(), t.action.clone(), t.old_style));
             }
             !hit
         });
@@ -7031,7 +7044,14 @@ impl Interp {
         let saved_options = self.take_return_options();
         // C ends the unwinding of a deleted coroutine for an unset trace.
         let rewinding = self.cancellation.borrow().is_rewinding();
-        for (name, elem, cmd, old_style) in victims {
+        for (name, elem, action, old_style) in victims {
+            let cmd = match action {
+                VarTraceAction::Script(command) => command,
+                VarTraceAction::Wait(changed) => {
+                    changed.set(true);
+                    continue;
+                }
+            };
             // A trace registered the deprecated way is called with the `rwua`
             // letter, not the operation name — the teardown path must honour
             // that exactly as the explicit-unset path does (`TraceVarProc`,

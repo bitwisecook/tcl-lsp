@@ -29,7 +29,7 @@
 mod held_value;
 mod object_vars;
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::io::{self, Write};
 use std::rc::{Rc, Weak};
@@ -1792,6 +1792,16 @@ impl VarTrace {
             VarTraceCallback::HostEnv | VarTraceCallback::Precision
         )
     }
+
+    /// One variable's traces as they fire: newest first, its native hook last.
+    fn firing_order(list: &[Self]) -> impl Iterator<Item = &Self> {
+        let native = list.iter().filter(|t| t.is_native());
+        list.iter().rev().filter(|t| !t.is_native()).chain(native)
+    }
+
+    fn is_script(&self) -> bool {
+        matches!(self.callback, VarTraceCallback::Script { .. })
+    }
 }
 
 /// Bookkeeping kept beside the variable-trace table.
@@ -1811,6 +1821,11 @@ struct VarTraceBook {
     /// The global `tcl_precision` cell [`VarTraceCallback::Precision`] is on,
     /// on a release that has the variable.
     precision_hook: Option<VarId>,
+    /// The variables running `vwait`s wait for: the cell, and the simple name
+    /// an access without a renaming link must use to reach it.
+    waits: Vec<(VarId, String)>,
+    /// Set while a link under another name reaches one of the `waits`.
+    wait_aliased: bool,
 }
 
 /// What a variable trace runs when it fires.
@@ -1833,6 +1848,21 @@ enum VarTraceCallback {
     /// printing precision and a write sets it from. Hidden like
     /// [`Self::HostEnv`].
     Precision,
+    /// C's `VwaitVarProc`: the write/unset trace a running `vwait` has on its
+    /// variable, which sets this flag. Hidden like [`Self::HostEnv`].
+    Wait(Rc<Cell<bool>>),
+}
+
+/// A running `vwait`'s trace ([`Vm::watch_variable`]).
+pub(crate) struct VariableWatch {
+    cell: Option<VarId>,
+    changed: Rc<Cell<bool>>,
+}
+
+impl VariableWatch {
+    pub(crate) fn changed(&self) -> bool {
+        self.changed.get()
+    }
 }
 
 /// The resolved storage cell used by both trace registration and firing.
@@ -1897,8 +1927,13 @@ struct VarTraceInvocation<'a> {
 /// `env` or `tcl_precision`, the globals carrying a native trace, once its
 /// namespace qualifiers and element are set aside.
 fn names_hooked_global(name: &str) -> bool {
+    matches!(variable_tail(name), "env" | "tcl_precision")
+}
+
+/// The simple name of the variable a spelling names, without any element.
+fn variable_tail(name: &str) -> &str {
     let base = name.split_once('(').map_or(name, |(base, _)| base);
-    matches!(base.rsplit("::").next(), Some("env" | "tcl_precision"))
+    base.rsplit("::").next().unwrap_or(base)
 }
 
 /// One `trace add command|execution` registration: the op set
@@ -10014,16 +10049,19 @@ impl Vm {
         let Some(key) = self.trace_cell(name).and_then(|cell| cell.id) else {
             return;
         };
+        self.push_var_trace(key, ops, VarTraceCallback::Script { command, old_style });
+    }
+
+    fn push_var_trace(&mut self, key: VarId, ops: Vec<String>, callback: VarTraceCallback) {
         self.var_trace_book.next_id += 1;
         let id = self.var_trace_book.next_id;
         if !self.var_traces.contains_key(&key) {
             self.var_arena.pin(key);
         }
-        self.var_traces.entry(key).or_default().push(VarTrace {
-            id,
-            ops,
-            callback: VarTraceCallback::Script { command, old_style },
-        });
+        self.var_traces
+            .entry(key)
+            .or_default()
+            .push(VarTrace { id, ops, callback });
         self.invalidate_guard_domain(GuardDomain::VariableTrace);
     }
 
@@ -10054,12 +10092,92 @@ impl Vm {
         self.invalidate_guard_domain(GuardDomain::VariableTrace);
     }
 
-    /// Whether the native hooks (`env`'s and `tcl_precision`'s) are the only
-    /// variable traces registered.
+    /// Trace the global variable `name` for a `vwait`, as `Tcl_VwaitObjCmd`
+    /// does. The flag is set once the variable is written or unset.
+    pub(crate) fn watch_variable(
+        &mut self,
+        name: &str,
+    ) -> Result<VariableWatch, Completion<Value>> {
+        let global = if name.starts_with("::") {
+            name.to_owned()
+        } else {
+            format!("::{name}")
+        };
+        if self.trace_cell(&global).and_then(|cell| cell.id).is_none() {
+            self.ensure_trace_variable_as(name, &global)?;
+        }
+        let changed = Rc::new(Cell::new(false));
+        let cell = self.trace_cell(&global).and_then(|cell| cell.id);
+        let Some(cell) = cell else {
+            return Ok(VariableWatch { cell, changed });
+        };
+        let tail = variable_tail(&global);
+        self.var_trace_book.wait_aliased |= self.links_rename(cell, tail);
+        self.var_trace_book.waits.push((cell, tail.to_owned()));
+        self.push_var_trace(
+            cell,
+            ["write", "unset"].map(str::to_owned).to_vec(),
+            VarTraceCallback::Wait(Rc::clone(&changed)),
+        );
+        Ok(VariableWatch {
+            cell: Some(cell),
+            changed,
+        })
+    }
+
+    /// Take a `vwait`'s trace off again.
+    pub(crate) fn unwatch_variable(&mut self, watch: &VariableWatch) {
+        let Some(cell) = watch.cell else {
+            return;
+        };
+        self.unlink_var_trace(cell, |trace| {
+            matches!(&trace.callback, VarTraceCallback::Wait(flag) if Rc::ptr_eq(flag, &watch.changed))
+        });
+        let book = &mut self.var_trace_book;
+        if let Some(index) = book.waits.iter().rposition(|(waited, _)| *waited == cell) {
+            book.waits.remove(index);
+        }
+        book.wait_aliased &= !book.waits.is_empty();
+    }
+
+    /// Whether a link not called `tail` may reach `cell`, its array or one of
+    /// its elements. A suspended coroutine's links are out of sight, so this
+    /// compares the number of links with those found under the plain name.
+    fn links_rename(&self, cell: VarId, tail: &str) -> bool {
+        let array = self.var_arena.element_parent(cell).map(|(array, _)| array);
+        let variable = array.unwrap_or(cell);
+        let plain: Vec<VarId> = self
+            .frames
+            .iter()
+            .map(|frame| &frame.locals)
+            .chain(self.ns_vars.values())
+            .filter_map(|table| table.get(tail).copied())
+            .filter(|id| self.var_arena.link_target(*id) == Some(variable))
+            .collect();
+        let elements = match self.var_arena.get(cell).map(crate::vars::VarCell::state) {
+            Some(Local::Array(elements)) => Some(elements.values()),
+            _ => None,
+        };
+        self.var_arena.link_refs(variable) > plain.len() as u64
+            || plain
+                .iter()
+                .chain(array.is_some().then_some(&cell))
+                .chain(elements.into_iter().flatten())
+                .any(|id| self.var_arena.has_link_refs(*id))
+    }
+
+    /// Whether an access to `other` can run a trace on `cell`.
+    fn shares_traces(&self, cell: VarId, other: VarId) -> bool {
+        let array_of = |id| self.var_arena.element_parent(id).map(|(array, _)| array);
+        cell == other || array_of(other) == Some(cell) || array_of(cell) == Some(other)
+    }
+
+    /// Whether no script has a variable trace: the only ones are the native
+    /// hooks (`env`'s and `tcl_precision`'s) and those of running `vwait`s.
     fn only_native_hooks(&self) -> bool {
         self.var_traces
             .values()
-            .all(|list| list.iter().all(VarTrace::is_native))
+            .all(|list| !list.iter().any(VarTrace::is_script))
     }
 
     /// Whether an access to `name` can reach a variable trace at all, the
@@ -10073,8 +10191,14 @@ impl Vm {
         if self.var_traces.is_empty() {
             return false;
         }
+        let book = &self.var_trace_book;
         names_hooked_global(name)
-            || self.var_trace_book.native_hook_aliased
+            || book.native_hook_aliased
+            || book.wait_aliased
+            || book
+                .waits
+                .iter()
+                .any(|(_, tail)| tail == variable_tail(name))
             || !self.only_native_hooks()
     }
 
@@ -10082,6 +10206,16 @@ impl Vm {
     /// array, made under a name the spelling check in
     /// [`Self::var_trace_may_fire`] would not recognise.
     fn note_native_hook_link(&mut self, binding: &VarBinding, target: VarId) {
+        if !self.var_trace_book.waits.is_empty()
+            && let Some(target) = self.var_arena.resolve(target)
+            && self
+                .var_trace_book
+                .waits
+                .iter()
+                .any(|(cell, tail)| *tail != binding.name && self.shares_traces(*cell, target))
+        {
+            self.var_trace_book.wait_aliased = true;
+        }
         if self.var_trace_book.native_hook_aliased || names_hooked_global(&binding.name) {
             return;
         }
@@ -10314,13 +10448,18 @@ impl Vm {
         let Some(key) = self.trace_cell(name).and_then(|cell| cell.id) else {
             return;
         };
+        self.unlink_var_trace(key, |t| {
+            t.ops == ops
+                && matches!(&t.callback, VarTraceCallback::Script { command: c, .. } if c == command)
+        });
+    }
+
+    /// Remove the newest trace of the variable `key` that `is_it` picks.
+    fn unlink_var_trace(&mut self, key: VarId, is_it: impl Fn(&VarTrace) -> bool) {
         let mut removed = false;
         let mut emptied = false;
         if let Some(list) = self.var_traces.get_mut(&key) {
-            if let Some(index) = list.iter().rposition(|t| {
-                t.ops == ops
-                    && matches!(&t.callback, VarTraceCallback::Script { command: c, .. } if c == command)
-            }) {
+            if let Some(index) = list.iter().rposition(is_it) {
                 list.remove(index);
                 removed = true;
             }
@@ -10874,7 +11013,9 @@ impl Vm {
                     VarTraceCallback::Script { command, .. } => {
                         Some((t.ops.clone(), command.clone()))
                     }
-                    VarTraceCallback::HostEnv | VarTraceCallback::Precision => None,
+                    VarTraceCallback::HostEnv
+                    | VarTraceCallback::Precision
+                    | VarTraceCallback::Wait(_) => None,
                 })
                 .collect()
         })
@@ -11460,15 +11601,13 @@ impl Vm {
             // The native host-environment hook is the array's oldest trace,
             // so it runs after the script traces on `env` and before the
             // element's own group (tclsh 8.6 and 9.0).
-            fn ordered(list: &[VarTrace]) -> impl Iterator<Item = &VarTrace> {
-                let native = list.iter().filter(|t| t.is_native());
-                list.iter().rev().filter(|t| !t.is_native()).chain(native)
-            }
             let steps: Vec<Step> = match &group {
                 TraceGroup::Live(key) => self.var_traces.get(key).map_or_else(Vec::new, |list| {
-                    ordered(list).map(|t| Step::Live(t.id)).collect()
+                    VarTrace::firing_order(list)
+                        .map(|t| Step::Live(t.id))
+                        .collect()
                 }),
-                TraceGroup::Taken(list) => ordered(list)
+                TraceGroup::Taken(list) => VarTrace::firing_order(list)
                     .filter(|t| t.ops.iter().any(|o| o == op))
                     .map(|t| Step::Taken(t.callback.clone()))
                     .collect(),
@@ -11492,6 +11631,10 @@ impl Vm {
                 };
                 let (command, old_style) = match callback {
                     VarTraceCallback::Script { command, old_style } => (command, old_style),
+                    VarTraceCallback::Wait(changed) => {
+                        changed.set(true);
+                        continue;
+                    }
                     VarTraceCallback::Precision => {
                         let Err(message) = self.run_precision_hook(op, live_key) else {
                             continue;
@@ -14125,16 +14268,26 @@ impl Vm {
     /// This is deliberately not a write: Tcl keeps the cell unset, so `info
     /// exists` remains false until the caller actually stores a value.
     pub(crate) fn ensure_trace_variable(&mut self, name: &str) -> Result<(), Completion<Value>> {
+        self.ensure_trace_variable_as(name, name)
+    }
+
+    /// As [`Self::ensure_trace_variable`] for the variable `name`, which the
+    /// script wrote as `written`.
+    fn ensure_trace_variable_as(
+        &mut self,
+        written: &str,
+        name: &str,
+    ) -> Result<(), Completion<Value>> {
         if let Some((base, _)) = elem_ref(name) {
             let base = self.trace_qualify(base);
-            self.ensure_trace_namespace(name, &base)?;
+            self.ensure_trace_namespace(written, &base)?;
             self.ensure_array(&base)
-                .map_err(|_| err(format!("can't trace \"{name}\": variable isn't array")))?;
+                .map_err(|_| err(format!("can't trace \"{written}\": variable isn't array")))?;
             let _ = self.ensure_target_var_from(name, self.current_level());
             return Ok(());
         }
         let lookup = self.trace_qualify(name);
-        self.ensure_trace_namespace(name, &lookup)?;
+        self.ensure_trace_namespace(written, &lookup)?;
         let _ = self.ensure_base_var_from(&lookup, self.current_level());
         Ok(())
     }

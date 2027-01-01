@@ -33,6 +33,7 @@ use std::time::Duration;
 
 use tcl_cmd_core::event::{self, EventInfo, TimerResult};
 
+use crate::cmd_trace::VariableWatch;
 use crate::interp::{obj_bytes, Code, Interp};
 use crate::obj::TclObj;
 
@@ -236,23 +237,26 @@ fn report_event_info(
     Code::Ok
 }
 
-/// `vwait varName` — run the event loop until `varName` is written (set/unset),
-/// returning when its value changes. Returns immediately (after draining) if no
-/// events remain and the variable never changes (C reports nothing to wait on).
+/// `vwait varName` — run the event loop until the global `varName` is written or
+/// unset. Returns (after draining) if no events remain and the variable was not
+/// touched (C reports nothing to wait on).
 fn vwait_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() != 2 {
         return err(interp, b"wrong # args: should be \"vwait name\"");
     }
-    let var = obj_bytes(argv[1]);
-    let before = read_var_snapshot(interp, &var);
-    loop {
-        // Stop as soon as the watched variable has changed.
-        let now = read_var_snapshot(interp, &var);
-        if now != before {
-            break;
-        }
+    let watch = match interp.watch_variable(&obj_bytes(argv[1])) {
+        Ok(watch) => watch,
+        Err(code) => return code,
+    };
+    let code = wait_for_change(interp, &watch);
+    interp.unwatch_variable(&watch);
+    code
+}
+
+fn wait_for_change(interp: &mut Interp, watch: &VariableWatch) -> Code {
+    while !watch.changed() {
         if interp.ready_event_queue().is_empty() && interp.time_until_limit().is_none() {
-            // Nothing left to service and the variable hasn't changed: C would
+            // Nothing left to service and the variable is untouched: C would
             // report "can't wait … would wait forever"; we return so a missing
             // event source doesn't hang the test runner.
             break;
@@ -406,12 +410,6 @@ fn join_args(args: &[*mut TclObj]) -> Vec<u8> {
 /// Set the result to the `after#<id>` token C returns for a scheduled event.
 fn set_after_id(interp: &mut Interp, id: u64) {
     interp.set_result_bytes(event::after_id(id).as_bytes());
-}
-
-/// Read a variable's current `(exists, value)` snapshot for `vwait` change
-/// detection (a missing variable and an empty one are distinguished).
-fn read_var_snapshot(interp: &mut Interp, name: &[u8]) -> Option<Vec<u8>> {
-    interp.var_get(name).map(obj_bytes)
 }
 
 #[cfg(test)]
