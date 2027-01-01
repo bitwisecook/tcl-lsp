@@ -548,7 +548,7 @@ pub(crate) fn local_instance_classes(
     local_instance_classes_with_initial(cfg, registry, &InstanceClassState::new())
 }
 
-fn factory_class<'a>(
+pub(crate) fn factory_class<'a>(
     registry: &'a CommandRegistry,
     head: &str,
     args: &[String],

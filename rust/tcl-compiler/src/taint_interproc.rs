@@ -1428,7 +1428,11 @@ fn parameters_given_their_namesake(
 
 /// The lines of `source` that may call `name`, from its arguments on, without
 /// those at a place that `is_inside` names.
-fn calls_outside<'s>(source: &'s str, name: &str, is_inside: impl Fn(u32) -> bool) -> Vec<&'s str> {
+pub(crate) fn calls_outside<'s>(
+    source: &'s str,
+    name: &str,
+    is_inside: impl Fn(u32) -> bool,
+) -> Vec<&'s str> {
     let call = |(at, _): (usize, &str)| {
         let line = source[..at].rfind('\n').map_or(0, |end| end + 1);
         let before = source[line..at].trim_end_matches(|c: char| c.is_alphanumeric() || c == ':');

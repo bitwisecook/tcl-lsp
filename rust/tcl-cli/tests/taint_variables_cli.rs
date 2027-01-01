@@ -1518,3 +1518,26 @@ fn issue_3812_the_character_that_a_binding_passes_is_input() {
         check(&source(script), &[]);
     }
 }
+
+/// A parameter is a widget of a known class where every call passes one.
+#[test]
+fn issue_3812_text_typed_into_a_widget_that_a_parameter_names_is_input() {
+    let source = |calls: &str| {
+        format!("package require Tk\nproc go {{w}} {{\nset v [$w get]\neval $v\n}}\n{calls}")
+    };
+    for calls in [
+        "go [entry .e]",
+        "entry .e\ngo .e",
+        "go [entry .e]\nif 1 {go [entry .f]}",
+    ] {
+        check_line(&source(calls), "4");
+    }
+    for calls in [
+        "",
+        "go [label .s]",
+        "go [entry .e]\ngo [label .s]",
+        "go [entry .e]\ngo $x",
+    ] {
+        check(&source(calls), &[]);
+    }
+}

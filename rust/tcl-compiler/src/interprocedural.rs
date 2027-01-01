@@ -34,6 +34,7 @@ use crate::side_effects::EffectRegion;
 
 mod completion;
 mod eager;
+mod handed_instances;
 mod transfer;
 pub(crate) use transfer::alias_facts;
 
@@ -895,8 +896,9 @@ fn build_interprocedural_analysis_inner(
         },
     );
 
-    let global_instance_classes =
+    let mut global_instance_classes =
         global_instance_classes_with(ir_module, registry, reach.invocations());
+    handed_instances::add_parameters(&mut global_instance_classes, ir_module, registry);
     let tainted_global_writes = units.map_or_else(
         || tainted_global_writes(ir_module, registry, &global_instance_classes),
         |units| {
@@ -962,20 +964,16 @@ pub(crate) fn global_instance_classes(
     registry: &tcl_registry::CommandRegistry,
 ) -> HashMap<String, crate::taint::InstanceClassState> {
     // Where the top level creates no instance there is no order to work out.
-    if !ir_module
-        .top_level
-        .statements
-        .iter()
-        .any(|statement| created_instance(statement, registry).is_some())
-    {
+    let creates = |statement| created_instance(statement, registry).is_some();
+    let mut classes = if ir_module.top_level.statements.iter().any(creates) {
+        let invocations = EagerInvocations::of(ir_module, registry);
+        global_instance_classes_with(ir_module, registry, &invocations)
+    } else {
         let names = ir_module.procedures.keys().cloned();
-        return names.map(|name| (name, HashMap::default())).collect();
-    }
-    global_instance_classes_with(
-        ir_module,
-        registry,
-        &EagerInvocations::of(ir_module, registry),
-    )
+        names.map(|name| (name, HashMap::default())).collect()
+    };
+    handed_instances::add_parameters(&mut classes, ir_module, registry);
+    classes
 }
 
 /// [`global_instance_classes`] over the module's eager invocations, which a
