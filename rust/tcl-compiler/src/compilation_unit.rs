@@ -1551,7 +1551,7 @@ impl RewriteUnit {
         };
         let mut ir_module = match of.ir_module.structure_names {
             crate::ir::StructureNames::Builtin => of.ir_module.clone(),
-            crate::ir::StructureNames::Rebound => {
+            crate::ir::StructureNames::Rebound | crate::ir::StructureNames::Computed => {
                 let mut module =
                     lower_module_with(&of.source, options, lowerer_for(options).for_rewrites());
                 module.source_binding_files = of.ir_module.source_binding_files.clone();
@@ -2485,7 +2485,7 @@ impl CompilationUnit {
         let mut ir_module = lower_module(source, options, body_cache);
         ir_module.computed_definitions = crate::ir::ComputedDefinitions::HaveNewNames;
         let module_cfg = build_module_cfg(&ir_module, options);
-        let rebinds_structure = ir_module.structure_names == crate::ir::StructureNames::Rebound;
+        let rebinds_structure = ir_module.structure_names != crate::ir::StructureNames::Builtin;
         let has_computed_definition = module_cfg.2.command_bindings().has_unnameable_definition();
         let unit = Self::build_lowered(
             (source, Consumers::All),

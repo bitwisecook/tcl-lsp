@@ -52,6 +52,7 @@ use crate::tcl_expr_eval::{
 use crate::var_refs::command_subst_texts_with_config;
 
 mod scripts;
+mod values;
 
 /// How deep the scan follows bodies into one another, and how many procedure
 /// calls it follows. Past either it states fewer facts, not wrong ones.
@@ -330,6 +331,10 @@ pub(super) struct Scan<'a> {
     dying: Vec<(usize, String)>,
     /// Variables just given a literal, by the statements immediately before.
     literals: Env,
+    /// What the variables of the frame may hold, for a rewrite.
+    values: values::Values,
+    /// The parameters of the procedure with each body, each as written.
+    parameters: FxHashMap<u32, Vec<String>>,
     /// The commands of each script followed, by its text and offset: a body is
     /// read again at every call.
     segmented: FxHashMap<String, Vec<(u32, Commands)>>,
@@ -363,6 +368,7 @@ struct Mutator {
     subcommands: Vec<&'static str>,
     /// It only defines, so it matters where it takes a registry command's name.
     defines: bool,
+    reading: Reading,
 }
 
 impl Mutator {
@@ -375,7 +381,8 @@ impl Mutator {
                 .next()
                 .unwrap_or_default();
             if self.defines {
-                return registry.get(tcl_syntax::naming::key_tail(word)).is_some();
+                let computed = self.reading == Reading::Rewrites && computes_first_word(rest);
+                return computed || registry.get(tcl_syntax::naming::key_tail(word)).is_some();
             }
             self.subcommands.is_empty()
                 || self
@@ -388,7 +395,7 @@ impl Mutator {
 
 /// The commands `source` mentions that rebind a name, those that only define
 /// one where a name they give is a registry command's.
-fn mutators(registry: &CommandRegistry, source: &str) -> Vec<Mutator> {
+fn mutators(registry: &CommandRegistry, source: &str, reading: Reading) -> Vec<Mutator> {
     let rebinds = |head: &str, first: Option<&str>| {
         (1..=4).any(|count| {
             let args: Vec<String> = first
@@ -431,12 +438,43 @@ fn mutators(registry: &CommandRegistry, source: &str) -> Vec<Mutator> {
             spec,
             subcommands,
             defines,
+            reading,
         };
         if !defines || mutator.acts_in(source, registry) {
             found.push(mutator);
         }
     }
     found
+}
+
+/// Whether `source` may give a command a name that it computes, such as
+/// `rename $name …`.
+pub(crate) fn may_rebind_a_computed_name(source: &str, registry: &CommandRegistry) -> bool {
+    registry.rebinding_commands().iter().any(|&(name, spec)| {
+        let defines = spec.subcommands.is_empty() && !takes_a_name_away(registry, name);
+        mentions_word(source, name, |rest| {
+            if defines {
+                return computes_first_word(rest);
+            }
+            let line = rest.split(['\n', ';']).next().unwrap_or_default();
+            line.contains('$')
+        })
+    })
+}
+
+/// Whether the first word of `rest` substitutes a variable.
+fn computes_first_word(rest: &str) -> bool {
+    rest.split_whitespace()
+        .next()
+        .is_some_and(|word| !word.starts_with('{') && word.contains('$'))
+}
+
+/// Whether `name` does more than define a command.
+fn takes_a_name_away(registry: &CommandRegistry, name: &str) -> bool {
+    let args = ["x".to_owned(), "x".to_owned()];
+    command_table_transitions(registry, name, &args)
+        .command_bindings()
+        .any(|binding| !matches!(binding, CommandBindingTransition::Define { .. }))
 }
 
 /// Whether `text` holds `name` as a word whose following text `accepts`.
@@ -458,7 +496,7 @@ impl<'a> Scan<'a> {
         registry: &'a CommandRegistry,
         reading: Reading,
     ) -> CommandBindingRealm {
-        let mutators = mutators(registry, source);
+        let mutators = mutators(registry, source, reading);
         if mutators.is_empty() {
             let map = Self::new(source, config, registry, Vec::new()).run(segments);
             if map.facts.is_empty() {
@@ -506,6 +544,8 @@ impl<'a> Scan<'a> {
             frames: Vec::new(),
             dying: Vec::new(),
             literals: Env::new(),
+            values: values::Values::default(),
+            parameters: FxHashMap::default(),
             segmented: FxHashMap::default(),
             substitutes: FxHashMap::default(),
         }
@@ -659,6 +699,7 @@ impl<'a> Scan<'a> {
                     self.track_procedure(seg, namespace, transition, walk);
                 }
             }
+            self.computed_names(seg, namespace, declares_valid_procedure, walk);
         }
         for transition in transitions.namespace_transitions() {
             self.namespace_transition(namespace, transition, at);
@@ -672,6 +713,7 @@ impl<'a> Scan<'a> {
             self.bodies(seg, &resolved, walk)
         };
         self.track_literal(seg, &resolved);
+        self.note_value(seg, &resolved);
         match self.completion(seg, &resolved, walk) {
             Some(Next::MayFail) if next == Next::MayRun => next,
             completion => completion.unwrap_or(next),
@@ -831,6 +873,9 @@ impl<'a> Scan<'a> {
                     CommandBindingDefinitionKind::Procedure => self.placed_body(seg, &slot.0),
                     _ => None,
                 };
+                if let Some(body) = body {
+                    self.note_parameters(seg, body);
+                }
                 self.name_bodies(&[body], &slot.1);
                 let callees = Callees {
                     bodies: vec![body],
@@ -1268,7 +1313,10 @@ impl<'a> Scan<'a> {
             returns: true,
             errors: walk.stops.errors,
         };
+        let arguments = self.arguments(seg, body);
+        let values = std::mem::replace(&mut self.values, arguments);
         self.body_of(body, stops, walk.depth, first);
+        self.values = values;
         self.cursor().readers = readers;
     }
 
@@ -1327,6 +1375,7 @@ impl<'a> Scan<'a> {
         let word = |clause: &tcl_registry::ResolvedClause, role| {
             clause.operand(role).map(|index| index + 1)
         };
+        self.note_loop(seg, plan);
         let mut next = Next::Runs;
         let mut selection = Selection::default();
         let mut fixtures: Vec<usize> = Vec::new();

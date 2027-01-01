@@ -1572,6 +1572,10 @@ impl<'r> Lowerer<'r> {
             });
             if rebinds_structure {
                 self.module.structure_names = StructureNames::Rebound;
+            } else if !self.for_rewrites
+                && crate::realm::may_rebind_a_computed_name(source, self.registry)
+            {
+                self.module.structure_names = StructureNames::Computed;
             }
         }
         self.const_map_stack.push(HashMap::new());

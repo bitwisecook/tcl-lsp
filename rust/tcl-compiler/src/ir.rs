@@ -2148,6 +2148,9 @@ pub enum StructureNames {
     /// flow, because the new command is mostly a wrapper. A rewrite may not
     /// (#3592).
     Rebound,
+    /// It may, under a name that is computed. Only the walk for rewrites reads
+    /// the values that show which (#3826).
+    Computed,
 }
 
 /// A top-level module: procedures + top-level script.

@@ -318,7 +318,7 @@ impl Scan<'_> {
     }
 
     /// Follow what `run` follows as something that may run at `seg`.
-    fn may_run(&mut self, seg: &SegmentedCommand, run: impl FnOnce(&mut Self)) {
+    pub(super) fn may_run(&mut self, seg: &SegmentedCommand, run: impl FnOnce(&mut Self)) {
         // What may run in turn counts with what runs it.
         let outermost = !std::mem::replace(&mut self.later.counting, true);
         let calls = self.calls;

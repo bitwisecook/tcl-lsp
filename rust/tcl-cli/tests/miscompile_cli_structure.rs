@@ -948,6 +948,25 @@ fn a_procedure_called_again_reads_the_later_command_3818() {
     assert_prints("8.4", &programs, "hello\n<1   +  1|puts    hello>\n");
 }
 
+/// #3826: the name that is given away comes from a variable whose value the
+/// text shows.
+#[test]
+fn a_computed_name_is_taken_over_3826() {
+    let wrap = "proc wrap {name {to old}} {rename $name $to\n\
+         proc $name args {puts <[join $args |]>}}\n";
+    let calls = [
+        "wrap if",
+        "wrap if saved",
+        "foreach c {nosuch1 if} {catch {wrap $c}}",
+        "proc both {a b} {wrap $b}\nboth 1 if",
+        "set name if\nrename $name old_$name\nproc $name args {puts <[join $args |]>}",
+        "set from if\nset name $from\nproc ::$name args {puts <[join $args |]>}",
+        "foreach {name to} {if o} {rename $name $to\nproc ${name} args {puts <[join $args |]>}}",
+        "proc late args {puts <[join $args |]>}\nset name if\ninterp alias {} $name {} late",
+    ];
+    assert_taken_over("8.4", &before_a_use(wrap, &calls));
+}
+
 /// `tcl opt` and `tcl minify` keep the words that the procedure `if` prints.
 fn assert_taken_over(since: &str, programs: &[String]) {
     assert_prints(since, programs, "<1   +  1|puts    hello>\n");
