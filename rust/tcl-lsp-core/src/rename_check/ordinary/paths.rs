@@ -120,7 +120,7 @@ impl Scan<'_, '_> {
             && !self.has_role(statement, index, &[ArgRole::Body])
             && matches!(split_list_raw(&texts[index]).as_deref(),
                 Ok([_, body, namespace])
-                    if !is_dynamic_word(namespace) && can_be(body, namespace))
+                    if !namespace.contains(['$', '[', ']', '(', ')']) && can_be(body, namespace))
     }
 
     /// Whether the text in front of the last `::` of a path can name a

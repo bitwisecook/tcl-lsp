@@ -962,6 +962,7 @@ fn a_value_in_a_lambda_with_the_namespace_of_the_procedure() {
     for call in [
         "apply {n {$n} ::other} x; puts [list inc]",
         "apply {{} {puts hi} ::app}; puts [list inc]",
+        "if {![llength $n field]} {puts [list inc]}",
     ] {
         assert!(
             renamed(&format!("{app}{call}\n"), "fresh").is_ok(),
