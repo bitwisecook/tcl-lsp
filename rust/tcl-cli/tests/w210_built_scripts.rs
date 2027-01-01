@@ -823,3 +823,35 @@ fn w210_behind_a_guard_where_other_names_change_3746() {
     ];
     check(CASES);
 }
+
+/// `time` in the body of `time`.
+#[test]
+fn w210_after_a_body_in_a_body_3677() {
+    const CASES: &[Case] = &[
+        right("proc p {} {time {time {set y 1}}; list $y}\np", &[]),
+        right("proc p {} {time {time {time {set y 1}}}; list $y}\np", &[]),
+        right(
+            "proc p {} {time {list a; time {set y 1}; list b}; list $y}\np",
+            &[],
+        ),
+        right(
+            "proc p {} {time {time {set y 1}; unset y}; list $y}\np",
+            &["y"],
+        ),
+        right(
+            "proc p {} {time {time {set y 1}; time {unset y}}; list $y}\np",
+            &["y"],
+        ),
+        right("proc p {} {time {time {set z 1}}; list $y}\np", &["y"]),
+        right(
+            "proc p {c} {time {if {$c} {time {set y 1}}}; list $y}\np 0",
+            &["y"],
+        ),
+        right(
+            "proc p {} {time {time {set y 1}}; unset y; list $y}\np",
+            &["y"],
+        ),
+        right("time {time {set y 1}}\nputs $y", &[]),
+    ];
+    check(CASES);
+}
