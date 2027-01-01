@@ -178,13 +178,13 @@ fn body_text_in_region_leaves_a_position_preserving_overlay_alone() {
 
     // `eval {} foo` is walked through `concat_script_window`, whose padded
     // window blanks the delimiters but keeps `foo` at its written offset.  It
-    // is deliberately *not* byte-identical to the source, so only the length
-    // check can tell it apart from a compound word — clamping it would lose
+    // is deliberately *not* byte-identical to the source, so only its blanks
+    // can tell it apart from a compound word — clamping it would lose
     // the call entirely (`checks.rs::eval_offsets_of_the_walked_script_land_
     // on_real_source_bytes_1051`).
     let src = "proc foo {} {}\neval {} foo\n";
-    let window = "    foo";
-    assert_eq!(body_text_in_region(src, 20, 27, window), window);
+    let window = "   foo";
+    assert_eq!(body_text_in_region(src, 20, 26, window), window);
 
     // The compound word is one byte short of its region — that is the shape
     // the clamp exists for.
@@ -208,6 +208,65 @@ fn a_compound_body_longer_than_the_rest_of_the_text_is_clamped() {
     assert_eq!(body_text_in_region(src, 10, 16, "puts \"${m}$"), "puts \"");
     // The region of an isolated fragment is not in the source.
     assert_eq!(body_text_in_region("ab", 0, 9, "set x"), "set x");
+}
+
+#[test]
+fn a_compound_body_as_long_as_its_region_is_clamped() {
+    use tcl_compiler::segmenter::body_text_in_region;
+
+    // The value drops the `}`, the span the last `]`: both are five bytes.
+    assert_eq!(body_text_in_region("if 1 {a}[é]", 6, 11, "a[é]"), "a");
+}
+
+/// Commands with a braced body at `@` (#3842).
+const BODIES: &[&str] = &[
+    "proc p {x} @",
+    "if 1 @",
+    "namespace eval n @",
+    "apply {{x} @}",
+    "switch $x {a @}",
+    "oo::class create C {method m {x} @}",
+    "oo::define C {method m {x} @}",
+    "snit::type T {method m {x} @}",
+    "itcl::class K {method m {x} @}",
+];
+
+fn assert_scopes_are_sliceable(scope: &tcl_compiler::analyser::Scope, src: &str) {
+    if let Some(span) = scope.body_span {
+        assert!(src.get(span.as_range()).is_some(), "{span:?} in {src:?}");
+    }
+    for child in &scope.children {
+        assert_scopes_are_sliceable(child, src);
+    }
+}
+
+#[test]
+fn a_substitution_behind_a_braced_body_keeps_every_span() {
+    for body in BODIES {
+        for tail in ["[é", "[é]", "[a]é", "}[é]", "é"] {
+            for src in [
+                body.replace('@', &format!("{{\n puts $x\n}}{tail}")),
+                format!("{}{tail}", body.replace('@', "{\n puts $x\n}")),
+            ] {
+                assert_spans_are_sliceable(&src, "tcl8.6");
+                let result = Analyser::new().analyse(&src, "tcl8.6");
+                assert_scopes_are_sliceable(&result.global_scope, &src);
+            }
+        }
+    }
+}
+
+#[test]
+fn a_closed_substitution_behind_a_braced_body_is_not_reported_as_open() {
+    let codes = |src: &str| -> Vec<String> {
+        let result = Analyser::new().analyse(src, "tcl8.6");
+        let codes = result.diagnostics.iter().map(|d| d.code.to_string());
+        codes.filter(|code| code.starts_with("E2")).collect()
+    };
+    for name in ["abc", "é"] {
+        assert_eq!(codes(&format!("if 1 {{a}}[{name}]")), ["E204"]);
+        assert_eq!(codes(&format!("if 1 {{a}}[{name}")), ["E201", "E204"]);
+    }
 }
 
 /// Programs that a person may be in the middle of typing (#3683).
