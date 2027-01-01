@@ -983,12 +983,9 @@ impl Programs {
             .map(|source| source.uri.clone())
             .collect();
         let mut providers: HashMap<&str, Vec<&str>> = HashMap::new();
-        let mut asked = written.asked;
         for provide in index.package_provides() {
             // The index doesn't tell a question from a package that is provided.
-            let questions = asked.get_mut(&(provide.uri.clone(), provide.name.clone()));
-            if let Some(left) = questions.filter(|left| **left > 0) {
-                *left -= 1;
+            if (written.questions).contains(&(provide.uri.clone(), provide.at)) {
                 continue;
             }
             providers
@@ -1227,11 +1224,12 @@ mod tests {
             ),
             (
                 "file:///a/two.tcl",
-                "puts [package provide Tcl]\nproc two {} {}\n",
+                "puts [package provide Tcl]\nputs [expr {[package vsatisfies [package provide Tcl] 9]}]\n",
             ),
             (
                 "file:///a/lib.tcl",
-                "if {[package provide lib] ne {}} return\npackage provide lib 1\n",
+                "# package provide lib\nputs {package provide lib}\n\
+                 if {[package provide lib] ne {}} return\npackage provide lib 1\n",
             ),
             ("file:///a/user.tcl", "package require lib\n"),
         ];
