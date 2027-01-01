@@ -57,13 +57,14 @@ pub(crate) struct WrittenNames {
     packages: Vec<(String, BTreeSet<Name>)>,
     /// The words of the text, if a computed name can consist of them.
     words: HashSet<String>,
-    /// How often the text only asks for the version of a package, such as
+    /// Where the text only asks for the version of a package, such as
     /// `[package provide Tcl]`.
-    asked: HashMap<String, usize>,
+    questions: BTreeSet<u32>,
 }
 
 impl WrittenNames {
     pub(crate) fn of(text: &str) -> Self {
+        let questions = questions_in(text);
         let text: String = (text.split_inclusive('\n'))
             .filter(|line| !line.trim_start().starts_with('#'))
             .collect();
@@ -82,15 +83,6 @@ impl WrittenNames {
             rest = next;
         }
         names.extend(names_in(rest));
-        let mut asked = HashMap::new();
-        for (at, command) in text.match_indices("package provide ") {
-            let line = (text[at + command.len()..].lines().next()).unwrap_or_default();
-            let asks = line[..end_of_command(line)].trim_end_matches(';');
-            let mut words = asks.split_whitespace();
-            if let (Some(package), None) = (words.next(), words.next()) {
-                *asked.entry(package.to_owned()).or_default() += 1;
-            }
-        }
         let is_partly_written = names
             .iter()
             .any(|name| !matches!(name.file, Written::Plain(_)));
@@ -105,9 +97,22 @@ impl WrittenNames {
             names,
             packages,
             words,
-            asked,
+            questions,
         }
     }
+}
+
+/// The places of `package provide` without a version.
+fn questions_in(text: &str) -> BTreeSet<u32> {
+    (text.match_indices("package provide "))
+        .filter(|(at, command)| {
+            let line = text[at + command.len()..].lines().next();
+            let line = line.unwrap_or_default();
+            let asks = line[..end_of_command(line)].trim_end_matches(';');
+            asks.split_whitespace().count() == 1
+        })
+        .filter_map(|(at, _)| u32::try_from(at).ok())
+        .collect()
 }
 
 /// Where the command that `text` starts in ends, or the script around it.
@@ -348,8 +353,8 @@ pub(crate) struct WrittenLoads {
     pub(crate) loads: Vec<(String, String)>,
     /// A package with the file that registers it and those that it loads.
     pub(crate) packages: Vec<(String, String, Vec<String>)>,
-    /// How often a file only asks for the version of a package.
-    pub(crate) asked: HashMap<(String, String), usize>,
+    /// Where a file only asks for the version of a package.
+    pub(crate) questions: HashSet<(String, u32)>,
 }
 
 impl WrittenLoads {
@@ -361,8 +366,8 @@ impl WrittenLoads {
             let Some((folder, _)) = folder_and_name(uri) else {
                 continue;
             };
-            let asked = written.asked.iter();
-            (found.asked).extend(asked.map(|(name, count)| ((uri.clone(), name.clone()), *count)));
+            let questions = written.questions.iter();
+            (found.questions).extend(questions.map(|at| (uri.clone(), *at)));
             let all = |names: &BTreeSet<Name>| -> BTreeSet<String> {
                 (names.iter())
                     .flat_map(|name| files.named(name, &folder, &written.words))
@@ -491,17 +496,20 @@ mod tests {
 
     #[test]
     fn a_question_for_a_version_provides_nothing() {
-        let text = "if {![package vsatisfies [package provide Tcl] 8.5]} return\n\
-                    # package provide no\n\
-                    package provide one 1.0\n\
-                    if {[package provide one] ne {}} {package provide two $v; package provide Tk}\n\
-                    package provide Img; package provide three \\\n    1.0\n";
-        let mut asked: Vec<(String, usize)> = WrittenNames::of(text).asked.into_iter().collect();
-        asked.sort();
-        let expected = [("Img", 1), ("Tcl", 1), ("Tk", 1), ("one", 1)];
-        assert_eq!(
-            asked,
-            expected.map(|(name, count)| (name.to_owned(), count))
-        );
+        for (command, asks) in [
+            ("package provide Tk", true),
+            ("package provide Tk; puts x", true),
+            ("package provide Tk] 8.5]} return", true),
+            ("package provide Tk}", true),
+            ("package provide lib 1.0", false),
+            ("package provide lib $v; puts x", false),
+            ("package provide lib [version]", false),
+            ("package provide lib \\\n    1.0", false),
+        ] {
+            let text = format!("# é\n{command}\n");
+            let at = u32::try_from(text.find("package").unwrap()).unwrap();
+            let expected = if asks { vec![at] } else { Vec::new() };
+            assert_eq!(Vec::from_iter(questions_in(&text)), expected, "{command}");
+        }
     }
 }
