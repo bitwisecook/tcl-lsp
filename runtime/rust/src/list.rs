@@ -307,6 +307,61 @@ pub fn list_append(obj: *mut TclObj, elem: *mut TclObj) -> Result<(), ListError>
     Ok(())
 }
 
+/// Make `value` the element of `list` that `path` leads to, an index a level,
+/// one equal to a level's length appending to it, and return the list: `list`
+/// itself, changed in place, unless it is shared. A shared level is copied, as
+/// `TclLsetFlat` does.
+///
+/// # Errors
+///
+/// A level that is not a list.
+pub(crate) fn set_element(
+    list: *mut TclObj,
+    path: &[usize],
+    value: *mut TclObj,
+) -> Result<*mut TclObj, ListError> {
+    if path.is_empty() {
+        return Ok(value);
+    }
+    let own = |obj| {
+        if obj::is_shared(obj) {
+            obj::duplicate(obj)
+        } else {
+            obj
+        }
+    };
+    let root = own(list);
+    let mut level = root;
+    for (depth, &at) in path.iter().enumerate() {
+        ensure_list(level)?;
+        // SAFETY: the list rep is guaranteed, and only this path holds `level`.
+        let held = unsafe { list_mut(level) };
+        let element = held.elems.get(at).copied();
+        let next = if depth + 1 == path.len() {
+            value
+        } else {
+            element.map_or_else(|| new_list_obj(&[]), own)
+        };
+        if element != Some(next) {
+            // SAFETY: the list takes a reference to `next` before it gives up
+            // the one it had to the element there.
+            unsafe { obj::incr_ref_count(next) };
+            match element {
+                Some(element) => {
+                    held.elems[at] = next;
+                    unsafe { obj::decr_ref_count(element) };
+                }
+                None => held.elems.push(next),
+            }
+        }
+        held.canonical = true;
+        held.string_typed = false;
+        obj::invalidate_string(level);
+        level = next;
+    }
+    Ok(root)
+}
+
 // list-element string quoting
 
 /// Tcl list whitespace (the bytes `TclFindElement` treats as separators).

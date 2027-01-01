@@ -96,6 +96,19 @@ fn value_error(v: *mut TclObj, error: &crate::typed_value::TypedError) -> ValueE
     }
 }
 
+/// The error for `v`, which does not parse as a list.
+///
+/// The **full** `TclFindElement` sentence, not `ListError::message`'s
+/// fragment-less prefix: the `…FollowedByJunk` cases must surface the
+/// offending text (`followed by "c" instead of space`). Every shared
+/// command core that decodes a runtime list — `dict`'s read path
+/// among them — reports through here, so using the fragment-less
+/// message here would make all of them disagree with C.
+fn bad_list(v: *mut TclObj, error: crate::parse::ListError) -> ValueError {
+    let message = crate::parse::list_error_message(&crate::interp::obj_bytes(v), error);
+    ValueError::BadList(String::from_utf8_lossy(&message).into_owned())
+}
+
 impl ValueOps for Interp {
     type Value = *mut TclObj;
 
@@ -317,16 +330,7 @@ impl ValueOps for Interp {
     }
 
     fn list_elements(&mut self, v: &*mut TclObj) -> Result<Vec<*mut TclObj>, ValueError> {
-        list::list_elements(*v).map_err(|e| {
-            // The **full** `TclFindElement` sentence, not `ListError::message`'s
-            // fragment-less prefix: the `…FollowedByJunk` cases must surface the
-            // offending text (`followed by "c" instead of space`). Every shared
-            // command core that decodes a runtime list — `dict`'s read path
-            // among them — reports through here, so using the fragment-less
-            // message here would make all of them disagree with C.
-            let msg = crate::parse::list_error_message(&crate::interp::obj_bytes(*v), e);
-            ValueError::BadList(String::from_utf8_lossy(&msg).into_owned())
-        })
+        list::list_elements(*v).map_err(|error| bad_list(*v, error))
     }
 
     fn dict_pairs(
@@ -387,6 +391,20 @@ impl ValueOps for Interp {
             true
         } else {
             false
+        }
+    }
+
+    fn list_len(&mut self, v: &*mut TclObj) -> Result<usize, ValueError> {
+        list::list_length(*v).map_err(|error| bad_list(*v, error))
+    }
+
+    fn list_index(&mut self, v: &*mut TclObj, i: usize) -> Result<Option<*mut TclObj>, ValueError> {
+        list::list_index(*v, i).map_err(|error| bad_list(*v, error))
+    }
+
+    fn set_list_element(&mut self, list: &mut *mut TclObj, path: &[usize], value: *mut TclObj) {
+        if let Ok(changed) = list::set_element(*list, path, value) {
+            *list = changed;
         }
     }
 

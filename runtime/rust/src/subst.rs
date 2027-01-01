@@ -85,33 +85,69 @@ pub fn scan(src: &[u8], flags: SubstFlags, config: LexerConfig) -> WordBody<'_> 
     tcl_lexer::word_parts::decompose(src, scan_flags(flags), config)
 }
 
+/// The command 8.4 evaluates to find the end of a `[…]` that has none, and
+/// logs.
+pub struct EvaluatedFault {
+    /// Its own parse error; `None` where it only lacks the `]`, and its trace
+    /// starts with the result so far.
+    pub message: Option<&'static str>,
+    pub command: Vec<u8>,
+}
+
 /// [`scan`] for the `subst` command: where a `[…]` has a parse fault, the
-/// commands before it still run.
+/// commands before it still run, and nothing after it is read.
 pub fn scan_template(
     src: &[u8],
     flags: SubstFlags,
     config: LexerConfig,
     version: TclVersion,
-) -> WordBody<'_> {
+) -> (WordBody<'_>, Option<EvaluatedFault>) {
     let mut body = scan(src, flags, config);
     let WordBody::Parts(parts) = &mut body else {
-        return body;
+        return (body, None);
     };
-    let Some(WordPart::ParseError(message)) = parts.last().cloned() else {
-        return body;
+    let Some((index, message)) = parts
+        .iter()
+        .enumerate()
+        .find_map(|(index, part)| Some((index, part_fault(part, config)?)))
+    else {
+        return (body, None);
     };
     let at = tcl_lexer::word_parts::decompose_spanned(src, scan_flags(flags), config)
-        .last()
+        .get(index)
         .map_or(src.len(), |part| part.start);
-    if let Some(inner) = src[at..].strip_prefix(b"[") {
-        let inner = std::str::from_utf8(inner).unwrap_or_default();
-        let runs = tcl_lexer::commands_before_fault(inner, config);
-        let message = tcl_cmd_core::subst::bracket_fault(version, message);
-        parts.pop();
-        parts.push(WordPart::Command(runs.as_bytes()));
-        parts.push(WordPart::ParseError(message));
+    let Some(inner) = src[at..].strip_prefix(b"[") else {
+        return (body, None);
+    };
+    let split = match &parts[index] {
+        WordPart::Command(script) => *script,
+        _ => inner,
+    };
+    let split = std::str::from_utf8(split).unwrap_or_default();
+    let split = tcl_lexer::split_at_fault(split, config);
+    let evaluated = EvaluatedFault {
+        message: split.fault,
+        command: inner[split.runs.len()..].trim_ascii_start().to_vec(),
+    };
+    parts.truncate(index);
+    parts.push(WordPart::Command(split.runs.as_bytes()));
+    parts.push(WordPart::ParseError(tcl_cmd_core::subst::bracket_fault(
+        version, message,
+    )));
+    (body, Some(evaluated))
+}
+
+/// The parse error of a part of a template. The commands of a `[…]` that is
+/// closed fail only after a quoted or braced word.
+fn part_fault(part: &WordPart<'_>, config: LexerConfig) -> Option<&'static str> {
+    match part {
+        WordPart::ParseError(message) => Some(message),
+        WordPart::Command(script) if script.iter().any(|byte| matches!(byte, b'"' | b'}')) => {
+            let script = std::str::from_utf8(script).ok()?;
+            tcl_lexer::first_parse_cut(script, config).map(|cut| cut.message)
+        }
+        _ => None,
     }
-    body
 }
 
 fn scan_flags(flags: SubstFlags) -> tcl_lexer::word_parts::SubstFlags {

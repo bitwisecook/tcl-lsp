@@ -667,6 +667,33 @@ pub trait ValueOps {
         false
     }
 
+    /// Make `value` the element of `list` that `path` leads to, an index a
+    /// level, one equal to a level's length appending to it. Every level the
+    /// path enters is a list already read, and each of its indices in range.
+    /// The default builds each level afresh; a runtime that can change an
+    /// unshared list in place overrides it.
+    fn set_list_element(&mut self, list: &mut Self::Value, path: &[usize], value: Self::Value) {
+        // Without recursing, so a long path costs no native stack.
+        let mut levels = Vec::with_capacity(path.len());
+        let mut current = Some(list.clone());
+        for &at in path {
+            let elements = current
+                .and_then(|level| self.list_elements(&level).ok())
+                .unwrap_or_default();
+            current = elements.get(at).cloned();
+            levels.push((elements, at));
+        }
+        *list = value;
+        for (mut elements, at) in levels.into_iter().rev() {
+            if at == elements.len() {
+                elements.push(list.clone());
+            } else {
+                elements[at] = list.clone();
+            }
+            *list = self.new_list(elements);
+        }
+    }
+
     // -- the embedder's value-size limit --
 
     /// The byte length no single value may exceed, when an embedder has set

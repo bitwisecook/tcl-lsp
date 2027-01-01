@@ -285,3 +285,33 @@ fn clock_answers_the_same_with_and_without_the_library() {
         }
     }
 }
+
+/// The `clock.tcl` of 9.x, sourced by a script, stores its settings with
+/// `::tcl::unsupported::clock::configure` (#3805) and leaves `clock` working.
+#[test]
+fn a_script_can_source_the_clock_file_of_the_library() {
+    let scratch = Scratch::new("clock-file");
+    let script = scratch.write(
+        "script.tcl",
+        "puts [catch {source [file join $tcl_library clock.tcl]} m]:$m\n\
+         puts [clock format 1000000000 -format {%Y-%m-%d %H:%M:%S} -gmt 1]\n\
+         puts [clock scan {2001-09-09 01:46:40} -gmt 1]\n",
+    );
+    let trees = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tmp");
+    for release in [TclVersion::V9_0, TclVersion::V9_1] {
+        let library = trees.join(format!("tcl{}/library", release.patchlevel()));
+        if !library.join("clock.tcl").is_file() {
+            continue;
+        }
+        let name = release.version_string();
+        assert_eq!(
+            run(name, &library, &script),
+            (
+                "0:\n2001-09-09 01:46:40\n1000000000\n".to_owned(),
+                String::new(),
+                0
+            ),
+            "{name}"
+        );
+    }
+}

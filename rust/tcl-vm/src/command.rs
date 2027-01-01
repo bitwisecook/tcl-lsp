@@ -2468,28 +2468,18 @@ fn cmd_catch(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     // catch's completion is caught rather than propagated.
     let evaluation = vm.script_evaluation(std::slice::from_ref(script));
     let error_line = vm.error_line();
-    let prepared = vm
-        .prepare_script_commands_as(&script.to_str(), evaluation)
-        .and_then(|mut prepared| {
-            // The frame of a compiled `catch` logs it for a fault in its first
-            // command as well.
-            if compiled.is_some() && prepared.prefix.is_none() {
-                prepared.prefix = Some(vm.compile_script_cached_as("", evaluation)?);
-            }
-            Ok(prepared)
-        });
-    match prepared {
-        Ok(prepared) if prepared.prefix.is_some() => {
+    match vm.prepare_activation_script(&script.to_str(), evaluation) {
+        Ok((prefix, fatal_tail)) => {
             // A literal script was compiled with the code that holds it, and
             // only compiling a script of its own resets the line.
             if compiled.is_some() && !evaluates_word {
                 vm.set_error_line(error_line);
             }
             vm.pending.catch = Some(crate::exec::CatchReq {
-                script: prepared.prefix.expect("checked above"),
+                script: prefix,
                 resvar: resvar.map(|v| (*v).clone()),
                 optvar: optvar.map(|v| (*v).clone()),
-                fatal_tail: prepared.fatal_tail,
+                fatal_tail,
                 compiled: compiled.is_some(),
                 evaluates_word,
                 location: if evaluates_word {
@@ -2499,12 +2489,6 @@ fn cmd_catch(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                 },
             });
             ok(Value::empty())
-        }
-        Ok(prepared) => {
-            let comp = prepared
-                .fatal_tail
-                .map_or_else(|| ok(Value::empty()), |tail| vm.raise_fatal_tail(tail));
-            vm.finish_catch(comp, resvar, optvar)
         }
         // A body that fails to *parse* is itself a catchable error: run the
         // epilogue directly with the parse-error completion (no body to execute).

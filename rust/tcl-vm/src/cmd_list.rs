@@ -248,8 +248,7 @@ fn cmd_lset(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let Some(cur) = vm.var_get(&n) else {
         return vm.read_miss(&n);
     };
-    let release = vm.runtime_version();
-    let new = match list_core::lset(vm, &cur, indices, value.clone(), release) {
+    let new = match vm.lset_held_list(Some(&n), cur, indices, value.clone()) {
         Ok(r) => r,
         Err(e) => return vm.cmd_error(e),
     };

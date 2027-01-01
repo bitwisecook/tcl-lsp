@@ -53,6 +53,8 @@ pub(crate) fn register(vm: &mut Vm) {
 
 /// A parsed `try` handler clause.
 struct Handler {
+    /// The clause's type as written.
+    kind: Value,
     /// The completion code an `on` clause matches (a `trap` is always `1`).
     code: i64,
     /// `true` for a `trap` clause (match an error by `-errorcode` prefix).
@@ -71,6 +73,8 @@ struct Handler {
 /// (via `Rc`) across every phase of the state machine — nothing here changes
 /// once `cmd_try` has validated the grammar.
 struct TryPlan {
+    /// The name the command was called by.
+    called: String,
     handlers: Vec<Handler>,
     finally: Option<Value>,
     /// Where `info frame` places each handler's script, then `finally`'s.
@@ -83,15 +87,28 @@ struct TryPlan {
     evaluates_word: bool,
 }
 
+impl TryPlan {
+    /// Trace an error leaving a script of a `try` the release runs rather than
+    /// compiles, which adds the script's frame and is not logged itself.
+    fn trace_error(&self, vm: &mut Vm, c: &Completion<Value>, clause: &str, script: &str) {
+        if self.compiled || c.code != Code::Error {
+            return;
+        }
+        vm.append_frame_line(&format!("\"{}{clause}\" {script}", self.called));
+        vm.mark_error_logged();
+    }
+}
+
 /// Which phase of a `try` an explicit-stack activation is running, and the
 /// state carried into the *next* phase once this one completes (see
 /// [`advance_try`]).
 pub(crate) enum TryPhase {
     /// Running the body.
     Body,
-    /// Running the matched handler's script. `body_opts` is the body's options
-    /// dict, kept for `-during` chaining if the handler itself throws.
-    Handler { body_opts: Value },
+    /// Running the script of the matched handler `clause`. `body_opts` is the
+    /// body's options dict, kept for `-during` chaining if the handler itself
+    /// throws.
+    Handler { clause: usize, body_opts: Value },
     /// Running `finally`. `outcome` is the completion `finally` will restore
     /// on success (the body's or handler's) — captured before `finally` ran, so
     /// its own `-during` chaining (if `finally` throws) sees the right prior
@@ -110,7 +127,12 @@ pub(crate) struct TryState {
 
 impl TryState {
     pub(crate) fn is_inlined(&self) -> bool {
-        self.plan.compiled && (!self.plan.evaluates_word || !matches!(self.phase, TryPhase::Body))
+        self.plan.compiled && !self.evaluates_script_word()
+    }
+
+    /// Whether this phase evaluates the value of a substituted body word.
+    pub(crate) fn evaluates_script_word(&self) -> bool {
+        self.plan.evaluates_word && matches!(self.phase, TryPhase::Body)
     }
 }
 
@@ -281,6 +303,7 @@ fn parse_clauses(rest: &[Value]) -> Result<(Vec<Handler>, Option<Value>), Comple
                 let script = rest[j + 3].clone();
                 let is_dash = &*script.to_str() == "-";
                 handlers.push(Handler {
+                    kind: rest[j].clone(),
                     code,
                     is_trap,
                     pattern: rest[j + 1].clone(),
@@ -333,6 +356,7 @@ fn cmd_try(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let mut scripts: Vec<usize> = (0..handlers.len()).map(|index| 4 * index + 4).collect();
     scripts.extend(finally.is_some().then(|| args.len() - 1));
     let plan = Rc::new(TryPlan {
+        called: vm.invoked_name().unwrap_or("try").to_owned(),
         frames: scripts
             .into_iter()
             .map(|word| vm.command_body_frame(args, word, compiled.is_some()))
@@ -342,30 +366,18 @@ fn cmd_try(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         compiled: compiled.is_some(),
         evaluates_word,
     });
-    match vm.prepare_script_commands_as(&body.to_str(), evaluation) {
-        Ok(prepared) if prepared.prefix.is_some() => {
+    match vm.prepare_activation_script(&body.to_str(), evaluation) {
+        Ok((script, fatal_tail)) => {
             vm.pending.try_phase = Some(TryReq {
                 location,
-                script: prepared.prefix.expect("checked above"),
+                script,
                 state: TryState {
                     plan,
                     phase: TryPhase::Body,
-                    fatal_tail: prepared.fatal_tail,
+                    fatal_tail,
                 },
             });
             ok(Value::empty())
-        }
-        Ok(prepared) => {
-            let body_completion = prepared
-                .fatal_tail
-                .map_or_else(|| ok(Value::empty()), |tail| vm.raise_fatal_tail(tail));
-            match advance_after_body(vm, &plan, body_completion) {
-                TryOutcome::Push(req) => {
-                    vm.pending.try_phase = Some(*req);
-                    ok(Value::empty())
-                }
-                TryOutcome::Deliver(c) => c,
-            }
         }
         // A body parse error is a regular runtime error, subject to the same
         // `on error`/`trap`/`finally` handling as any other body error: its
@@ -397,8 +409,10 @@ pub(crate) fn advance_try(vm: &mut Vm, state: TryState, c: Completion<Value>) ->
     } = state;
     match phase {
         TryPhase::Body => advance_after_body(vm, &plan, c),
-        TryPhase::Handler { body_opts } => advance_after_handler(vm, &plan, &body_opts, c),
-        TryPhase::Finally { outcome } => advance_after_finally(vm, outcome, c),
+        TryPhase::Handler { clause, body_opts } => {
+            advance_after_handler(vm, &plan, (clause, &body_opts), c)
+        }
+        TryPhase::Finally { outcome } => advance_after_finally(vm, &plan, outcome, c),
     }
 }
 
@@ -411,6 +425,7 @@ fn advance_after_body(vm: &mut Vm, plan: &Rc<TryPlan>, body_comp: Completion<Val
     if vm.exit_pending() {
         return TryOutcome::Deliver(body_comp);
     }
+    plan.trace_error(vm, &body_comp, "", "body");
     let errorcode = if body_comp.code == Code::Error {
         crate::command::resolved_error_code(&body_comp, vm.runtime_version())
     } else {
@@ -455,22 +470,19 @@ fn advance_after_body(vm: &mut Vm, plan: &Rc<TryPlan>, body_comp: Completion<Val
                 vm.publish_error(&einfo, &errorcode);
             }
             let evaluation = vm.script_evaluation(std::slice::from_ref(&plan.handlers[b].script));
-            match vm.prepare_script_commands_as(&plan.handlers[b].script.to_str(), evaluation) {
-                Ok(prepared) if prepared.prefix.is_some() => TryOutcome::Push(Box::new(TryReq {
+            match vm.prepare_activation_script(&plan.handlers[b].script.to_str(), evaluation) {
+                Ok((script, fatal_tail)) => TryOutcome::Push(Box::new(TryReq {
                     location: plan.frames[b].clone(),
-                    script: prepared.prefix.expect("checked above"),
+                    script,
                     state: TryState {
                         plan: Rc::clone(plan),
-                        phase: TryPhase::Handler { body_opts },
-                        fatal_tail: prepared.fatal_tail,
+                        phase: TryPhase::Handler {
+                            clause: m,
+                            body_opts,
+                        },
+                        fatal_tail,
                     },
                 })),
-                Ok(prepared) => {
-                    let completion = prepared
-                        .fatal_tail
-                        .map_or_else(|| ok(Value::empty()), |tail| vm.raise_fatal_tail(tail));
-                    advance_after_handler(vm, plan, &body_opts, completion)
-                }
                 Err(e) => finish_body_or_handler(vm, plan, err(e.message)),
             }
         }
@@ -490,9 +502,11 @@ fn advance_after_body(vm: &mut Vm, plan: &Rc<TryPlan>, body_comp: Completion<Val
 fn advance_after_handler(
     vm: &mut Vm,
     plan: &Rc<TryPlan>,
-    body_opts: &Value,
+    (clause, body_opts): (usize, &Value),
     handler_comp: Completion<Value>,
 ) -> TryOutcome {
+    let clause = format!(" ... {}", plan.handlers[clause].kind.to_str());
+    plan.trace_error(vm, &handler_comp, &clause, "handler");
     let mut outcome = handler_comp;
     if outcome.code == Code::Error {
         outcome.options = add_during(&vm.completion_options_snapshot(&outcome), body_opts);
@@ -522,18 +536,12 @@ fn finish_body_or_handler(
     // body/handler compile error is reported before `finally`'s own grammar
     // is ever touched.
     let evaluation = vm.script_evaluation(std::slice::from_ref(&fin));
-    let prepared = match vm.prepare_script_commands_as(&fin.to_str(), evaluation) {
+    let (script, fatal_tail) = match vm.prepare_activation_script(&fin.to_str(), evaluation) {
         Ok(prepared) => prepared,
         // A `finally` parse error is `finally`'s own exception overriding the
         // prior outcome, same as a runtime error in `finally` would (chains
         // `-during` to what `finally` superseded).
-        Err(e) => return advance_after_finally(vm, outcome, err(e.message)),
-    };
-    let Some(script) = prepared.prefix else {
-        let completion = prepared
-            .fatal_tail
-            .map_or_else(|| ok(Value::empty()), |tail| vm.raise_fatal_tail(tail));
-        return advance_after_finally(vm, outcome, completion);
+        Err(e) => return advance_after_finally(vm, plan, outcome, err(e.message)),
     };
     TryOutcome::Push(Box::new(TryReq {
         location: plan.frames[plan.handlers.len()].clone(),
@@ -541,7 +549,7 @@ fn finish_body_or_handler(
         state: TryState {
             plan: Rc::clone(plan),
             phase: TryPhase::Finally { outcome },
-            fatal_tail: prepared.fatal_tail,
+            fatal_tail,
         },
     }))
 }
@@ -550,6 +558,7 @@ fn finish_body_or_handler(
 /// overrides — chaining `-during` to the prior outcome's options if it threw.
 fn advance_after_finally(
     vm: &mut Vm,
+    plan: &TryPlan,
     outcome: Completion<Value>,
     fc: Completion<Value>,
 ) -> TryOutcome {
@@ -557,6 +566,7 @@ fn advance_after_finally(
         vm.restore_completion_error_state(&outcome);
         return TryOutcome::Deliver(outcome);
     }
+    plan.trace_error(vm, &fc, " ... finally", "body");
     let mut fc = fc;
     if fc.code == Code::Error {
         let prior_opts = completion_options(&outcome);

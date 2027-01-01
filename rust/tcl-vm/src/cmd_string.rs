@@ -370,7 +370,10 @@ fn cmd_append(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     }
     // The byte-exact concatenation is shared with the WASM runtime via
     // `tcl_cmd_core::var::append_bytes`; the single store fires the write trace
-    // once. The VM's value model never grows in place, so the core rebuilds.
+    // once. Text that the variable alone holds grows in place.
+    if let Some(stored) = vm.extend_held_text(&n, None, vals) {
+        return ok(stored);
+    }
     let cur = vm.var_get(&n);
     let result = tcl_cmd_core::var::append_bytes(vm, cur, vals);
     match vm.store_var_result(&n, result) {
