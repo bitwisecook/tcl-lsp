@@ -2967,7 +2967,7 @@
   {
     "id": 6841525470,
     "url": "https://github.com/bitwisecook/tcl-lsp/issues/2723",
-    "title": "Publish versioned non-root CLI images and verify reproducible release builds",
+    "title": "Publish versioned non-root CLI images and verify reproducible release builds (2.2.8)",
     "issue_number": 2723,
     "body": "The current CLI release pipeline publishes platform binaries and verifies build provenance. A versioned container would give CI users a ready-to-run Tcl and BIG-IP lint environment. A repeat-build check would test whether the same inputs produce identical binaries.\n\n## Acceptance criteria\n\n- Publish a minimal non-root CLI image for Linux x86-64 and arm64 with version tags. Provide a separate developer image with a shell and Tcl tooling.\n- Pin the release compiler and relevant Linux build inputs and base images. Compare clean Linux and macOS builds from separate paths and document how to verify the resulting binaries.\n- Reuse the existing release provenance and signing workflow where applicable.\n\n[Current implementation](https://github.com/bitwisecook/tcl-lsp/blob/f4606dbb6c0e5bba8babaa13c10c0ff61b0906e0/docs/design/contracts/release-and-publish.md)",
     "state": "open",
@@ -5991,8 +5991,8 @@
   },
   {
     "number": 3471,
-    "state": "open",
-    "title": "W210 false negatives: a read stays silent after a helper that unsets the variable, a constraint behind a constant variable, or a loop over `[list]`",
+    "state": "closed",
+    "title": "W210 false negatives: a read stays silent after a helper that unsets the variable, a constraint behind a constant variable, or a loop over `[list]` (2.2.8)",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3471",
     "added_after_initial_inventory": true
   },
@@ -7125,8 +7125,8 @@
   },
   {
     "number": 3675,
-    "state": "open",
-    "title": "Miscompile: a store is deleted when its name reaches a package command in a variable (`htmlparse::parse -incvar $which`)",
+    "state": "closed",
+    "title": "Miscompile: a store is deleted when its name reaches a package command in a variable (`htmlparse::parse -incvar $which`) (2.2.8)",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3675",
     "added_after_initial_inventory": true
   },
@@ -7349,8 +7349,8 @@
   },
   {
     "number": 3718,
-    "state": "open",
-    "title": "Miscompile: `tcl opt` drops the braces of a variable name that holds a `$` (`set {a$b} [expr {1+2}]`)",
+    "state": "closed",
+    "title": "Miscompile: `tcl opt` drops the braces of a variable name that holds a `$` (`set {a$b} [expr {1+2}]`) (2.2.8)",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3718",
     "added_after_initial_inventory": true
   },
@@ -7531,8 +7531,8 @@
   },
   {
     "number": 3751,
-    "state": "open",
-    "title": "`tcl opt` on Tcl 8.4: an integer past 64 bits, an `Inf` default or `08` gains or loses an error",
+    "state": "closed",
+    "title": "`tcl opt` on Tcl 8.4: an integer past 64 bits, an `Inf` default or `08` gains or loses an error (2.2.8)",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3751",
     "added_after_initial_inventory": true
   },
@@ -7566,15 +7566,15 @@
   },
   {
     "number": 3757,
-    "state": "open",
-    "title": "`tcl diag` and `tcl opt` panic in the lexer: an unclosed `[` and a no-break space after `{`",
+    "state": "closed",
+    "title": "`tcl diag` and `tcl opt` panic in the lexer: an unclosed `[` and a no-break space after `{` (2.2.8)",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3757",
     "added_after_initial_inventory": true
   },
   {
     "number": 3758,
     "state": "open",
-    "title": "Renaming a method takes minutes in a very large workspace",
+    "title": "Renaming a method takes minutes in a very large workspace (2.2.8)",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3758",
     "added_after_initial_inventory": true
   },
@@ -7595,7 +7595,7 @@
   {
     "number": 3761,
     "state": "open",
-    "title": "Language server: in a large folder an edit, and every hover after it, waits until the whole project has been read",
+    "title": "Language server: in a large folder an edit, and every hover after it, waits until the whole project has been read (2.2.8)",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3761",
     "added_after_initial_inventory": true
   },
@@ -7671,9 +7671,44 @@
   },
   {
     "number": 3774,
-    "state": "open",
-    "title": "W210 is lost in `return [set q 1; string length $r]`: a read after a command that sets another variable",
+    "state": "closed",
+    "title": "W210 is lost in `return [set q 1; string length $r]`: a read after a command that sets another variable (2.2.8)",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3774",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3778,
+    "state": "open",
+    "title": "`vwait` keeps waiting when the variable is written with the value it already has (both runtimes)",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3778",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3779,
+    "state": "open",
+    "title": "`tclvm`: `lappend` in a loop takes quadratic time once any variable has a trace",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3779",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3780,
+    "state": "open",
+    "title": "False T100 on loop counters when another procedure sets a trace on a computed variable name",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3780",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3781,
+    "state": "open",
+    "title": "False W210 in the next tcltest test after a helper unsets a variable that the body sets again",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3781",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3783,
+    "state": "open",
+    "title": "W210 reads an expanded word inside `{*}[list …]` or `eval [list …]` as one word",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3783",
     "added_after_initial_inventory": true
   }
 ]

@@ -1,8 +1,7 @@
 2546	server: a request that touches no document can take 18–20 s while many open documents are re-analysed
 2551	Analyse script arguments to procedures that run them (uplevel/eval wrappers)
 2559	Feature request: Persist the workspace index across server restarts (to reduce startup CPU usage)
-2577	False positive T100 diagnostic for numeric comparison in a for loop condition
-2723	Publish versioned non-root CLI images and verify reproducible release builds
+2723	Publish versioned non-root CLI images and verify reproducible release builds (2.2.8)
 2740	Update Tcl/Tk 9.0 reference toolchains and embedded standard library to 9.0.5
 2741	Match Tcl 9.0.5 regexp and regsub iteration semantics
 2742	Model Tcl 9.0.5 bundled packages and tcltest 2.6 options
@@ -33,18 +32,15 @@
 3126	W210 misses a read after a write trace unsets the variable
 3203	nix support
 3231	f5-query: fetch and push over iControl REST fail with "mutation is disabled" (worked in v2.2.7)
-3471	W210 false negatives: a read stays silent after a helper that unsets the variable, a constraint behind a constant variable, or a loop over `[list]`
 3592	Miscompile: a procedure defined again in a branch that does not run hides what the first definition rebinds (`minify`, O101)
 3608	W140 is missing for an eval of a deleted child in `switch`, `finally` or a substituted `catch`
 3625	tclvm needs 1.6 seconds to source tcltest.tcl, almost all of it in the compiler's whole-file analyses
 3659	`info frame` lines are too low after a backslash-newline in a body (both runtimes)
 3673	W210 misses a read after `if {[catch {…}]} {puts bad}` when the caught script fails before its write
-3675	Miscompile: a store is deleted when its name reaches a package command in a variable (`htmlparse::parse -incvar $which`)
 3677	W210: three reads missed (late `upvar`, `unset` of the linked global, `dict with` a missing variable), and one false after `time {time {…}}`
 3688	T100 and T101 false positives that remain after the 2.2.8 taint work: socket handles, checked integers, an `argv` parameter
 3689	T100 false negatives: `append` and `lappend` results, scripts in variables, `uplevel #0`, run-time names and `socket -server` callbacks
 3701	On Windows, `tclvm` reads paths as Unix does and reports `tcl_platform(platform)` as `unix`
-3718	Miscompile: `tcl opt` drops the braces of a variable name that holds a `$` (`set {a$b} [expr {1+2}]`)
 3722	`tcl format`: `enforceBracedExpr` braces an expression whose variable holds an operator or a whole expression (`expr $a $op 2`)
 3731	Rename refuses names that it could rename (in Tcllib 122 of 292 TclOO and snit places are refused, and 40 of 352 ordinary ones without need)
 3739	Spec packs: let a command declare a file-wide constant that procedures read without `global` (false W210)
@@ -58,15 +54,13 @@
 3747	No taint warning for input that a script reads into a variable of another interpreter
 3749	W123 depends on which Tcl library is installed on the machine
 3750	Runtimes: a body with a parse fault: `subst` skips the commands before it, 8.4 runs them, `errorInfo` lacks a frame
-3751	`tcl opt` on Tcl 8.4: an integer past 64 bits, an `Inf` default or `08` gains or loses an error
 3752	No report for some class mistakes: classvariable, destroyed objects, properties, argument counts, callback
 3754	W308 reports a method that a sourced file, an alias or a computed class name adds
 3755	Rename does not know which files belong together: a separate script is edited too, and computed `source`, `eval`, child interpreters and `pkgIndex.tcl` are not seen
-3757	`tcl diag` and `tcl opt` panic in the lexer: an unclosed `[` and a no-break space after `{`
-3758	Renaming a method takes minutes in a very large workspace
+3758	Renaming a method takes minutes in a very large workspace (2.2.8)
 3759	Closing a diff view puts its old text into requests for a moment
 3760	W315 misses a circular class graph when two superclasses share a parent
-3761	Language server: in a large folder an edit, and every hover after it, waits until the whole project has been read
+3761	Language server: in a large folder an edit, and every hover after it, waits until the whole project has been read (2.2.8)
 3762	A cancelled rename can leave the warnings of another open file out of date
 3763	A rename can miss a call in a closed file that another program just changed
 3764	Find references can mark a wrong place when the file changes during the request
@@ -76,4 +70,8 @@
 3771	False T100 for an imported `makeFile` whose result a procedure reads, and for a value stored later in a `namespace eval`
 3772	"Inline proc" and "Extract selection into proc": rare forms that still change the program
 3773	`tcl diag` and `tcl opt` double their time with each level of nested `[catch {…}]`
-3774	W210 is lost in `return [set q 1; string length $r]`: a read after a command that sets another variable
+3778	`vwait` keeps waiting when the variable is written with the value it already has (both runtimes)
+3779	`tclvm`: `lappend` in a loop takes quadratic time once any variable has a trace
+3780	False T100 on loop counters when another procedure sets a trace on a computed variable name
+3781	False W210 in the next tcltest test after a helper unsets a variable that the body sets again
+3783	W210 reads an expanded word inside `{*}[list …]` or `eval [list …]` as one word

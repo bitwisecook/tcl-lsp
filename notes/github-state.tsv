@@ -315,7 +315,7 @@ issue	github_state	state_reason	labels	audit_status
 2574	closed	completed	bug,compiler,lsp	verified complete
 2575	closed	completed	bug,compiler	verified complete
 2576	closed	completed	bug,compiler	verified complete
-2577	open		bug,compiler	blocked
+2577	closed	completed	bug,compiler	blocked
 2579	closed	completed	bug,compiler	verified complete
 2580	closed	completed	bug,compiler	verified complete
 2581	closed	completed	bug,compiler	verified complete
@@ -847,7 +847,7 @@ issue	github_state	state_reason	labels	audit_status
 3468	closed	completed		verified complete
 3469	closed	completed		verified complete
 3470	closed	completed		verified complete
-3471	open			reported
+3471	closed	completed		verified complete
 3472	closed	completed		verified complete
 3473	closed	completed		verified complete
 3474	closed	completed		verified complete
@@ -1009,7 +1009,7 @@ issue	github_state	state_reason	labels	audit_status
 3671	closed	completed		verified complete
 3672	closed	completed	bug	verified complete
 3673	open			reported
-3675	open			reported
+3675	closed	completed		verified complete
 3677	open			reported
 3678	closed	completed		verified complete
 3680	closed	duplicate	bug	closed as duplicate
@@ -1041,7 +1041,7 @@ issue	github_state	state_reason	labels	audit_status
 3714	closed	completed	bug	verified complete
 3715	closed	completed	bug	verified complete
 3716	closed	completed	bug	verified complete
-3718	open		bug	reported
+3718	closed	completed	bug	verified complete
 3719	closed	completed		verified complete
 3720	closed	completed		verified complete
 3721	closed	completed		verified complete
@@ -1056,7 +1056,7 @@ issue	github_state	state_reason	labels	audit_status
 3735	closed	completed		verified complete
 3736	closed	completed		verified complete
 3738	closed	completed		verified complete
-3739	open			reported
+3739	open		enhancement,spectcl	reported
 3740	open			reported
 3741	open			reported
 3742	open			reported
@@ -1067,12 +1067,12 @@ issue	github_state	state_reason	labels	audit_status
 3747	open			reported
 3749	open		bug,lsp	reported
 3750	open			reported
-3751	open			reported
+3751	closed	completed		verified complete
 3752	open			reported
 3754	open			reported
 3755	open		bug,lsp	reported
 3756	closed	completed		verified complete
-3757	open			reported
+3757	closed	completed		verified complete
 3758	open		bug,lsp	reported
 3759	open		bug,lsp	reported
 3760	open			reported
@@ -1087,4 +1087,9 @@ issue	github_state	state_reason	labels	audit_status
 3771	open			reported
 3772	open			reported
 3773	open			reported
-3774	open			reported
+3774	closed	completed		verified complete
+3778	open		bug	reported
+3779	open		bug	reported
+3780	open		bug,compiler	reported
+3781	open			reported
+3783	open			reported
