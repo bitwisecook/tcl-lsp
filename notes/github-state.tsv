@@ -1138,3 +1138,4 @@ issue	github_state	state_reason	labels	audit_status
 3829	open		bug,tclvm,codegen	reported
 3830	open		enhancement,compiler,bigip,registry	reported
 3831	open		enhancement,compiler-explorer,ext-vscode	reported
+3832	open		bug,ext-jetbrains	reported

@@ -8025,5 +8025,12 @@
     "title": "Bundle Mermaid without ELK in the VS Code extension and the compiler explorer",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3831",
     "added_after_initial_inventory": true
+  },
+  {
+    "number": 3832,
+    "state": "open",
+    "title": "JetBrains: the generated Mermaid diagram has parse errors for conditions with a command",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3832",
+    "added_after_initial_inventory": true
   }
 ]
