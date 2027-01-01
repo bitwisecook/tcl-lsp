@@ -1121,6 +1121,7 @@ The list and release watch notes of 21 December that stood here are finished; th
   - Read and tested by the steward for B and C: #2577 `1c7574119a` (read only), #3675 #3751 #3718 `7f20f4740f`, #3757 `c4416c6133` (read only), #3761 `821da38092`.
 - 2027-01-01T04:05Z **B is tested, not open yet.** All steward sets are clean on `297757bf39` and the W210 sets were repeated on `ad3e499329`. 02 still repairs two new false W210: a read after `unset` of a linked global that `uplevel #0` sets again, and a guard such as `[info exists b]` after a helper that unsets. After that only the W210 sets are repeated. C: #3761 `821da38092` and #3758 `88e925346c` are accepted; 06 merges `rust` once after B.
 - 2027-01-01T05:55Z **B is merged: `rust` is `8ed02eb4e9` (#3782).** Closed after both replays: #2577, #3471, #3675, #3718, #3751, #3757, #3774. #3743 is mostly repaired; its remaining forms wait for after the release and it is no longer marked. New and unmarked: #3781, #3783 (02).
+- 2027-01-01T08:46Z **C is merged: `rust` is `8a8cec7400` (#3784).** `rust` stays still until #3090 is merged. What #3090 has to carry over is in `notes/release-2.2.8/3090-changes-to-carry-over.md` on the audit branch. D starts on this commit.
 
 ## Decisions (steward and maintainer only)
 
@@ -1509,17 +1510,17 @@ Notes for the successors:
 
 ## Status
 
-Checked 2027-01-01T05:55Z on `rust` `8ed02eb4e9`. **`rust` is frozen since 16:17Z: only a repair that a replay shows to be needed for the release goes in, with the steward's word.** The titles with "(2.2.8)" decide what blocks 2.2.8: 3 of 77 open issues. Issues by chunk: [owners table](#unassigned-pool). Numbers 2 to 10 are the pull requests. **2 to 5 (#3643 #3661 #3687 #3693), 6 (#3727), 7 (#3732), and 8 with 9 (#3737, #3748, at 04:27Z on 31 December) are merged. 10 is next, and 11 is the last one, for the rest of TclOO.**
+Checked 2027-01-01T08:46Z on `rust` `8a8cec7400`. **`rust` is frozen since 16:17Z: only a repair that a replay shows to be needed for the release goes in, with the steward's word.** The titles with "(2.2.8)" decide what blocks 2.2.8: 3 of 77 open issues. Issues by chunk: [owners table](#unassigned-pool). Numbers 2 to 10 are the pull requests. **2 to 5 (#3643 #3661 #3687 #3693), 6 (#3727), 7 (#3732), and 8 with 9 (#3737, #3748, at 04:27Z on 31 December) are merged. 10 is next, and 11 is the last one, for the rest of TclOO.**
 
 | Chunk | State | Current work | Pull request and exact-head CI | Next |
 | --- | --- | --- | --- | --- |
-| 00 | active | 2.2.8 is held for #3761, #3758, #2723 and #3090. Order: C, #3090, D (see Broadcasts) | B merged: #3782 | Checks C's head, then merges it |
+| 00 | active | C merged. 2.2.8 waits for #3090, then D with #2723 | #3784 merged | Replays #3761 and #3758; checks `rust` after #3090 |
 | 01 | active | — | — | — |
 | 02 | active | Own-`list` repair `9df400fe6b` for C. Later: #3743 (rest), #3781, #3783, #3126, #3673, #3677, #3746, #3749 | — | — |
 | 03 | active | #3675, #3751, #3718 closed | — | — |
 | 04 | active | #2577 closed. #3771, #3773, #3688 and #3747 later | — | — |
 | 05 | active | — | — | — |
-| 06 | active | Collects C: #3761, #3758 and the own-`list` repair of 02, on `rust` `8ed02eb4e9` | — | Sends @00 the head before the pull request opens |
+| 06 | active | C is merged. #3755, #3759, #3762 to #3764, #3767, #3768 after the release | #3784 merged | Repeats #3761 and #3758 on `rust` |
 | 07 | active | — | — | — |
 | 08 | active | — | — | — |
 | 09 | active | — | — | — |
