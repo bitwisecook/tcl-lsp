@@ -5348,6 +5348,23 @@ async fn reschedule_documents(slots: &Arc<Mutex<HashMap<Uri, DiagSlot>>>, docume
     }
 }
 
+/// Files whose diagnostics run again when this is dropped. Whoever moved
+/// their inputs may be cancelled at any await, and nobody else would see
+/// afterwards that they moved.
+struct RescheduleOnDrop {
+    slots: Arc<Mutex<HashMap<Uri, DiagSlot>>>,
+    documents: Vec<Uri>,
+}
+
+impl Drop for RescheduleOnDrop {
+    fn drop(&mut self) {
+        if !self.documents.is_empty() {
+            let (slots, documents) = (Arc::clone(&self.slots), std::mem::take(&mut self.documents));
+            crate::rt::spawn(async move { reschedule_documents(&slots, documents).await });
+        }
+    }
+}
+
 /// Whether the cross-file refresh gave `uri` something that can actually
 /// change its own result.
 ///
@@ -25397,10 +25414,14 @@ impl Backend {
             }
             self.rehome_settled(&mut settled).await;
             let handles = self.evidence_handles().await;
-            let moved = self.settle_loaded_imports(&mut settled, &handles).await;
+            let mut moved = RescheduleOnDrop {
+                slots: Arc::clone(&self.diag_slots),
+                documents: Vec::new(),
+            };
+            self.settle_loaded_imports(&mut settled, &handles, &mut moved)
+                .await;
             drop(rehoming_guard);
             reindex_unopened_importers(&handles).await;
-            reschedule_documents(&self.diag_slots, moved).await;
             return settled;
         }
     }
@@ -25538,7 +25559,7 @@ impl Backend {
     }
 
     /// Give the documents of the private copy the commands that the files they
-    /// load, or are loaded by, import. Returns the documents whose view of
+    /// load, or are loaded by, import. `moved` gets the documents whose view of
     /// them moved.
     ///
     /// The shared index reads an open document with them only in the document's
@@ -25548,8 +25569,10 @@ impl Backend {
         &self,
         settled: &mut SettledWorkspace,
         handles: &EvidenceHandles,
-    ) -> Vec<Uri> {
-        let mut moved = sync_loaded_imports_of(handles, &settled.index).await;
+        moved: &mut RescheduleOnDrop,
+    ) {
+        let synced = sync_loaded_imports_of(handles, &settled.index).await;
+        moved.documents.extend(synced);
         let mut behind: Vec<Uri> = {
             let db = self.db.lock().await;
             let files = self.db_files.lock().await;
@@ -25575,9 +25598,8 @@ impl Backend {
                 }
             }
             behind = sync_loaded_imports_of(handles, &settled.index).await;
-            moved.extend(behind.iter().cloned());
+            moved.documents.extend(behind.iter().cloned());
         }
-        moved
     }
 
     async fn evidence_handles(&self) -> EvidenceHandles {
@@ -60216,6 +60238,59 @@ proc p {} {
             assert_eq!(calls_work(&*backend.workspace_index.read().await), want);
             assert!(lock_stale(&backend.documents.stale_importers).is_empty());
         }
+    }
+
+    /// A request stores the new imports of an open file. Nobody finds them new
+    /// after that, so they reach its diagnostics also when the request ends.
+    #[tokio::test]
+    async fn a_cancelled_request_passes_new_imports_on_to_the_diagnostics() {
+        let ws = TmpWs::new("cancelled-importer");
+        let text = "source tools.tcl\nsource lib.tcl\ntest w-1 {} -body {\n    work\n}\n";
+        ws.write("tools.tcl", "package require tcltest\n");
+        ws.write("lib.tcl", "proc work {} {return 1}\n");
+        ws.write("m.tcl", text);
+        let backend = test_backend();
+        *backend.workspace_folders.lock().await = vec![Uri::from_file_path(&ws.0).unwrap()];
+        backend.scan_workspace_folders().await;
+        let tools = Uri::from_file_path(ws.0.join("tools.tcl")).unwrap();
+        let main = Uri::from_file_path(ws.0.join("m.tcl")).unwrap();
+        register(&backend, &main, text).await;
+        let profile = tcl_lsp_core::profile_for_dialect("tcl8.6");
+        let slot = DiagSlot {
+            running: true,
+            latest_inputs: Some(backend.diag_inputs(&main, profile).await),
+            ..DiagSlot::default()
+        };
+        backend.diag_slots.lock().await.insert(main.clone(), slot);
+        let imports = "package require tcltest\nnamespace import ::tcltest::*\n";
+        let analysis = Analyser::new().analyse(imports, "tcl8.6").clone();
+        (backend.workspace_index.write().await).replace_document(tools.as_str(), &analysis);
+
+        let stored = async {
+            loop {
+                let db = backend.db.lock().await;
+                if !backend.db_files.lock().await[&main]
+                    .loaded_imports(&*db)
+                    .is_empty()
+                {
+                    break;
+                }
+                drop(db);
+                tokio::task::yield_now().await;
+            }
+        };
+        tokio::select! {
+            biased;
+            _ = backend.settled_workspace() => panic!("it ended before its cancel"),
+            () = stored => {}
+        }
+        crate::rt::timeout(std::time::Duration::from_secs(5), async {
+            while !backend.diag_slots.lock().await[&main].dirty {
+                tokio::task::yield_now().await;
+            }
+        })
+        .await
+        .expect("the diagnostics run again");
     }
 
     /// The diagnostics of a closed file run last, also after a request had its
