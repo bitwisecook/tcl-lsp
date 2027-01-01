@@ -2899,8 +2899,44 @@ impl Analyser {
             {
                 continue;
             }
+            if diag.code == DiagCode::W001 && self.may_answer_otherwise(&cmd_name, &diag) {
+                continue;
+            }
             self.result.diagnostics.push(diag);
         }
+    }
+
+    /// Whether the unknown subcommand `report` names may exist: the document
+    /// binds `cmd_name` to a command of its own by an import, a `namespace
+    /// path` or an object, or it loads a file that may extend one of Tcl's
+    /// nested ensembles. A misspelling of a known operation stays reported
+    /// after such a file.
+    fn may_answer_otherwise(
+        &self,
+        cmd_name: &str,
+        report: &crate::analyser::types::Diagnostic,
+    ) -> bool {
+        let result = &self.result;
+        let tail = cmd_name.rsplit("::").next().unwrap_or(cmd_name);
+        if result.instance_classes.contains_key(tail)
+            || result.created_instance_commands.contains(tail)
+        {
+            return true;
+        }
+        let finds_others = !result.namespace_imports.is_empty()
+            || !result.namespace_paths.is_empty()
+            || !result.namespace_path_computed.is_empty();
+        if finds_others
+            && (result.all_procs.keys())
+                .chain(result.all_classes.keys())
+                .chain(result.command_aliases.keys())
+                .any(|name| name.rsplit("::").next() == Some(tail))
+        {
+            return true;
+        }
+        let names_an_operation = (result.command_invocations.iter())
+            .all(|call| call.subcommand_word.is_none_or(|word| word != report.span));
+        names_an_operation && report.fixes.is_empty() && !result.source_targets.is_empty()
     }
 
     /// Post-walk flush of the [`Self::pending_arity`] / [`Self::pending_user_call_arity`]
@@ -3015,6 +3051,7 @@ impl Analyser {
     /// 9.0.4). The descriptor's structural leading words are folded into
     /// the expected bound (`bump_arity`) before comparison.
     pub fn flush_ctor_arity_diagnostics(&mut self) {
+        self.instantiated_classes = self.classes_with_objects();
         if self.pending_ctor_arity.is_empty() {
             return;
         }

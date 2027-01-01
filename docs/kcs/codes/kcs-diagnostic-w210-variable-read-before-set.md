@@ -467,6 +467,21 @@ flagged exactly where `puts $x` in the same place would be, and silenced by
 the same guards, aliases and calls. `W213` (an `unset` of a variable that
 may not exist) is decided by the same check.
 
+## Class variables and properties that nothing sets
+
+In Tcl 9, `classvariable` links a name without giving it a value, and an
+`oo::configurable` property has none until something sets it:
+
+```tcl
+oo::class create C {method m {} {classvariable nope; puts $nope}}
+[C new] m                       ;# $nope is flagged
+oo::configurable create P {property size}
+puts [[P new] configure -size]  ;# -size is flagged
+```
+
+These are flagged only where no other word of the file names the variable and
+no command computes a variable name.
+
 ## How to suppress
 
 Add `# noqa: W210` on the line **above** the offending command.

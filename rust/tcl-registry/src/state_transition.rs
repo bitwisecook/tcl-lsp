@@ -1094,6 +1094,14 @@ pub struct StateTransitionDescriptor {
 }
 
 impl StateTransitionDescriptor {
+    /// Whether a call this descriptor describes can change `domain`.
+    #[must_use]
+    pub fn may_touch(&self, domain: StateTransitionDomain) -> bool {
+        self.dynamic_widening
+            .iter()
+            .any(|rule| rule.domains.contains(&domain))
+    }
+
     /// Explicitly declares that this invocation shape establishes no tracked
     /// state transitions.
     pub const EMPTY: Self = Self {
