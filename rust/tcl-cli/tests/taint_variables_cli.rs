@@ -925,3 +925,35 @@ fn issue_2577_a_trace_that_is_set_still_taints() {
         assert!(!t100(&source, "tcl8.6").is_empty(), "{body}");
     }
 }
+
+/// Each level of `[catch {…}]` once doubled the time: 24 took hours (#3773).
+#[test]
+fn issue_3773_nested_catches_are_read_once() {
+    let nest = |word: &str, level: usize| format!("set r{level} [catch {{{word}}} m{level}]");
+    let deep = |script: &str| (0..24).fold(script.to_owned(), |word, level| nest(&word, level));
+    let clean = deep("set x 1");
+    check(&format!("{clean}\neval $x"), &[]);
+    check(&format!("proc p {{}} {{\n{clean}\neval $x\n}}\np"), &[]);
+    let input = deep("set x [gets stdin]");
+    check_line(&format!("{input}\neval $x"), "2");
+    check_line(&format!("proc p {{}} {{\n{input}\neval $x\n}}\np"), "3");
+}
+
+/// What the body of a `catch` stores is what the script reads next.
+#[test]
+fn issue_3773_a_catch_reads_what_its_body_did() {
+    for script in [
+        "set r [catch {set a [set b [gets stdin]]} m]\neval $b",
+        "set r [catch {set a [set b [gets stdin]]} m]\neval $a",
+        "if {[catch {set a [set b [gets stdin]]}]} {}\neval $b",
+        "set r [catch {set b [gets stdin]; set a [set b 1]} m]\neval $b",
+    ] {
+        check_line(script, "2");
+    }
+    for script in [
+        "set r [catch {set a [set b 1]} m]\neval $b",
+        "set r [catch {set m [set b [gets stdin]]; list a} m]\neval $m",
+    ] {
+        check(script, &[]);
+    }
+}
