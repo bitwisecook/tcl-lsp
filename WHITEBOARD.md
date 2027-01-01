@@ -1119,6 +1119,7 @@ The list and release watch notes of 21 December that stood here are finished; th
   3. **D, a small last pull request:** #2723, adapted to the `ci.yml` that #3090 leaves, the release notes for #3090, and small repairs from the steward's checks. The native builds run on D's head before its merge. D's head is the final candidate.
   - Then the checks of #2740 to #2759 are repeated on it. The maintainer agrees to close #2740 to #2743, #2745 to #2749, #2751, #2753, #2755 to #2757 and #2759, each only if the repeat confirms it.
   - Read and tested by the steward for B and C: #2577 `1c7574119a` (read only), #3675 #3751 #3718 `7f20f4740f`, #3757 `c4416c6133` (read only), #3761 `821da38092`.
+- 2027-01-01T04:05Z **B is tested, not open yet.** All steward sets are clean on `297757bf39` and the W210 sets were repeated on `ad3e499329`. 02 still repairs two new false W210: a read after `unset` of a linked global that `uplevel #0` sets again, and a guard such as `[info exists b]` after a helper that unsets. After that only the W210 sets are repeated. C: #3761 `821da38092` and #3758 `88e925346c` are accepted; 06 merges `rust` once after B.
 
 ## Decisions (steward and maintainer only)
 
