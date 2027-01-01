@@ -145,6 +145,7 @@ impl HostError {
                 "EPIPE" => "broken pipe",
                 "EPERM" => "operation not permitted",
                 "EROFS" => "read-only file system",
+                "ESPIPE" => "illegal seek",
                 "ETXTBSY" => "text file busy",
                 "EXDEV" => "invalid cross-device link",
                 other => other,
@@ -579,6 +580,15 @@ pub trait Env {
     fn cwd(&self) -> Result<String, HostError>;
     /// Change the working directory (`cd`).
     fn chdir(&self, path: &str) -> Result<(), HostError>;
+    /// [`Self::chdir`], after which [`Self::cwd`] calls the directory `name`,
+    /// which may reach it by a link. A directory entered again keeps the name
+    /// it has.
+    ///
+    /// # Errors
+    /// Those of [`Self::chdir`].
+    fn chdir_as(&self, path: &str, _name: &str) -> Result<(), HostError> {
+        self.chdir(path)
+    }
     /// The path of the running executable (`info nameofexecutable`,
     /// `Tcl_GetNameOfExecutable`). `None` on a host with no such notion (the
     /// browser, and WASI where there is no host-process path).

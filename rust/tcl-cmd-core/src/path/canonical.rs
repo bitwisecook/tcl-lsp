@@ -21,7 +21,7 @@
 //! prefix of the result made canonical by `TclpObjNormalizePath`.
 //!
 //! One simplification: only a host that says so has its symbolic links
-//! followed ([`Names::is_link`]). On another, where C asks `realpath` for a
+//! followed ([`Names::link`]). On another, where C asks `realpath` for a
 //! prefix that exists, [`without_links`] reads the prefix with its repeated
 //! separators collapsed and its `.` and `..` elements resolved lexically
 //! (`//tmp` is `/tmp`), and no name before a `..` is a link. The host is
@@ -29,23 +29,21 @@
 //! relative prefix (8.4 and 8.5 translate `~/~a/b` to `~a/b`) is never
 //! made canonical, where C would read it against the process's directory.
 
-use std::borrow::Cow;
-
 use super::{PathReading, PathType, ZIPFS_VOLUME, join, path_type, split};
 
 /// What the host says of a name.
 pub(super) struct Names<'a> {
     /// `realpath`, `None` for a name that does not exist.
     pub real_path: &'a dyn Fn(&[u8]) -> Option<Vec<u8>>,
-    /// Whether the name is a link that `real_path` follows.
-    pub is_link: &'a dyn Fn(&[u8]) -> bool,
+    /// What the name holds, where it is a symbolic link.
+    pub link: &'a dyn Fn(&[u8]) -> Option<Vec<u8>>,
 }
 
 impl Names<'_> {
     /// Those of a runtime without a filesystem.
     pub(super) const NONE: Self = Self {
         real_path: &|_| None,
-        is_link: &|_| false,
+        link: &|_| None,
     };
 }
 
@@ -93,7 +91,7 @@ pub(super) fn normalize_absolute(path: &[u8], reading: PathReading, names: &Name
     let collapsed = if reading == PathReading::Tcl84 {
         drop_dots_by_elements(path)
     } else {
-        drop_dots_in_place(&follow_before_parents(path, names), reading)
+        drop_dots_in_place(path, reading, names)
     };
     if reading == PathReading::Tcl9 && is_virtual(&collapsed) {
         return collapsed;
@@ -119,27 +117,17 @@ fn drop_dots_by_elements(path: &[u8]) -> Vec<u8> {
     join(&kept, PathReading::Tcl84)
 }
 
-/// `path` with what a link names in its place wherever a `..` follows it.
-fn follow_before_parents<'p>(path: &'p [u8], names: &Names<'_>) -> Cow<'p, [u8]> {
-    let mut out = Cow::Borrowed(path);
-    let mut from = 0;
-    while let Some(at) = out[from..]
-        .windows(3)
-        .position(|window| window == b"/..")
-        .map(|at| at + from)
-    {
-        from = at + 3;
-        let whole = matches!(out.get(from), None | Some(b'/'));
-        if whole
-            && (names.is_link)(&out[..at])
-            && let Some(mut real) = (names.real_path)(&out[..at])
-        {
-            from = real.len() + 3;
-            real.extend_from_slice(&out[at..]);
-            out = Cow::Owned(real);
-        }
+/// Put in place of the link that ends `path` what it holds: a relative link
+/// after the directory it is in, as it stands.
+fn follow_link(path: &mut Vec<u8>, names: &Names<'_>) {
+    if let Some(target) = (names.link)(path) {
+        let directory = match path.iter().rposition(|&byte| byte == b'/') {
+            Some(slash) if target.first() != Some(&b'/') => slash + 1,
+            _ => 0,
+        };
+        path.truncate(directory);
+        path.extend_from_slice(&target);
     }
-    out
 }
 
 /// The length of the zipfs volume that starts `path` (`TclIsZipfsPath`),
@@ -153,11 +141,11 @@ fn zipfs_volume_len(path: &[u8]) -> Option<usize> {
     matches.then_some(ZIPFS_VOLUME.len())
 }
 
-/// `TclFSNormalizeAbsolutePath` from 8.5 on Unix, where no name is a link.
+/// `TclFSNormalizeAbsolutePath` from 8.5 on Unix.
 ///
 /// `sep` walks from one separator to the next; `out` is the result once it
 /// differs from `path` (C's `retVal`, `None` while it is still `path`).
-fn drop_dots_in_place(path: &[u8], reading: PathReading) -> Vec<u8> {
+fn drop_dots_in_place(path: &[u8], reading: PathReading, names: &Names<'_>) -> Vec<u8> {
     let at = |index: usize| path.get(index).copied();
     let ends_element = |index: usize| matches!(at(index), None | Some(b'/'));
     let volume = if reading == PathReading::Tcl9 {
@@ -202,6 +190,7 @@ fn drop_dots_in_place(path: &[u8], reading: PathReading) -> Vec<u8> {
                     if out.is_empty() {
                         out.push(path[sep]);
                     }
+                    follow_link(out, names);
                     let cut = out[floor..]
                         .iter()
                         .rposition(|&byte| byte == b'/')
@@ -344,7 +333,7 @@ mod tests {
     fn names() -> Names<'static> {
         Names {
             real_path: &|name| without_links(name, &exists),
-            is_link: &|_| false,
+            link: &|_| None,
         }
     }
 
@@ -648,7 +637,10 @@ mod tests {
                 let real = path(name).canonicalize().ok()?;
                 Some(real.as_os_str().as_bytes().to_vec())
             },
-            is_link: &|name| path(name).is_symlink(),
+            link: &|name| {
+                let target = std::fs::read_link(path(name)).ok()?;
+                Some(target.to_string_lossy().into_owned().into_bytes())
+            },
         };
         let cwd = root.to_string_lossy().into_owned();
         for (name, expected) in [

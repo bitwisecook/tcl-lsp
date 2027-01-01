@@ -1184,8 +1184,12 @@ fn bootstrap_platform_schema_comes_from_the_shared_owner() {
     out_eq(
         "puts [list [info exists ::tcl_platform(machine)] \
          [info exists ::tcl_platform(user)] \
-         [expr {$::tcl_platform(osVersion) eq {}}]]\n",
-        "1 1 1\n",
+         [expr {$::tcl_platform(osVersion) ne {}}]]\n",
+        if cfg!(any(unix, windows)) {
+            "1 1 1\n"
+        } else {
+            "1 1 0\n"
+        },
     );
 }
 

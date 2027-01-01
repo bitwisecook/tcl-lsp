@@ -24,8 +24,8 @@
 //! read-write ones included, hold an `std::fs::File`. The predefined `stdin`/`stdout`/`stderr` are not
 //! stored in the channel table — each interpreter keeps the set it can name,
 //! and they are handled by name: `stdout` follows the
-//! VM's captured output, `stderr` the process stderr, and `stdin` is always at
-//! end-of-file (non-interactive).
+//! VM's captured output, `stderr` the process stderr, and `stdin` reads what the
+//! embedder gives ([`Vm::set_input`]).
 
 mod ensemble;
 mod pipe;
@@ -37,6 +37,7 @@ use std::rc::Rc;
 
 use tcl_cmd_core::CmdError;
 use tcl_cmd_core::channel::input::{Extent, Input, InputState, InputValue, read_input};
+use tcl_cmd_core::channel::source::{InputSource, Replay};
 use tcl_cmd_core::channel::{
     ChannelConfig, ChannelDirection, ReadCount, SideClose, channel_input_error, channel_not_found,
     channel_output_error, close_side, config_list, config_value, encode_text_output, read_count,
@@ -54,6 +55,32 @@ use crate::command::{completion_from_cmd_error, completion_from_tcl_error};
 use crate::interp::{Vm, err, ok};
 use crate::value::Value;
 use pipe::Pipe;
+
+/// The `stdin` channel, whose configuration is with the other standard ones.
+#[derive(Default)]
+pub(crate) struct StandardInput {
+    source: Replay<InputSource>,
+    input: InputState,
+}
+
+impl StandardInput {
+    pub(crate) fn new(source: InputSource) -> Self {
+        Self {
+            source: Replay::new(source),
+            input: InputState::default(),
+        }
+    }
+}
+
+/// The next line a script on `stdin` has, with its line end.
+pub(crate) fn script_line(vm: &Vm) -> Option<String> {
+    let line = match read_channel(vm, "stdin", Extent::Line) {
+        Ok(Some(InputValue::Text(text))) => text.to_unicode().to_string(),
+        Ok(Some(InputValue::Bytes(bytes))) => bytes.iter().copied().map(char::from).collect(),
+        Ok(None) | Err(_) => return None,
+    };
+    Some(line + "\n")
+}
 
 /// An open file channel.
 pub(crate) enum Channel {
@@ -184,8 +211,13 @@ fn cmd_open(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         return open_pipe(vm, &words, config);
     }
 
+    let host = vm.host_rc();
+    let path = match tcl_cmd_core::path::file_to_open(name.as_bytes(), version, host.env()) {
+        Ok(path) => String::from_utf8_lossy(&path).into_owned(),
+        Err(error) => return vm.cmd_error(error),
+    };
     if access.is_readable() && !access.is_writable() {
-        match std::fs::read(native_path(&name)) {
+        match std::fs::read(native_path(&path)) {
             Ok(data) => {
                 let id = vm.add_channel(Channel::Read {
                     data: Cursor::new(data),
@@ -205,7 +237,7 @@ fn cmd_open(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             .create(access.creates())
             .create_new(access.creates() && access.is_exclusive());
         // `Tcl_FSOpenFileChannel` starts an appending channel at the end.
-        let opened = open_file(&opts, &name).and_then(|mut file| {
+        let opened = open_file(&opts, &path).and_then(|mut file| {
             if access.appends() {
                 file.seek(SeekFrom::End(0))?;
             }
@@ -401,10 +433,18 @@ fn read_channel(
     id: &str,
     extent: Extent,
 ) -> Result<Option<InputValue>, Completion<Value>> {
-    let Some(channel) = vm.channel(id) else {
-        return Err(completion_from_cmd_error(channel_not_found(id)));
+    let read = if vm.std_channels.contains(id) {
+        let config = channel_config(vm, id).filter(|_| id == "stdin");
+        config.map(|config| {
+            let StandardInput { source, input } = &mut *vm.standard_input.borrow_mut();
+            read_input(source.forget(), input, config, extent)
+        })
+    } else {
+        let Some(channel) = vm.channel(id) else {
+            return Err(completion_from_cmd_error(channel_not_found(id)));
+        };
+        channel.borrow_mut().read(extent)
     };
-    let read = channel.borrow_mut().read(extent);
     match read {
         None => Err(not_readable(id)),
         Some(Ok(Input::Value(value))) => Ok(Some(value)),
@@ -433,17 +473,9 @@ fn cmd_gets(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         [c, v] => (c.to_str().to_string(), Some(v.to_str().to_string())),
         _ => return err("wrong # args: should be \"gets channelId ?varName?\""),
     };
-    if id != "stdin" && vm.std_channels.contains(&id) {
-        return not_readable(&id);
-    }
-    // stdin is non-interactive: immediate EOF.
-    let line = if vm.std_channels.contains(&id) {
-        None
-    } else {
-        match read_channel(vm, &id, Extent::Line) {
-            Ok(line) => line,
-            Err(completion) => return completion,
-        }
+    let line = match read_channel(vm, &id, Extent::Line) {
+        Ok(line) => line,
+        Err(completion) => return completion,
     };
     let length = line.as_ref().map_or(-1, |line| {
         i64::try_from(line.char_len(vm.runtime_version())).unwrap_or(i64::MAX)
@@ -498,9 +530,6 @@ fn cmd_read(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         }
         Some(Err(error)) => return vm.cmd_error(error),
     };
-    if vm.std_channels.contains(&id) {
-        return ok(Value::empty());
-    }
     let extent = count.map_or(Extent::All, Extent::Characters);
     let mut value = match read_channel(vm, &id, extent) {
         Ok(value) => value.unwrap_or_else(|| InputValue::Bytes(Vec::new())),
@@ -535,7 +564,9 @@ fn cmd_eof(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     };
     let id = chan.to_str();
     if vm.std_channels.contains(&id) {
-        return ok(Value::bool(&*id == "stdin"));
+        return ok(Value::bool(
+            &*id == "stdin" && vm.standard_input.borrow().input.eof,
+        ));
     }
     match vm.channel(&id) {
         Some(channel) => ok(Value::bool(channel.borrow_mut().input_mut().eof)),
@@ -548,6 +579,11 @@ fn cmd_flush(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         return err("wrong # args: should be \"flush channelId\"");
     };
     let id = chan.to_str();
+    if let Some(config) = channel_config(vm, &id)
+        && config.direction == ChannelDirection::Input
+    {
+        return err(format!("channel \"{id}\" wasn't opened for writing"));
+    }
     if vm.std_channels.contains(&id) {
         return if &*id == "stdin" {
             completion_from_cmd_error(not_writable(&id))
@@ -603,7 +639,15 @@ fn cmd_tell(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                 .map_or(-1, |pos| i64::try_from(pos).unwrap_or(i64::MAX)),
         )),
         Some(Channel::Pipe { .. }) => ok(Value::int(-1)),
-        None if vm.std_channels.contains(&id) => ok(Value::int(-1)),
+        None if vm.std_channels.contains(&id) => {
+            let position = match &*id {
+                "stdin" => vm.standard_input.borrow_mut().source.position().ok(),
+                _ => None,
+            };
+            ok(Value::int(position.map_or(-1, |position| {
+                i64::try_from(position).unwrap_or(i64::MAX)
+            })))
+        }
         None => completion_from_cmd_error(channel_not_found(&id)),
     }
 }
@@ -633,13 +677,21 @@ fn cmd_seek(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         Some(Ok(index)) => index,
         Some(Err(error)) => return vm.cmd_error(error),
     };
-    if let Some(channel) = vm.channel(&id) {
+    let from = match origin {
+        1 => SeekFrom::Current(offset),
+        2 => SeekFrom::End(offset),
+        _ => SeekFrom::Start(u64::try_from(offset).unwrap_or(0)),
+    };
+    if id == "stdin" {
+        let mut stdin = vm.standard_input.borrow_mut();
+        stdin.input = InputState::default();
+        let moved = stdin.source.move_to(from);
+        drop(stdin);
+        if let Err(error) = moved {
+            return vm.cmd_error(seek_error(&id, &error, vm.runtime_version()));
+        }
+    } else if let Some(channel) = vm.channel(&id) {
         let mut channel = channel.borrow_mut();
-        let from = match origin {
-            1 => SeekFrom::Current(offset),
-            2 => SeekFrom::End(offset),
-            _ => SeekFrom::Start(u64::try_from(offset).unwrap_or(0)),
-        };
         let moved = match &mut *channel {
             Channel::Read { data, .. } => data.seek(from),
             Channel::Write { file, .. } => file.seek(from),
@@ -656,6 +708,18 @@ fn cmd_seek(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         *channel.input_mut() = InputState::default();
     }
     ok(Value::empty())
+}
+
+fn seek_error(id: &str, error: &std::io::Error, version: TclVersion) -> CmdError {
+    let text = format!("error during seek on \"{id}\"");
+    let error = tcl_host_native::map_io(error);
+    if version < TclVersion::V9_0 && error.errno() == Some("ESPIPE") {
+        return CmdError::with_error_code(
+            format!("{text}: invalid seek"),
+            "POSIX ESPIPE {invalid seek}",
+        );
+    }
+    with_reason(&text, &error)
 }
 
 /// `fconfigure channelId ?option ?value?? ...` — retain the options that
@@ -698,13 +762,14 @@ fn cmd_fconfigure(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                 {
                     return vm.cmd_error(error);
                 }
-                if configured.is_ok()
-                    && let Some(channel) = vm.channel(&id)
-                {
-                    channel
-                        .borrow_mut()
-                        .input_mut()
-                        .reconfigure(option, before, config);
+                if configured.is_ok() {
+                    if let Some(channel) = vm.channel(&id) {
+                        let mut channel = channel.borrow_mut();
+                        channel.input_mut().reconfigure(option, before, config);
+                    } else if id == "stdin" {
+                        let mut stdin = vm.standard_input.borrow_mut();
+                        stdin.input.reconfigure(option, before, config);
+                    }
                 }
                 // Tcl preserves any direction changed before a later
                 // direction of the same translation value reports an error.
@@ -829,7 +894,7 @@ impl ChildChannels for Vm {
             }
             Channel::Write { file, readable, .. } if !reads || *readable => clone(file),
             Channel::Pipe { pipe, .. } => match (&pipe.output, &pipe.input) {
-                (Some(output), _) if reads => clone(&output.source),
+                (Some(output), _) if reads => clone(output.source()),
                 (_, Some(input)) if !reads => clone(input),
                 _ => Err(channel_not_opened(name, direction)),
             },

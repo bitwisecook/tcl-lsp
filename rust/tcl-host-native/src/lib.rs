@@ -42,8 +42,9 @@ use std::fs::{File, OpenOptions};
 use std::io::Write;
 #[cfg(unix)]
 use std::os::unix::ffi::{OsStrExt as _, OsStringExt as _};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
+use std::sync::{Mutex, PoisonError};
 #[cfg(windows)]
 use std::time::Duration;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -64,6 +65,9 @@ use tcl_platform::{
 };
 
 use process::NativeProcess;
+
+/// The process's directory and the name a script entered it by.
+static CWD_NAME: Mutex<Option<(PathBuf, String)>> = Mutex::new(None);
 
 /// The native, std-backed host. Holds its capability objects so the `Host`
 /// accessors can hand out `&dyn` references.
@@ -257,6 +261,7 @@ fn named_errno(e: &std::io::Error) -> Option<&'static str> {
         Errno::EPIPE => "EPIPE",
         Errno::EPERM => "EPERM",
         Errno::EROFS => "EROFS",
+        Errno::ESPIPE => "ESPIPE",
         Errno::ETXTBSY => "ETXTBSY",
         Errno::EXDEV => "EXDEV",
         _ => return None,
@@ -270,6 +275,7 @@ fn named_errno(e: &std::io::Error) -> Option<&'static str> {
         ErrorKind::BrokenPipe => Some("EPIPE"),
         ErrorKind::CrossesDevices => Some("EXDEV"),
         ErrorKind::InvalidInput => Some("EINVAL"),
+        ErrorKind::NotSeekable => Some("ESPIPE"),
         ErrorKind::ReadOnlyFilesystem => Some("EROFS"),
         ErrorKind::StorageFull => Some("ENOSPC"),
         _ => None,
@@ -450,13 +456,29 @@ impl Env for NativeEnv {
     }
 
     fn cwd(&self) -> Result<String, HostError> {
-        std::env::current_dir()
-            .map(|p| shown(&p))
-            .map_err(|e| map_io(&e))
+        let current = std::env::current_dir().map_err(|e| map_io(&e))?;
+        let named = CWD_NAME.lock().unwrap_or_else(PoisonError::into_inner);
+        Ok(match &*named {
+            Some((directory, name)) if *directory == current => name.clone(),
+            _ => shown(&current),
+        })
     }
 
     fn chdir(&self, path: &str) -> Result<(), HostError> {
-        std::env::set_current_dir(native_path(path)).map_err(|e| map_io(&e))
+        std::env::set_current_dir(native_path(path)).map_err(|e| map_io(&e))?;
+        *CWD_NAME.lock().unwrap_or_else(PoisonError::into_inner) = None;
+        Ok(())
+    }
+
+    fn chdir_as(&self, path: &str, name: &str) -> Result<(), HostError> {
+        let before = std::env::current_dir().ok();
+        std::env::set_current_dir(native_path(path)).map_err(|e| map_io(&e))?;
+        let current = std::env::current_dir().ok();
+        if current != before {
+            *CWD_NAME.lock().unwrap_or_else(PoisonError::into_inner) =
+                current.map(|current| (current, name.to_owned()));
+        }
+        Ok(())
     }
 
     fn current_exe(&self) -> Option<String> {
@@ -469,7 +491,7 @@ impl Env for NativeEnv {
         Some(format!("{}.{}", version.major, version.minor))
     }
 
-    #[cfg(target_os = "macos")]
+    #[cfg(unix)]
     fn os_version(&self) -> Option<String> {
         let name = nix::sys::utsname::uname().ok()?;
         Some(name.release().to_string_lossy().into_owned())
@@ -725,15 +747,15 @@ impl Filesystem for NativeFs {
         name_on_disk(&native_path(path))
     }
 
-    #[cfg(target_os = "macos")]
+    #[cfg(unix)]
     fn follows_links(&self) -> bool {
         true
     }
 
-    #[cfg(target_os = "macos")]
+    #[cfg(unix)]
     fn real_path(&self, path: &str) -> Option<String> {
-        let path = std::fs::canonicalize(path).ok()?;
-        Some(path.to_string_lossy().into_owned())
+        let path = std::fs::canonicalize(native_path(path)).ok()?;
+        Some(shown(&path))
     }
 
     #[cfg(windows)]

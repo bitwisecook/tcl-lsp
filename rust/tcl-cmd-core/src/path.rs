@@ -42,7 +42,7 @@ use std::borrow::Cow;
 use std::rc::Rc;
 
 use tcl_dialect::TclVersion;
-use tcl_platform::{Env, Filesystem};
+use tcl_platform::{Env, Filesystem, HostError};
 
 use crate::error::CmdError;
 
@@ -483,20 +483,65 @@ fn native_name_as(
     })
 }
 
-/// The directory `cd name` enters: `name`, which Windows needs normalised,
-/// since it would keep the letters' case as given (`Tcl_FSChdir`).
+/// `cd ?name?`: enter the directory `name`, without one the home directory.
+/// From 8.5 on, a host that follows links keeps the name by which the
+/// directory was entered (`Tcl_FSChdir`).
+///
+/// # Errors
+///
+/// Where the home directory cannot be found ([`home_directory`]), and where
+/// the host can't enter the directory.
+pub fn change_directory(
+    name: Option<&[u8]>,
+    release: TclVersion,
+    env: &dyn Env,
+    fs: Option<&dyn Filesystem>,
+) -> Result<(), CmdError> {
+    let name = match name {
+        Some(name) => Cow::Borrowed(name),
+        None if release < TclVersion::V9_0 => Cow::Borrowed(b"~".as_slice()),
+        None => Cow::Owned(home_directory(env, b"", release)?),
+    };
+    // Windows would keep the letters' case as given.
+    let on_windows = matches!(PathReading::of_release(release), PathReading::Windows(_));
+    let entered = if on_windows && !name.is_empty() {
+        Cow::Owned(normalize(&name, release, env, fs)?)
+    } else {
+        file_to_open(&name, release, env)?
+    };
+    let follows = release >= TclVersion::V8_5 && fs.is_some_and(Filesystem::follows_links);
+    let known_as = follows
+        .then(|| normalize(&name, release, env, fs))
+        .transpose()?;
+    let entered = String::from_utf8_lossy(&entered);
+    let changed = match known_as {
+        Some(known_as) => env.chdir_as(&entered, &String::from_utf8_lossy(&known_as)),
+        None => env.chdir(&entered),
+    };
+    changed.map_err(|error| {
+        let error = match error {
+            HostError::NotADirectory if release < TclVersion::V8_5 => HostError::NotFound,
+            error => error,
+        };
+        let name = String::from_utf8_lossy(&name);
+        let message = format!("couldn't change working directory to \"{name}\"");
+        crate::files::posix_failure(&message, &error, release)
+    })
+}
+
+/// The file that `open name` opens: `name` as it is, but for a home directory
+/// where the release reads one.
 ///
 /// # Errors
 ///
 /// Where the home directory cannot be found ([`home_directory`]).
-pub fn directory_to_enter<'a>(
+pub fn file_to_open<'a>(
     name: &'a [u8],
     release: TclVersion,
     env: &dyn Env,
-    fs: Option<&dyn Filesystem>,
 ) -> Result<Cow<'a, [u8]>, CmdError> {
-    if matches!(PathReading::of_release(release), PathReading::Windows(_)) && !name.is_empty() {
-        return normalize(name, release, env, fs).map(Cow::Owned);
+    if name.first() == Some(&b'~') {
+        return translate(name, release, env);
     }
     Ok(Cow::Borrowed(name))
 }
@@ -557,8 +602,8 @@ fn append_relative(out: &mut Vec<u8>, part: &[u8], reading: PathReading) {
 
 /// `file normalize name`: the [`translate`]d name made absolute against the
 /// working directory, its `.` and `..` dropped as each release drops them and
-/// its longest existing prefix on `fs` made canonical ([`canonical`]), links
-/// not followed; with no filesystem, no prefix exists.
+/// its longest existing prefix on `fs` made canonical ([`canonical`]); with no
+/// filesystem, no prefix exists.
 ///
 /// # Errors
 ///
@@ -647,11 +692,9 @@ fn normalize_with_cwd(
                 .map(String::into_bytes),
             None => canonical::without_links(name, &exists),
         },
-        is_link: &|name| {
-            links.is_some_and(|fs| {
-                fs.symlink_metadata(&String::from_utf8_lossy(name))
-                    .is_ok_and(|meta| meta.is_symlink)
-            })
+        link: &|name| {
+            let target = links?.readlink(&String::from_utf8_lossy(name)).ok()?;
+            Some(target.into_bytes())
         },
     };
     let mut path = canonical::normalize_translated(

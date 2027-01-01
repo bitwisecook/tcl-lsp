@@ -483,6 +483,8 @@ pub struct Vm {
     /// Mutable standard-channel handles shared by every interpreter in this
     /// VM, just like the process-wide handles in C Tcl.
     pub(crate) standard_channels: RefCell<tcl_cmd_core::channel::StandardChannelConfigs>,
+    /// What `stdin` reads, which every interpreter in this VM shares.
+    pub(crate) standard_input: RefCell<crate::cmd_chan::StandardInput>,
     /// Monotonic counter for minting fresh channel ids, which no two
     /// interpreters of the tree share.
     chan_counter: u32,
@@ -2464,6 +2466,7 @@ impl Vm {
             activation_depth: 0,
             next_frame_id: 1,
             standard_channels,
+            standard_input: RefCell::default(),
             chan_counter: 2,
             arity_error: None,
             members_changed: false,
@@ -16178,12 +16181,33 @@ impl Vm {
         }
     }
 
-    /// Decode a line of standard input; `None` when the system encoding
-    /// refuses it.
+    /// Let `stdin` read `source`. Without one it is always at its end.
+    pub fn set_input(&mut self, source: tcl_cmd_core::channel::source::InputSource) {
+        *self.standard_input.borrow_mut() = crate::cmd_chan::StandardInput::new(source);
+    }
+
+    /// The next line of a script on `stdin`, read as `gets stdin` reads it;
+    /// `None` at the end, or when the channel is closed or refuses the bytes.
     #[must_use]
-    pub fn decode_stdin(&self, bytes: &[u8]) -> Option<String> {
-        tcl_cmd_core::channel::decode_stdin(bytes, self.runtime_version(), self.system_encoding())
-            .map(|text| text.to_unicode().to_string())
+    pub fn read_script_line(&self) -> Option<String> {
+        crate::cmd_chan::script_line(self)
+    }
+
+    /// The value of a word of the command line, which C Tcl reads in the system
+    /// encoding with whatever bytes it has.
+    #[must_use]
+    pub fn argument(&self, word: &std::ffi::OsStr) -> Value {
+        #[cfg(unix)]
+        {
+            let bytes = std::os::unix::ffi::OsStrExt::as_bytes(word);
+            Value::text(tcl_cmd_core::channel::decode_argument(
+                bytes,
+                self.runtime_version(),
+                self.system_encoding(),
+            ))
+        }
+        #[cfg(not(unix))]
+        Value::string(word.to_string_lossy().into_owned())
     }
 
     pub(crate) fn eval_sourced_file(

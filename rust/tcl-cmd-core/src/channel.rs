@@ -35,6 +35,7 @@ use crate::encoding::{EncodeState, Encoding, encode_point};
 use crate::prefix::OptionTable;
 
 pub mod input;
+pub mod source;
 
 /// Tcl's structured POSIX identity for a channel conversion failure.
 pub const EILSEQ_ERROR_CODE: &str =
@@ -214,6 +215,13 @@ pub fn decode_stdin(bytes: &[u8], version: TclVersion, system: Encoding) -> Opti
     let profile = default_profile(version);
     let converted = crate::encoding::convert_text_from(bytes, system, version, profile);
     converted.failure.is_none().then_some(converted.value)
+}
+
+/// Decode a word of the command line, which every release reads in the system
+/// encoding, keeping the bytes the encoding has no character for.
+#[must_use]
+pub fn decode_argument(bytes: &[u8], version: TclVersion, system: Encoding) -> TclText {
+    crate::encoding::convert_text_from(bytes, system, version, EncodingProfile::Tcl8).value
 }
 
 /// The profile a file channel starts with.
