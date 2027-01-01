@@ -105,12 +105,10 @@ editors, `tcl` and the MCP server as before. (#3090)
 
 ## Known issues
 
-- `f5-query` 2.2.8 from f5-cli, which `install.sh` downloads, can't `fetch` or
-  `push` over iControl REST; the one in tcl-lsp 2.2.7 could. Fetch with
+- `f5-query` from f5-cli, which `install.sh` downloads, can't `fetch` or `push`
+  over iControl REST; the one in tcl-lsp 2.2.7 could. Fetch with
   `--transport ssh` instead; `pull` still works over REST.
-  ([f5-cli#12](https://github.com/bitwisecook/f5-cli/issues/12)) As in 2.2.7, it
-  also leaves out every object after an iRule with a lone `"`, and `validate`
-  then reports nothing. (#3591)
+  ([f5-cli#12](https://github.com/bitwisecook/f5-cli/issues/12))
 - `tcl opt` can still change rare programs, as in 2.2.7. (#3592, #3675, #3744)
 - In a file that takes seconds to read, such as Tcllib's `practcl.tcl`, a hover
   can wait up to 20 seconds while you type without a pause; in 2.2.7 it was 16.
