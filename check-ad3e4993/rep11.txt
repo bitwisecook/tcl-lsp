@@ -1,0 +1,4 @@
+308 6 right p10b1 6 p10rb 6 refused p10b1 0 p10rb 0 []
+3617 17 right p10b1 3 p10rb 3 refused p10b1 13 p10rb 13 [('def.meth', False)]
+3619 15 right p10b1 9 p10rb 9 refused p10b1 0 p10rb 0 [('fwdbad', 'diag [] tclsh \'ERR wrong # args: should be "t a b"\\n\''), ('cmbad', 'diag [] tclsh \'ERR wrong # args: should be "C k a"\\n\''), ('copybad', "diag [] tclsh 'ERR notobj does not refer to an object\\n'"), ('infoc', "diag [] tclsh 'ERR notobj does not refer to an object\\n'"), ('infopre', 'diag [] tclsh \'ERR unknown or ambiguous subcommand "meth": must be call, co\''), ('single', 'diag [] tclsh \'ERR unknown method "create": must be destroy or new\\n\'')]
+3729 22 right p10b1 22 p10rb 22 refused p10b1 0 p10rb 0 []

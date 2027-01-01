@@ -1,0 +1,4 @@
+# 
+proc p {x} {; set c [expr {1 ? ("1e3") : $x}]; append c z; return $c}
+puts [catch {p 1} m]:$m
+

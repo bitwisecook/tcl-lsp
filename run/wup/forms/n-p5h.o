@@ -1,0 +1,22 @@
+# @@h00982@@
+oo::class create K {
+    variable n
+    method p {} {
+    set n {}
+    if {[string length [subst {a[incr n 2]b[}]] >= 0} {}
+    puts $n
+    }
+}
+set ob [K new]
+catch {$ob p} m; puts $m
+
+
+# -------------
+# optimised: 7 rewrite(s)
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment

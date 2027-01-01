@@ -1,0 +1,8 @@
+proc p {x} {; set c [expr {$x ? ("010") : ( "1.0" )}]; append c z; return $c}
+puts [catch {p 1} m]:$m
+puts [catch {p 0} m]:$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment

@@ -1,0 +1,4 @@
+# 
+proc p {x} {; set c [expr {$x && 7 > 1 ? (0x1F) : 7}]; append c z; return $c}
+puts [catch {p 1} m]:$m
+

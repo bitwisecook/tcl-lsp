@@ -1,0 +1,9 @@
+proc p {x} {; set c [expr {$x ? (1.0) : 7}]; append c z; return $c}
+puts [catch {p 1} m]:$m
+puts [catch {p 0} m]:$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument

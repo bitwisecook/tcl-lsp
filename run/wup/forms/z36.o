@@ -1,0 +1,3 @@
+proc p {x} {set b 7; set c [expr {$x ? 1 ? ("0x1F") : $b : ("1.0")}]; append c z; return $c}
+puts [catch {p 1} m]:$m
+puts [catch {p 0} m]:$m

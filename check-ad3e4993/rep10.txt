@@ -1,0 +1,6 @@
+3692 15 right p10b1 4 p10rb 4 refused p10b1 11 p10rb 11 []
+3715 7 right p10b1 7 p10rb 7 refused p10b1 0 p10rb 0 []
+3718 15 right p10b1 15 p10rb 9 refused p10b1 0 p10rb 0 []
+3734 9 right p10b1 9 p10rb 9 refused p10b1 0 p10rb 0 []
+3736 7 right p10b1 7 p10rb 7 refused p10b1 0 p10rb 0 []
+3741 6 right p10b1 6 p10rb 6 refused p10b1 0 p10rb 0 []

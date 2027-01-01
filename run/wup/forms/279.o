@@ -1,0 +1,739 @@
+# 
+proc p {x} {; set c 8; append c z; return $c}
+puts [catch {p 1} m]:$m
+
+
+# -------------
+# optimised: 452 rewrite(s)
+# file: /tmp/r/q/000.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/001.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/002.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/003.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/004.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/005.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/006.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/007.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/008.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/009.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/010.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/011.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/012.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/013.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/014.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/015.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/016.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/017.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/018.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/019.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/020.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/021.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/022.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/023.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/024.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/025.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/026.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/027.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/028.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/029.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/030.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/031.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/032.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/033.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/034.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/035.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/036.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/037.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/038.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/039.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/040.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/041.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/042.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/043.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/044.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/045.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/046.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/047.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/048.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/049.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/050.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/051.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/052.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/053.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/054.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/055.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/056.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/057.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/058.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/059.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/060.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/061.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/062.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/063.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/064.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/065.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/066.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/067.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/068.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/069.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/070.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/071.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/072.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/073.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/074.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/075.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/076.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/077.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/078.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/079.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/080.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/081.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/082.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/083.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/084.tcl
+# O126  Remove unused variable assignment
+# O101  Fold constant expression
+# file: /tmp/r/q/085.tcl
+# O126  Remove unused variable assignment
+# O101  Fold constant expression
+# file: /tmp/r/q/086.tcl
+# O126  Remove unused variable assignment
+# O101  Fold constant expression
+# file: /tmp/r/q/087.tcl
+# O126  Remove unused variable assignment
+# O101  Fold constant expression
+# file: /tmp/r/q/088.tcl
+# O126  Remove unused variable assignment
+# O101  Fold constant expression
+# file: /tmp/r/q/089.tcl
+# O126  Remove unused variable assignment
+# O101  Fold constant expression
+# file: /tmp/r/q/090.tcl
+# O126  Remove unused variable assignment
+# O101  Fold constant expression
+# file: /tmp/r/q/091.tcl
+# O126  Remove unused variable assignment
+# O101  Fold constant expression
+# file: /tmp/r/q/092.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/093.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/094.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/095.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/096.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/097.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/098.tcl
+# O126  Remove unused variable assignment
+# O101  Fold constant expression
+# file: /tmp/r/q/099.tcl
+# O126  Remove unused variable assignment
+# O101  Fold constant expression
+# file: /tmp/r/q/100.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/101.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/102.tcl
+# O126  Remove unused variable assignment
+# O101  Fold constant expression
+# file: /tmp/r/q/103.tcl
+# O126  Remove unused variable assignment
+# O101  Fold constant expression
+# file: /tmp/r/q/104.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/105.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/106.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/107.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/108.tcl
+# O126  Remove unused variable assignment
+# O101  Fold constant expression
+# file: /tmp/r/q/109.tcl
+# O126  Remove unused variable assignment
+# O101  Fold constant expression
+# file: /tmp/r/q/110.tcl
+# O126  Remove unused variable assignment
+# O101  Fold constant expression
+# file: /tmp/r/q/111.tcl
+# O126  Remove unused variable assignment
+# O101  Fold constant expression
+# file: /tmp/r/q/112.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/113.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/114.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/115.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/116.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/117.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/118.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/119.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/120.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/121.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/122.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/123.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/124.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/125.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/126.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/127.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/128.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/129.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/130.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/131.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/132.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/133.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/134.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/135.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/136.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/137.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/138.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/139.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/140.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/141.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/142.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/143.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/144.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/145.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/146.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/147.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/148.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/149.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/150.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/151.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/152.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/153.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/154.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/155.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/156.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/157.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/158.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/159.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/160.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/161.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/162.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/163.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/164.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/165.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/166.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/167.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/168.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/169.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/170.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/171.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/172.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/173.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/174.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/175.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/176.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/177.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/178.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/179.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/180.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/181.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/182.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/183.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/184.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/185.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/186.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/187.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/188.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/189.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/190.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/191.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/192.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/193.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/194.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/195.tcl
+# O109  Eliminate dead store
+# O100  Propagate constant into expr argument
+# file: /tmp/r/q/196.tcl
+# O126  Remove unused variable assignment
+# O110  Simplify expression (instcombine)
+# file: /tmp/r/q/197.tcl
+# O126  Remove unused variable assignment
+# O110  Simplify expression (instcombine)
+# file: /tmp/r/q/198.tcl
+# O126  Remove unused variable assignment
+# O110  Simplify expression (instcombine)
+# file: /tmp/r/q/199.tcl
+# O126  Remove unused variable assignment
+# O110  Simplify expression (instcombine)
+# file: /tmp/r/q/200.tcl
+# O126  Remove unused variable assignment
+# O110  Simplify expression (instcombine)
+# file: /tmp/r/q/201.tcl
+# O126  Remove unused variable assignment
+# O110  Simplify expression (instcombine)
+# file: /tmp/r/q/202.tcl
+# O126  Remove unused variable assignment
+# O110  Simplify expression (instcombine)
+# file: /tmp/r/q/203.tcl
+# O126  Remove unused variable assignment
+# O110  Simplify expression (instcombine)
+# file: /tmp/r/q/204.tcl
+# O126  Remove unused variable assignment
+# O110  Simplify expression (instcombine)
+# file: /tmp/r/q/205.tcl
+# O126  Remove unused variable assignment
+# O110  Simplify expression (instcombine)
+# file: /tmp/r/q/206.tcl
+# O126  Remove unused variable assignment
+# O110  Simplify expression (instcombine)
+# file: /tmp/r/q/207.tcl
+# O126  Remove unused variable assignment
+# O110  Simplify expression (instcombine)
+# file: /tmp/r/q/208.tcl
+# O126  Remove unused variable assignment
+# O110  Simplify expression (instcombine)
+# file: /tmp/r/q/209.tcl
+# O126  Remove unused variable assignment
+# O110  Simplify expression (instcombine)
+# file: /tmp/r/q/210.tcl
+# O126  Remove unused variable assignment
+# O110  Simplify expression (instcombine)
+# file: /tmp/r/q/211.tcl
+# O126  Remove unused variable assignment
+# O110  Simplify expression (instcombine)
+# file: /tmp/r/q/212.tcl
+# O126  Remove unused variable assignment
+# O110  Simplify expression (instcombine)
+# file: /tmp/r/q/213.tcl
+# O126  Remove unused variable assignment
+# O110  Simplify expression (instcombine)
+# file: /tmp/r/q/214.tcl
+# O126  Remove unused variable assignment
+# O110  Simplify expression (instcombine)
+# file: /tmp/r/q/215.tcl
+# O126  Remove unused variable assignment
+# O110  Simplify expression (instcombine)
+# file: /tmp/r/q/216.tcl
+# O126  Remove unused variable assignment
+# O110  Simplify expression (instcombine)
+# file: /tmp/r/q/217.tcl
+# O126  Remove unused variable assignment
+# O110  Simplify expression (instcombine)
+# file: /tmp/r/q/218.tcl
+# O126  Remove unused variable assignment
+# O110  Simplify expression (instcombine)
+# file: /tmp/r/q/219.tcl
+# O126  Remove unused variable assignment
+# O110  Simplify expression (instcombine)
+# file: /tmp/r/q/220.tcl
+# O126  Remove unused variable assignment
+# O110  Simplify expression (instcombine)
+# file: /tmp/r/q/221.tcl
+# O126  Remove unused variable assignment
+# O110  Simplify expression (instcombine)
+# file: /tmp/r/q/222.tcl
+# O126  Remove unused variable assignment
+# O110  Simplify expression (instcombine)
+# file: /tmp/r/q/223.tcl
+# O126  Remove unused variable assignment
+# O110  Simplify expression (instcombine)
+# file: /tmp/r/q/224.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/225.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/226.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/227.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/228.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/229.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/230.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/231.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/232.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/233.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/234.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/235.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/236.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/237.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/238.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/239.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/240.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/241.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/242.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/243.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/244.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/245.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/246.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/247.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/248.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/249.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/250.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/251.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/252.tcl
+# O126  Remove unused variable assignment
+# O101  Fold constant expression
+# file: /tmp/r/q/253.tcl
+# O126  Remove unused variable assignment
+# O101  Fold constant expression
+# file: /tmp/r/q/254.tcl
+# O126  Remove unused variable assignment
+# O101  Fold constant expression
+# file: /tmp/r/q/255.tcl
+# O126  Remove unused variable assignment
+# O101  Fold constant expression
+# file: /tmp/r/q/256.tcl
+# O126  Remove unused variable assignment
+# O101  Fold constant expression
+# file: /tmp/r/q/257.tcl
+# O126  Remove unused variable assignment
+# O101  Fold constant expression
+# file: /tmp/r/q/258.tcl
+# O126  Remove unused variable assignment
+# O101  Fold constant expression
+# file: /tmp/r/q/259.tcl
+# O126  Remove unused variable assignment
+# O101  Fold constant expression
+# file: /tmp/r/q/260.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/261.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/262.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/263.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/264.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/265.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/266.tcl
+# O126  Remove unused variable assignment
+# O101  Fold constant expression
+# file: /tmp/r/q/267.tcl
+# O126  Remove unused variable assignment
+# O101  Fold constant expression
+# file: /tmp/r/q/268.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/269.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/270.tcl
+# O126  Remove unused variable assignment
+# O101  Fold constant expression
+# file: /tmp/r/q/271.tcl
+# O126  Remove unused variable assignment
+# O101  Fold constant expression
+# file: /tmp/r/q/272.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/273.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/274.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/275.tcl
+# O126  Remove unused variable assignment
+# file: /tmp/r/q/276.tcl
+# O126  Remove unused variable assignment
+# O101  Fold constant expression
+# file: /tmp/r/q/277.tcl
+# O126  Remove unused variable assignment
+# O101  Fold constant expression
+# file: /tmp/r/q/278.tcl
+# O126  Remove unused variable assignment
+# O101  Fold constant expression
+# file: /tmp/r/q/279.tcl
+# O126  Remove unused variable assignment
+# O101  Fold constant expression

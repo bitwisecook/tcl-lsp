@@ -1,0 +1,8 @@
+proc p {x} {set b 7; set c [expr {$x ? "010" : "1.0"}]; append c z; return $c}
+puts [catch {p 1} m]:$m
+puts [catch {p 0} m]:$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O110  Simplify expression (instcombine)

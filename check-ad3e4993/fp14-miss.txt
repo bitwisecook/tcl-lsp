@@ -1,0 +1,11 @@
+c.w159 fails {'p10b1': True, 'p10rb': True}
+s.w159 fails {'p10b1': True, 'p10rb': True}
+w160.m fails {'p10b1': True, 'p10rb': True}
+w160.o fails {'p10b1': True, 'p10rb': True}
+l1 fails {'p10b1': True, 'p10rb': True}
+l1f fails {'p10b1': True, 'p10rb': True}
+l2 fails {'p10b1': True, 'p10rb': True}
+l2f fails {'p10b1': True, 'p10rb': True}
+l3 fails {'p10b1': True, 'p10rb': True}
+l1v fails {'p10b1': True, 'p10rb': True}
+w161.b fails {'p10b1': False, 'p10rb': False}

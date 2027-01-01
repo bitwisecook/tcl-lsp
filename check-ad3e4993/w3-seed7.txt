@@ -1,0 +1,888 @@
+p10b1 proc fails False 670
+p10b1 proc fails True 209
+p10b1 proc runs False 595
+p10b1 proc runs True 26
+p10b1 test fails False 578
+p10b1 test fails True 140
+p10b1 test runs False 754
+p10b1 test runs True 28
+p10b1 top fails False 622
+p10b1 top fails True 247
+p10b1 top runs False 609
+p10b1 top runs True 22
+p10rb proc fails False 704
+p10rb proc fails True 175
+p10rb proc runs False 603
+p10rb proc runs True 18
+p10rb test fails False 600
+p10rb test fails True 118
+p10rb test runs False 739
+p10rb test runs True 43
+p10rb top fails False 710
+p10rb top fails True 159
+p10rb top runs False 618
+p10rb top runs True 13
+v227 proc fails False 675
+v227 proc fails True 204
+v227 proc runs False 560
+v227 proc runs True 61
+v227 test fails False 718
+v227 test runs False 782
+v227 top fails False 589
+v227 top fails True 280
+v227 top runs False 544
+v227 top runs True 87
+{'lost': 69, 'newfalse': 29, 'gained': 213, 'fixedfalse': 27}
+of lost, also silent in v227 68 ; of newfalse, also in v227 16
+## lost 1606 top {'v227': False, 'p10rb': True, 'p10b1': False}
+set z 0
+set c [lindex $argv 0]
+look b
+return [expr {[scan $c %c b] + $b}]
+
+## lost 1465 top {'v227': False, 'p10rb': True, 'p10b1': False}
+set z 0
+set c [lindex $argv 0]
+set d 1; unset d
+return [expr {[scan $c %c b] + $b}]
+
+## lost 1429 top {'v227': False, 'p10rb': True, 'p10b1': False}
+set z 0
+set c [lindex $argv 0]
+unset -nocomplain b
+puts [expr {[regexp b $c b] + $b}]
+
+## lost 3898 top {'v227': False, 'p10rb': True, 'p10b1': False}
+set z 0
+set c [lindex $argv 0]
+if {$c eq 1} {set b 1}
+puts [expr {[regexp b $c b] + $b}]
+
+## lost 2539 top {'v227': False, 'p10rb': True, 'p10b1': False}
+set z 0
+set c [lindex $argv 0]
+lmap k {} "lappend b 1"
+return [expr {[scan $c %c b] + $b}]
+
+## lost 1962 proc {'v227': False, 'p10rb': True, 'p10b1': False}
+proc p {c} {
+    set z 0
+    drop
+    puts [expr {[regexp b $c b] + $b}]
+}
+p [lindex $argv 0]
+
+## lost 2805 proc {'v227': False, 'p10rb': True, 'p10b1': False}
+proc p {c} {
+    set z 0
+    drop
+    return [expr {[scan $c %c b] + $b}]
+}
+p [lindex $argv 0]
+
+## lost 88 top {'v227': False, 'p10rb': True, 'p10b1': False}
+set z 0
+set c [lindex $argv 0]
+set f 0; if {$f} {early d $c}
+return [expr {[scan $c %c b] + $b}]
+
+## lost 4399 top {'v227': False, 'p10rb': True, 'p10b1': False}
+set z 0
+set c [lindex $argv 0]
+try "log d" on error m {}
+return [expr {[scan $c %c b] + $b}]
+puts $b
+
+## lost 1056 proc {'v227': False, 'p10rb': True, 'p10b1': False}
+proc p {c} {
+    set z 0
+    drop
+    dropif $c
+    puts [expr {[regexp b $c b] + $b}]
+}
+p [lindex $argv 0]
+
+## lost 853 top {'v227': False, 'p10rb': True, 'p10b1': False}
+set z 0
+set c [lindex $argv 0]
+set l {1 2}; if {[llength $l] > 1} {look b}
+puts [expr {[regexp b $c b] + $b}]
+
+## lost 3412 top {'v227': False, 'p10rb': True, 'p10b1': False}
+set z 0
+set c [lindex $argv 0]
+lmap k {} {maybe b $c}
+puts [expr {[regexp b $c b] + $b}]
+if {$b eq {}} {puts 1}
+
+## lost 220 top {'v227': False, 'p10rb': True, 'p10b1': False}
+set z 0
+set c [lindex $argv 0]
+set l {1 2}; if {[llength $l] > 1} {setter d}
+return [expr {[scan $c %c b] + $b}]
+
+## lost 3340 top {'v227': False, 'p10rb': True, 'p10b1': False}
+set z 0
+set c [lindex $argv 0]
+set b 1; unset b
+catch [list set z $c]
+set d 1
+puts [expr {[regexp b $c b] + $b}]
+
+## lost 2442 proc {'v227': False, 'p10rb': True, 'p10b1': False}
+proc p {c} {
+    set z 0
+    set f 0; if {$f} {fail}
+    return [expr {[scan $c %c b] + $b}]
+}
+p [lindex $argv 0]
+
+## lost 190 top {'v227': False, 'p10rb': True, 'p10b1': False}
+set z 0
+set c [lindex $argv 0]
+maybe b $c
+puts [expr {[info exists b] ? $b : 0}]
+puts [expr {[regexp b $c b] + $b}]
+
+## lost 3561 proc {'v227': False, 'p10rb': True, 'p10b1': False}
+proc p {c} {
+    set z 0
+    set f 0; if {$f} {error $c}
+    puts [expr {[regexp b $c b] + $b}]
+}
+p [lindex $argv 0]
+
+## lost 4264 top {'v227': False, 'p10rb': True, 'p10b1': False}
+set z 0
+set c [lindex $argv 0]
+set l {}; if {[llength $l] > 1} {array set b {x 1}}
+puts [expr {[regexp b $c b] + $b}]
+
+## lost 1959 proc {'v227': False, 'p10rb': True, 'p10b1': False}
+proc p {c} {
+    set z 0
+    catch {{*}[list variable d]}
+    return [expr {[scan $c %c b] + $b}]
+}
+p [lindex $argv 0]
+
+## lost 975 proc {'v227': False, 'p10rb': True, 'p10b1': False}
+proc p {c} {
+    set z 0
+    foreach k [list] {maybe b $c}
+    return [expr {[scan $c %c b] + $b}]
+}
+p [lindex $argv 0]
+
+## lost 1474 top {'v227': False, 'p10rb': True, 'p10b1': False}
+set z 0
+set c [lindex $argv 0]
+if {$c eq 1} {scan $c %d b}
+set b 1; unset b
+return [expr {[scan $c %c b] + $b}]
+log a $b
+
+## lost 2761 top {'v227': False, 'p10rb': True, 'p10b1': False}
+set z 0
+set c [lindex $argv 0]
+namespace eval :: [list [namespace which dict] set d a 1]
+puts [expr {[regexp b $c b] + $b}]
+
+## lost 2889 proc {'v227': False, 'p10rb': True, 'p10b1': False}
+proc p {c} {
+    set z 0
+    after 0 [list run {dict set b a 1}]
+    puts [expr {[regexp b $c b] + $b}]
+}
+p [lindex $argv 0]
+
+## lost 129 proc {'v227': False, 'p10rb': True, 'p10b1': False}
+proc p {c} {
+    set z 0
+    foreach k [list] {regexp {^(.)$} $c d}
+    puts [expr {[regexp b $c b] + $b}]
+}
+p [lindex $argv 0]
+
+## lost 337 top {'v227': False, 'p10rb': True, 'p10b1': False}
+set z 0
+set c [lindex $argv 0]
+namespace eval :: [list namespace eval :: {string length $c}]
+puts [expr {[regexp b $c b] + $b}]
+
+## lost 2680 top {'v227': False, 'p10rb': True, 'p10b1': False}
+set z 0
+set c [lindex $argv 0]
+dict for {i j} [list 1 $c] [list if {$c eq 1} {lassign {1} d}]
+return [expr {[scan $c %c b] + $b}]
+
+## lost 3348 proc {'v227': False, 'p10rb': True, 'p10b1': False}
+proc p {c} {
+    set z 0
+    drop
+    set f 0; if {$f} {scan $c %d b}
+    puts [expr {[regexp b $c b] + $b}]
+}
+p [lindex $argv 0]
+
+## lost 4449 proc {'v227': False, 'p10rb': True, 'p10b1': False}
+proc p {c} {
+    set z 0
+    foreach k [lrange {1 2} 5 end] {puts $c}
+    puts [expr {[regexp b $c b] + $b}]
+}
+p [lindex $argv 0]
+
+## lost 3847 top {'v227': False, 'p10rb': True, 'p10b1': False}
+set z 0
+set c [lindex $argv 0]
+if {$c eq 1} [list incr z]
+set l {}; if {[llength $l] > 1} {look b}
+puts [expr {[regexp b $c b] + $b}]
+
+## lost 3213 proc {'v227': False, 'p10rb': True, 'p10b1': False}
+proc p {c} {
+    set z 0
+    set b 1; unset b
+    puts $c
+    {*}[list puts $c]
+    puts [expr {[regexp b $c b] + $b}]
+}
+p [lindex $argv 0]
+
+## lost 1095 proc {'v227': False, 'p10rb': True, 'p10b1': False}
+proc p {c} {
+    set z 0
+    try [list switch -- $c 1 {early d $c}] on error m {}
+    return [expr {[scan $c %c b] + $b}]
+}
+p [lindex $argv 0]
+
+## lost 2728 top {'v227': False, 'p10rb': True, 'p10b1': False}
+set z 0
+set c [lindex $argv 0]
+foreach k {} {lassign {1} b}
+return [expr {[scan $c %c b] + $b}]
+puts [list [if {$c eq {b}} {scan $c %c b}] $b]
+
+## lost 492 proc {'v227': False, 'p10rb': True, 'p10b1': False}
+proc p {c} {
+    set z 0
+    set b 1; unset b
+    set b 1; drop
+    set b 1; unset b
+    puts [expr {[regexp b $c b] + $b}]
+}
+p [lindex $argv 0]
+
+## lost 639 proc {'v227': False, 'p10rb': True, 'p10b1': False}
+proc p {c} {
+    set z 0
+    {*}[list log b]
+    set f 0; if {$f} {fail}
+    return [expr {[scan $c %c b] + $b}]
+    puts $b
+}
+p [lindex $argv 0]
+
+## lost 762 proc {'v227': False, 'p10rb': True, 'p10b1': False}
+proc p {c} {
+    set z 0
+    set l {}; if {[llength $l] > 1} {append d x}
+    puts [expr {[regexp b $c b] + $b}]
+    puts $b
+}
+p [lindex $argv 0]
+
+## lost 138 proc {'v227': False, 'p10rb': True, 'p10b1': False}
+proc p {c} {
+    set z 0
+    foreach k {} {setter d}
+    if {$c eq 1} {dict set b a 1}
+    return [expr {[scan $c %c b] + $b}]
+}
+p [lindex $argv 0]
+
+## lost 4120 top {'v227': False, 'p10rb': True, 'p10b1': False}
+set z 0
+set c [lindex $argv 0]
+foreach k [list] {early b $c}
+try [list namespace eval :: {incr d}] on error m {}
+return [expr {[scan $c %c b] + $b}]
+
+## lost 2277 proc {'v227': False, 'p10rb': True, 'p10b1': False}
+proc p {c} {
+    set z 0
+    set b 1; unset b
+    eval [list eval [list string length $c]]
+    puts [expr {[regexp b $c b] + $b}]
+}
+p [lindex $argv 0]
+
+## lost 2187 proc {'v227': False, 'p10rb': True, 'p10b1': False}
+proc p {c} {
+    set z 0
+    {*}[list global b]
+    set l {}; if {[llength $l] > 1} {set z $c}
+    puts [expr {[regexp b $c b] + $b}]
+}
+p [lindex $argv 0]
+
+## lost 1620 proc {'v227': False, 'p10rb': True, 'p10b1': False}
+proc p {c} {
+    set z 0
+    lmap k {} [list eval [list incr z]]
+    set f 0; if {$f} {setter b}
+    puts [expr {[regexp b $c b] + $b}]
+}
+p [lindex $argv 0]
+
+## lost 3709 top {'v227': False, 'p10rb': True, 'p10b1': False}
+set z 0
+set c [lindex $argv 0]
+catch {uplevel #0 {unset -nocomplain b}}
+set f 0; if {$f} {unset -nocomplain b}
+set b 1; unset b
+return [expr {[scan $c %c b] + $b}]
+
+## lost 3582 proc {'v227': False, 'p10rb': True, 'p10b1': False}
+proc p {c} {
+    set z 0
+    switch $c 1 [list eval [list maybe d $c]] default [list eval [list set z 1]]
+    return [expr {[scan $c %c b] + $b}]
+}
+p [lindex $argv 0]
+
+## lost 960 proc {'v227': False, 'p10rb': True, 'p10b1': False}
+proc p {c} {
+    set z 0
+    uplevel 0 [list lassign {1} d]
+    set f 0; if {$f} {dict set b a 1}
+    set z $c
+    puts [expr {[regexp b $c b] + $b}]
+}
+p [lindex $argv 0]
+
+## lost 2207 test {'v227': False, 'p10rb': True, 'p10b1': False}
+package require tcltest
+set c [lindex $argv 0]
+set z 0
+tcltest::test a-2 {} -body {
+    foreach k {} {fail}
+    puts [expr {[regexp b $c b] + $b}]
+} -match glob -result *
+
+## lost 3120 proc {'v227': False, 'p10rb': True, 'p10b1': False}
+proc p {c} {
+    set z 0
+    set b 1; unset b
+    foreach k [list] {early b $c}
+    after 0 [list append b x]
+    return [expr {[scan $c %c b] + $b}]
+}
+p [lindex $argv 0]
+
+## lost 2715 proc {'v227': False, 'p10rb': True, 'p10b1': False}
+proc p {c} {
+    set z 0
+    foreach k [list] {log b}
+    set l {}; if {[llength $l] > 1} {error $c}
+    return [expr {[scan $c %c b] + $b}]
+    puts $b
+}
+p [lindex $argv 0]
+
+## lost 2952 proc {'v227': False, 'p10rb': True, 'p10b1': False}
+proc p {c} {
+    set z 0
+    set b 1; unset b
+    catch [concat [list unset -nocomplain b]]
+    set b 1; unset b
+    return [expr {[scan $c %c b] + $b}]
+}
+p [lindex $argv 0]
+
+## lost 1843 top {'v227': False, 'p10rb': True, 'p10b1': False}
+set z 0
+set c [lindex $argv 0]
+if {$c eq 1} {eval [list uplevel 0 {set z $c}]} else {eval [list eval [list incr z]]}
+if {$c eq 1} {maybe d $c}
+puts [expr {[regexp b $c b] + $b}]
+
+## lost 1413 proc {'v227': False, 'p10rb': True, 'p10b1': False}
+proc p {c} {
+    set z 0
+    set b 1; unset b
+    namespace eval :: [list set z $c]
+    namespace eval :: [list scan $c %d b]
+    puts [expr {[regexp b $c b] + $b}]
+}
+p [lindex $argv 0]
+
+## lost 2301 proc {'v227': False, 'p10rb': True, 'p10b1': False}
+proc p {c} {
+    set z 0
+    set b 1; unset b
+    set d 1; {*}[list unset d]
+    return [expr {[scan $c %c b] + $b}]
+    puts [expr {[regexp {^.$} $c b] || $b eq {}}]
+}
+p [lindex $argv 0]
+
+## lost 1491 proc {'v227': False, 'p10rb': True, 'p10b1': False}
+proc p {c} {
+    set z 0
+    switch $c 1 [list global b] default [list uplevel 0 {puts $c}]
+    after 0 [list uplevel 0 {global b}]
+    puts [expr {[regexp b $c b] + $b}]
+}
+p [lindex $argv 0]
+
+## lost 2896 top {'v227': False, 'p10rb': True, 'p10b1': False}
+set z 0
+set c [lindex $argv 0]
+after 0 [list if {$c eq 1} {incr z}]
+switch $c 1 [list uplevel 0 {dict set d a 1}] default {log $c}
+set f 1; if {$f} {look d}
+puts [expr {[regexp b $c b] + $b}]
+
+## lost 2991 proc {'v227': False, 'p10rb': True, 'p10b1': False}
+proc p {c} {
+    set z 0
+    set f 0; if {$f} {scan $c %d b}
+    set d 1; {*}[list unset d]
+    catch [list if {$c eq 1} {puts $c}]
+    return [expr {[scan $c %c b] + $b}]
+}
+p [lindex $argv 0]
+
+## lost 849 proc {'v227': False, 'p10rb': True, 'p10b1': False}
+proc p {c} {
+    set z 0
+    set b 1; unset b
+    set f 0; if {$f} {return 1}
+    namespace eval :: [list run {unset -nocomplain b}]
+    return [expr {[scan $c %c b] + $b}]
+}
+p [lindex $argv 0]
+
+## lost 1384 top {'v227': False, 'p10rb': True, 'p10b1': False}
+set z 0
+set c [lindex $argv 0]
+foreach k {} {set b 1}
+set b 1; catch [list unset b]
+set b 1; catch [list unset b]
+puts [list [if {$c eq {b}} {scan $c %c b}] $b]
+return [expr {[scan $c %c b] + $b}]
+
+## lost 452 test {'v227': False, 'p10rb': True, 'p10b1': False}
+package require tcltest
+set c [lindex $argv 0]
+set z 0
+tcltest::testConstraint foo 1
+tcltest::test a-2 {} -body {
+    set d 1; unset d
+    puts [expr {[regexp b $c b] + $b}]
+} -match glob -result *
+
+## lost 841 top {'v227': False, 'p10rb': True, 'p10b1': False}
+set z 0
+set c [lindex $argv 0]
+if {$c eq 1} [list if {$c eq 1} {return 1}]
+foreach k {1 2} [list switch -- $c 1 {puts $c}]
+return [expr {[scan $c %c b] + $b}]
+puts [expr {[info exists b] ? $b : 0}]
+
+## lost 461 test {'v227': False, 'p10rb': True, 'p10b1': False}
+package require tcltest
+set c [lindex $argv 0]
+set z 0
+tcltest::testConstraint foo 1
+tcltest::test a-2 {} -body {
+    dict for {i j} [list 1 $c] {log b}
+    puts [expr {[regexp b $c b] + $b}]
+} -match glob -result *
+
+## lost 2571 proc {'v227': False, 'p10rb': True, 'p10b1': False}
+proc p {c} {
+    set z 0
+    if {$c eq 1} {eval [list if {$c eq 1} {array set b {x 1}}]} else {eval [list namespace eval :: {incr z}]}
+    set b 1; unset b
+    return [expr {[scan $c %c b] + $b}]
+}
+p [lindex $argv 0]
+
+## lost 3060 proc {'v227': True, 'p10rb': True, 'p10b1': False}
+proc p {c} {
+    set z 0
+    set b 1; unset b
+    catch {{*}[list variable b]}
+    dict for {i j} [list 1 $c] {incr z}
+    puts [list [if {$c eq {b}} {scan $c %c b}] $b]
+    return [log $c; list $b]
+}
+p [lindex $argv 0]
+
+## lost 3755 test {'v227': False, 'p10rb': True, 'p10b1': False}
+package require tcltest
+set c [lindex $argv 0]
+set z 0
+tcltest::testConstraint foo 1
+tcltest::test a-2 {} -body {
+    foreach k [lrange {1 2} 5 end] {global d}
+    return [expr {[scan $c %c b] + $b}]
+} -match glob -result *
+
+## lost 3524 test {'v227': False, 'p10rb': True, 'p10b1': False}
+package require tcltest
+set c [lindex $argv 0]
+set z 0
+tcltest::test a-2 {} -body {
+    set f 0; if {$f} {array set b {x 1}}
+    set l {}; if {[llength $l] > 1} {append b x}
+    puts [expr {[regexp b $c b] + $b}]
+} -match glob -result *
+
+## lost 2657 test {'v227': False, 'p10rb': True, 'p10b1': False}
+package require tcltest
+set c [lindex $argv 0]
+set z 0
+tcltest::testConstraint foo 1
+tcltest::test a-2 {} -constraints foo -body {
+    set d 1; unset d
+    set d 1; {*}[list unset d]
+    puts [expr {[regexp b $c b] + $b}]
+} -match glob -result *
+
+## lost 4208 test {'v227': False, 'p10rb': True, 'p10b1': False}
+package require tcltest
+set c [lindex $argv 0]
+set z 0
+tcltest::test a-2 {} -body {
+    switch $c 1 [list uplevel 0 {append b x}] default [list log $c]
+    return [expr {[scan $c %c b] + $b}]
+    puts [list [set q $c] $b]
+} -match glob -result *
+
+## lost 1442 test {'v227': False, 'p10rb': True, 'p10b1': False}
+package require tcltest
+set c [lindex $argv 0]
+set z 0
+tcltest::test a-1 {} -constraints foo -body {set b 1} -match glob -result *
+tcltest::test a-2 {} -body {
+    lmap k {} "setter b"
+    puts [expr {[regexp b $c b] + $b}]
+    expr {$b + 1}
+} -match glob -result *
+
+## lost 380 test {'v227': False, 'p10rb': True, 'p10b1': False}
+package require tcltest
+set c [lindex $argv 0]
+set z 0
+tcltest::testConstraint foo 1
+tcltest::test a-1 {} -constraints foo -body {set d 1} -match glob -result *
+tcltest::test a-2 {} -constraints foo -body {
+    catch {{*}[list fail]}
+    return [expr {[scan $c %c b] + $b}]
+} -match glob -result *
+
+## lost 4496 test {'v227': False, 'p10rb': True, 'p10b1': False}
+package require tcltest
+set c [lindex $argv 0]
+set z 0
+tcltest::testConstraint foo 1
+tcltest::test a-2 {} -body {
+    run2 {array set d {x 1}}
+    switch -- $c [list 1 {scan $c %d d} default {log}]
+    set b 1; unset b
+    return [expr {[scan $c %c b] + $b}]
+    set y [set q 1; string length $b]
+} -match glob -result *
+
+## lost 3116 test {'v227': False, 'p10rb': True, 'p10b1': False}
+package require tcltest
+set c [lindex $argv 0]
+set z 0
+set on 0
+if {$on} {tcltest::testConstraint foo 0} else {tcltest::testConstraint foo 1}
+tcltest::test a-2 {} -body {
+    set l {}; if {[llength $l] > 1} {foreach d {1 2} {}}
+    set d 1; {*}[list unset d]
+    return [expr {[scan $c %c b] + $b}]
+} -match glob -result *
+
+## lost 254 test {'v227': False, 'p10rb': True, 'p10b1': False}
+package require tcltest
+set c [lindex $argv 0]
+set z 0
+set on 0
+if {$on} {tcltest::testConstraint foo 0} else {tcltest::testConstraint foo 1}
+tcltest::test a-1 {} -constraints foo -body {unset -nocomplain b} -match glob -result *
+tcltest::test a-2 {} -constraints foo -body {
+    uplevel 0 {lassign {1} d}
+    set f 1; if {$f} {incr z}
+    catch {{*}[list maybe b $c]}
+    return [expr {[scan $c %c b] + $b}]
+} -match glob -result *
+
+## newfalse 2404 top {'v227': False, 'p10rb': False, 'p10b1': True}
+set z 0
+set c [lindex $argv 0]
+catch {{*}[list foreach b {1 2} {}]}
+log a $b
+
+## newfalse 4312 top {'v227': False, 'p10rb': False, 'p10b1': True}
+set z 0
+set c [lindex $argv 0]
+uplevel #0 [list uplevel 0 {incr z}]
+catch {{*}[list append b x]}
+puts $b
+
+## newfalse 1827 proc {'v227': True, 'p10rb': False, 'p10b1': True}
+proc p {c} {
+    set z 0
+    if {$c eq 1} {error $c}
+    time [concat fail] 1
+    puts $b
+}
+p [lindex $argv 0]
+
+## newfalse 3507 proc {'v227': True, 'p10rb': False, 'p10b1': True}
+proc p {c} {
+    set z 0
+    set f 1; if {$f} {fail}
+    return [set q 1; string length $b]
+}
+p [lindex $argv 0]
+
+## newfalse 1852 top {'v227': True, 'p10rb': False, 'p10b1': True}
+set z 0
+set c [lindex $argv 0]
+try [list uplevel 0 {return 1}] on error m {} finally [list run {puts $c}]
+puts $b
+
+## newfalse 1408 top {'v227': True, 'p10rb': False, 'p10b1': True}
+set z 0
+set c [lindex $argv 0]
+set f 0; if {$f} {set b 1}
+catch {{*}[list dict set b a 1]}
+return [log $c; list $b]
+
+## newfalse 1737 proc {'v227': True, 'p10rb': False, 'p10b1': True}
+proc p {c} {
+    set z 0
+    eval [list fail]
+    catch {uplevel #0 [list setu b]}
+    expr {$b + 1}
+}
+p [lindex $argv 0]
+
+## newfalse 460 top {'v227': True, 'p10rb': False, 'p10b1': True}
+set z 0
+set c [lindex $argv 0]
+lmap k {} [list run {look b}]
+namespace eval :: {set b 1}
+puts [list [set q $c] $b]
+puts $b
+
+## newfalse 2790 proc {'v227': True, 'p10rb': False, 'p10b1': True}
+proc p {c} {
+    set z 0
+    set b 1; unset b
+    catch {{*}[list dict set b a 1]}
+    set y [set q 1; string length $b]
+}
+p [lindex $argv 0]
+
+## newfalse 631 top {'v227': True, 'p10rb': False, 'p10b1': True}
+set z 0
+set c [lindex $argv 0]
+catch {uplevel #0 {setter b}}
+catch {uplevel #0 [list eval [list log b]]}
+catch [list run {fail}]
+expr {$b + 1}
+
+## newfalse 1147 top {'v227': False, 'p10rb': False, 'p10b1': True}
+set z 0
+set c [lindex $argv 0]
+set b 1; unset b
+set b 1; {*}[list unset b]
+try {dict set b a 1} trap {X} {m o} {} on error m {}
+puts $b
+puts $b
+
+## newfalse 345 proc {'v227': True, 'p10rb': False, 'p10b1': True}
+proc p {c} {
+    set z 0
+    catch {{*}[list fail]}
+    array set d {x 1}
+    set d 1
+    return [set q 1; string length $b]
+}
+p [lindex $argv 0]
+
+## newfalse 3166 top {'v227': True, 'p10rb': False, 'p10b1': True}
+set z 0
+set c [lindex $argv 0]
+set l {1 2}; if {[llength $l] > 1} {lappend b 1}
+foreach k [list] [list run {variable b}]
+puts [list [set q $c] $b]
+
+## newfalse 684 proc {'v227': True, 'p10rb': False, 'p10b1': True}
+proc p {c} {
+    set z 0
+    catch {uplevel #0 [list incr b]}
+    rung [list if {$c eq 1} {log b}]
+    set y [set q 1; string length $b]
+}
+p [lindex $argv 0]
+
+## newfalse 2637 proc {'v227': False, 'p10rb': False, 'p10b1': True}
+proc p {c} {
+    set z 0
+    set f 0; if {$f} {error $c}
+    uplevel #0 [list if {$c eq 1} {scan $c %d b}]
+    puts [list [set q $c] $b]
+}
+p [lindex $argv 0]
+
+## newfalse 2308 top {'v227': False, 'p10rb': False, 'p10b1': True}
+set z 0
+set c [lindex $argv 0]
+eval [list switch $c [list 0 {return 1} default {log}]]
+catch {lassign {1} b}
+catch {eval [list maybe d $c]}
+set y [set q 1; string length $b]
+
+## newfalse 1896 proc {'v227': True, 'p10rb': False, 'p10b1': True}
+proc p {c} {
+    set z 0
+    while 1 {catch {lassign {1} b}; break}
+    rung [list run {lassign {1} b}]
+    catch [concat incr z] m
+    puts [list [set q $c] $b]
+}
+p [lindex $argv 0]
+
+## newfalse 4238 test {'v227': False, 'p10rb': False, 'p10b1': True}
+package require tcltest
+set c [lindex $argv 0]
+set z 0
+tcltest::test a-2 {} -body {
+    set b 1; drop
+    set b 1; drop
+    puts [expr {[info exists b] && $b ne {}}]
+} -match glob -result *
+
+## newfalse 1031 test {'v227': False, 'p10rb': False, 'p10b1': True}
+package require tcltest
+set c [lindex $argv 0]
+set z 0
+tcltest::test a-2 {} -constraints foo -body {
+    set f 0; if {$f} {maybe b $c}
+    foreach k {} {puts $c}
+    puts $b
+} -match glob -result *
+
+## newfalse 4129 top {'v227': True, 'p10rb': False, 'p10b1': True}
+set z 0
+set c [lindex $argv 0]
+switch $c 1 [list uplevel 0 {set z $c}] default [list run {set z 1}]
+try {append b x} trap {X} {m o} {} on error m {}
+set l {}; if {[llength $l] > 1} {lappend b 1}
+puts $b
+
+## newfalse 4104 proc {'v227': True, 'p10rb': False, 'p10b1': True}
+proc p {c} {
+    set z 0
+    namespace eval :: [list run {puts $c}]
+    foreach k {1 2} [list namespace eval :: {return 1}]
+    switch $c 1 [concat lappend d 1] default [list namespace eval :: {puts $c}]
+    puts $b
+}
+p [lindex $argv 0]
+
+## newfalse 1510 top {'v227': False, 'p10rb': False, 'p10b1': True}
+set z 0
+set c [lindex $argv 0]
+set l {1 2}; if {[llength $l] > 1} {lappend b 1}
+while 1 {catch [list [namespace which early] b $c]; break}
+uplevel #0 [list namespace eval :: {setu b}]
+puts [list [set q $c] $b]
+puts [expr {[info exists b] ? $b : 0}]
+
+## newfalse 1158 proc {'v227': False, 'p10rb': False, 'p10b1': True}
+proc p {c} {
+    set z 0
+    foreach k {1 2} [list return 1]
+    switch $c 1 {unset -nocomplain b} default [concat [list incr z]]
+    dict for {i j} [list 1 $c] [list run {look b}]
+    puts [expr {[regexp {^.$} $c b] || $b eq {}}]
+}
+p [lindex $argv 0]
+
+## newfalse 4314 proc {'v227': True, 'p10rb': False, 'p10b1': True}
+proc p {c} {
+    set z 0
+    try {foreach b {1 2} {}} on error m {}
+    catch {eval [list [namespace which incr] z]}
+    set l {}; if {[llength $l] > 1} {early b $c}
+    puts [expr {[info exists b] ? $b : 0}]
+    return [set q 1; string length $b]
+}
+p [lindex $argv 0]
+
+## newfalse 2913 proc {'v227': True, 'p10rb': False, 'p10b1': True}
+proc p {c} {
+    set z 0
+    time [list append b x] 1
+    namespace eval :: [list namespace eval :: {setu b}]
+    switch -- $c [list 1 {dict set b a 1} default {log}]
+    puts [list [if {$c eq {b}} {scan $c %c b}] $b]
+    return [set q 1; string length $b]
+}
+p [lindex $argv 0]
+
+## newfalse 1295 test {'v227': False, 'p10rb': False, 'p10b1': True}
+package require tcltest
+set c [lindex $argv 0]
+set z 0
+set on 0
+if {$on} {tcltest::testConstraint foo 0} else {tcltest::testConstraint foo 1}
+tcltest::test a-2 {} -body {
+    regexp {^(.)$} $c b
+    set b 1; drop
+    puts [expr {[info exists b] ? $b : 0}]
+} -match glob -result *
+
+## newfalse 1498 top {'v227': False, 'p10rb': False, 'p10b1': True}
+set z 0
+set c [lindex $argv 0]
+try {append b x} trap {X} {m o} {} on error m {}
+if {$c eq 1} {eval [concat foreach b {1 2} {}]} else {eval [concat incr z]}
+if {$c eq 1} {eval [list switch $c [list 0 {set d 1} default {log}]]} else {eval [list puts $c]}
+return [set q 1; string length $b]
+
+## newfalse 1319 test {'v227': False, 'p10rb': False, 'p10b1': True}
+package require tcltest
+set c [lindex $argv 0]
+set z 0
+tcltest::test a-2 {} -body {
+    try [list namespace eval :: {variable b}] on error m {} finally [list switch $c [list 0 {incr z} default {log}]]
+    set b 1; drop
+    puts [expr {[info exists b] && $b ne {}}]
+} -match glob -result *
+
+## newfalse 3443 test {'v227': False, 'p10rb': False, 'p10b1': True}
+package require tcltest
+set c [lindex $argv 0]
+set z 0
+set on 0
+if {$on} {tcltest::testConstraint foo 0} else {tcltest::testConstraint foo 1}
+tcltest::test a-2 {} -body {
+    catch {{*}[list puts $c]}
+    try {set z $c} trap {X} {m o} {} on error m {}
+    drop
+    puts [expr {[info exists b] ? $b : 0}]
+} -match glob -result *
+
