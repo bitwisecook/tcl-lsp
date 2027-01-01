@@ -7532,21 +7532,6 @@ fn list_literal_nonempty(
     !crate::tcl_expr_eval::split_tcl_list(text, rules).is_empty()
 }
 
-/// Whether a `foreach` or `lmap` surely never runs its body: each of its lists
-/// is written empty.
-pub(crate) fn foreach_never_runs(stmt: &Statement) -> bool {
-    matches!(stmt, Statement::Foreach {
-        iterators,
-        is_array_iteration: false,
-        is_file_iteration: false,
-        ..
-    } if !iterators.is_empty() && iterators.iter().all(|it| {
-        it.list_arg
-            .bytes()
-            .all(|byte| matches!(byte, b' ' | b'\t'..=b'\r'))
-    }))
-}
-
 /// True when a `foreach`/`lmap` provably iterates ≥1 time.
 ///
 /// `foreach` runs `max` over its iterator groups, so *any* non-empty iterator
@@ -7575,6 +7560,54 @@ pub(crate) fn foreach_runs_at_least_once(
 }
 
 impl CfgBuilder<'_> {
+    /// Whether a `foreach` or `lmap` surely never runs its body: each of its
+    /// lists is written empty, or is a command that gives an empty one (`[list]`).
+    pub(crate) fn foreach_never_runs(&self, stmt: &Statement) -> bool {
+        let Statement::Foreach {
+            iterators,
+            is_array_iteration: false,
+            is_file_iteration: false,
+            span,
+            ..
+        } = stmt
+        else {
+            return false;
+        };
+        let blank = |text: &str| {
+            text.bytes()
+                .all(|byte| matches!(byte, b' ' | b'\t'..=b'\r'))
+        };
+        !iterators.is_empty()
+            && iterators.iter().all(|it| {
+                blank(&it.list_arg)
+                    || (!it.list_braced
+                        && self.gives(&it.list_arg, *span).is_some_and(|v| blank(&v)))
+            })
+    }
+
+    /// The value of `word`, one command in brackets of the statement at `span`,
+    /// where its text decides it.
+    fn gives(&self, word: &str, span: Span) -> Option<String> {
+        let script = word.strip_prefix('[')?.strip_suffix(']')?;
+        let bindings = self.bindings_before_call(span);
+        crate::const_subst::ConstSubstCtx {
+            registry: self.registry,
+            resolution_namespace: "::",
+            version: (self.registry.profile())
+                .and_then(tcl_dialect::DialectProfile::const_fold_version),
+            defining_class: None,
+            trusts: &|head| {
+                bindings
+                    .resolved_embedded_head(head, &self.invocation_namespace)
+                    .is_some_and(|target| target.prepended.is_empty())
+            },
+            lookup_var: &|_| None,
+            availability: None,
+            source_encoding: None,
+        }
+        .fold_cmd_subst(script)
+    }
+
     /// Names a non-`AssignConst` init statement may write.  `None` means "can't
     /// tell" — the caller then drops *all* constant bindings (a write it can't
     /// characterise might clobber any of them).

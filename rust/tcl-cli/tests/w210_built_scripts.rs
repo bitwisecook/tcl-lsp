@@ -247,3 +247,123 @@ fn w210_in_the_handlers_of_a_computed_try_3743() {
     check_reports(&["8.6", "9.0", "9.1"], CASES);
     check_runs("8.6", CASES);
 }
+
+#[test]
+fn w210_after_a_test_calls_what_unsets_3471() {
+    const CASES: &[Case] = &[
+        right(
+            "package require tcltest\nproc drop {} {unset -nocomplain ::x}\ntcltest::test a {} -body {set x 1; drop; set x} -result 1",
+            &["x"],
+        ),
+        right(
+            "package require tcltest\nproc drop {} {global x; unset -nocomplain x}\ntcltest::test a {} -body {set x 1; drop; set x} -result 1",
+            &["x"],
+        ),
+        right(
+            "package require tcltest\nproc drop {} {variable x; unset -nocomplain x}\ntcltest::test a {} -body {set x 1; drop; set x} -result 1",
+            &["x"],
+        ),
+        right(
+            "package require tcltest\nproc drop {} {if {[info exists ::q]} {unset -nocomplain ::x}}\ntcltest::test a {} -body {set x 1; drop; set x} -result 1",
+            &[],
+        ),
+        right(
+            "package require tcltest\nset q 1\nproc drop {} {if {[info exists ::q]} return; unset -nocomplain ::x}\ntcltest::test a {} -body {set x 1; drop; set x} -result 1",
+            &[],
+        ),
+        right(
+            "package require tcltest\nproc drop {} {unset -nocomplain ::x; set ::x 2}\ntcltest::test a {} -body {set x 1; drop; set x} -result 1",
+            &[],
+        ),
+        right(
+            "package require tcltest\nproc drop {} {unset -nocomplain ::x; mk}\nproc mk {} {set ::x 4}\ntcltest::test a {} -body {set x 1; drop; set x} -result 1",
+            &[],
+        ),
+        right(
+            "package require tcltest\nproc drop {} {unset -nocomplain ::x}\nproc drop {} {}\ntcltest::test a {} -body {set x 1; drop; set x} -result 1",
+            &[],
+        ),
+        right(
+            "package require tcltest\nproc drop {} {unset -nocomplain ::x}\ntcltest::test a {} -body {set x 1; drop; set x 3; set x} -result 3",
+            &[],
+        ),
+        missed(
+            "package require tcltest\nproc drop {} {uplevel 1 {unset -nocomplain x}}\ntcltest::test a {} -body {set x 1; drop; set x} -result 1",
+            &["x"],
+        ),
+    ];
+    check(CASES);
+}
+
+#[test]
+fn w210_after_a_constraint_a_known_condition_chooses_3471() {
+    const CASES: &[Case] = &[
+        right(
+            "package require tcltest\nset on 0\nif {$on} {tcltest::testConstraint c [info exists x]} else {tcltest::testConstraint c 1}\ntcltest::test a {} -constraints c -body {set x} -result 1",
+            &["x"],
+        ),
+        right(
+            "package require tcltest\nset on 1\nif {$on} {tcltest::testConstraint c [info exists x]} else {tcltest::testConstraint c 1}\ntcltest::test a {} -constraints c -body {set x} -result 1",
+            &[],
+        ),
+        right(
+            "package require tcltest\nset on 0\nif {!$on} {tcltest::testConstraint c 1} else {tcltest::testConstraint c [info exists x]}\ntcltest::test a {} -constraints c -body {set x} -result 1",
+            &["x"],
+        ),
+        right(
+            "package require tcltest\nset m a\nif {$m eq {b}} {tcltest::testConstraint c [info exists x]} else {tcltest::testConstraint c 1}\ntcltest::test a {} -constraints c -body {set x} -result 1",
+            &["x"],
+        ),
+        right(
+            "package require tcltest\nset on 0\nset on 1\nif {$on} {tcltest::testConstraint c [info exists x]} else {tcltest::testConstraint c 1}\ntcltest::test a {} -constraints c -body {set x} -result 1",
+            &[],
+        ),
+        right(
+            "package require tcltest\nset on 0\nset v on\nset $v 1\nif {$on} {tcltest::testConstraint c [info exists x]} else {tcltest::testConstraint c 1}\ntcltest::test a {} -constraints c -body {set x} -result 1",
+            &[],
+        ),
+        right(
+            "package require tcltest\nset on 0\nset s {set on 1}\neval $s\nif {$on} {tcltest::testConstraint c [info exists x]} else {tcltest::testConstraint c 1}\ntcltest::test a {} -constraints c -body {set x} -result 1",
+            &[],
+        ),
+        right(
+            "package require tcltest\nset on 0\nproc mk {} {set ::on 1}\nmk\nif {$on} {tcltest::testConstraint c [info exists x]} else {tcltest::testConstraint c 1}\ntcltest::test a {} -constraints c -body {set x} -result 1",
+            &[],
+        ),
+        right(
+            "package require tcltest\nset on 0\nproc mk args {set ::on 1}\ntrace variable on r mk\nif {$on} {tcltest::testConstraint c [info exists x]} else {tcltest::testConstraint c 1}\ntcltest::test a {} -constraints c -body {set x} -result 1",
+            &[],
+        ),
+        right(
+            "package require tcltest\nset on 0\nupvar 0 on z\nset z 1\nif {$on} {tcltest::testConstraint c [info exists x]} else {tcltest::testConstraint c 1}\ntcltest::test a {} -constraints c -body {set x} -result 1",
+            &[],
+        ),
+        right(
+            "package require tcltest\nset on 0\nset x 1\nif {$on} {tcltest::testConstraint c [info exists x]} else {tcltest::testConstraint c 1}\ntcltest::test a {} -constraints c -body {set x} -result 1",
+            &[],
+        ),
+    ];
+    check(CASES);
+}
+
+#[test]
+fn w210_after_a_loop_over_an_empty_list_3471() {
+    const CASES: &[Case] = &[
+        right("proc p {} {foreach v [list] {set x 1}; puts $x}\np", &["x"]),
+        right(
+            "proc p {} {foreach {a b} [list] {set x 1}; puts $x}\np",
+            &["x"],
+        ),
+        right(
+            "proc p {} {foreach v [lrange {} 0 0] {set x 1}; puts $x}\np",
+            &["x"],
+        ),
+        right("foreach v [list] {set x 1}\nputs $x", &["x"]),
+        right("proc p {} {foreach v [list 1] {set x 1}; puts $x}\np", &[]),
+        right(
+            "proc p {} {foreach v [list] w [list 1] {set x 1}; puts $x}\np",
+            &[],
+        ),
+    ];
+    check(CASES);
+}

@@ -62,7 +62,7 @@ use crate::segmenter::{
     SegmentedCommand, flatten_case_list_clauses, segment_commands_with_offset_and_config,
 };
 use crate::tcl_expr_eval::{
-    ConditionReading, Env, FoldPolicy, PlaceFact, TclValue, condition_edge_facts,
+    ConditionReading, Env, EnvValue, FoldPolicy, PlaceFact, TclValue, condition_edge_facts,
     constant_condition, eval_tcl_expr_with_policy,
 };
 use crate::unseen_effects::site_precedes;
@@ -459,6 +459,8 @@ pub(in crate::analyser::diagnostics) struct GuardCache {
     index: OnceCell<Index>,
     /// The variables each definer rests on, by its place in the index.
     rests_on: RefCell<FxHashMap<usize, Rc<Names>>>,
+    /// Whether the values of variables keep each of the scopes from running.
+    ruled_out: RefCell<FxHashMap<usize, bool>>,
     /// What each command uses, by its start, the word left out and whether
     /// that is less a procedure's own variables.
     uses: RefCell<FxHashMap<(u32, Skip, bool), Rc<Uses>>>,
@@ -1562,7 +1564,7 @@ impl<'a> Guards<'a> {
                 } else {
                     command.start() < at
                 };
-                deferred || ran
+                (deferred || ran) && !self.is_ruled_out(index.definers[id].scope)
             })
             .collect();
         found.sort_unstable_by_key(|&(id, _)| index.definers[id].order);
@@ -1710,6 +1712,70 @@ impl<'a> Guards<'a> {
                 .filter_map(|(at, _)| u32::try_from(at).ok())
                 .collect(),
         )
+    }
+
+    /// Whether a condition over variables that each hold the one value the
+    /// document gives them keeps `scope`, or one around it, from running.
+    fn is_ruled_out(&self, scope: Option<usize>) -> bool {
+        let Some(id) = scope else {
+            return false;
+        };
+        if let Some(&known) = self.cache.ruled_out.borrow().get(&id) {
+            return known;
+        }
+        let index = self.index();
+        let scope = &index.scopes[id];
+        let at = scope.command.start();
+        let policy = FoldPolicy::from_registry(self.registry);
+        let truth = |text: &str| {
+            let mut env = Env::new();
+            for (name, literal) in self.references(text) {
+                let value = self.only_value(&identities(&name, literal, &scope.namespace).0, at)?;
+                env.insert(name, EnvValue::Str(value));
+            }
+            let expr = crate::parse_expr_for_profile(text, self.registry.profile());
+            eval_tcl_expr_with_policy(&expr, &env, policy).map(|value| value.is_truthy())
+        };
+        let ruled_out = !index.is_deferred(Some(id))
+            && scope.word.is_some_and(|word| {
+                let commands = self.commands(self.slice(scope.command), 0);
+                let Some([head, args @ ..]) = commands.first().map(|it| it.texts.as_slice()) else {
+                    return false;
+                };
+                let args: Vec<&str> = args.iter().map(String::as_str).collect();
+                let never = self
+                    .settled_by(self.builtin(head, at), head, &args, &truth)
+                    .0;
+                never.iter().any(|&argument| argument + 1 == word)
+            });
+        let ruled_out = ruled_out || self.is_ruled_out(scope.parent);
+        self.cache.ruled_out.borrow_mut().insert(id, ruled_out);
+        ruled_out
+    }
+
+    /// The value the global `name` is certain to have at `at`: what one command
+    /// gives it, where nothing since may write a variable it does not spell.
+    fn only_value(&self, name: &str, at: u32) -> Option<String> {
+        let [id] = self.writers_before(name, at)[..] else {
+            return None;
+        };
+        let definer = &self.index().definers[id];
+        let sure = definer.is_sure() && definer.overwrites && !definer.loops && !definer.links;
+        if !sure || definer.command.end() > at || !self.is_literal(id) {
+            return None;
+        }
+        let between = self.slice(Span::new(definer.command.end(), at));
+        let mut uses = Uses::default();
+        self.script_uses(between, &definer.namespace, at, 0, &mut uses);
+        let other = [&uses.written, &uses.linked];
+        if uses.unspelled != Unspelled::No || other.iter().any(|names| names.contains(name)) {
+            return None;
+        }
+        let (command, operands) = self.operands(id)?;
+        let [value] = operands[..] else {
+            return None;
+        };
+        Some(self.name_word(&command, value + 1).0.into_owned())
     }
 
     /// Whether the computed name `word` of registration `id` is certain to be
@@ -2492,13 +2558,27 @@ impl<'a> Guards<'a> {
         head: &str,
         args: &[&str],
     ) -> (Vec<usize>, Vec<usize>) {
+        let policy = FoldPolicy::from_registry(self.registry);
+        self.settled_by(spec, head, args, &|text| {
+            let expr = crate::parse_expr_for_profile(text, self.registry.profile());
+            constant_condition(&expr, policy)
+        })
+    }
+
+    /// The same, where `truth` is what it can tell of a condition.
+    fn settled_by(
+        &self,
+        spec: Option<&CommandSpec>,
+        head: &str,
+        args: &[&str],
+        truth: &dyn Fn(&str) -> Option<bool>,
+    ) -> (Vec<usize>, Vec<usize>) {
         let Some(plan) = spec
             .and_then(|_| self.registry.clause_plan(head, args))
             .filter(|plan| plan.defect.is_none())
         else {
             return (Vec::new(), Vec::new());
         };
-        let policy = FoldPolicy::from_registry(self.registry);
         let (mut never, mut always) = (Vec::new(), Vec::new());
         // Whether every condition so far is false, once there is one.
         let mut refused = None;
@@ -2514,10 +2594,7 @@ impl<'a> Guards<'a> {
             let condition = clause
                 .operand(ArgRole::Expr)
                 .and_then(|index| args.get(index))
-                .and_then(|text| {
-                    let expr = crate::parse_expr_for_profile(text, self.registry.profile());
-                    constant_condition(&expr, policy)
-                });
+                .and_then(|text| truth(text));
             let runs = match clause.timing {
                 ClauseTiming::Selected => !selected && condition != Some(false),
                 ClauseTiming::PerIteration | ClauseTiming::LoopFixture(LoopPhase::Next) => {
@@ -2689,6 +2766,62 @@ impl<'a> Guards<'a> {
         uses.commands
             .insert((self.namespace_at(at), head.to_owned()));
         self.written_with_calls(&uses)
+    }
+
+    /// The variables that the procedure `head`, called at `at`, is certain to
+    /// leave unset: it unsets them, and neither it nor what it calls writes them.
+    pub(super) fn unset_by_call(&self, head: &str, at: u32) -> Vec<String> {
+        let index = self.index();
+        let called = index.called_at(&(self.namespace_at(at), head.to_owned()), at);
+        let [id] = called.as_slice() else {
+            return Vec::new();
+        };
+        let definer = &index.definers[*id];
+        let uses = self.span_uses(definer.command, Skip::Defined, true, &definer.namespace);
+        if uses.unspelled != Unspelled::No
+            || (uses.commands.iter()).any(|call| !index.called(call).is_empty())
+            || !self.runs_to_its_last_unset(definer, at)
+        {
+            return Vec::new();
+        }
+        let inside = |other: usize| index.procedure_of(index.definers[other].scope) == Some(*id);
+        let unset = |name: &&String| {
+            let mut destroyers = index.by_variable.get(*name).into_iter().flatten();
+            destroyers.any(|&other| {
+                let destroyer = &index.definers[other];
+                destroyer.role == Role::Destroyer && destroyer.is_sure_there() && inside(other)
+            }) && !index
+                .writers(name)
+                .any(|other| !index.definers[other].links && inside(other))
+        };
+        uses.names.iter().filter(unset).cloned().collect()
+    }
+
+    /// Whether no command of the procedure's body before its last `unset` may
+    /// leave it: none runs a script, and none is a `return`.
+    fn runs_to_its_last_unset(&self, procedure: &Definer, at: u32) -> bool {
+        let commands = self.commands(self.slice(procedure.command), 0);
+        let body = commands.first().and_then(|command| command.texts.last());
+        let commands = body.map_or_default(|body| self.commands(body, 0));
+        let unsets = |command: &SegmentedCommand| {
+            (command
+                .texts
+                .first()
+                .and_then(|head| self.builtin(head, at)))
+            .is_some_and(|spec| spec.traits.contains(Traits::DESTROYS_VARIABLE))
+        };
+        let plain = |command: &SegmentedCommand| {
+            let args: Vec<&str> = command.args().iter().map(String::as_str).collect();
+            let head = command.texts.first().map_or("", String::as_str);
+            (self
+                .registry
+                .arg_indices_for_role(head, &args, ArgRole::Body))
+            .is_empty()
+                && !command.texts.iter().any(|word| word.contains('['))
+                && self.leaves(command, at, 0).is_none()
+        };
+        let last = commands.iter().rposition(unsets);
+        last.is_some_and(|last| commands[..last].iter().all(plain))
     }
 
     /// What `uses` writes in another frame, and the document's procedures it

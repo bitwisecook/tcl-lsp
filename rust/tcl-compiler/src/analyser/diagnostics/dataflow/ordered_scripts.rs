@@ -1652,6 +1652,12 @@ impl Reads<'_> {
     fn defined_command(&self, name: &str, words: &[InvocationWord<'_>], at: u32, flow: &mut Flow) {
         let written = self.guards.written_by_call(name, at);
         self.may_write(written, flow);
+        let removed = self.removed();
+        for name in self.guards.unset_by_call(name, at) {
+            if let Some(facts) = flow.normal.as_mut() {
+                facts.unbind(&name, removed);
+            }
+        }
         if !self.guards.procedure_reaches_caller(name, at) {
             return;
         }
@@ -2673,11 +2679,7 @@ impl Reads<'_> {
             facts.unbound.insert(globalless(&place).to_owned());
         }
         if traits.contains(Traits::DESTROYS_VARIABLE) {
-            let removed = if self.unbind_evidence == UnbindEvidence::TracePossible {
-                Existence::Pending
-            } else {
-                Existence::Unbound
-            };
+            let removed = self.removed();
             for name in self
                 .registry
                 .variable_read_projection(call.words)
@@ -2687,6 +2689,15 @@ impl Reads<'_> {
             }
         }
         self.finish_invocation(call, flow, dispatch_uncertain);
+    }
+
+    /// What an `unset` leaves of a variable, which a trace may set again.
+    fn removed(&self) -> Existence {
+        if self.unbind_evidence == UnbindEvidence::TracePossible {
+            Existence::Pending
+        } else {
+            Existence::Unbound
+        }
     }
 
     fn finish_invocation(
