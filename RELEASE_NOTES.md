@@ -168,8 +168,8 @@ editors, `tcl` and the MCP server as before. (#3090)
     command that `namespace path` makes available, for a package's command in
     the package's own namespace when another file requires the package, and for a
     method that another file, a computed command or an alias of `oo::define`
-    adds. W123 on `test` without an import no
-    longer depends on an installed Tcl. (#3749, #3754, #3789, #3825, #3836)
+    adds. W123 on `test` without an import no longer depends on an installed Tcl.
+    (#3749, #3754, #3789, #3825, #3836)
   - E002 and E003 after `rename`, with `{*}`, across unrelated files, and for a
     call of a namespace's own `close` that another file defines. (#3788, #3821)
   - T100 to T102 on a socket's name, on a value that a test has shown to be a
@@ -238,8 +238,9 @@ editors, `tcl` and the MCP server as before. (#3090)
 - A rename is still refused for some safe names when the check can't prove them
   safe, for example a word that also stands in a text while the program computes
   names. The message names the line. Opening a smaller folder can help. (#3845)
-- A rename can still miss a name that a program first puts together in a
-  variable, or with `format`, `join` or `list`, or with `append` in another file.
+- A rename can still miss a name that a program puts together in another file that
+  it loads under a computed name, or anywhere if the parts first go into a
+  variable or through `format`, `join` or `list`.
 - A rename within about a second of a branch switch can leave out files that were
   just created. Wait a moment, then rename. (#3849)
 - The runtimes don't have sockets, file events, `fcopy` and non-blocking channels
