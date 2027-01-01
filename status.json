@@ -5307,5 +5307,10 @@
     "status": "reported",
     "owner": "unassigned",
     "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+  },
+  "3850": {
+    "status": "reported",
+    "owner": "unassigned",
+    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
   }
 }

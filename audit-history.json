@@ -8151,5 +8151,12 @@
     "title": "A rename leaves out files that were created a moment before, and restarts for unrelated ones",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3849",
     "added_after_initial_inventory": true
+  },
+  {
+    "number": 3850,
+    "state": "open",
+    "title": "A hover in a very large file waits until you stop typing",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3850",
+    "added_after_initial_inventory": true
   }
 ]

@@ -133,3 +133,4 @@
 3847	Warnings of a file with an unclosed brace change back and forth at every edit
 3848	The runtime parity test uses up the memory of a machine that grants 200 GB
 3849	A rename leaves out files that were created a moment before, and restarts for unrelated ones
+3850	A hover in a very large file waits until you stop typing
