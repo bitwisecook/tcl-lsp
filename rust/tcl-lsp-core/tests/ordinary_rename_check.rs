@@ -808,3 +808,73 @@ fn a_name_for_another_frame_does_not_refuse() {
         renamed_in("tcl8.6", program, "w").unwrap();
     }
 }
+
+#[test]
+fn a_procedure_whose_name_is_the_end_of_a_computed_path_refuses() {
+    let app = "namespace eval app {proc |inc {} {return 1}}\n";
+    for body in [
+        "app::$f",
+        "set ns app; ${ns}::$f",
+        "eval app::$f",
+        "uplevel 1 [list app::$f]",
+        "[format app::%s $f]",
+        "[format %s::%s app $f]",
+        "[join [list app $f] ::]",
+        "set c app; append c :: $f; $c",
+        "set c app::; append c $f; $c",
+        "set c app::$f; $c",
+    ] {
+        refused(
+            &format!("{app}proc tmp f {{{body}}}\ntmp inc\n"),
+            "w",
+            "line 3",
+        );
+    }
+    refused(
+        &format!("{app}foreach f {{inc}} {{app::$f}}\n"),
+        "w",
+        "line 2",
+    );
+}
+
+#[test]
+fn a_path_to_another_namespace_does_not_refuse() {
+    becomes(
+        "namespace eval app {proc |inc {} {return 1}}\nnamespace eval two {proc inc {} {return 2}}\nproc tmp f {two::$f}\ntmp inc\napp::inc\n",
+        "w",
+        "namespace eval app {proc w {} {return 1}}\nnamespace eval two {proc inc {} {return 2}}\nproc tmp f {two::$f}\ntmp inc\napp::w\n",
+    );
+}
+
+#[test]
+fn a_local_variable_whose_name_stands_only_in_values_refuses() {
+    all_refused(&[
+        (
+            "proc get v {upvar 1 $v w; set w data}\nproc tmp {} {set |data 9; get k; set f k; incr [set $f]}\ntmp\n",
+            "w",
+            "line 1",
+        ),
+        (
+            "proc q k {set |data 1; set d [dict create $k 5]; dict with d {}; return $data}\nq data\n",
+            "w",
+            "line 2",
+        ),
+    ]);
+}
+
+#[test]
+fn a_call_through_a_value_that_names_the_ensemble_refuses() {
+    let ens = "namespace eval ens {proc |sum {} {return e}; namespace export sum; namespace ensemble create}\n";
+    for call in [
+        "set o ens\n$o sum\n",
+        "proc mk {} {return ens}\n[mk] sum\n",
+        "proc mk {} {return ens}\nset o [mk]\n$o sum\n",
+    ] {
+        refused(&format!("{ens}{call}"), "w", "line");
+    }
+    refused(
+        "proc |sum {} {return s}\nset o {}\n{*}$o sum\n",
+        "w",
+        "line 3",
+    );
+}

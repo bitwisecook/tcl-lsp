@@ -264,7 +264,9 @@ pub(super) struct Program<'a> {
 
 impl<'a> Program<'a> {
     pub(super) fn renamed(documents: &[RenamedDocument<'a>]) -> Option<Target> {
-        Target::in_any(&File::of(documents))
+        let files = File::of(documents);
+        let hierarchy = build_class_hierarchy(joined_classes(&files));
+        Some(Target::in_any(&files)?.complete(&files, &hierarchy))
     }
 
     pub(super) fn of(
@@ -496,7 +498,10 @@ impl Target {
                     .iter()
                     .any(|edit| edit.start() < span.end() && span.end() <= edit.end() + 1)
         };
-        for class in analysis.all_classes.values() {
+        // The table has no fixed order, and a rename can edit several classes.
+        let mut classes: Vec<_> = analysis.all_classes.values().collect();
+        classes.sort_unstable_by_key(|class| (class.name_span.start(), &class.qualified_name));
+        for class in classes {
             if edited(class.name_span) {
                 let kind = Kind::Class(class.qualified_name.clone());
                 return Some(Self {
@@ -614,7 +619,8 @@ fn declared_at(
 ) -> Option<String> {
     table
         .iter()
-        .find(|(_, method)| edited(method.name_span))
+        .filter(|(_, method)| edited(method.name_span))
+        .min_by_key(|(_, method)| method.name_span.start())
         .map(|(name, _)| name.clone())
 }
 
@@ -752,7 +758,8 @@ impl File<'_> {
             .object_methods
             .iter()
             .flat_map(|(object, records)| records.iter().map(move |record| (object, record)))
-            .find(|(_, record)| edited(record.def.name_span))?;
+            .filter(|(_, record)| edited(record.def.name_span))
+            .min_by_key(|(_, record)| record.def.name_span.start())?;
         let (class, bucket) = self
             .receiver_named(object, record.objdefine_offset)
             .unwrap_or_else(|| (String::new(), MethodBucket::Instance));
@@ -928,12 +935,28 @@ impl File<'_> {
                 of_class: true,
                 side: TclOoDefinitionSide::Class,
             };
-            for (command, at) in crate::references::class_definition_statements(
+            let statements = crate::references::class_definition_statements(
                 self.document.source,
                 self.document.dialect,
                 self.document.analysis,
                 class,
-            ) {
+            );
+            // The words of `oo::define $class method m {} {}` are read as a body
+            // too.
+            let spread: Vec<Span> = (statements.iter())
+                .filter(|(_, at)| *at > 0)
+                .map(|(command, _)| command.span)
+                .collect();
+            let is_repeated = |command: &SegmentedCommand| {
+                let start = command.span.start();
+                spread.iter().any(|whole| {
+                    whole.start() < start && crate::member_sites::contains(*whole, start)
+                })
+            };
+            for (command, at) in statements {
+                if at == 0 && is_repeated(&command) {
+                    continue;
+                }
                 self.add_definition(&command, at, place, &mut found);
             }
         }

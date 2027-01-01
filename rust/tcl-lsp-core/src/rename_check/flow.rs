@@ -38,7 +38,7 @@ use tcl_registry::value_transfer::completion::ReturnDecoding;
 use tcl_registry::{ArgRole, CommandRegistry, Traits};
 
 use super::leftovers::{Scan, is_object_word};
-use super::ordinary::UsedFrame;
+use super::ordinary::{PathEnd, UsedFrame};
 use super::program::{Kind, Program, Statement};
 use crate::member_sites::contains;
 
@@ -316,6 +316,10 @@ pub(super) struct Flow<'p, 'a> {
     /// names, or passes to something that does so in its caller.
     frame_uses: OnceCell<FrameUses>,
     calls: OnceCell<Calls<'p>>,
+    /// The variables whose keys become variables of the renamed one's frame.
+    filled_from: HashSet<Node>,
+    /// The words where a name becomes the end of a path that is called.
+    path_ends: OnceCell<HashSet<Node>>,
 }
 
 impl<'p, 'a> Flow<'p, 'a> {
@@ -350,6 +354,8 @@ impl<'p, 'a> Flow<'p, 'a> {
             uses: false,
             frame_uses: OnceCell::new(),
             calls: OnceCell::new(),
+            filled_from: HashSet::new(),
+            path_ends: OnceCell::new(),
         };
         for file in 0..program.files.len() {
             flow.add_callables(file);
@@ -672,6 +678,54 @@ impl<'p, 'a> Flow<'p, 'a> {
             || self.used.contains(&Node::Word(file, index, word))
     }
 
+    /// Whether the name at `offset` can become the end of a path that the
+    /// program calls.
+    pub(super) fn reaches_a_path(&self, file: usize, offset: u32) -> bool {
+        let ends = self.path_ends.get_or_init(|| self.find_path_ends());
+        if ends.is_empty() {
+            return false;
+        }
+        let known = &self.program.files[file];
+        let Some((statement, word)) = known.statement_at(offset) else {
+            return true;
+        };
+        let mut all = known.statements.iter();
+        let Some(index) = all.position(|known| std::ptr::eq(known, statement)) else {
+            return true;
+        };
+        !self
+            .reached([Node::Word(file, index, word)])
+            .is_disjoint(ends)
+    }
+
+    fn find_path_ends(&self) -> HashSet<Node> {
+        let (mut ends, mut fronts) = (HashSet::new(), Vec::new());
+        for (file, known) in self.program.files.iter().enumerate() {
+            let scan = Scan {
+                program: self.program,
+                file: known,
+            };
+            for (index, statement) in self.program.statements(known).enumerate() {
+                let words = 0..statement.command.argv.len();
+                for word in words.clone() {
+                    match scan.path_end(statement, word) {
+                        Some(PathEnd::Value) => {
+                            ends.insert(Node::Word(file, index, word));
+                        }
+                        Some(PathEnd::Open) => {
+                            ends.extend(words.clone().map(|word| Node::Word(file, index, word)));
+                            fronts.push(Node::Word(file, index, word));
+                        }
+                        None => {}
+                    }
+                }
+            }
+        }
+        ends.extend(self.reached(fronts));
+        ends.retain(|node| self.used.contains(node));
+        ends
+    }
+
     /// Whether the text at `offset` can reach the frame of the renamed local
     /// variable and be a name or a script there.
     pub(super) fn reaches_the_frame(&self, file: usize, offset: u32) -> bool {
@@ -795,7 +849,10 @@ impl<'p, 'a> Flow<'p, 'a> {
     }
 
     fn find_frame_uses(&self) -> FrameUses {
-        let mut uses = FrameUses::default();
+        let mut uses = FrameUses {
+            own: self.filled_from.clone(),
+            near: HashSet::new(),
+        };
         let (mut near, mut own) = (Vec::new(), HashSet::new());
         for (index, file) in self.program.files.iter().enumerate() {
             let scan = Scan {
@@ -1267,6 +1324,7 @@ impl<'p, 'a> Flow<'p, 'a> {
                 if scan.can_see_the_cell(statement) {
                     self.uses = true;
                     self.add(name.clone(), Node::Used);
+                    self.filled_from.insert(name.clone());
                 }
                 self.add(name.clone(), site.clone());
                 self.by_key.insert(site.clone());
@@ -1416,7 +1474,13 @@ impl<'p, 'a> Flow<'p, 'a> {
                     .map(|(_, word)| word.as_str())
             })
             .collect();
+        let scope = self.scope_at(at.0, statement.command.span.start());
         for name in written {
+            if !tcl_compiler::naming::is_dynamic_word(name) {
+                // No other word has to name this variable: `set $n` can read it.
+                let variable = self.variable(scope, &bare_name(name));
+                self.variables.insert(variable);
+            }
             self.add_write(at, name, None);
         }
     }
@@ -1693,7 +1757,7 @@ fn is_name_part(c: char) -> bool {
 }
 
 /// The names behind each `$` of `text`, without the ones in brackets.
-fn variables_in(text: &str) -> Vec<String> {
+pub(super) fn variables_in(text: &str) -> Vec<String> {
     let mut depth = 0_u32;
     let mut names = Vec::new();
     for (at, c) in text.char_indices() {
