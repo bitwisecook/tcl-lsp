@@ -1445,7 +1445,7 @@ All 15 questions were answered on 2026-12-24 on BIG-IP VE 21.1.0.4. [`notes/rele
 
 ## Unassigned pool
 
-The pool is empty: every open issue has an owner. This table is the complete list (2027-01-01T08:49Z, 94 open, 68 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
+The pool is empty: every open issue has an owner. This table is the complete list (2027-01-01T08:49Z, 94 open, 69 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
 
 | Chunk | Blocks 2.2.8 | Other open issues |
 | --- | --- | --- |
@@ -1466,7 +1466,7 @@ The pool is empty: every open issue has an owner. This table is the complete lis
 | 15 | #2744 | #3797 #3798 #3799 |
 | 16 | #2978 #3625 | — |
 | 17 | #2546 | — |
-| 18 | #3231 #2723 | #3802 |
+| 18 (containers) | #3231 #2723 #3802 | |
 | TclOO | — | — |
 | tcltest | #2752 #2754 #2750 | #3790 #3791 #3792 #3793 |
 | maintainer | #2740 #2741 #2742 #2743 #2745 #2746 #2747 #2748 #2749 #2751 #2753 #2755 #2756 #2757 #2759 | #2559 #3203 #3739 #3741 #3742 |
@@ -1512,7 +1512,7 @@ Notes for the successors:
 
 ## Status
 
-Checked 2027-01-01T10:30Z on `rust` `8a8cec7400`. **`rust` is frozen since 16:17Z: only a repair that a replay shows to be needed for the release goes in, with the steward's word.** The column "Blocks 2.2.8" in the table of owners decides what blocks 2.2.8: 68 of 94 open issues. Issues by chunk: [owners table](#unassigned-pool). Numbers 2 to 10 are the pull requests. **2 to 5 (#3643 #3661 #3687 #3693), 6 (#3727), 7 (#3732), and 8 with 9 (#3737, #3748, at 04:27Z on 31 December) are merged. 10 is next, and 11 is the last one, for the rest of TclOO.**
+Checked 2027-01-01T10:30Z on `rust` `8a8cec7400`. **`rust` is frozen since 16:17Z: only a repair that a replay shows to be needed for the release goes in, with the steward's word.** The column "Blocks 2.2.8" in the table of owners decides what blocks 2.2.8: 69 of 94 open issues. Issues by chunk: [owners table](#unassigned-pool). Numbers 2 to 10 are the pull requests. **2 to 5 (#3643 #3661 #3687 #3693), 6 (#3727), 7 (#3732), and 8 with 9 (#3737, #3748, at 04:27Z on 31 December) are merged. 10 is next, and 11 is the last one, for the rest of TclOO.**
 
 | Chunk | State | Current work | Pull request and exact-head CI | Next |
 | --- | --- | --- | --- | --- |
