@@ -1295,6 +1295,8 @@ mod oo_receiver_frame_tests;
 #[cfg(test)]
 mod oo_refusal_tests;
 #[cfg(test)]
+mod oo_unseen_definition_tests;
+#[cfg(test)]
 mod oo_w307_tests;
 #[cfg(test)]
 mod release_diagnostic_reports;

@@ -7363,8 +7363,9 @@ impl ForeignClassLookup<'_> {
 
     /// The records of `qname` that `uri` can meet, and whether a creation
     /// among them is evidence for an error there (#3628). A creation in the
-    /// document or its program displaces the ones other programs hold; an
-    /// `oo::define` elsewhere always counts, since it only adds members.
+    /// document or its program displaces the ones other programs hold. An
+    /// `oo::define` elsewhere counts, since it only adds members; only a class
+    /// that `uri` itself makes needs one that can run with it (#3754).
     fn records_for(
         &self,
         uri: &str,
@@ -7378,13 +7379,17 @@ impl ForeignClassLookup<'_> {
             .flatten()
             .copied()
             .collect();
-        if !records.iter().any(|c| c.uri != uri && !c.via_define) {
+        if records.iter().all(|c| c.uri == uri) {
             return (records, true);
         }
         let Some(program) = &**program else {
             return (records, true);
         };
         let runs_here = |c: &WorkspaceClass| self.index.in_program(program, &c.uri);
+        let made_here = records.iter().any(|c| c.uri == uri && !c.via_define);
+        if made_here && !program.loads_unplaced() {
+            records.retain(|c| !c.via_define || runs_here(c));
+        }
         if records.iter().any(|c| !c.via_define && runs_here(c)) {
             records.retain(|c| c.via_define || runs_here(c));
             return (records, true);
@@ -7447,6 +7452,31 @@ mod tests {
             ["::Base", "::Store"]
         );
         assert!(index.foreign_class_defs("file:///lib.tcl").is_none());
+    }
+
+    /// #3754: `oo::define` in another file extends a class made here only when
+    /// both files can run in one interpreter.
+    #[test]
+    fn a_foreign_definition_extends_a_class_of_its_own_program() {
+        let extension = analyse("oo::define C method h {} {}\n");
+        let made = "oo::class create C {method k {} {}}\n";
+        for (app, main, extended) in [
+            ("[C new] h\n", "", false),
+            ("source ext.tcl\n[C new] h\n", "", true),
+            ("[C new] h\n", "source ext.tcl\nsource app.tcl\n", true),
+            ("[C new] h\n", "source app.tcl\n", false),
+            ("source [lindex $argv 0]\n[C new] h\n", "", true),
+        ] {
+            let app_file = analyse(&format!("{made}{app}"));
+            let main_file = analyse(main);
+            let index = WorkspaceIndex::from_documents([
+                ("file:///ext.tcl", &extension),
+                ("file:///app.tcl", &app_file),
+                ("file:///main.tcl", &main_file),
+            ]);
+            let found = index.foreign_class_defs("file:///app.tcl");
+            assert_eq!(found.is_some(), extended, "{app}{main}");
+        }
     }
 
     #[test]
