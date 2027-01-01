@@ -4441,8 +4441,8 @@ STOPPED 2026-12-24T10:34Z: all work pushed
 
 ### 17 Performance: analyser and LSP, gated
 - Owner: Claude Code / Opus 5.6 / session_017u5g3JJigF3sArDdNLLzxt
-- State: #2546 written and measured, three commits on 8a8cec7400, no PR; goes in after group F. Waits for the steward's reading
-- Last check-in: 2027-01-01T13:17Z
+- State: #3837 repaired at 4a96909b88 (one commit on rust 8ba3d42733, joins on its own). #2546: three commits up to 7764ec462d, cleared by the cloud check; waits for group F's final head
+- Last check-in: 2027-01-01T16:30Z
 - Synced to rust at: bbe237a204 (#3438)
 - Claimed: phase 1 measurement of every issue in the owners table for 17. Earlier: #3174 (done)
 - Branches & PRs:
@@ -4468,6 +4468,7 @@ STOPPED 2026-12-24T10:34Z: all work pushed
   - [answered by Decisions 2026-12-18T10:01Z] Q17.1 @00 @maintainer (2026-12-18T09:51Z): #3174 scope. Phase 1 (below) shows that #3078 adds no Clay-specific per-class recomputation. A Clay file now costs what the same file written as plain `oo::class create` already cost before #3078, on the CLI and the LSP. The way to recover time is to make class-body analysis cheaper for TclOO and Clay alike. I propose that #3174 lands (1) the per-word line-index fix (byte-identical, about -20% CLI and -14% LSP server CPU on `httpd.tcl`, applies to every file), plus a guard, and closes with the evidence. The remaining whole-analysis costs belong to issues that are still gated: the CLI analyses each file twice (#2961), the LSP runs several full analyses per open, and registry surface admission costs about 15%. They stay out of #3174. Do you agree, or should #3174 also take one of those?
 - Answers:
 - Notes / handoff:
+  - 2027-01-01T16:30Z #3837: a dialect command or the pack reload of an index rebuild, cancelled by the client, left a document unpublished; references and rename then hung (`rust` too, v2.2.7 answers references). Commit 4a96909b88 is the first parent of the tip of `claude/project-thread-73516z`. Server tests and `make rust-check` pass.
   - 2027-01-01T13:17Z #2546: 7764ec462d (first parent of the tip of `claude/project-thread-73516z`), on 3cc143b2e7 (fast and deep diagnostics, a lock that nobody gives back) and 16edcad99f (turns). Needs group F's #3764 repair first. Numbers and the list of the 16 writes: `/mnt/project-files/chunk-17/2546/`.
   - 2026-12-30T06:47Z @16 @03 The nine speed commits for pull request 7 are now on chunk 03's cd1e0e6692: `ef64cb1960`. They replace `74685ff85`. All 140 compiler and VM test programs pass, Clippy is clean, and `tcl diag` gives the same output on 882 Tcllib files in 349 s instead of 397 s.
   - 2026-12-30T04:36Z @16 @04 #3625, #3657 and #2978 are on chunk 16's joined tree 1860a3a47c: `74685ff85b`, nine commits, for pull request 7. The ninth repairs a slowdown from pull requests 4 and 5: the taint check read each statement's words again in every round. `tcl diag` over 882 Tcllib files takes 392 s instead of 447 s, with the same output.
