@@ -321,6 +321,8 @@ fn error_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 /// word or trap prefix errors before the body runs; `is_dash` marks a `-`
 /// fall-through body (the next non-`-` clause's body runs instead).
 struct Handler {
+    /// The clause's type as written.
+    kind: Vec<u8>,
     /// The completion code an `on` clause matches (a `trap` is always `1`).
     code: i64,
     /// `true` for a `trap` clause (matches an error by `-errorcode` prefix).
@@ -424,6 +426,7 @@ fn try_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                 };
                 let script = argv[j + 3];
                 handlers.push(Handler {
+                    kind: obj_bytes(argv[j]),
                     code,
                     is_trap: false,
                     pattern: Vec::new(),
@@ -452,6 +455,7 @@ fn try_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                 };
                 let script = argv[j + 3];
                 handlers.push(Handler {
+                    kind: obj_bytes(argv[j]),
                     code: 1,
                     is_trap: true,
                     pattern,
@@ -490,10 +494,16 @@ fn try_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if skip_handler {
         return body_code;
     }
-    if body_code == Code::Error && literal_if_compiled == Some(true) && interp.error_is_body_fault()
-    {
+    let trace = TryTrace {
+        called: obj_bytes(argv[0]),
+        compiled: literal_if_compiled.is_some(),
+    };
+    if body_code == Code::Error && literal_if_compiled == Some(false) {
+        // A substituted word's value is a script of its own.
         interp.clear_error_logged();
         interp.log_current_command();
+    } else {
+        trace.error(interp, body_code, b"", b"body");
     }
     let body_result = interp.result_bytes();
     let errorcode = if body_code == Code::Error {
@@ -543,6 +553,8 @@ fn try_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                     unsafe { obj::decr_ref_count(body_opts) };
                     return code;
                 }
+                let clause = [b" ... ", handlers[m].kind.as_slice()].concat();
+                trace.error(interp, code, &clause, b"handler");
                 outcome_code = code;
                 outcome_result = interp.result_bytes();
                 if outcome_code == Code::Error {
@@ -571,6 +583,7 @@ fn try_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         let (fc, skip_handler) = interp.eval_exception_body(fin, literal_phase);
         if fc != Code::Ok {
             if fc == Code::Error && !skip_handler {
+                trace.error(interp, fc, b" ... finally", b"body");
                 interp.set_during(prior_opts); // chain the superseded exception
             } else {
                 interp.clear_during(); // a non-error finally exception does not chain
@@ -585,6 +598,31 @@ fn try_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 
     interp.set_result_bytes(&outcome_result);
     outcome_code
+}
+
+/// What the trace of an error leaving a script of a `try` says of the command.
+struct TryTrace {
+    /// The name the command was called by.
+    called: Vec<u8>,
+    /// Whether the release compiles it.
+    compiled: bool,
+}
+
+impl TryTrace {
+    /// A `try` the release runs adds the script's frame and is not logged
+    /// itself; one it compiles is logged for a script that cannot be parsed.
+    fn error(&self, interp: &mut Interp, code: Code, clause: &[u8], script: &[u8]) {
+        if code != Code::Error {
+            return;
+        }
+        if !self.compiled {
+            let frame = [b"\"", self.called.as_slice(), clause, b"\" ", script].concat();
+            interp.append_frame_line(&frame);
+        } else if interp.error_is_body_fault() {
+            interp.clear_error_logged();
+            interp.log_current_command();
+        }
+    }
 }
 
 /// Whether a compiled `try` body is literal (`TclCompileTryCmd`):

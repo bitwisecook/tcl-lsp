@@ -15174,23 +15174,10 @@ impl Vm {
         } else {
             "while executing"
         };
-        // Truncate at a UTF-8 boundary near 150 bytes (C truncates at 150).
-        let (slice, overflow) = if cmd_text.len() > 150 {
-            let mut end = 150;
-            while end > 0 && !cmd_text.is_char_boundary(end) {
-                end -= 1;
-            }
-            (&cmd_text[..end], true)
-        } else {
-            (cmd_text, false)
-        };
         info.push_str("\n    ");
         info.push_str(verb);
         info.push_str("\n\"");
-        info.push_str(slice);
-        if overflow {
-            info.push_str("...");
-        }
+        info.push_str(&tcl_runtime_api::logged_command_text(cmd_text));
         info.push('"');
         self.error_logged = ErrorLogged::Yes;
     }
@@ -16769,6 +16756,22 @@ impl Vm {
     ) -> Result<PreparedScript, TclError> {
         let namespace = self.current_ns().to_owned();
         self.prepare_script_commands_in_namespace_as(src, &namespace, evaluation)
+    }
+
+    /// [`Self::prepare_script_commands_as`] for a command that settles the
+    /// script's completion in an activation of its own: one with no command
+    /// before its parse error, or none at all, has an empty prefix.
+    pub(crate) fn prepare_activation_script(
+        &mut self,
+        src: &str,
+        evaluation: CommandEvaluation,
+    ) -> Result<(CompiledUnit, Option<FatalTail>), TclError> {
+        let prepared = self.prepare_script_commands_as(src, evaluation)?;
+        let prefix = match prepared.prefix {
+            Some(prefix) => prefix,
+            None => self.compile_script_cached_as("", evaluation)?,
+        };
+        Ok((prefix, prepared.fatal_tail))
     }
 
     /// [`Self::prepare_script_commands_as`] for a compiled script that will

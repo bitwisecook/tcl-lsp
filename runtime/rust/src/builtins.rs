@@ -746,7 +746,7 @@ fn subst_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     } else {
         SubstPlace::Own
     };
-    match interp.do_subst_placed(&src, flags, place) {
+    match interp.subst_command(&src, flags, place) {
         Ok(bytes) => {
             interp.set_result_bytes(&bytes);
             Code::Ok

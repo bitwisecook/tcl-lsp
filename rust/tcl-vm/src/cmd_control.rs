@@ -146,6 +146,7 @@ fn no_script_following(token: &str) -> Completion<Value> {
 
 /// `if expr1 ?then? body1 elseif expr2 ?then? body2 ... ?else? ?bodyN?`.
 fn cmd_if(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+    let compiled = vm.pending.release_compiled.take().is_some();
     let called = vm.invoked_name().unwrap_or("if").to_owned();
     run_control(
         vm,
@@ -154,7 +155,8 @@ fn cmd_if(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             index: 0,
             clause: called,
             then_body: None,
-            running: false,
+            compiled,
+            running: None,
         }),
     )
 }
@@ -171,7 +173,9 @@ pub(crate) struct If {
     /// branch still rejects malformed trailing clauses, and later conditions
     /// are not evaluated (their side effects are skipped).
     then_body: Option<usize>,
-    running: bool,
+    compiled: bool,
+    /// The body that runs.
+    running: Option<usize>,
 }
 
 impl If {
@@ -238,22 +242,24 @@ impl If {
                 "wrong # args: extra words after \"else\" clause in \"if\" command",
             ));
         }
-        self.running = true;
         let word = self.then_body.unwrap_or(self.index);
+        self.running = Some(word);
         match self.words.get(word) {
             Some(body) => {
-                let frame = vm.command_body_frame(&self.words, word, false);
+                let frame = vm.command_body_frame(&self.words, word, self.compiled);
                 ControlStep::Body(body.clone(), frame)
             }
             None => ControlStep::Done(ok(Value::empty())),
         }
     }
 
-    fn resume(&mut self, vm: &Vm, c: Completion<Value>) -> ControlStep {
-        if self.running {
-            return ControlStep::Done(c);
+    fn resume(&mut self, vm: &mut Vm, c: Completion<Value>) -> ControlStep {
+        let words = self.words.len() + 1;
+        if let Some(body) = self.running {
+            let at = (body + 1, words);
+            return ControlStep::Done(loop_error(vm, self.compiled, c, at));
         }
-        match truth(false, c) {
+        match truth(self.compiled, c) {
             Ok(holds) => {
                 if let Err(refused) = self.find_body() {
                     return ControlStep::Done(refused);
@@ -262,7 +268,10 @@ impl If {
                     self.then_body = Some(self.index);
                 }
             }
-            Err(c) => return ControlStep::Done(c),
+            Err(c) => {
+                let at = (self.index, words);
+                return ControlStep::Done(loop_error(vm, self.compiled, c, at));
+            }
         }
         if self.next_clause() {
             self.clause(vm)
@@ -342,7 +351,9 @@ impl While {
 
 /// `for start test next body`.
 fn cmd_for(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
-    let compiled = vm.pending.release_compiled.take().is_some();
+    let release_compiled = vm.pending.release_compiled.take();
+    let compiled = release_compiled.is_some();
+    let evaluates_start = release_compiled.is_some_and(|compiled| compiled.script_word.is_some());
     let [start, test, next, body] = args else {
         return err("wrong # args: should be \"for start test next command\"");
     };
@@ -354,6 +365,7 @@ fn cmd_for(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             words: [start.clone(), test.clone(), next.clone(), body.clone()],
             running: 0,
             compiled,
+            evaluates_start,
         })),
     )
 }
@@ -365,6 +377,9 @@ pub(crate) struct For {
     /// The word whose completion is awaited.
     running: usize,
     compiled: bool,
+    /// Whether the compiled command evaluates a substituted first script, as
+    /// `INST_EVAL_STK` does, after which the command logs itself.
+    evaluates_start: bool,
 }
 
 impl For {
@@ -386,6 +401,7 @@ impl For {
         let compiled = self.compiled;
         let done = match (self.running, c.code) {
             (0, Code::Ok) => return self.test(vm),
+            (0, Code::Error) if self.evaluates_start => c,
             (0, _) => clause_error(vm, compiled, c, "\"for\" initial command", 1),
             (1, _) => match truth(self.compiled, c) {
                 Ok(true) => return self.run(3),

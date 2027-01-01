@@ -2780,10 +2780,10 @@ impl Vm {
         self.log_enclosing_commands(enclosing, text, message);
     }
 
-    /// A compiled `catch` evaluating its script word inside its catch range:
-    /// C logs the `catch` command as an error leaves the script, before
-    /// catching it.
-    fn log_compiled_catch(&mut self, acts: &[Frame], c: &Completion<Value>) {
+    /// Log the command `acts` invoked last for an error that left the script
+    /// its code runs: one it evaluates (a compiled `catch $script`, logged
+    /// before its range catches the error), or a body that cannot be parsed.
+    fn log_compiled_command(&mut self, acts: &[Frame], c: &Completion<Value>) {
         if c.code == Code::Error
             && let Some((text, line, enclosing)) = acts.last().and_then(Self::current_command_text)
         {
@@ -2796,6 +2796,17 @@ impl Vm {
                 &message,
                 line,
             );
+        }
+    }
+
+    /// Log a compiled each-loop, the last of `acts`, whose body cannot be
+    /// parsed.
+    fn log_each_loop_fault(&mut self, acts: &[Frame], c: &Completion<Value>) {
+        if self.error_is_body_fault()
+            && let Some((parent, callers)) = acts.split_last()
+            && parent.each_loop.as_ref().is_some_and(|st| st.compiled)
+        {
+            self.log_compiled_command(callers, c);
         }
     }
 
@@ -2979,7 +2990,7 @@ impl Vm {
             // `Unwind` drops it and keeps unwinding (a `break`'s output / an error).
             if acts.last().is_some_and(|p| p.subst.is_some()) {
                 let parent = acts.last_mut().expect("subst parent present");
-                match Self::fold_subst_bracket(parent, c) {
+                match self.fold_subst_bracket(parent, c) {
                     SubstFold::Resume => return None,
                     SubstFold::Unwind(nc) => {
                         c = nc;
@@ -2998,6 +3009,7 @@ impl Vm {
             // (or its final result, once exhausted); `Unwind` drops it and keeps
             // unwinding (an error, or an uncaught `return`).
             if acts.last().is_some_and(|p| p.each_loop.is_some()) {
+                self.log_each_loop_fault(acts, &c);
                 let parent = acts.last_mut().expect("each_loop parent present");
                 match self.fold_each_loop_body(parent, c) {
                     EachLoopFold::Resume => return None,
@@ -3063,7 +3075,7 @@ impl Vm {
             c = self.raise_fatal_tail(tail);
         }
         if ctx.evaluates_word || (ctx.compiled && self.error_is_body_fault()) {
-            self.log_compiled_catch(acts, &c);
+            self.log_compiled_command(acts, &c);
         }
         self.finish_catch(c, ctx.resvar.as_ref(), ctx.optvar.as_ref())
     }
@@ -3086,6 +3098,9 @@ impl Vm {
                 && let Some(tail) = ctx.fatal_tail.take()
             {
                 c = self.raise_fatal_tail(tail);
+            }
+            if ctx.evaluates_script_word() || (ctx.is_inlined() && self.error_is_body_fault()) {
+                self.log_compiled_command(acts, &c);
             }
             match crate::cmd_try::advance_try(self, *ctx, c) {
                 crate::cmd_try::TryOutcome::Push(req) => {
@@ -3111,6 +3126,14 @@ impl Vm {
                     self.log_failed_command(acts.last(), &c);
                 }
             }
+        }
+        // A `subst` still in progress failed in its own work, or, where the
+        // release evaluates its commands apart, in one of them.
+        if act.subst.is_some() {
+            if !self.runtime_version().compiles_subst() {
+                self.clear_error_logged();
+            }
+            self.log_failed_command(acts.last(), &c);
         }
         // An each-loop still in progress failed in its own work, not its body.
         if act.each_loop.is_some() {
@@ -3423,8 +3446,9 @@ impl Vm {
     /// scan — the caller re-ticks the subst frame); a `break` finalises the result
     /// with the output accumulated so far and an error propagates (both `Unwind`,
     /// dropping the subst frame). The scan state is cleared on `Unwind` so the
-    /// dropped frame delivers its `ok`/error result normally.
-    fn fold_subst_bracket(parent: &mut Frame, c: Completion<Value>) -> SubstFold {
+    /// dropped frame delivers its `ok`/error result normally, unless the release
+    /// logs the `subst` for its commands' errors.
+    fn fold_subst_bracket(&self, parent: &mut Frame, c: Completion<Value>) -> SubstFold {
         match c.code {
             Code::Ok | Code::Return | Code::Other(_) => {
                 let value = c.result.to_text();
@@ -3443,7 +3467,9 @@ impl Vm {
                 SubstFold::Unwind(ok(Value::text(tcl_syntax::text::TclText::from_bytes(out))))
             }
             Code::Error => {
-                parent.subst = None;
+                if self.runtime_version().compiles_subst() {
+                    parent.subst = None;
+                }
                 SubstFold::Unwind(c)
             }
         }
@@ -3569,6 +3595,10 @@ impl Vm {
         };
         match step {
             crate::subst::SubstStep::Done(out) => Tick::Return(ok(Value::text(out))),
+            crate::subst::SubstStep::Fault(fault) => {
+                self.trace_template_fault(&fault);
+                Tick::Return(err(fault.message))
+            }
             crate::subst::SubstStep::Error(error) => Tick::Return(
                 crate::command::completion_from_tcl_error(crate::error::TclError {
                     code: None,
@@ -3596,6 +3626,19 @@ impl Vm {
                 }
             }
         }
+    }
+
+    /// Start the trace of a template that does not parse. From 8.6 on `subst`
+    /// compiles it into code that raises the error (`TclCompileSyntaxError`),
+    /// so `errorInfo` already holds the message when the command is logged;
+    /// 8.4 logged the command it evaluated to find the end of the `[…]`.
+    fn trace_template_fault(&mut self, fault: &crate::subst::TemplateFault) {
+        if self.runtime_version().compiles_subst() {
+            self.seed_error_info(fault.message.clone());
+        } else if let Some((command, message)) = &fault.evaluated {
+            self.log_command_info(command, message, 1);
+        }
+        self.clear_error_logged();
     }
 
     /// One driver step of an each-loop activation: bind the next iteration's
@@ -5608,6 +5651,10 @@ impl Vm {
                         result,
                     ],
                 );
+                // The command that holds the error is logged after its trace.
+                if instr.op == Op::SYNTAX {
+                    self.clear_error_logged();
+                }
                 if let Err(c) = Self::deliver_sync(f, c) {
                     return Tick::Return(c);
                 }

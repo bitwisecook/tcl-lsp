@@ -884,6 +884,13 @@ impl TclVersion {
         !matches!(self, Self::V8_4)
     }
 
+    /// Whether `subst` compiles its template into the code that runs it
+    /// (`Tcl_NRSubstObj`), rather than evaluating each `[…]` as a script.
+    #[must_use]
+    pub const fn compiles_subst(self) -> bool {
+        !matches!(self, Self::V8_4 | Self::V8_5)
+    }
+
     /// Whether an error leaving a command substitution in an expression the
     /// release evaluates as it runs (`Tcl_ExprObj`) stays logged
     /// (`ERR_ALREADY_LOGGED`) through every command enclosing the

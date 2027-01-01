@@ -1,0 +1,1694 @@
+==== 8.4 file ====
+e
+    while executing
+"error e"
+    ("while" body line 1)
+    invoked from within
+"while 1 $B"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("while" body line 1)
+    invoked from within
+"while 1 {error e}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("for" body line 1)
+    invoked from within
+"for {} 1 {} $B"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("for" initial command)
+    invoked from within
+"for $B 1 {} {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("for" loop-end command)
+    invoked from within
+"for {} 1 $B {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+--
+syntax error in expression "error e": variable references require preceding $
+    while executing
+"while $B {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("while" body line 1)
+    invoked from within
+"while 1 $B"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("for" body line 1)
+    invoked from within
+"for {} 1 {} $B"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    invoked from within
+"if 1 $B"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("a" arm line 1)
+    invoked from within
+"switch a a $B"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("a" arm line 1)
+    invoked from within
+"switch a "a {$B}""
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while compiling
+"append x "b"
+    invoked from within
+"if 1 {error e; append x "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while compiling
+"append x "b"
+    invoked from within
+"if 0 {} else {error e; append x "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while compiling
+"append x "b"
+    invoked from within
+"if 1 {set y 1; error e; append x "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while compiling
+"append x "b"
+    ("if" then script line 1)
+    while compiling
+"if 1 {error e; append x "b}"
+    (compiling body of proc "q", line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while compiling
+"append x "b"
+    ("if" then script line 1)
+    while compiling
+"if 1 {error e; append x "b}"
+    invoked from within
+"if 1 {if 1 {error e; append x "b}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while compiling
+"append x "b"
+    ("if" then script line 1)
+    while compiling
+"if 1 {error e; append x "b}"
+    ("while" body line 1)
+    invoked from within
+"while 1 {if 1 {error e; append x "b}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+==== 8.4 stdin ====
+e
+    while executing
+"error e"
+    ("while" body line 1)
+    invoked from within
+"while 1 $B"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("while" body line 1)
+    invoked from within
+"while 1 {error e}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("for" body line 1)
+    invoked from within
+"for {} 1 {} $B"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("for" initial command)
+    invoked from within
+"for $B 1 {} {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("for" loop-end command)
+    invoked from within
+"for {} 1 $B {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+--
+syntax error in expression "error e": variable references require preceding $
+    while executing
+"while $B {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("while" body line 1)
+    invoked from within
+"while 1 $B"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("for" body line 1)
+    invoked from within
+"for {} 1 {} $B"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    invoked from within
+"if 1 $B"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("a" arm line 1)
+    invoked from within
+"switch a a $B"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("a" arm line 1)
+    invoked from within
+"switch a "a {$B}""
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while compiling
+"append x "b"
+    invoked from within
+"if 1 {error e; append x "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while compiling
+"append x "b"
+    invoked from within
+"if 0 {} else {error e; append x "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while compiling
+"append x "b"
+    invoked from within
+"if 1 {set y 1; error e; append x "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while compiling
+"append x "b"
+    ("if" then script line 1)
+    while compiling
+"if 1 {error e; append x "b}"
+    (compiling body of proc "q", line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while compiling
+"append x "b"
+    ("if" then script line 1)
+    while compiling
+"if 1 {error e; append x "b}"
+    invoked from within
+"if 1 {if 1 {error e; append x "b}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while compiling
+"append x "b"
+    ("if" then script line 1)
+    while compiling
+"if 1 {error e; append x "b}"
+    ("while" body line 1)
+    invoked from within
+"while 1 {if 1 {error e; append x "b}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+==== 8.5 file ====
+e
+    while executing
+"error e"
+    ("while" body line 1)
+    invoked from within
+"while 1 $B"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("for" body line 1)
+    invoked from within
+"for {} 1 {} $B"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    invoked from within
+"for $B 1 {} {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("for" loop-end command)
+    invoked from within
+"for {} 1 $B {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    invoked from within
+"while {[error e]} $B"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+invalid bareword "error"
+in expression "error e";
+should be "$error" or "{error}" or "error(...)" or ...
+    (parsing expression "error e")
+    invoked from within
+"while $B {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("while" body line 1)
+    invoked from within
+"while 1 $B"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("for" body line 1)
+    invoked from within
+"for {} 1 {} $B"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    invoked from within
+"if 1 $B"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("a" arm line 1)
+    invoked from within
+"switch a a $B"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("a" arm line 1)
+    invoked from within
+"switch a "a {$B}""
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+==== 8.5 stdin ====
+e
+    while executing
+"error e"
+    ("while" body line 1)
+    invoked from within
+"while 1 $B"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("for" body line 1)
+    invoked from within
+"for {} 1 {} $B"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    invoked from within
+"for $B 1 {} {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("for" loop-end command)
+    invoked from within
+"for {} 1 $B {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    invoked from within
+"while {[error e]} $B"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+invalid bareword "error"
+in expression "error e";
+should be "$error" or "{error}" or "error(...)" or ...
+    (parsing expression "error e")
+    invoked from within
+"while $B {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("while" body line 1)
+    invoked from within
+"while 1 $B"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("for" body line 1)
+    invoked from within
+"for {} 1 {} $B"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    invoked from within
+"if 1 $B"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("a" arm line 1)
+    invoked from within
+"switch a a $B"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("a" arm line 1)
+    invoked from within
+"switch a "a {$B}""
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+==== 8.6 file ====
+e
+    while executing
+"error e"
+    ("while" body line 1)
+    invoked from within
+"while 1 $B"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("for" body line 1)
+    invoked from within
+"for {} 1 {} $B"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    invoked from within
+"for $B 1 {} {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("for" loop-end command)
+    invoked from within
+"for {} 1 $B {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    invoked from within
+"while {[error e]} $B"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+invalid bareword "error"
+in expression "error e";
+should be "$error" or "{error}" or "error(...)" or ...
+    (parsing expression "error e")
+    invoked from within
+"while $B {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("while" body line 1)
+    invoked from within
+"while 1 $B"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("for" body line 1)
+    invoked from within
+"for {} 1 {} $B"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    invoked from within
+"if 1 $B"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("a" arm line 1)
+    invoked from within
+"switch a a $B"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("a" arm line 1)
+    invoked from within
+"switch a "a {$B}""
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+==== 8.6 stdin ====
+e
+    while executing
+"error e"
+    ("while" body line 1)
+    invoked from within
+"while 1 $B"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("for" body line 1)
+    invoked from within
+"for {} 1 {} $B"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    invoked from within
+"for $B 1 {} {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("for" loop-end command)
+    invoked from within
+"for {} 1 $B {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    invoked from within
+"while {[error e]} $B"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+invalid bareword "error"
+in expression "error e";
+should be "$error" or "{error}" or "error(...)" or ...
+    (parsing expression "error e")
+    invoked from within
+"while $B {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("while" body line 1)
+    invoked from within
+"while 1 $B"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("for" body line 1)
+    invoked from within
+"for {} 1 {} $B"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    invoked from within
+"if 1 $B"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("a" arm line 1)
+    invoked from within
+"switch a a $B"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("a" arm line 1)
+    invoked from within
+"switch a "a {$B}""
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+==== 9.0 file ====
+e
+    while executing
+"error e"
+    ("while" body line 1)
+    invoked from within
+"while 1 $B"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("for" body line 1)
+    invoked from within
+"for {} 1 {} $B"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    invoked from within
+"for $B 1 {} {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("for" loop-end command)
+    invoked from within
+"for {} 1 $B {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    invoked from within
+"while {[error e]} $B"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+invalid bareword "error"
+in expression "error e";
+should be "$error" or "{error}" or "error(...)" or ...
+    (parsing expression "error e")
+    invoked from within
+"while $B {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("while" body line 1)
+    invoked from within
+"while 1 $B"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("for" body line 1)
+    invoked from within
+"for {} 1 {} $B"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    invoked from within
+"if 1 $B"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("a" arm line 1)
+    invoked from within
+"switch a a $B"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("a" arm line 1)
+    invoked from within
+"switch a "a {$B}""
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+==== 9.0 stdin ====
+e
+    while executing
+"error e"
+    ("while" body line 1)
+    invoked from within
+"while 1 $B"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("for" body line 1)
+    invoked from within
+"for {} 1 {} $B"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    invoked from within
+"for $B 1 {} {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("for" loop-end command)
+    invoked from within
+"for {} 1 $B {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    invoked from within
+"while {[error e]} $B"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+invalid bareword "error"
+in expression "error e";
+should be "$error" or "{error}" or "error(...)" or ...
+    (parsing expression "error e")
+    invoked from within
+"while $B {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("while" body line 1)
+    invoked from within
+"while 1 $B"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("for" body line 1)
+    invoked from within
+"for {} 1 {} $B"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    invoked from within
+"if 1 $B"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("a" arm line 1)
+    invoked from within
+"switch a a $B"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("a" arm line 1)
+    invoked from within
+"switch a "a {$B}""
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+==== 9.1 file ====
+e
+    while executing
+"error e"
+    ("while" body line 1)
+    invoked from within
+"while 1 $B"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("for" body line 1)
+    invoked from within
+"for {} 1 {} $B"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    invoked from within
+"for $B 1 {} {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("for" loop-end command)
+    invoked from within
+"for {} 1 $B {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    invoked from within
+"while {[error e]} $B"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+invalid bareword "error"
+in expression "error e";
+should be "$error" or "{error}" or "error(...)" or ...
+    (parsing expression "error e")
+    invoked from within
+"while $B {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("while" body line 1)
+    invoked from within
+"while 1 $B"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("for" body line 1)
+    invoked from within
+"for {} 1 {} $B"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    invoked from within
+"if 1 $B"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("a" arm line 1)
+    invoked from within
+"switch a a $B"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("a" arm line 1)
+    invoked from within
+"switch a "a {$B}""
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+==== 9.1 stdin ====
+e
+    while executing
+"error e"
+    ("while" body line 1)
+    invoked from within
+"while 1 $B"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("for" body line 1)
+    invoked from within
+"for {} 1 {} $B"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    invoked from within
+"for $B 1 {} {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("for" loop-end command)
+    invoked from within
+"for {} 1 $B {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    invoked from within
+"while {[error e]} $B"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+invalid bareword "error"
+in expression "error e";
+should be "$error" or "{error}" or "error(...)" or ...
+    (parsing expression "error e")
+    invoked from within
+"while $B {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("while" body line 1)
+    invoked from within
+"while 1 $B"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("for" body line 1)
+    invoked from within
+"for {} 1 {} $B"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    invoked from within
+"if 1 $B"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("a" arm line 1)
+    invoked from within
+"switch a a $B"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("a" arm line 1)
+    invoked from within
+"switch a "a {$B}""
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--

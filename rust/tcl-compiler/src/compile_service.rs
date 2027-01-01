@@ -645,7 +645,7 @@ fn term_opens_the_named_construct(source: &str, term: usize, message: &str) -> b
     source.as_bytes().get(term) == Some(&opener)
 }
 
-fn fatal_tail_frame(
+pub(crate) fn fatal_tail_frame(
     source: &str,
     start: usize,
     message: String,
