@@ -10328,6 +10328,8 @@ struct SettledWorkspace {
     source_seeds: HashMap<String, Vec<String>>,
     /// The revisions of the open documents `index` holds.
     revisions: HashMap<Uri, u64>,
+    /// See [`Backend::closed_texts`].
+    closed_texts: HashMap<Uri, u64>,
     unread_closes: UnreadCloses,
 }
 
@@ -25624,6 +25626,9 @@ impl Backend {
             let advanced = self.live_publication_advanced.notified();
             tokio::pin!(advanced);
             advanced.as_mut().enable();
+            // Before the index, so a file that changes in between counts as
+            // changed.
+            let closed_texts = self.closed_texts().await;
             let rehoming_guard = self.rehomed_index_guard().await;
             let docs = self.documents.lock("settled_workspace").await;
             let in_index = || docs.iter().filter(|(_, doc)| !doc.outside_index());
@@ -25644,6 +25649,7 @@ impl Backend {
                 index: (*index).clone(),
                 source_seeds: HashMap::new(),
                 revisions: Self::revisions_in(&docs),
+                closed_texts,
                 unread_closes: self.documents.unread_closes().clone(),
             };
             drop(index);
@@ -25756,24 +25762,16 @@ impl Backend {
     /// it yet, or that it deleted. Returns whether there were any.
     async fn index_files_changed_on_disk(&self) -> bool {
         const FILES_AT_ONCE: usize = 64;
-        let mut closed: Vec<(Uri, PathBuf, tcl_lsp_db::SourceFile)> = {
-            let files = self.db_files.lock().await;
-            (files.iter())
-                .filter_map(|(uri, &file)| {
-                    Some((uri.clone(), uri.to_file_path()?.into_owned(), file))
+        let mut closed: Vec<(Uri, PathBuf, tcl_lsp_db::SourceFile)> =
+            (self.closed_files_in_index().await.into_iter())
+                .filter_map(|(uri, file)| {
+                    let path = uri.to_file_path()?.into_owned();
+                    Some((uri, path, file))
                 })
-                .collect()
-        };
+                .collect();
         {
-            let docs = self.documents.lock("index_files_changed_on_disk").await;
             let unread = self.documents.unread_closes();
-            closed.retain(|(uri, ..)| {
-                !docs.contains_key(uri) && !unread.files.iter().any(|closed| closed.uri == *uri)
-            });
-        }
-        {
-            let index = self.workspace_index.read().await;
-            closed.retain(|(uri, ..)| index.contains_document(uri.as_str()));
+            closed.retain(|(uri, ..)| !unread.files.iter().any(|closed| closed.uri == *uri));
         }
         let mut changed: Vec<Uri> = Vec::new();
         for some in closed.chunks(FILES_AT_ONCE) {
@@ -25805,6 +25803,40 @@ impl Backend {
         indexed.await.is_ok()
     }
 
+    /// A hash of the text that the index has of each closed file. An event may
+    /// bring a change on the disk into the index at any time.
+    async fn closed_texts(&self) -> HashMap<Uri, u64> {
+        use std::hash::{Hash as _, Hasher as _};
+        const FILES_AT_ONCE: usize = 64;
+        let closed = self.closed_files_in_index().await;
+        let mut texts = HashMap::with_capacity(closed.len());
+        for some in closed.chunks(FILES_AT_ONCE) {
+            let db = self.db.lock().await;
+            texts.extend(some.iter().map(|(uri, file)| {
+                let mut hasher = std::hash::DefaultHasher::new();
+                file.text(&*db).hash(&mut hasher);
+                (uri.clone(), hasher.finish())
+            }));
+        }
+        texts
+    }
+
+    async fn closed_files_in_index(&self) -> Vec<(Uri, tcl_lsp_db::SourceFile)> {
+        let mut closed: Vec<(Uri, tcl_lsp_db::SourceFile)> = {
+            let files = self.db_files.lock().await;
+            (files.iter())
+                .map(|(uri, &file)| (uri.clone(), file))
+                .collect()
+        };
+        {
+            let docs = self.documents.lock("closed_files_in_index").await;
+            closed.retain(|(uri, _)| !docs.contains_key(uri));
+        }
+        let index = self.workspace_index.read().await;
+        closed.retain(|(uri, _)| index.contains_document(uri.as_str()));
+        closed
+    }
+
     /// Whether edits made from `settled` still fit the files they are for. No
     /// is worth another attempt. The error is a file that was closed without
     /// saving, whose spans don't fit the text on the disk, or before the index
@@ -25831,7 +25863,9 @@ impl Backend {
                 });
             }
         }
-        if self.index_files_changed_on_disk().await {
+        if self.index_files_changed_on_disk().await
+            || self.closed_texts().await != settled.closed_texts
+        {
             return Ok(false);
         }
         let docs = self.documents.lock("edits_still_hold").await;
@@ -61878,6 +61912,43 @@ proc p {} {
         std::fs::remove_file(ws.0.join("main.tcl")).unwrap();
         assert!(backend.index_files_changed_on_disk().await);
         assert!(!backend.index_files_changed_on_disk().await);
+    }
+
+    /// As above, and the editor says so before the edit is done.
+    #[tokio::test]
+    async fn an_edit_covers_a_closed_file_whose_change_was_just_reported() {
+        let ws = TmpWs::new("change-reported");
+        ws.write("library.tcl", "proc work {} {return 1}\n");
+        ws.write("main.tcl", "source library.tcl\nwork\n");
+        let backend = test_backend();
+        *backend.workspace_folders.lock().await = vec![Uri::from_file_path(&ws.0).unwrap()];
+        backend.scan_workspace_folders().await;
+        let report = |name: &str, typ| {
+            let uri = Uri::from_file_path(ws.0.join(name)).unwrap();
+            backend.did_change_watched_files(DidChangeWatchedFilesParams {
+                changes: vec![FileEvent { uri, typ }],
+            })
+        };
+
+        let before = backend.settled_workspace().await;
+        report("main.tcl", FileChangeType::CHANGED).await;
+        assert_eq!(backend.edits_still_hold(&before).await, Ok(true));
+
+        ws.write("main.tcl", "source library.tcl\n\nwork\n");
+        report("main.tcl", FileChangeType::CHANGED).await;
+        assert_eq!(backend.edits_still_hold(&before).await, Ok(false));
+
+        let before = backend.settled_workspace().await;
+        ws.write("late.tcl", "source library.tcl\nwork\n");
+        report("late.tcl", FileChangeType::CREATED).await;
+        assert_eq!(backend.edits_still_hold(&before).await, Ok(false));
+
+        let before = backend.settled_workspace().await;
+        std::fs::remove_file(ws.0.join("late.tcl")).unwrap();
+        report("late.tcl", FileChangeType::DELETED).await;
+        assert_eq!(backend.edits_still_hold(&before).await, Ok(false));
+        let before = backend.settled_workspace().await;
+        assert_eq!(backend.edits_still_hold(&before).await, Ok(true));
     }
 
     /// The index has the places of an older text until it reads an edit or a
