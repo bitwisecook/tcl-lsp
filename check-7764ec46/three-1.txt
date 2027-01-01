@@ -1,0 +1,85 @@
+tcl-lsp-server-p10k1 seed 13: 181 steps {'edit': 206, 'close': 19, 'conf': 5, 'open': 29, 'answers': 94, 'errors': 0, 'pack': 11, 'dropclose': 6, 'command': 2} open 64
+  probe median/p95/max 0.01 0.07 50.58 | requests 50.15 107.64 116.57
+  panics 0 []  unanswered 0 0
+  at rest after 82 s, fresh one 59 s
+  DIFF completion loggerAppender10.tcl len 609963 609963 
+     storm kOptions"}, {"detail": "3 params (workspace)", "insertText": "::struct::tree::_append", "kind": 3, "label": "_append", "sortText": "C0__append"}, {"detail": "3 params (workspace)", "insertText": "::struct::tree::_attr", "kind": 3, "label":  
+     fresh kOptions"}, {"detail": "3 params (workspace)", "insertText": "::struct::tree::_attr", "kind": 3, "label": "_attr", "sortText": "C0__attr"}, {"detail": "3 params (workspace)", "insertText": "::struct::tree::_descendants", "kind": 3, "label":
+  DIFF completion build23.tcl len 610109 610109 
+     storm kOptions"}, {"detail": "3 params (workspace)", "insertText": "::struct::tree::_append", "kind": 3, "label": "_append", "sortText": "C0__append"}, {"detail": "3 params (workspace)", "insertText": "::struct::tree::_attr", "kind": 3, "label":  
+     fresh kOptions"}, {"detail": "3 params (workspace)", "insertText": "::struct::tree::_attr", "kind": 3, "label": "_attr", "sortText": "C0__attr"}, {"detail": "3 params (workspace)", "insertText": "::struct::tree::_descendants", "kind": 3, "label":
+  DIFF completion ripemd16058.tcl len 579570 579570 
+     storm kOptions"}, {"detail": "3 params (workspace)", "insertText": "::struct::tree::_append", "kind": 3, "label": "_append", "sortText": "C0__append"}, {"detail": "3 params (workspace)", "insertText": "::struct::tree::_attr", "kind": 3, "label":  
+     fresh kOptions"}, {"detail": "3 params (workspace)", "insertText": "::struct::tree::_attr", "kind": 3, "label": "_attr", "sortText": "C0__attr"}, {"detail": "3 params (workspace)", "insertText": "::struct::tree::_descendants", "kind": 3, "label":
+  DIFF completion numtheory48.tcl len 579897 579897 
+     storm kOptions"}, {"detail": "3 params (workspace)", "insertText": "::struct::tree::_append", "kind": 3, "label": "_append", "sortText": "C0__append"}, {"detail": "3 params (workspace)", "insertText": "::struct::tree::_attr", "kind": 3, "label":  
+     fresh kOptions"}, {"detail": "3 params (workspace)", "insertText": "::struct::tree::_attr", "kind": 3, "label": "_attr", "sortText": "C0__attr"}, {"detail": "3 params (workspace)", "insertText": "::struct::tree::_descendants", "kind": 3, "label":
+  RESULT 582 asked, different 27 {'completion': 27}
+tcl-lsp-server-p10k1 seed 41: 180 steps {'pack': 13, 'edit': 244, 'answers': 92, 'errors': 0, 'open': 24, 'close': 14, 'dropclose': 1, 'conf': 6, 'command': 5, 'disk': 1} open 69
+  probe median/p95/max 0.01 0.16 61.06 | requests 63.62 160.21 163.90
+  panics 0 []  unanswered 0 0
+  at rest after 84 s, fresh one 64 s
+  DIFF completion transform_reachable10.tcl len 603963 603966 
+     storm , "sortText": "C0_EnumId"}, {"detail": "0 params (workspace)", "insertText": "::Header", "kind": 3, "label": "Header", "sortText": "C0_Header"}, {"detail": "0 params (workspace)", "insertText": "::JsonQuotes", "kind": 3, "label": "JsonQuote 
+     fresh , "sortText": "C0_EnumId"}, {"detail": "0 params (workspace)", "insertText": "::FormatReference", "kind": 3, "label": "FormatReference", "sortText": "C0_FormatReference"}, {"detail": "0 params (workspace)", "insertText": "::Header", "kind":
+  DIFF completion sets54.tcl len 574041 574044 
+     storm , "sortText": "C0_EnumId"}, {"detail": "0 params (workspace)", "insertText": "::Header", "kind": 3, "label": "Header", "sortText": "C0_Header"}, {"detail": "0 params (workspace)", "insertText": "::JsonQuotes", "kind": 3, "label": "JsonQuote 
+     fresh , "sortText": "C0_EnumId"}, {"detail": "0 params (workspace)", "insertText": "::FormatReference", "kind": 3, "label": "FormatReference", "sortText": "C0_FormatReference"}, {"detail": "0 params (workspace)", "insertText": "::Header", "kind":
+  DIFF completion fileutil62.tcl len 573681 573684 
+     storm , "sortText": "C0_EnumId"}, {"detail": "0 params (workspace)", "insertText": "::Header", "kind": 3, "label": "Header", "sortText": "C0_Header"}, {"detail": "0 params (workspace)", "insertText": "::JsonQuotes", "kind": 3, "label": "JsonQuote 
+     fresh , "sortText": "C0_EnumId"}, {"detail": "0 params (workspace)", "insertText": "::FormatReference", "kind": 3, "label": "FormatReference", "sortText": "C0_FormatReference"}, {"detail": "0 params (workspace)", "insertText": "::Header", "kind":
+  DIFF completion tcldes7.tcl len 604267 604270 
+     storm , "sortText": "C0_EnumId"}, {"detail": "0 params (workspace)", "insertText": "::Header", "kind": 3, "label": "Header", "sortText": "C0_Header"}, {"detail": "0 params (workspace)", "insertText": "::JsonQuotes", "kind": 3, "label": "JsonQuote 
+     fresh , "sortText": "C0_EnumId"}, {"detail": "0 params (workspace)", "insertText": "::FormatReference", "kind": 3, "label": "FormatReference", "sortText": "C0_FormatReference"}, {"detail": "0 params (workspace)", "insertText": "::Header", "kind":
+  RESULT 612 asked, different 31 {'completion': 31}
+tcl-lsp-server-p10k1 seed 42: 265 steps {'pack': 11, 'command': 6, 'answers': 169, 'errors': 0, 'dropclose': 8, 'edit': 363, 'open': 40, 'close': 21, 'disk': 2, 'conf': 3} open 71
+  probe median/p95/max 0.01 0.27 36.61 | requests 20.68 89.69 152.88
+  panics 0 []  unanswered 0 0
+  at rest after 13 s, fresh one 75 s
+  RESULT 624 asked, different 0 {}
+tcl-lsp-server-p10k1 seed 43: 132 steps {'open': 21, 'edit': 136, 'answers': 45, 'errors': 0, 'pack': 10, 'conf': 5, 'close': 12, 'command': 3, 'dropclose': 1} open 68
+  probe median/p95/max 0.01 0.10 32.95 | requests 38.53 74.44 78.52
+  panics 0 []  unanswered 0 0
+  at rest after 62 s, fresh one 73 s
+  RESULT 606 asked, different 0 {}
+tcl-lsp-server-p10k1 seed 44: 186 steps {'edit': 166, 'answers': 83, 'errors': 0, 'open': 29, 'close': 18, 'disk': 1, 'pack': 11, 'dropclose': 3, 'command': 7, 'conf': 4} open 68
+  probe median/p95/max 0.01 0.14 52.34 | requests 60.86 121.02 210.88
+  panics 0 []  unanswered 0 0
+  at rest after 31 s, fresh one 60 s
+tcl-lsp-server-p10k1 seed 45: 166 steps {'open': 25, 'close': 18, 'edit': 128, 'answers': 71, 'errors': 0, 'pack': 10, 'conf': 6, 'dropclose': 2, 'disk': 1, 'command': 6} open 65
+LOST references False 240 s
+LOST hover False 240 s
+LOST signatureHelp False 240 s
+LOST signatureHelp False 240 s
+LOST references False 240 s
+LOST rebuildWorkspaceIndex False 240 s
+LOST references False 240 s
+LOST references False 240 s
+LOST documentSymbol False 240 s
+LOST rename False 240 s
+LOST rename False 240 s
+LOST references False 240 s
+LOST rename False 240 s
+LOST references False 240 s
+LOST codeLens False 240 s
+LOST references False 240 s
+LOST references False 240 s
+  probe median/p95/max 0.01 0.20 61.51 | requests 45.99 105.96 106.74
+  panics 0 []  unanswered 0 17
+  CPU used in 20 s: 2.17 answers now []
+    semanticTokens/full 0.2 ok
+    documentSymbol 0.1 ok
+    hover 4.0 ok
+    definition 0.9 ok
+    references 30.0 TIMEOUT
+    rename 30.0 TIMEOUT
+    completion 0.0 ok
+    foldingRange 0.1 ok
+    codeLens 0.0 ok
+    diagnostic 0.0 ok
+    documentHighlight 0.0 ok
+    inlayHint 0.0 ok
+    codeAction 0.0 ok
+    signatureHelp 0.0 ok
+  stderr []
+tcl-lsp-server-p10k1 seed 46: 271 steps {'edit': 406, 'dropclose': 6, 'command': 8, 'answers': 144, 'errors': 0, 'open': 40, 'pack': 24, 'conf': 10, 'close': 29, 'disk': 1} open 65

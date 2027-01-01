@@ -1,0 +1,168 @@
+tcl-lsp-server-p10k1 seed 11: 328 steps {'open': 41, 'edit': 423, 'conf': 16, 'answers': 230, 'errors': 0, 'close': 31, 'pack': 17, 'command': 4, 'disk': 2, 'dropclose': 5} open 65
+  probe median/p95/max 0.01 3.98 10.83 | requests 13.93 49.46 66.76
+  panics 0 []  unanswered 0 0
+  at rest after 32 s, fresh one 29 s
+  DIFF completion analysis_peg_emodes37.tcl len 633641 633640 
+     storm t::nextid", "kind": 3, "label": "nextid", "sortText": "C0_nextid"}, {"detail": "0 params (workspace)", "insertText": "::usage", "kind": 3, "label": "usage", "sortText": "C0_usage"}, {"detail": "1 param (workspace)", "insertText": "::CAttrGe 
+     fresh t::nextid", "kind": 3, "label": "nextid", "sortText": "C0_nextid"}, {"detail": "1 param (workspace)", "insertText": "::CAttrGet", "kind": 3, "label": "CAttrGet", "sortText": "C0_CAttrGet"}, {"detail": "1 param (workspace)", "insertText": ":
+  DIFF completion huddle_types28.tcl len 635330 635329 
+     storm t::nextid", "kind": 3, "label": "nextid", "sortText": "C0_nextid"}, {"detail": "0 params (workspace)", "insertText": "::usage", "kind": 3, "label": "usage", "sortText": "C0_usage"}, {"detail": "1 param (workspace)", "insertText": "::CAttrGe 
+     fresh t::nextid", "kind": 3, "label": "nextid", "sortText": "C0_nextid"}, {"detail": "1 param (workspace)", "insertText": "::CAttrGet", "kind": 3, "label": "CAttrGet", "sortText": "C0_CAttrGet"}, {"detail": "1 param (workspace)", "insertText": ":
+  DIFF completion jsonc62.tcl len 603294 603293 
+     storm t::nextid", "kind": 3, "label": "nextid", "sortText": "C0_nextid"}, {"detail": "0 params (workspace)", "insertText": "::usage", "kind": 3, "label": "usage", "sortText": "C0_usage"}, {"detail": "1 param (workspace)", "insertText": "::CAttrGe 
+     fresh t::nextid", "kind": 3, "label": "nextid", "sortText": "C0_nextid"}, {"detail": "1 param (workspace)", "insertText": "::CAttrGet", "kind": 3, "label": "CAttrGet", "sortText": "C0_CAttrGet"}, {"detail": "1 param (workspace)", "insertText": ":
+  DIFF completion ncgi3.tcl len 603330 603329 
+     storm t::nextid", "kind": 3, "label": "nextid", "sortText": "C0_nextid"}, {"detail": "0 params (workspace)", "insertText": "::usage", "kind": 3, "label": "usage", "sortText": "C0_usage"}, {"detail": "1 param (workspace)", "insertText": "::CAttrGe 
+     fresh t::nextid", "kind": 3, "label": "nextid", "sortText": "C0_nextid"}, {"detail": "1 param (workspace)", "insertText": "::CAttrGet", "kind": 3, "label": "CAttrGet", "sortText": "C0_CAttrGet"}, {"detail": "1 param (workspace)", "insertText": ":
+  RESULT 588 asked, different 28 {'completion': 28}
+tcl-lsp-server-p10k0 seed 11: 343 steps {'open': 43, 'edit': 428, 'conf': 16, 'close': 33, 'answers': 244, 'errors': 0, 'pack': 19, 'command': 4, 'disk': 2, 'dropclose': 5} open 65
+  probe median/p95/max 0.00 5.08 25.11 | requests 12.79 83.32 104.99
+  panics 0 []  unanswered 0 0
+  NO REST
+  at rest after 47 s, fresh one 240 s
+  DIFF published interpolate30.tcl len 3243 1575 
+     storm  {"character": 4, "line": 222}}, "severity": 1, "source": "tcl-lsp"}, {"code": "S101", "message": "variable 'c' has string intrep used in arithmetic expression (operand of '-')", "range": {"end": {"character": 34, "line": 383}, "start": {"c 
+     fresh  {"character": 4, "line": 222}}, "severity": 1, "source": "tcl-lsp"}, {"code": "W110", "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion.", "range": {"end": {"character": 26
+  DIFF published stringprep_data66.tcl len 1821 2 
+     storm [{"code": "W112", "message": "Trailing whitespace", "range": {"end": {"character": 76, "line": 76}, "start": {"character": 75, "line": 76}}, "severity": 4, "sour 
+     fresh []
+  DIFF published _text_dlist13.tcl len 13645 26569 
+     storm erity": 4, "source": "tcl-lsp"}, {"code": "W123", "message": "Unknown command 'Compose'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub Compose {\u2026} -frame own` (or `-frame none`) dec 
+     fresh erity": 4, "source": "tcl-lsp"}, {"code": "W123", "message": "Unknown command 'CAttrAppend'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub CAttrAppend {\u2026} -frame own` (or `-frame no
+  DIFF published cvs55.tcl len 200 706 
+     storm [{"code": "W210", "message": "Variable 'filename' is read before it is set", "range": {"end": {"character": 2, "line": 71}, "start": {"character": 1, "line": 47}}, "severit 
+     fresh [{"code": "W002", "message": "'oo::class' is disabled in the active dialect profile (available in: Tcl 8.6, Tcl 9.0, Tcl 9.1)", "range": {"end": {"character": 9, "line": 13
+tcl-lsp-server-p10k1 seed 12: 226 steps {'close': 16, 'open': 33, 'conf': 5, 'answers': 147, 'errors': 0, 'edit': 279, 'command': 6, 'disk': 3, 'pack': 9, 'dropclose': 3} open 74
+  probe median/p95/max 0.01 4.45 18.71 | requests 31.18 57.65 69.05
+  panics 0 []  unanswered 0 0
+  at rest after 9 s, fresh one 31 s
+  RESULT 642 asked, different 0 {}
+tcl-lsp-server-p10k0 seed 12: 174 steps {'close': 14, 'open': 27, 'conf': 3, 'edit': 228, 'answers': 91, 'errors': 0, 'command': 5, 'disk': 2, 'pack': 7, 'dropclose': 2} open 71
+WEDGE: no answer to a probe in 120 s
+LOST hover False 400 s
+LOST hover False 400 s
+LOST references False 400 s
+LOST hover False 400 s
+LOST references False 400 s
+LOST codeLens False 400 s
+LOST codeLens False 400 s
+LOST references False 400 s
+LOST diagnostic False 400 s
+LOST documentHighlight False 400 s
+LOST references False 400 s
+LOST codeAction False 400 s
+LOST hover False 400 s
+LOST rename False 400 s
+LOST signatureHelp False 400 s
+LOST codeLens False 400 s
+LOST documentHighlight False 400 s
+LOST codeAction False 400 s
+LOST references False 400 s
+LOST signatureHelp False 400 s
+LOST codeAction False 400 s
+LOST references False 400 s
+LOST codeAction False 400 s
+LOST semanticTokens/full False 400 s
+LOST documentHighlight False 400 s
+LOST definition False 400 s
+LOST diagnostic False 400 s
+LOST references False 400 s
+LOST codeAction False 400 s
+LOST codeLens False 400 s
+LOST rebuildWorkspaceIndex False 400 s
+LOST documentHighlight False 400 s
+LOST codeAction False 400 s
+LOST rename False 400 s
+LOST diagnostic False 400 s
+LOST rename False 400 s
+LOST diagnostic False 400 s
+LOST documentHighlight False 400 s
+LOST codeAction False 400 s
+LOST rename False 400 s
+LOST rename False 400 s
+LOST definition False 400 s
+LOST documentHighlight False 400 s
+LOST codeAction False 400 s
+LOST signatureHelp False 400 s
+LOST definition True 400 s
+LOST documentSymbol True 400 s
+LOST hover False 400 s
+LOST codeLens False 400 s
+LOST codeAction True 400 s
+LOST definition False 400 s
+LOST definition False 400 s
+LOST foldingRange True 400 s
+LOST signatureHelp True 400 s
+LOST diagnostic True 400 s
+LOST references False 400 s
+LOST completion False 400 s
+LOST documentHighlight False 400 s
+LOST references False 400 s
+LOST semanticTokens/full False 400 s
+LOST semanticTokens/full False 400 s
+LOST documentHighlight False 400 s
+LOST completion True 400 s
+LOST references False 400 s
+LOST inlayHint False 400 s
+LOST hover False 400 s
+LOST signatureHelp False 400 s
+LOST documentSymbol False 400 s
+  probe median/p95/max 2.04 120.00 120.00 | requests 15.18 35.05 35.63
+  panics 0 []  unanswered 0 68
+  stderr []
+tcl-lsp-server-p10k1 seed 13: 212 steps {'edit': 239, 'close': 23, 'conf': 6, 'answers': 120, 'errors': 0, 'open': 34, 'pack': 12, 'dropclose': 6, 'command': 2} open 65
+LOST references False 400 s
+LOST signatureHelp False 400 s
+LOST references False 400 s
+LOST references False 400 s
+LOST references False 400 s
+LOST references False 400 s
+LOST references False 400 s
+LOST references False 400 s
+LOST rename False 400 s
+LOST references False 400 s
+  probe median/p95/max 0.00 0.02 23.95 | requests 24.57 41.46 69.45
+  panics 0 []  unanswered 0 10
+  stderr []
+tcl-lsp-server-p10k0 seed 13: 378 steps {'edit': 430, 'close': 43, 'conf': 12, 'open': 54, 'pack': 22, 'answers': 281, 'errors': 0, 'dropclose': 6, 'command': 7, 'disk': 2} open 65
+WEDGE: no answer to a probe in 120 s
+LOST references False 400 s
+LOST references False 400 s
+LOST references False 400 s
+LOST hover False 400 s
+LOST documentHighlight False 400 s
+LOST codeAction False 400 s
+LOST references False 400 s
+LOST references False 400 s
+LOST references False 400 s
+LOST references False 400 s
+LOST definition False 400 s
+LOST definition False 400 s
+LOST references False 400 s
+LOST references False 400 s
+LOST definition False 400 s
+LOST definition False 400 s
+LOST signatureHelp False 400 s
+LOST references False 400 s
+LOST references False 400 s
+LOST rebuildWorkspaceIndex False 400 s
+LOST definition False 400 s
+LOST references False 400 s
+LOST references False 400 s
+LOST references False 400 s
+LOST references False 400 s
+LOST documentHighlight False 400 s
+LOST references False 400 s
+LOST rename False 400 s
+LOST references False 400 s
+LOST hover False 400 s
+LOST completion False 400 s
+LOST signatureHelp False 400 s
+LOST rename False 400 s
+LOST codeLens False 400 s
+LOST codeLens False 400 s
+LOST codeAction False 400 s
+  probe median/p95/max 0.00 0.68 120.00 | requests 6.62 21.97 37.34
+  panics 0 []  unanswered 0 36
+  stderr []
+DONE

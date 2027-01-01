@@ -1,0 +1,6 @@
+tcl-lsp-server-p10k0 seed 12: 155 steps {'close': 12, 'open': 26, 'conf': 3, 'edit': 206, 'command': 5, 'answers': 76, 'errors': 0, 'disk': 2, 'pack': 4, 'dropclose': 2} open 72
+LOST rebuildWorkspaceIndex False 150 s
+LOST rename False 150 s
+  probe median/p95/max 0.00 0.97 39.60 | requests 80.09 129.44 135.54
+  panics 0 []  unanswered 0 2
+  CPU used in 20 s: 0.14 answers now []

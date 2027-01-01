@@ -1,0 +1,11 @@
+== p10k1
+0 wait 0.030: command dropped, references NEVER, symbols ok, after an edit in every file answered (25.0 s)
+== p10k0
+0 wait 0.030: command dropped, references NEVER, symbols ok, after an edit in every file answered (25.0 s)
+1 wait 0.010: command dropped, references NEVER, symbols ok, after an edit in every file answered (25.0 s)
+== p10r2
+0 wait 0.030: command dropped, references NEVER, symbols ok, after an edit in every file answered (25.0 s)
+== v227
+0 wait 0.030: command dropped, references answered, symbols ok (0.0 s)
+1 wait 0.010: command dropped, references answered, symbols ok (0.0 s)
+{'command dropped, references answered, symbols ok': 2}

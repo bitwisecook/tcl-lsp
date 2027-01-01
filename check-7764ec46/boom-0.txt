@@ -1,0 +1,16 @@
+boom.handler -> NO ANSWER
+  symbols after it: exited 101
+  pipe closed: [Errno 32] Broken pipe
+  exit code 101
+  stderr: thread 'main' (9660) panicked at rust/tcl-lsp-server/src/lib.rs:30505:31: | boom in a handler
+Exception ignored while finalizing file <_io.BufferedWriter name=6>:
+    for c in('boom.handler','boom.write'):go(c)
+BrokenPipeError: [Errno 32] Broken pipe
+boom.write -> NO ANSWER
+  symbols after it: exited 101
+  pipe closed: [Errno 32] Broken pipe
+  exit code 101
+  stderr: thread 'main' (9687) panicked at rust/tcl-lsp-server/src/lib.rs:30508:88: | boom in a write
+Exception ignored while finalizing file <_io.BufferedWriter name=6>:
+    for c in('boom.handler','boom.write'):go(c)
+BrokenPipeError: [Errno 32] Broken pipe

@@ -1,0 +1,5 @@
+tcl-lsp-server-p10k1 seed 2: 225 steps {'close': 23, 'command': 13, 'open': 29, 'edit': 141, 'pack': 27, 'conf': 13, 'answers': 151, 'errors': 0, 'dropclose': 2, 'disk': 2} open 34
+  probe median/p95/max 0.01 0.14 29.90 | requests 34.53 93.16 129.59
+  panics 0 []  unanswered 0 0
+  at rest after 10 s, fresh one 30 s
+  RESULT 402 asked, different 0 {}

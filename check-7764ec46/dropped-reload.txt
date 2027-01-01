@@ -1,0 +1,25 @@
+ZZ hold=true start, pack 0: unknown=["Unknown command 'churnnoop1'; "] inputs_epoch=1 not_indexed=false
+ZZ write waits: true
+ZZ dropped: true
+ZZ hold=true after the reload: unknown=["Unknown command 'churnnoop0'; "] inputs_epoch=1 not_indexed=false
+ZZ hold=true second reload changed=false: unknown=["Unknown command 'churnnoop0'; "] inputs_epoch=1 not_indexed=false
+ZZ hold=true all documents rescheduled: unknown=["Unknown command 'churnnoop0'; "] inputs_epoch=1 not_indexed=false
+ZZ hold=true overlay epoch was stale: true
+ZZ hold=false start, pack 0: unknown=["Unknown command 'churnnoop1'; "] inputs_epoch=1 not_indexed=false
+ZZ hold=false after the reload: unknown=["Unknown command 'churnnoop0'; "] inputs_epoch=2 not_indexed=true
+ZZ hold=false second reload changed=false: unknown=["Unknown command 'churnnoop0'; "] inputs_epoch=2 not_indexed=true
+ZZ hold=false all documents rescheduled: unknown=["Unknown command 'churnnoop0'; "] inputs_epoch=2 not_indexed=false
+ZZ hold=false overlay epoch was stale: true
+--- 8a8cec7400
+ZZ hold=true start, pack 0: unknown=["Unknown command 'churnnoop1'; "] inputs_epoch=1 not_indexed=false
+ZZ write waits: true
+ZZ dropped: true
+ZZ hold=true after the reload: unknown=["Unknown command 'churnnoop0'; "] inputs_epoch=2 not_indexed=true
+ZZ hold=true second reload changed=false: unknown=["Unknown command 'churnnoop0'; "] inputs_epoch=2 not_indexed=true
+ZZ hold=true all documents rescheduled: unknown=["Unknown command 'churnnoop0'; "] inputs_epoch=2 not_indexed=false
+ZZ hold=true overlay epoch was stale: true
+ZZ hold=false start, pack 0: unknown=["Unknown command 'churnnoop1'; "] inputs_epoch=1 not_indexed=false
+ZZ hold=false after the reload: unknown=["Unknown command 'churnnoop0'; "] inputs_epoch=2 not_indexed=true
+ZZ hold=false second reload changed=false: unknown=["Unknown command 'churnnoop0'; "] inputs_epoch=2 not_indexed=true
+ZZ hold=false all documents rescheduled: unknown=["Unknown command 'churnnoop0'; "] inputs_epoch=2 not_indexed=false
+ZZ hold=false overlay epoch was stale: true

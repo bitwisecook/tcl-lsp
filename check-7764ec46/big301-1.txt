@@ -1,0 +1,17 @@
+tcl-lsp-server-p10k1 seed 301: 283 steps {'open': 47, 'answers': 201, 'errors': 0, 'edit': 238, 'dropclose': 6, 'close': 21, 'pack': 10, 'command': 13, 'conf': 10, 'disk': 1} open 170
+  probe median/p95/max 0.01 0.96 35.06 | requests 33.57 189.56 239.72
+  panics 0 []  unanswered 0 0
+  at rest after 83 s, fresh one 65 s
+  DIFF completion memchan90.tcl len 751454 751457 
+     storm g*", "sortText": "C0_Log*"}, {"detail": "1 param (workspace)", "insertText": "::Map", "kind": 3, "label": "Map", "sortText": "C0_Map"}, {"detail": "1 param (workspace)", "insertText": "::PrintDivision", "kind": 3, "label": "PrintDivision",  
+     fresh g*", "sortText": "C0_Log*"}, {"detail": "1 param (workspace)", "insertText": "::Push", "kind": 3, "label": "Push", "sortText": "C0_Push"}, {"detail": "1 param (workspace)", "insertText": "::RMap", "kind": 3, "label": "RMap", "sortText": "C0
+  DIFF completion stat_wasserstein56.tcl len 778309 778312 
+     storm g*", "sortText": "C0_Log*"}, {"detail": "1 param (workspace)", "insertText": "::Map", "kind": 3, "label": "Map", "sortText": "C0_Map"}, {"detail": "1 param (workspace)", "insertText": "::PrintDivision", "kind": 3, "label": "PrintDivision",  
+     fresh g*", "sortText": "C0_Log*"}, {"detail": "1 param (workspace)", "insertText": "::Push", "kind": 3, "label": "Push", "sortText": "C0_Push"}, {"detail": "1 param (workspace)", "insertText": "::RMap", "kind": 3, "label": "RMap", "sortText": "C0
+  DIFF completion gregorian139.tcl len 748354 748357 
+     storm g*", "sortText": "C0_Log*"}, {"detail": "1 param (workspace)", "insertText": "::Map", "kind": 3, "label": "Map", "sortText": "C0_Map"}, {"detail": "1 param (workspace)", "insertText": "::PrintDivision", "kind": 3, "label": "PrintDivision",  
+     fresh g*", "sortText": "C0_Log*"}, {"detail": "1 param (workspace)", "insertText": "::Push", "kind": 3, "label": "Push", "sortText": "C0_Push"}, {"detail": "1 param (workspace)", "insertText": "::RMap", "kind": 3, "label": "RMap", "sortText": "C0
+  DIFF completion generator105.tcl len 778649 778652 
+     storm g*", "sortText": "C0_Log*"}, {"detail": "1 param (workspace)", "insertText": "::Map", "kind": 3, "label": "Map", "sortText": "C0_Map"}, {"detail": "1 param (workspace)", "insertText": "::PrintDivision", "kind": 3, "label": "PrintDivision",  
+     fresh g*", "sortText": "C0_Log*"}, {"detail": "1 param (workspace)", "insertText": "::Push", "kind": 3, "label": "Push", "sortText": "C0_Push"}, {"detail": "1 param (workspace)", "insertText": "::RMap", "kind": 3, "label": "RMap", "sortText": "C0
+  RESULT 1218 asked, different 29 {'completion': 29}

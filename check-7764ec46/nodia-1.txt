@@ -1,0 +1,118 @@
+tcl-lsp-server-p10k1 seed 13: 176 steps {'edit': 211, 'close': 18, 'conf': 5, 'open': 30, 'pack': 9, 'answers': 94, 'errors': 0, 'dropclose': 6, 'command': 2} open 66
+  probe median/p95/max 0.02 0.24 62.61 | requests 60.78 140.22 149.20
+  panics 0 []  unanswered 0 0
+tcl-lsp-server-p10k1 seed 201: 205 steps {'pack': 10, 'edit': 240, 'open': 24, 'command': 8, 'answers': 142, 'errors': 0, 'dropclose': 5, 'close': 16, 'conf': 9, 'disk': 1} open 63
+LOST rebuildWorkspaceIndex False 200 s
+  probe median/p95/max 0.02 0.17 35.14 | requests 34.26 149.96 157.93
+  panics 0 []  unanswered 0 1
+  CPU used in 20 s: 15.01 answers now []
+    semanticTokens/full 0.5 ok
+    documentSymbol 0.1 ok
+    hover 0.4 ok
+    definition 0.7 ok
+    references 1.7 ok
+    rename 1.7 ok
+    completion 2.0 ok
+    foldingRange 0.2 ok
+    codeLens 0.0 ok
+    diagnostic 0.0 ok
+    documentHighlight 0.0 ok
+    inlayHint 0.0 ok
+    codeAction 0.1 ok
+    signatureHelp 0.0 ok
+  stderr []
+tcl-lsp-server-p10k1 seed 202: 145 steps {'edit': 203, 'open': 19, 'command': 4, 'answers': 70, 'errors': 0, 'close': 10, 'pack': 9, 'conf': 3, 'dropclose': 2} open 67
+  probe median/p95/max 0.02 0.36 30.81 | requests 36.89 91.66 95.11
+  panics 0 []  unanswered 0 0
+tcl-lsp-server-p10k1 seed 203: 183 steps {'conf': 3, 'close': 15, 'edit': 146, 'open': 29, 'pack': 11, 'answers': 87, 'errors': 0, 'dropclose': 4, 'command': 5, 'disk': 2} open 70
+  probe median/p95/max 0.01 0.11 27.63 | requests 26.10 139.47 149.66
+  panics 0 []  unanswered 0 0
+tcl-lsp-server-p10k1 seed 204: 176 steps {'close': 12, 'edit': 277, 'open': 25, 'command': 7, 'answers': 86, 'errors': 0, 'pack': 7, 'dropclose': 4, 'conf': 4} open 69
+  probe median/p95/max 0.01 0.11 33.78 | requests 46.04 101.35 103.98
+  panics 0 []  unanswered 0 0
+tcl-lsp-server-p10k1 seed 205: 162 steps {'close': 11, 'answers': 88, 'errors': 0, 'open': 25, 'pack': 15, 'edit': 147, 'conf': 3, 'dropclose': 4, 'disk': 1, 'command': 3} open 70
+  probe median/p95/max 0.02 0.28 29.09 | requests 50.17 141.07 146.09
+  panics 0 []  unanswered 0 0
+tcl-lsp-server-p10k1 seed 206: 176 steps {'open': 25, 'answers': 71, 'errors': 0, 'pack': 11, 'edit': 218, 'close': 19, 'disk': 2, 'conf': 5, 'command': 2, 'dropclose': 1} open 65
+  probe median/p95/max 0.01 1.80 30.69 | requests 38.67 118.80 121.83
+  panics 0 []  unanswered 0 0
+tcl-lsp-server-p10k1 seed 207: 169 steps {'open': 27, 'conf': 8, 'answers': 77, 'errors': 0, 'pack': 12, 'edit': 252, 'close': 8, 'dropclose': 5, 'command': 3, 'disk': 2} open 74
+  probe median/p95/max 0.01 0.17 115.08 | requests 112.36 157.13 158.42
+  panics 0 []  unanswered 0 0
+tcl-lsp-server-p10k1 seed 208: 172 steps {'open': 21, 'edit': 238, 'answers': 84, 'errors': 0, 'close': 13, 'conf': 7, 'command': 3, 'pack': 7, 'dropclose': 2} open 66
+  probe median/p95/max 0.01 0.16 56.33 | requests 41.05 146.10 154.63
+  panics 0 []  unanswered 0 0
+tcl-lsp-server-p10k1 seed 209: 148 steps {'open': 23, 'close': 12, 'answers': 68, 'errors': 0, 'edit': 152, 'pack': 12, 'dropclose': 3, 'command': 3, 'conf': 1, 'disk': 1} open 68
+  probe median/p95/max 0.01 7.81 67.40 | requests 68.57 108.01 114.01
+  panics 0 []  unanswered 0 0
+tcl-lsp-server-p10k1 seed 210: 180 steps {'open': 29, 'command': 9, 'edit': 178, 'close': 16, 'answers': 85, 'errors': 0, 'disk': 2, 'conf': 5, 'dropclose': 1, 'pack': 12} open 72
+LOST rebuildWorkspaceIndex False 200 s
+  probe median/p95/max 0.01 0.23 54.36 | requests 49.85 187.69 195.36
+  panics 0 []  unanswered 0 1
+  CPU used in 20 s: 15.48 answers now []
+    semanticTokens/full 0.1 ok
+    documentSymbol 0.0 ok
+    hover 0.3 ok
+    definition 0.0 ok
+    references 3.9 ok
+    rename 0.1 ok
+    completion 0.1 ok
+    foldingRange 1.7 ok
+    codeLens 0.0 ok
+    diagnostic 0.0 ok
+    documentHighlight 0.0 ok
+    inlayHint 0.0 ok
+    codeAction 12.9 ok
+    signatureHelp 0.0 ok
+  stderr []
+tcl-lsp-server-p10k1 seed 211: 260 steps {'disk': 3, 'pack': 13, 'answers': 159, 'errors': 0, 'open': 40, 'close': 25, 'edit': 343, 'conf': 7, 'command': 7, 'dropclose': 3} open 72
+LOST references False 200 s
+LOST references False 200 s
+LOST definition False 200 s
+LOST rename False 200 s
+LOST rename False 200 s
+LOST rebuildWorkspaceIndex False 200 s
+LOST rename False 200 s
+LOST rename False 200 s
+  probe median/p95/max 0.01 0.16 56.72 | requests 49.95 105.85 197.19
+  panics 0 []  unanswered 0 8
+  CPU used in 20 s: 16.18 answers now []
+    semanticTokens/full 1.7 ok
+    documentSymbol 0.0 ok
+    hover 0.7 ok
+    definition 2.7 ok
+    references 6.8 ok
+    rename 0.9 ok
+    completion 0.9 ok
+    foldingRange 2.1 ok
+    codeLens 0.1 ok
+    diagnostic 0.0 ok
+    documentHighlight 0.0 ok
+    inlayHint 0.0 ok
+    codeAction 0.1 ok
+    signatureHelp 0.1 ok
+  stderr []
+tcl-lsp-server-p10k1 seed 212: 344 steps {'close': 42, 'edit': 445, 'command': 11, 'answers': 198, 'errors': 0, 'open': 48, 'pack': 19, 'conf': 11, 'dropclose': 5} open 61
+  probe median/p95/max 0.02 6.81 42.60 | requests 13.45 124.53 143.62
+  panics 0 []  unanswered 0 0
+tcl-lsp-server-p10k1 seed 45: 188 steps {'open': 31, 'answers': 69, 'errors': 0, 'close': 19, 'edit': 202, 'pack': 7, 'conf': 9, 'dropclose': 4, 'disk': 3, 'command': 4} open 68
+LOST rebuildWorkspaceIndex False 200 s
+  probe median/p95/max 0.01 0.13 108.33 | requests 91.69 168.32 183.59
+  panics 0 []  unanswered 0 1
+  CPU used in 20 s: 6.04 answers now []
+    semanticTokens/full 0.7 ok
+    documentSymbol 1.1 ok
+    hover 0.3 ok
+    definition 0.7 ok
+    references 2.8 ok
+    rename 5.6 ok
+    completion 0.3 ok
+    foldingRange 0.1 ok
+    codeLens 0.1 ok
+    diagnostic 0.0 ok
+    documentHighlight 0.0 ok
+    inlayHint 0.1 ok
+    codeAction 0.0 ok
+    signatureHelp 0.0 ok
+  stderr []
+DONE

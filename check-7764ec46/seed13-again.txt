@@ -1,0 +1,17 @@
+tcl-lsp-server-p10k1 seed 13: 293 steps {'edit': 287, 'close': 30, 'conf': 8, 'answers': 202, 'errors': 0, 'open': 50, 'pack': 18, 'dropclose': 6, 'command': 4, 'disk': 2} open 74
+  probe median/p95/max 0.00 0.30 18.48 | requests 14.12 54.46 66.23
+  panics 0 []  unanswered 0 0
+  at rest after 10 s, fresh one 22 s
+  DIFF published memchan51.tcl len 1686 2129 
+     storm [{"code": "E200", "message": "missing close-brace", "range": {"end": {"character": 54, "line": 48}, "start": {"character": 54, "line": 48}}, "severity": 1, "source": "tcl-l 
+     fresh [{"code": "E102", "message": "Unmatched '}' \u2014 missing opening '{'?", "range": {"end": {"character": 5, "line": 55}, "start": {"character": 4, "line": 55}}, "severity":
+  DIFF diagnostic memchan51.tcl len 1713 2156 
+     storm {"items": [{"code": "E200", "message": "missing close-brace", "range": {"end": {"character": 54, "line": 48}, "start": {"character": 54, "line": 48}}, "severity": 1, "source": "tcl-l 
+     fresh {"items": [{"code": "E102", "message": "Unmatched '}' \u2014 missing opening '{'?", "range": {"end": {"character": 5, "line": 55}, "start": {"character": 4, "line": 55}}, "severity":
+  DIFF completion pt_peg_to_json67.tcl len 580801 580801 
+     storm ndants"}, {"detail": "3 params (workspace)", "insertText": "::struct::tree::_getall", "kind": 3, "label": "_getall", "sortText": "C0__getall"}, {"detail": "3 params (workspace)", "insertText": "::struct::tree::_keys", "kind": 3, "label": "_ 
+     fresh ndants"}, {"detail": "3 params (workspace)", "insertText": "::struct::tree::_get", "kind": 3, "label": "_get", "sortText": "C0__get"}, {"detail": "3 params (workspace)", "insertText": "::struct::tree::_getall", "kind": 3, "label": "_getall"
+  DIFF completion md527.tcl len 580805 580805 
+     storm ndants"}, {"detail": "3 params (workspace)", "insertText": "::struct::tree::_getall", "kind": 3, "label": "_getall", "sortText": "C0__getall"}, {"detail": "3 params (workspace)", "insertText": "::struct::tree::_keys", "kind": 3, "label": "_ 
+     fresh ndants"}, {"detail": "3 params (workspace)", "insertText": "::struct::tree::_get", "kind": 3, "label": "_get", "sortText": "C0__get"}, {"detail": "3 params (workspace)", "insertText": "::struct::tree::_getall", "kind": 3, "label": "_getall"
+  RESULT 642 asked, different 30 {'published': 1, 'diagnostic': 1, 'completion': 28}

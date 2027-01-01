@@ -1,0 +1,9 @@
+persist {'root': '/tmp/r/xdg29461/tcl-lsp/index', 'disabled': False, 'databases': [], 'enabled': True, 'lastScan': None, 'limits': {'maxPendingRows': 16384, 'maxBuilds': 3, 'maxWorkspaceDatabases': 64, 'maxWorkspaceMib': 512, 'maxLibraryDatabases': 32, 'maxLibraryMib': 256, 'maxArtifactDatabases': 256, 'maxArtifactMib': 256}}
+start ["noop0 W123 Unknown command 'churnnoop0'. The call widens the variables ", "noop1 W123 Unknown command 'churnnoop1'. The call widens the variables ", "noop2 W123 Unknown command 'churnnoop2'. The call widens the variables "]
+round 4 wait 0.5551107663324749: old after the cancel, repaired after a complete rebuild ['noop1', 'noop2'] ['noop0', 'noop2'] want ['noop0', 'noop2']
+round 10 wait 0.4794455624112917: mixed after the cancel, repaired after a complete rebuild ['noop0', 'noop1'] ['noop0', 'noop2'] want ['noop0', 'noop2']
+round 23 wait 0.6499859474306094: mixed after the cancel, repaired after a complete rebuild ['noop1', 'noop2'] ['noop0', 'noop1'] want ['noop0', 'noop1']
+round 26 wait 0.8169160001759828: mixed after the cancel, repaired after a complete rebuild ['noop1', 'noop2'] ['noop0', 'noop1'] want ['noop0', 'noop1']
+round 31 wait 0.5427309179048608: mixed after the cancel, repaired after a complete rebuild ['noop0', 'noop1'] ['noop0', 'noop2'] want ['noop0', 'noop2']
+round 35 wait 0.61836028508613: mixed after the cancel, repaired after a complete rebuild ['noop1', 'noop2'] ['noop0', 'noop1'] want ['noop0', 'noop1']
+round 36 wait 0.6516239063899556: old after the cancel, repaired after a complete rebuild ['noop0', 'noop1'] ['noop1', 'noop2'] want ['noop1', 'noop2']

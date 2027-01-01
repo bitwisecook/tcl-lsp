@@ -1,0 +1,32 @@
+tcl-lsp-server-p10k0 seed 21: 173 steps {'close': 22, 'pack': 9, 'edit': 203, 'answers': 73, 'errors': 0, 'conf': 7, 'open': 27, 'command': 6, 'dropclose': 1} open 34
+  probe median/p95/max 0.02 11.00 11.00 | requests 1.74 10.52 11.92
+  shutdown 9.34 s ok, exit 3.08 s, code 0
+  panics 0 []
+tcl-lsp-server-p10k0 seed 22: 273 steps {'pack': 21, 'open': 36, 'edit': 349, 'close': 27, 'dropclose': 7, 'answers': 153, 'errors': 0, 'command': 8, 'conf': 9, 'disk': 2} open 32
+  probe median/p95/max 0.64 5.93 5.93 | requests 2.27 8.27 10.03
+  shutdown 6.15 s ok, exit 3.12 s, code 0
+  panics 0 []
+tcl-lsp-server-p10k0 seed 23: 139 steps {'edit': 177, 'answers': 73, 'errors': 0, 'open': 15, 'conf': 5, 'command': 4, 'pack': 8, 'dropclose': 1, 'close': 9} open 35
+  probe median/p95/max 1.85 24.15 24.15 | requests 7.39 9.69 14.74
+  shutdown 20.67 s ok, exit 3.15 s, code 0
+  panics 0 []
+tcl-lsp-server-p10k0 seed 24: 222 steps {'edit': 193, 'close': 21, 'pack': 17, 'open': 33, 'command': 7, 'answers': 139, 'errors': 0, 'conf': 7, 'dropclose': 5, 'disk': 2} open 37
+  probe median/p95/max 0.07 3.84 3.84 | requests 1.97 8.13 9.20
+  shutdown 0.31 s ok, exit 3.09 s, code 0
+  panics 0 []
+tcl-lsp-server-p10k1 seed 21: 257 steps {'close': 29, 'pack': 12, 'answers': 149, 'errors': 0, 'edit': 321, 'conf': 9, 'open': 37, 'command': 7, 'dropclose': 3, 'disk': 1} open 35
+  probe median/p95/max 0.04 9.19 9.19 | requests 1.49 6.28 7.71
+  shutdown 7.71 s ok, exit 3.10 s, code 0
+  panics 0 []
+tcl-lsp-server-p10k1 seed 22: 262 steps {'pack': 20, 'open': 35, 'edit': 324, 'answers': 143, 'errors': 0, 'close': 25, 'dropclose': 7, 'command': 8, 'conf': 8, 'disk': 2} open 33
+  probe median/p95/max 0.01 4.70 18.22 | requests 1.80 7.67 10.18
+  shutdown 20.68 s ok, exit 3.12 s, code 0
+  panics 0 []
+tcl-lsp-server-p10k1 seed 23: 136 steps {'edit': 175, 'answers': 71, 'errors': 0, 'open': 15, 'conf': 5, 'command': 4, 'pack': 8, 'dropclose': 1, 'close': 9} open 35
+  probe median/p95/max 0.01 17.81 17.81 | requests 3.92 19.96 19.96
+  shutdown 11.98 s ok, exit 3.13 s, code 0
+  panics 0 []
+tcl-lsp-server-p10k1 seed 24: 184 steps {'edit': 172, 'close': 19, 'pack': 9, 'open': 28, 'command': 6, 'answers': 108, 'errors': 0, 'conf': 6, 'dropclose': 4, 'disk': 2} open 35
+  probe median/p95/max 0.01 3.09 7.02 | requests 0.78 7.95 13.09
+  shutdown 0.16 s ok, exit 3.17 s, code 0
+  panics 0 []

@@ -1,0 +1,3 @@
+tcl-lsp-server-p10k1 seed 303: 205 steps {'edit': 198, 'answers': 95, 'errors': 0, 'open': 36, 'pack': 20, 'close': 11, 'command': 6, 'dropclose': 1, 'conf': 6} open 174
+  probe median/p95/max 0.01 0.29 40.47 | requests 33.08 112.78 121.92
+  panics 0 []  unanswered 0 0

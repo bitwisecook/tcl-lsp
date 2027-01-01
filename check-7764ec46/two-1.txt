@@ -1,0 +1,65 @@
+tcl-lsp-server-p10k1 seed 31: 159 steps {'conf': 12, 'answers': 101, 'errors': 0, 'open': 24, 'edit': 116, 'command': 3, 'close': 10, 'pack': 3, 'dropclose': 4} open 50
+  probe median/p95/max 0.01 6.79 17.97 | requests 23.48 57.17 66.67
+  panics 0 []  unanswered 0 0
+  at rest after 11 s, fresh one 28 s
+  RESULT 498 asked, different 0 {}
+tcl-lsp-server-p10k1 seed 32: 200 steps {'open': 32, 'conf': 5, 'close': 24, 'edit': 236, 'answers': 101, 'errors': 0, 'pack': 9, 'dropclose': 4, 'command': 7} open 44
+  probe median/p95/max 0.00 1.71 18.72 | requests 26.65 85.29 94.61
+  panics 0 []  unanswered 0 0
+  at rest after 23 s, fresh one 27 s
+  DIFF completion pt_peg_to_param46.tcl len 583395 583396 
+     storm , "sortText": "C0_facade"}, {"detail": "1 param (workspace)", "insertText": "::tclcode", "kind": 3, "label": "tclcode", "sortText": "C0_tclcode"}, {"detail": "1 param (workspace)", "insertText": "::textutil::repeat::blank", "kind": 3, "labe 
+     fresh , "sortText": "C0_facade"}, {"detail": "1 param (workspace)", "insertText": "::textutil::repeat::blank", "kind": 3, "label": "blank", "sortText": "C0_blank"}, {"detail": "1 param (workspace)", "insertText": "::textutil::wcswidth", "kind": 3
+  DIFF completion docidx38.tcl len 583643 583644 
+     storm , "sortText": "C0_facade"}, {"detail": "1 param (workspace)", "insertText": "::tclcode", "kind": 3, "label": "tclcode", "sortText": "C0_tclcode"}, {"detail": "1 param (workspace)", "insertText": "::textutil::repeat::blank", "kind": 3, "labe 
+     fresh , "sortText": "C0_facade"}, {"detail": "1 param (workspace)", "insertText": "::textutil::repeat::blank", "kind": 3, "label": "blank", "sortText": "C0_blank"}, {"detail": "1 param (workspace)", "insertText": "::textutil::wcswidth", "kind": 3
+  DIFF completion util_quote13.tcl len 614074 614075 
+     storm , "sortText": "C0_facade"}, {"detail": "1 param (workspace)", "insertText": "::tclcode", "kind": 3, "label": "tclcode", "sortText": "C0_tclcode"}, {"detail": "1 param (workspace)", "insertText": "::textutil::repeat::blank", "kind": 3, "labe 
+     fresh , "sortText": "C0_facade"}, {"detail": "1 param (workspace)", "insertText": "::textutil::repeat::blank", "kind": 3, "label": "blank", "sortText": "C0_blank"}, {"detail": "1 param (workspace)", "insertText": "::textutil::wcswidth", "kind": 3
+  DIFF completion sets_c12.tcl len 583785 583786 
+     storm , "sortText": "C0_facade"}, {"detail": "1 param (workspace)", "insertText": "::tclcode", "kind": 3, "label": "tclcode", "sortText": "C0_tclcode"}, {"detail": "1 param (workspace)", "insertText": "::textutil::repeat::blank", "kind": 3, "labe 
+     fresh , "sortText": "C0_facade"}, {"detail": "1 param (workspace)", "insertText": "::textutil::repeat::blank", "kind": 3, "label": "blank", "sortText": "C0_blank"}, {"detail": "1 param (workspace)", "insertText": "::textutil::wcswidth", "kind": 3
+  RESULT 462 asked, different 28 {'completion': 28}
+tcl-lsp-server-p10k1 seed 33: 231 steps {'close': 20, 'answers': 143, 'errors': 0, 'open': 33, 'edit': 228, 'dropclose': 6, 'conf': 10, 'command': 9, 'pack': 13} open 47
+  probe median/p95/max 0.02 4.52 15.78 | requests 16.04 31.24 35.38
+  panics 0 []  unanswered 0 0
+  at rest after 21 s, fresh one 19 s
+  RESULT 480 asked, different 0 {}
+tcl-lsp-server-p10k1 seed 34: 236 steps {'edit': 262, 'open': 33, 'pack': 16, 'close': 23, 'answers': 157, 'errors': 0, 'disk': 2, 'command': 6, 'dropclose': 3, 'conf': 6} open 47
+  probe median/p95/max 0.01 5.70 13.21 | requests 21.88 46.60 60.68
+  panics 0 []  unanswered 0 0
+  at rest after 48 s, fresh one 26 s
+  RESULT 480 asked, different 0 {}
+tcl-lsp-server-p10k1 seed 35: 235 steps {'answers': 151, 'errors': 0, 'open': 32, 'edit': 278, 'close': 24, 'pack': 12, 'command': 6, 'conf': 3, 'dropclose': 6, 'disk': 2} open 42
+  probe median/p95/max 0.01 3.33 17.31 | requests 23.33 62.57 66.68
+  panics 0 []  unanswered 0 0
+  at rest after 17 s, fresh one 19 s
+  RESULT 450 asked, different 0 {}
+tcl-lsp-server-p10k1 seed 36: 356 steps {'answers': 227, 'errors': 0, 'open': 52, 'edit': 388, 'conf': 14, 'close': 42, 'dropclose': 6, 'pack': 24, 'command': 8} open 44
+  probe median/p95/max 0.00 0.90 18.42 | requests 10.96 47.40 72.33
+  panics 0 []  unanswered 0 0
+  at rest after 9 s, fresh one 17 s
+  DIFF completion pt_peg_import7.tcl len 533485 533486 
+     storm sortText": "C0_bytes"}, {"detail": "1 param (workspace)", "insertText": "::md5::hmac", "kind": 3, "label": "hmac", "sortText": "C0_hmac"}, {"detail": "1 param (workspace)", "insertText": "::md5::md5", "kind": 3, "label": "md5", "sortText":  
+     fresh sortText": "C0_bytes"}, {"detail": "1 param (workspace)", "insertText": "::md5::md5", "kind": 3, "label": "md5", "sortText": "C0_md5"}, {"detail": "1 param (workspace)", "insertText": "::md5::zq20", "kind": 3, "label": "zq20", "sortText": "
+  DIFF completion bibtex44.tcl len 531809 531810 
+     storm sortText": "C0_bytes"}, {"detail": "1 param (workspace)", "insertText": "::md5::hmac", "kind": 3, "label": "hmac", "sortText": "C0_hmac"}, {"detail": "1 param (workspace)", "insertText": "::md5::md5", "kind": 3, "label": "md5", "sortText":  
+     fresh sortText": "C0_bytes"}, {"detail": "1 param (workspace)", "insertText": "::md5::md5", "kind": 3, "label": "md5", "sortText": "C0_md5"}, {"detail": "1 param (workspace)", "insertText": "::md5::zq20", "kind": 3, "label": "zq20", "sortText": "
+  DIFF completion md5c37.tcl len 562172 562173 
+     storm sortText": "C0_bytes"}, {"detail": "1 param (workspace)", "insertText": "::md5::hmac", "kind": 3, "label": "hmac", "sortText": "C0_hmac"}, {"detail": "1 param (workspace)", "insertText": "::md5::md5", "kind": 3, "label": "md5", "sortText":  
+     fresh sortText": "C0_bytes"}, {"detail": "1 param (workspace)", "insertText": "::md5::md5", "kind": 3, "label": "md5", "sortText": "C0_md5"}, {"detail": "1 param (workspace)", "insertText": "::md5::zq20", "kind": 3, "label": "zq20", "sortText": "
+  DIFF completion pt_util42.tcl len 532036 532037 
+     storm sortText": "C0_bytes"}, {"detail": "1 param (workspace)", "insertText": "::md5::hmac", "kind": 3, "label": "hmac", "sortText": "C0_hmac"}, {"detail": "1 param (workspace)", "insertText": "::md5::md5", "kind": 3, "label": "md5", "sortText":  
+     fresh sortText": "C0_bytes"}, {"detail": "1 param (workspace)", "insertText": "::md5::md5", "kind": 3, "label": "md5", "sortText": "C0_md5"}, {"detail": "1 param (workspace)", "insertText": "::md5::zq20", "kind": 3, "label": "zq20", "sortText": "
+  RESULT 462 asked, different 26 {'completion': 26}
+tcl-lsp-server-p10k1 seed 37: 344 steps {'edit': 343, 'open': 51, 'answers': 269, 'errors': 0, 'close': 33, 'conf': 11, 'pack': 13, 'disk': 5, 'dropclose': 8, 'command': 10} open 50
+  probe median/p95/max 0.01 1.57 5.74 | requests 6.51 26.87 36.99
+  panics 0 []  unanswered 0 0
+  at rest after 6 s, fresh one 15 s
+  RESULT 498 asked, different 0 {}
+tcl-lsp-server-p10k1 seed 38: 272 steps {'open': 34, 'command': 8, 'answers': 183, 'errors': 0, 'edit': 285, 'conf': 11, 'pack': 18, 'close': 26, 'dropclose': 3} open 45
+  probe median/p95/max 0.00 0.12 28.03 | requests 11.69 71.81 113.40
+  panics 0 []  unanswered 0 0
+  at rest after 11 s, fresh one 45 s
+  RESULT 468 asked, different 0 {}
+DONE
