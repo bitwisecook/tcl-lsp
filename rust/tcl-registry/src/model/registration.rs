@@ -790,10 +790,10 @@ mod tests {
     /// another environment selects.
     #[test]
     fn the_live_registry_refuses_the_claims_it_cannot_resolve_one_way() {
+        use tcl_dialect::model::EditorLanguageIdentityId;
         let _syncing = SYNCING
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        use tcl_dialect::model::EditorLanguageIdentityId;
         let claiming = |id: &str, edit: fn(&mut EnvironmentDefinition)| {
             let mut claimant = definition(id, Provenance::User);
             edit(&mut claimant);
