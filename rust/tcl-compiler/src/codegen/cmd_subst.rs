@@ -1037,8 +1037,7 @@ impl CodegenCtx<'_> {
 
     /// Emit one word of a generic command invocation (the command name or an
     /// argument): inline command substitutions, load `$`-variables (scalar,
-    /// `${name}`, `$=`-braced scalar, or `$arr(idx)` array element), keep braced
-    /// words that still hold substitutions wrapped for runtime handling, and
+    /// `${name}`, `$=`-braced scalar, or `$arr(idx)` array element), and
     /// otherwise push the literal (backslash-decoded).
     pub(crate) fn emit_cmd_word(&mut self, word: &str, braced: bool) {
         if !braced && word.contains('\\') && !self.has_unescaped_subst(word) {
@@ -1073,8 +1072,6 @@ impl CodegenCtx<'_> {
                     self.emit_value(word, true);
                 }
             }
-        } else if braced && (word.contains('$') || word.contains('[')) {
-            self.push_lit(&format!("{{{word}}}"));
         } else if !braced && (word.contains('$') || word.contains('[')) {
             // Interpolated word with an *embedded* (non-leading) substitution
             // — e.g. an array-element reference `be(a:$a)` used as a command

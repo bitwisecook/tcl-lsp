@@ -314,3 +314,33 @@ fn a_second_interpreter_does_not_change_the_first_ones_grammar() {
     assert_eq!(vm_output(script, TclVersion::V9_0), "3 65");
     assert_eq!(vm_output(script, TclVersion::V8_5), "1 66");
 }
+
+/// A backslash, a newline and the blanks after it are one space in a braced
+/// word, also where the word holds a `$` or a `[` inside a substitution at the
+/// top level (#3785). `tclsh` 8.4 to 9.1 print the same.
+#[test]
+fn a_braced_word_in_a_substitution_joins_its_lines() {
+    let script = "proc p x {string length $x}\nset q z\n\
+        puts [p {a $b \\\n  c}]\n\
+        puts [p {a [b] \\\n  c}]\n\
+        set z [p {a $b \\\n  c}]; puts $z\n\
+        puts [concat $q {a $b \\\n  c}]\n\
+        set z [string trim {a $b \\\n  c}]; puts $z\n\
+        puts [string length {a $b \\\n  c}]\n\
+        puts [list {a $b \\\n  c}]\n\
+        puts [lindex [list {a $b \\\n  c} 1] 0]\n\
+        puts [p {{$b}}][p {\\$b}][p {a\\[}]\n";
+    let expected = "7\n8\n7\nz a $b  c\na $b  c\n7\n{a $b  c}\na $b  c\n433";
+    for version in [
+        TclVersion::V8_4,
+        TclVersion::V8_5,
+        TclVersion::V8_6,
+        TclVersion::V9_0,
+        TclVersion::V9_1,
+    ] {
+        assert_eq!(vm_output(script, version), expected, "{version:?}");
+    }
+    if let Some(out) = tclsh_output("TCLSH86", &["tclsh8.6"], script) {
+        assert_eq!(out, expected);
+    }
+}
