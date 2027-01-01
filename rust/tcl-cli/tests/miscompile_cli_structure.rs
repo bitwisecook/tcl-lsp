@@ -868,9 +868,93 @@ fn a_command_replaced_only_in_a_branch_keeps_its_words_3794() {
     assert_taken_over("8.4", &before_a_use(&ahead, &calls));
 }
 
+/// #3818: the procedure that gives the name away is called out of sight.
+#[test]
+fn a_hidden_call_gives_the_name_away_3818() {
+    let ahead = format!("proc change args {{{TAKES}}}\n");
+    let calls = [
+        "uplevel #0 change",
+        "proc go {} {uplevel change}\ngo",
+        "uplevel #0 change now",
+        "proc go {} {uplevel 1 change}\ngo",
+        "proc go {} {uplevel 1 {list a; change}}\ngo",
+        "set w change\n$w",
+        "proc go w {$w}\ngo change",
+        "proc go w {uplevel #0 $w}\ngo change",
+        "set w change\ncatch $w",
+        "after 0 change\nupdate",
+        "set w change\nafter 0 $w\nupdate",
+        "proc go {} {after idle change}\ngo\nupdate",
+        "after 0 {after 0 {after 0 change; time {time {set v 1}}}; update}\nupdate",
+        "trace add variable v write change\nset v 1",
+        "proc cmp {a b} {change; return 0}\nlsort -command cmp {a b}",
+    ];
+    assert_taken_over("8.4", &before_a_use(&ahead, &calls));
+    let calls = [
+        "apply {{} {change}}",
+        "apply {x {change $x}} 1",
+        "proc go {} {apply {{} change}}\ngo",
+        "set f {{} {change}}\napply $f",
+        "namespace eval n {}\napply {{} {::change} n}",
+        "trace add variable v write {change ;#}\nset v 1",
+    ];
+    assert_taken_over("8.5", &before_a_use(&ahead, &calls));
+    // The callback is there before the procedure.
+    let calls = [format!("after 0 change\n{ahead}update")];
+    assert_taken_over("8.4", &before_a_use("", &[&calls[0]]));
+}
+
+/// #3818: a procedure passes the name of the one that does it on.
+#[test]
+fn a_name_passed_on_is_a_call_3818() {
+    let ahead = format!("proc change args {{{TAKES}}}\n");
+    let calls = |bodies: &[&str]| -> Vec<String> {
+        bodies
+            .iter()
+            .map(|body| format!("proc go args {{set w [lindex $args 0]; {body}}}\ngo change"))
+            .chain(bodies.iter().map(|body| format!("set w change\n{body}")))
+            .collect()
+    };
+    let bodies = [
+        "::$w",
+        "\"$w\"",
+        "[set w]",
+        "eval $w",
+        "eval $w now",
+        "eval [list $w]",
+        "uplevel #0 [list $w]",
+        "uplevel #0 $w",
+        "catch $w m",
+        "time $w",
+        "namespace eval :: $w",
+        "namespace eval :: change",
+        "interp eval {} $w",
+        "foreach c $w {$c}",
+    ];
+    let programs = |calls: &[String]| {
+        let calls: Vec<&str> = calls.iter().map(String::as_str).collect();
+        before_a_use(&ahead, &calls)
+    };
+    assert_taken_over("8.4", &programs(&calls(&bodies)));
+    assert_taken_over("8.5", &programs(&calls(&["{*}$w"])));
+}
+
+/// #3818: a procedure that ran before the change runs again after it.
+#[test]
+fn a_procedure_called_again_reads_the_later_command_3818() {
+    let programs = ["change", "after 0 change\nupdate"].map(|call| {
+        format!("proc change {{}} {{{TAKES}}}\nproc use {{}} {{{USED}}}\nuse\n{call}\nuse\n")
+    });
+    assert_prints("8.4", &programs, "hello\n<1   +  1|puts    hello>\n");
+}
+
 /// `tcl opt` and `tcl minify` keep the words that the procedure `if` prints.
 fn assert_taken_over(since: &str, programs: &[String]) {
-    let expected = "<1   +  1|puts    hello>\n";
+    assert_prints(since, programs, "<1   +  1|puts    hello>\n");
+}
+
+/// Each of `programs` prints `expected`, as do its rewrite and its short form.
+fn assert_prints(since: &str, programs: &[String], expected: &str) {
     let cases: Vec<(&str, &str, &str)> = programs
         .iter()
         .map(|source| (source.as_str(), expected, ""))

@@ -322,6 +322,8 @@ pub(super) struct Scan<'a> {
     effective_names: Vec<String>,
     active: Vec<u32>,
     calls: u32,
+    /// What runs at a time the document does not show.
+    later: Later,
     /// The namespaces whose frames are active, and the deletions waiting for
     /// one of them to end.
     frames: Vec<String>,
@@ -336,6 +338,23 @@ pub(super) struct Scan<'a> {
 }
 
 type Commands = Rc<[SegmentedCommand]>;
+
+/// The scripts that run at a time the document does not show, for a rewrite.
+#[derive(Default)]
+struct Later {
+    /// Those registered so far, `None` for one whose text is computed.
+    scripts: Vec<Option<(String, u32)>>,
+    /// How many calls following them has taken.
+    calls: u32,
+    /// How many facts were stated when every procedure was last followed.
+    all_at: Option<u32>,
+    /// Every procedure is being followed.
+    following_all: bool,
+    /// The scripts are being followed.
+    following: bool,
+    /// `Scan::calls` holds `calls`.
+    counting: bool,
+}
 
 /// A command that rebinds names, or the subcommands of it that do.
 struct Mutator {
@@ -483,6 +502,7 @@ impl<'a> Scan<'a> {
             effective_names: Vec::new(),
             active: Vec::new(),
             calls: 0,
+            later: Later::default(),
             frames: Vec::new(),
             dying: Vec::new(),
             literals: Env::new(),
@@ -626,6 +646,7 @@ impl<'a> Scan<'a> {
                 at,
             );
         }
+        let procedures = Rc::clone(&self.procedures);
         if transitions.command_bindings().next().is_some() {
             // A `proc` declaration is the one binding fact whose *validity*
             // is dialect-gated: iRules restricts `proc` to its shared
@@ -641,6 +662,9 @@ impl<'a> Scan<'a> {
         }
         for transition in transitions.namespace_transitions() {
             self.namespace_transition(namespace, transition, at);
+        }
+        if !Rc::ptr_eq(&procedures, &self.procedures) {
+            self.run_later(0, seg, walk);
         }
         let next = if self.enter_namespace(seg, walk) || !follows {
             Next::Runs
@@ -942,6 +966,14 @@ impl<'a> Scan<'a> {
         changes
     }
 
+    /// Whether a body that names no procedure which changes a binding may still
+    /// call one, as `$command` does.
+    fn may_hide_a_call(&self) -> bool {
+        self.map.reading == Reading::Rewrites
+            && !self.later.following_all
+            && !self.effective_names.is_empty()
+    }
+
     /// A call of `name` now changes a binding, and so may a body that has it.
     fn name_effective(&mut self, body: u32, name: &str) {
         self.effective.insert(body);
@@ -991,13 +1023,15 @@ impl<'a> Scan<'a> {
         if !evaluates_in_namespace {
             return false;
         }
-        if seg.texts.len() != 4 || !is_static_name(&seg.texts[2]) {
-            return true;
-        }
-        let (Some((text, start)), Some(name)) = (
-            script_word(seg, 3),
-            qualify_namespace(walk.enclosing, &seg.texts[2]),
-        ) else {
+        let script = match self.map.reading {
+            Reading::Reports => script_word(seg, 3),
+            Reading::Rewrites => script_of(seg, 3),
+        };
+        let name = is_static_name(&seg.texts[2])
+            .then(|| qualify_namespace(walk.enclosing, &seg.texts[2]))
+            .flatten();
+        let (4, Some((text, start)), Some(name)) = (seg.texts.len(), script, name) else {
+            self.any_procedure(seg, walk);
             return true;
         };
         let end = start + u32::try_from(text.len()).unwrap_or(0);
@@ -1089,7 +1123,12 @@ impl<'a> Scan<'a> {
             walk.enclosing
         };
         let mut resolved = resolved;
-        if let Some(callees) = self.callees(&seg.texts[0], namespace) {
+        let given = self.given_head(seg);
+        let head = given.as_deref().unwrap_or(&seg.texts[0]);
+        if given.is_none() && !is_static_name(head) {
+            self.any_procedure(seg, walk);
+        }
+        if let Some(callees) = self.callees(head, namespace) {
             self.call_any(&callees, seg, walk);
             if !callees.other {
                 return Next::Runs;
@@ -1112,15 +1151,34 @@ impl<'a> Scan<'a> {
         if let Some(next) = self.case_list(seg, resolved, &args, walk) {
             return next;
         }
-        let evaluates = self
+        self.register(seg, resolved, &args, walk);
+        let rewrites = self.map.reading == Reading::Rewrites;
+        if rewrites && self.lambda(seg, resolved, &args, walk) {
+            return Next::Runs;
+        }
+        let effect = self
             .registry
             .get(resolved)
-            .and_then(|spec| spec.frame_effect)
-            .is_some_and(|effect| effect.layout == FrameArgLayout::ScriptInCurrentFrame);
-        if evaluates && args.len() == 1 {
-            return self.body(seg, 1, walk);
+            .and_then(|spec| spec.frame_effect);
+        match effect {
+            Some(effect)
+                if effect.layout == FrameArgLayout::ScriptInCurrentFrame && args.len() == 1 =>
+            {
+                self.body(seg, 1, walk)
+            }
+            Some(effect)
+                if rewrites
+                    && matches!(
+                        effect.layout,
+                        FrameArgLayout::ScriptInCurrentFrame
+                            | FrameArgLayout::ScriptInSelectedFrame
+                    ) =>
+            {
+                self.in_selected_frame(seg, &args, effect, walk);
+                Next::Runs
+            }
+            _ => Next::Runs,
         }
-        Next::Runs
     }
 
     /// What a call of `head` may run: `None` where no procedure has the name.
@@ -1184,7 +1242,14 @@ impl<'a> Scan<'a> {
         if first {
             self.map.bodies[body as usize].called = Some(stated);
         }
-        if self.active.contains(&body) || self.calls >= MAX_CALLS || !self.changes_bindings(body) {
+        if self.active.contains(&body) {
+            return;
+        }
+        if self.calls >= MAX_CALLS {
+            self.any_procedure(seg, walk);
+            return;
+        }
+        if !self.changes_bindings(body) && !self.may_hide_a_call() {
             return;
         }
         self.calls += 1;
@@ -1236,7 +1301,11 @@ impl<'a> Scan<'a> {
     }
 
     fn body(&mut self, seg: &SegmentedCommand, word: usize, walk: Walk<'_>) -> Next {
-        script_of(seg, word).map_or(Next::Runs, |script| self.written(script, walk))
+        let Some(script) = script_of(seg, word) else {
+            self.any_procedure(seg, walk);
+            return Next::Runs;
+        };
+        self.written(script, walk)
     }
 
     /// Follow a script that runs in this frame.
@@ -1432,6 +1501,7 @@ impl<'a> Scan<'a> {
         walk: Walk<'_>,
         before: Next,
     ) -> Next {
+        let outer = walk.stops;
         let fork = self.fork();
         let mut outcomes = Vec::with_capacity(arms.len());
         let mut end = seg.span.end();
@@ -1443,16 +1513,17 @@ impl<'a> Scan<'a> {
                 // Ahead of what the first command of the body reads.
                 self.rewind(&fork, start.saturating_sub(1));
             }
-            let ran = arm.script.map_or(Next::Runs, |script| {
-                self.written(
-                    script,
-                    Walk {
-                        stops: arm.stops,
-                        ..walk
-                    },
-                )
-            });
-            if ran != Next::Runs && arm.stops == walk.stops {
+            let walk = Walk {
+                stops: arm.stops,
+                ..walk
+            };
+            let ran = if let Some(script) = arm.script {
+                self.written(script, walk)
+            } else {
+                self.any_procedure(seg, walk);
+                Next::Runs
+            };
+            if ran != Next::Runs && arm.stops == outer {
                 next = Next::MayRun;
             }
             end = end.max(arm.end);
