@@ -22,12 +22,14 @@
 use tcl_platform::ChildExit;
 
 /// The file that runs for `name`, with the directories of `path` searched for
-/// a name without one.
+/// a name without one. `current_first` is what the user's
+/// `NoDefaultCurrentDirectoryInExePath` turns off.
 #[cfg(windows)]
 pub(crate) fn program(
     name: &std::ffi::OsStr,
     path: Option<&std::ffi::OsStr>,
     system_root: Option<&std::ffi::OsStr>,
+    current_first: bool,
 ) -> Option<std::path::PathBuf> {
     use std::path::{Path, PathBuf};
 
@@ -40,7 +42,7 @@ pub(crate) fn program(
         let own = own.as_deref().and_then(Path::parent).map(Path::to_owned);
         let root = system_root.map(PathBuf::from);
         own.into_iter()
-            .chain([current])
+            .chain(current_first.then_some(current))
             .chain(root.iter().map(|root| root.join("system32")))
             .chain(root.clone())
             .chain(path.iter().flat_map(std::env::split_paths))

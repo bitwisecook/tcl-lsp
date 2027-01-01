@@ -229,6 +229,9 @@ impl NativeProcess {
             &native_word(name),
             self.env.value(OsStr::new("PATH")).as_deref(),
             self.env.value(OsStr::new("SystemRoot")).as_deref(),
+            self.env
+                .value(OsStr::new("NoDefaultCurrentDirectoryInExePath"))
+                .is_none(),
         )?;
         *name = file.to_string_lossy().into_owned().into_bytes();
         Some(command)

@@ -1668,6 +1668,7 @@ impl Interp {
             .borrow()
             .reset_process_state_if_owner(self.runtime_version(), system_encoding);
         let mut interp = self.clone();
+        crate::cmd_registry::select(&mut interp);
         interp.rebootstrap_host_globals(false);
         if interp.is_safe.get() {
             interp.scrub_host_globals_for_safe();
@@ -1798,6 +1799,7 @@ impl Interp {
         // the pre-provided entries were written against the *previous* pin —
         // re-derive them.
         self.packages.borrow_mut().provide_core(version);
+        crate::cmd_registry::select(self);
     }
 
     /// The printing precision, shared with the interpreter's children.
@@ -11925,6 +11927,7 @@ impl Interp {
         }
         self.channels.borrow_mut().close_standard();
         self.is_safe.set(true);
+        crate::cmd_registry::select(self);
     }
 
     fn scrub_host_globals_for_safe(&mut self) {

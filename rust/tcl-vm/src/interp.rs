@@ -2151,6 +2151,7 @@ impl Vm {
         self.runtime_version = version;
         self.select_release_namespaces();
         crate::cmd_oo::select_release(self);
+        crate::cmd_registry::select(self);
         // Standard channels are VM-wide handles shared by the interpreter
         // tree. Only a real profile change on the root establishes new
         // release defaults: pinning a child must not replace the parent's
@@ -3377,6 +3378,7 @@ impl Vm {
             self.system_encoding = system_encoding;
             self.reset_standard_channel_configs();
         }
+        crate::cmd_registry::select(self);
         self.rebootstrap_host_globals(false);
         if self.is_safe {
             self.scrub_host_globals_for_safe();
@@ -6289,6 +6291,7 @@ impl Vm {
         self.scrub_host_globals_for_safe();
         self.std_channels = tcl_cmd_core::channel::StandardChannelSet::NONE;
         self.is_safe = true;
+        crate::cmd_registry::select(self);
     }
 
     fn scrub_host_globals_for_safe(&mut self) {

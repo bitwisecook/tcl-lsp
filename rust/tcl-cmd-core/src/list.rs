@@ -707,12 +707,12 @@ pub fn split_with_model<O: ValueOps>(
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     /// Text values whose lists render through the shared `Tcl_Merge` owner,
     /// as 8.5 to 9.1 render them.
-    struct TextOps;
+    pub(crate) struct TextOps;
 
     impl ValueOps for TextOps {
         type Value = String;

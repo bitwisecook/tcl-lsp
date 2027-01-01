@@ -391,6 +391,15 @@ pub trait Filesystem {
     fn name_on_disk(&self, _path: &str) -> Option<String> {
         None
     }
+    /// Whether `file normalize` follows symbolic links, as [`Self::real_path`]
+    /// reads them.
+    fn follows_links(&self) -> bool {
+        false
+    }
+    /// The one name of what `path` names, its links followed (`realpath`).
+    fn real_path(&self, _path: &str) -> Option<String> {
+        None
+    }
     /// The working directory of the drive `letter`, on a host that keeps one
     /// for each.
     fn drive_directory(&self, _letter: char) -> Option<String> {
@@ -697,6 +706,95 @@ pub trait Host {
     fn process(&self) -> Option<&dyn Process> {
         None
     }
+    /// The Windows registry, or `None` (every other system).
+    fn registry(&self) -> Option<&dyn Registry> {
+        None
+    }
+}
+
+/// An error of the system, by its number and with the system's own text.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SystemError {
+    /// The number (`ERROR_FILE_NOT_FOUND` is 2).
+    pub code: i32,
+    /// What the system says about it.
+    pub message: String,
+}
+
+/// Which of the two registries of a 64-bit Windows to use.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum RegistryView {
+    /// The one of the running program.
+    #[default]
+    Own,
+    /// `-32bit`.
+    Bits32,
+    /// `-64bit`.
+    Bits64,
+}
+
+/// A key of the Windows registry.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RegistryKey<'a> {
+    /// `\\host` for the registry of another machine.
+    pub host: Option<&'a str>,
+    /// The name of the root, such as `HKEY_CURRENT_USER`.
+    pub root: &'static str,
+    /// The path below the root, empty for the root itself.
+    pub path: &'a str,
+    /// The registry to look in.
+    pub view: RegistryView,
+}
+
+/// The Windows registry. Values are the bytes that the registry keeps, with
+/// the number of their type.
+pub trait Registry {
+    /// Make a key that isn't there yet.
+    ///
+    /// # Errors
+    /// What the system reports.
+    fn create(&self, key: RegistryKey<'_>) -> Result<(), SystemError>;
+    /// Delete `name`, a key directly below `parent`, with all that it holds.
+    ///
+    /// # Errors
+    /// What the system reports.
+    fn delete_key(&self, parent: RegistryKey<'_>, name: &str) -> Result<(), SystemError>;
+    /// Whether `key` can be opened to read it, or to write it.
+    ///
+    /// # Errors
+    /// What the system reports.
+    fn open(&self, key: RegistryKey<'_>, write: bool) -> Result<(), SystemError>;
+    /// Delete a value.
+    ///
+    /// # Errors
+    /// What the system reports.
+    fn delete_value(&self, key: RegistryKey<'_>, name: &str) -> Result<(), SystemError>;
+    /// The names of the keys directly below `key`.
+    ///
+    /// # Errors
+    /// What the system reports.
+    fn keys(&self, key: RegistryKey<'_>) -> Result<Vec<String>, SystemError>;
+    /// The names of the values of `key`.
+    ///
+    /// # Errors
+    /// What the system reports.
+    fn values(&self, key: RegistryKey<'_>) -> Result<Vec<String>, SystemError>;
+    /// The type and the bytes of a value.
+    ///
+    /// # Errors
+    /// What the system reports.
+    fn value(&self, key: RegistryKey<'_>, name: &str) -> Result<(u32, Vec<u8>), SystemError>;
+    /// Write a value.
+    ///
+    /// # Errors
+    /// What the system reports.
+    fn set_value(
+        &self,
+        key: RegistryKey<'_>,
+        name: &str,
+        kind: u32,
+        data: &[u8],
+    ) -> Result<(), SystemError>;
 }
 
 /// Canonical bootstrap schema for the predefined `tcl_platform` array.
@@ -724,7 +822,13 @@ pub mod bootstrap {
     ];
 
     /// Shared-library suffix exposed by `info sharedlibextension`.
-    pub const SHARED_LIBRARY_EXTENSION: &str = if cfg!(windows) { ".dll" } else { ".so" };
+    pub const SHARED_LIBRARY_EXTENSION: &str = if cfg!(windows) {
+        ".dll"
+    } else if cfg!(target_os = "macos") {
+        ".dylib"
+    } else {
+        ".so"
+    };
 
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     enum ValueSource {
@@ -854,7 +958,13 @@ pub mod bootstrap {
         ),
         Entry::new(
             "os",
-            ValueSource::Literal(if cfg!(windows) { "Windows NT" } else { "Linux" }),
+            ValueSource::Literal(if cfg!(windows) {
+                "Windows NT"
+            } else if cfg!(target_os = "macos") {
+                "Darwin"
+            } else {
+                "Linux"
+            }),
             true,
         ),
         Entry::new("osVersion", ValueSource::OsVersion, true),
@@ -919,7 +1029,10 @@ pub mod bootstrap {
     const fn machine() -> &'static str {
         if cfg!(all(windows, target_arch = "x86_64")) {
             "amd64"
-        } else if cfg!(all(windows, target_arch = "aarch64")) {
+        } else if cfg!(all(
+            any(windows, target_os = "macos"),
+            target_arch = "aarch64"
+        )) {
             "arm64"
         } else {
             std::env::consts::ARCH

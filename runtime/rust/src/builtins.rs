@@ -95,6 +95,7 @@ pub fn install(interp: &mut Interp) {
     // `string` last, as the registration order has always had it.
     crate::cmd_string::install(interp);
     crate::cmd_ensemble::install(interp);
+    crate::cmd_registry::select(interp);
     // With the handler table complete, attach the registry's identities to the
     // builtins in it.
     interp.attach_identities();

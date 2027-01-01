@@ -638,13 +638,37 @@ fn normalize_with_cwd(
     }
     let cwd = (!translated.is_empty() && path_type(&translated, reading) == PathType::Relative)
         .then(|| working_directory(env));
+    let links = fs.filter(|fs| fs.follows_links());
     let exists = |prefix: &[u8]| fs.is_some_and(|fs| fs.exists(&String::from_utf8_lossy(prefix)));
-    let path = canonical::normalize_translated(
+    let names = canonical::Names {
+        real_path: &|name| match links {
+            Some(fs) => fs
+                .real_path(&String::from_utf8_lossy(name))
+                .map(String::into_bytes),
+            None => canonical::without_links(name, &exists),
+        },
+        is_link: &|name| {
+            links.is_some_and(|fs| {
+                fs.symlink_metadata(&String::from_utf8_lossy(name))
+                    .is_ok_and(|meta| meta.is_symlink)
+            })
+        },
+    };
+    let mut path = canonical::normalize_translated(
         &translated,
         cwd.as_deref().unwrap_or("/").as_bytes(),
         reading,
-        &exists,
+        &names,
     );
+    // `TclpMapLeafName`, of 9.1 on macOS.
+    if release >= TclVersion::V9_1
+        && let Some(fs) = fs.filter(|fs| fs.macos_glob_nocase())
+        && let Some(slash) = path.iter().rposition(|&byte| byte == b'/')
+        && let Some(name) = fs.name_on_disk(&String::from_utf8_lossy(&path))
+    {
+        path.truncate(slash + 1);
+        path.extend_from_slice(name.as_bytes());
+    }
     Ok((path, cwd))
 }
 
@@ -659,7 +683,11 @@ fn normalize_on_windows(
     let (path, cwd) = match path_type(translated, reading) {
         _ if translated.is_empty() => return (Vec::new(), None),
         _ if windows::is_zipfs(translated, release) => {
-            let path = canonical::normalize_absolute(translated, PathReading::Tcl9, &|_| false);
+            let path = canonical::normalize_absolute(
+                translated,
+                PathReading::Tcl9,
+                &canonical::Names::NONE,
+            );
             return (path, None);
         }
         PathType::Absolute => (Cow::Borrowed(translated), None),

@@ -53,6 +53,8 @@ mod process;
 mod windows;
 #[cfg(any(windows, test))]
 mod windows_command;
+#[cfg(windows)]
+mod windows_keys;
 
 #[cfg(unix)]
 use tcl_platform::Principal;
@@ -156,6 +158,12 @@ impl Host for NativeHost {
 
     fn process(&self) -> Option<&dyn Process> {
         self.allow_process.then_some(&self.process as &dyn Process)
+    }
+
+    #[cfg(windows)]
+    fn registry(&self) -> Option<&dyn tcl_platform::Registry> {
+        self.allow_process
+            .then_some(&windows_keys::NativeRegistry as &dyn tcl_platform::Registry)
     }
 }
 
@@ -437,6 +445,12 @@ impl Env for NativeEnv {
         Some(format!("{}.{}", version.major, version.minor))
     }
 
+    #[cfg(target_os = "macos")]
+    fn os_version(&self) -> Option<String> {
+        let name = nix::sys::utsname::uname().ok()?;
+        Some(name.release().to_string_lossy().into_owned())
+    }
+
     fn process_id(&self) -> Option<u32> {
         Some(std::process::id())
     }
@@ -496,6 +510,41 @@ impl Env for NativeEnv {
             Principal::Group => Group::from_name(name).ok()?.map(|group| group.gid.as_raw()),
         }
     }
+}
+
+/// On a system that ignores case: the last element of `path` as its directory lists it.
+#[cfg(any(windows, target_os = "macos"))]
+fn name_on_disk(path: &Path) -> Option<String> {
+    let Some(std::path::Component::Normal(given)) = path.components().next_back() else {
+        return None;
+    };
+    let text = |name: &OsStr| name.to_string_lossy().into_owned();
+    let meta = std::fs::symlink_metadata(path).ok()?;
+    if !meta.is_symlink()
+        && let Ok(full) = std::fs::canonicalize(path)
+    {
+        return full.file_name().map(text);
+    }
+    let directory = match path.parent() {
+        Some(parent) if parent.as_os_str().is_empty() => Path::new("."),
+        Some(parent) => parent,
+        None => return None,
+    };
+    let given = text(given);
+    let wanted = given.to_lowercase();
+    let names = std::fs::read_dir(directory)
+        .ok()?
+        .filter_map(|entry| Some(text(&entry.ok()?.file_name())));
+    let mut found = None;
+    for name in names {
+        if name == given {
+            return Some(name);
+        }
+        if name.to_lowercase() == wanted {
+            found = Some(name);
+        }
+    }
+    found
 }
 
 #[cfg(unix)]
@@ -647,9 +696,20 @@ impl Filesystem for NativeFs {
         windows::accessible(&native_path(path), access)
     }
 
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "macos"))]
     fn name_on_disk(&self, path: &str) -> Option<String> {
-        windows::name_on_disk(&native_path(path))
+        name_on_disk(&native_path(path))
+    }
+
+    #[cfg(target_os = "macos")]
+    fn follows_links(&self) -> bool {
+        true
+    }
+
+    #[cfg(target_os = "macos")]
+    fn real_path(&self, path: &str) -> Option<String> {
+        let path = std::fs::canonicalize(path).ok()?;
+        Some(path.to_string_lossy().into_owned())
     }
 
     #[cfg(windows)]

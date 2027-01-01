@@ -18,11 +18,10 @@
 
 //! What `tclWinFile.c` and `tclWinInit.c` ask Windows.
 
-use std::ffi::OsStr;
 use std::fs::{File, Metadata, OpenOptions};
 use std::io::ErrorKind;
 use std::os::windows::ffi::OsStrExt as _;
-use std::path::{Component, Path};
+use std::path::Path;
 
 use tcl_platform::{Access, Env as _, HostError};
 
@@ -67,30 +66,6 @@ pub(crate) fn volumes() -> Vec<String> {
             Err(error) => error.kind() != ErrorKind::NotFound,
         })
         .collect()
-}
-
-/// The last element of `path` as its directory lists it.
-pub(crate) fn name_on_disk(path: &Path) -> Option<String> {
-    let Some(Component::Normal(given)) = path.components().next_back() else {
-        return None;
-    };
-    let text = |name: &OsStr| name.to_string_lossy().into_owned();
-    let meta = std::fs::symlink_metadata(path).ok()?;
-    if !meta.is_symlink()
-        && let Ok(full) = std::fs::canonicalize(path)
-    {
-        return full.file_name().map(text);
-    }
-    let directory = match path.parent() {
-        Some(parent) if parent.as_os_str().is_empty() => Path::new("."),
-        Some(parent) => parent,
-        None => return None,
-    };
-    let wanted = text(given).to_lowercase();
-    std::fs::read_dir(directory)
-        .ok()?
-        .filter_map(|entry| Some(text(&entry.ok()?.file_name())))
-        .find(|name| name.to_lowercase() == wanted)
 }
 
 /// `NativeAccess`, which opens a file to learn what the security settings
@@ -270,12 +245,12 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("Tcl-Host-Case-{}", std::process::id()));
         std::fs::create_dir(&dir).expect("a directory");
         std::fs::write(dir.join("File.Txt"), "x").expect("a file");
-        let found = name_on_disk(&dir.join("FILE.txt"));
-        let directory = name_on_disk(Path::new(&dir.to_string_lossy().to_uppercase()));
+        let found = crate::name_on_disk(&dir.join("FILE.txt"));
+        let directory = crate::name_on_disk(Path::new(&dir.to_string_lossy().to_uppercase()));
         std::fs::remove_dir_all(&dir).expect("removed");
         assert_eq!(found.as_deref(), Some("File.Txt"));
         assert!(directory.is_some_and(|name| name.starts_with("Tcl-Host-Case")));
-        assert_eq!(name_on_disk(Path::new("C:/")), None);
+        assert_eq!(crate::name_on_disk(Path::new("C:/")), None);
     }
 
     #[test]
