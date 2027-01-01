@@ -2416,8 +2416,8 @@ pub struct WorkspaceIndex {
     imported_constants: Derived<HashMap<String, HashMap<String, String>>>,
     /// See [`WorkspaceIndex::program_hierarchy`].
     program_hierarchy: Derived<tcl_compiler::analyser::class_hierarchy::ClassHierarchy>,
-    /// The documents that call a class of the workspace, by slot.
-    class_callers: Derived<HashSet<usize>>,
+    /// See [`WorkspaceIndex::object_procedures`].
+    object_procedures: Derived<ProceduresByName>,
     /// See [`WorkspaceIndex::answered_manufacturers`].
     answered_manufacturers: Derived<AnsweredManufacturers>,
 }
@@ -2511,6 +2511,9 @@ impl<T> Derived<T> {
 /// invalidate a stored `(slot, index)` pair also bumps the generation and
 /// drops the [`Derived`] view holding it.
 type DocumentSettledTargets = Vec<(String, usize)>;
+
+/// The slot of the document and the place in its list, for each name.
+type ProceduresByName = HashMap<String, Vec<(usize, usize)>>;
 
 /// The workspace-wide reverse index used by find-references and code lenses:
 /// every invocation's settled target, grouped by that target's `::`-stripped
@@ -3336,7 +3339,7 @@ impl WorkspaceIndex {
     fn invalidate(&mut self, resolution_inputs_changed: bool, changed_slot: usize) {
         self.generation = self.generation.wrapping_add(1);
         self.program_hierarchy = Derived::default();
-        self.class_callers = Derived::default();
+        self.object_procedures = Derived::default();
         self.answered_manufacturers = Derived::default();
         self.imports = Derived::default();
         if resolution_inputs_changed {
@@ -5908,20 +5911,28 @@ impl WorkspaceIndex {
             .collect()
     }
 
-    fn class_callers(&self) -> Arc<HashSet<usize>> {
-        self.class_callers.get_or_build(|| {
+    /// The procedures that may return an object, by qualified name: their
+    /// document calls a class.
+    fn object_procedures(&self) -> Arc<ProceduresByName> {
+        self.object_procedures.get_or_build(|| {
             let classes = self.all_class_qnames();
             let is_class = |name: &String| {
                 classes.contains(name) || classes.contains(name.trim_start_matches("::"))
             };
-            let calls = |doc: &DocumentRecords| {
+            let mut found = ProceduresByName::new();
+            for (slot, doc) in self.docs.iter().enumerate() {
                 let mut calls = doc.invocations.iter();
-                calls.any(|call| call.resolution_candidates.iter().any(is_class))
-            };
-            let docs = self.docs.iter().enumerate();
-            docs.filter(|(_, doc)| calls(doc))
-                .map(|(slot, _)| slot)
-                .collect()
+                if !calls.any(|call| call.resolution_candidates.iter().any(is_class)) {
+                    continue;
+                }
+                for (at, proc) in doc.procs.iter().enumerate() {
+                    let (name, start) = (&proc.qualified_name, proc.name_span.start());
+                    if self.definition_name_is_live(&proc.uri, name, start) {
+                        found.entry(name.clone()).or_default().push((slot, at));
+                    }
+                }
+            }
+            found
         })
     }
 
@@ -7335,14 +7346,18 @@ impl ForeignClassLookup<'_> {
             .iter()
             .flat_map(|inv| inv.resolution_candidates.iter().map(String::as_str))
             .collect();
-        let callers = self.index.class_callers();
-        self.index
-            .live_procs()
-            .filter(|proc| proc.uri != uri && called.contains(proc.qualified_name.as_str()))
-            .filter(|proc| {
-                let slot = self.index.slots.get(&proc.uri);
-                slot.is_some_and(|slot| callers.contains(slot))
-            })
+        let known = self.index.object_procedures();
+        let mut found: Vec<(usize, usize)> = called
+            .into_iter()
+            .filter_map(|name| known.get(name))
+            .flatten()
+            .copied()
+            .filter(|(holder, _)| *holder != slot)
+            .collect();
+        found.sort_unstable();
+        found
+            .into_iter()
+            .map(|(holder, at)| &self.index.docs[holder].procs[at])
             .collect()
     }
 

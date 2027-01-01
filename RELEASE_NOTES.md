@@ -41,7 +41,7 @@ faster and closer to C Tcl.
   about two seconds instead of half a minute, and `lappend` and `dict set` no
   longer copy the whole value there.
   In a folder with hundreds of files, such as all of Tcllib, hover and completion
-  answer within a second while you type, instead of half a minute.
+  answer within a second or two while you type, instead of half a minute.
 - The bytecode VM loads the packages of the library that `TCL_LIBRARY` names,
   so `package require tcltest` and Tcl's own test files run in it.
 - 169 argument counts of Tcllib commands follow the real procedures.
@@ -90,11 +90,15 @@ faster and closer to C Tcl.
 - `tcl opt` can still change rare programs, as in 2.2.7. One of them: with
   `--dialect tcl8.4` it can replace a variable that a command of a Tcllib
   package changes. (#3592, #3675, #3718, #3744, #3751)
+- In a file that takes seconds to read, such as Tcllib's `practcl.tcl`, a hover
+  can wait up to 20 seconds while you type without a pause; in 2.2.7 it was 16.
+  (#3761)
 - A rename is refused more often, also where it would have been safe. In a very
-  large folder, such as all of Tcllib, it is refused when the check would take
-  more than two minutes or too much memory. All packages of one `pkgIndex.tcl`
-  count as one program, so a common name in one can block a rename in another.
-  Opening a smaller folder can help. (#3731, #3758)
+  large folder, such as all of Tcllib, a common name such as `join` is refused
+  when the check would take more than two minutes or too much memory, and the
+  first rename of a method can take 20 seconds. All packages of one
+  `pkgIndex.tcl` count as one program, so a common name in one can block a
+  rename in another. Opening a smaller folder can help. (#3731, #3758)
 - Rare forms of a rename still miss a use, as in 2.2.7, such as a procedure
   called as `app::$f`. (#3745) Files that are joined by a computed file name, by
   `eval` or by a command of the program's own, as Tcllib's `useLocal`, aren't

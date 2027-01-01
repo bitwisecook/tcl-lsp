@@ -131,6 +131,7 @@ use tcl_lsp_core::namespace_symbol as core_namespace_symbol;
 use tcl_lsp_core::package_resolver::PackageResolver;
 use tcl_lsp_core::references as core_references;
 use tcl_lsp_core::rename as core_rename;
+use tcl_lsp_core::rename_check::has_word;
 use tcl_lsp_core::rename_safety as core_rename_safety;
 use tcl_lsp_core::selection_range as core_selection_range;
 use tcl_lsp_core::semantic_tokens as core_semantic_tokens;
@@ -201,6 +202,7 @@ use tower_lsp_server::ls_types::{
 use tower_lsp_server::{Client, LanguageServer};
 
 use crate::dialect_choice::{DialectChoice, DialectTier};
+use crate::program_objects::MOST_READERS;
 
 fn sha256_hex(bytes: &[u8]) -> String {
     use std::fmt::Write as _;
@@ -17759,11 +17761,11 @@ impl Backend {
             coverage,
             ..
         } = target;
-        // A rename rewrites the whole family, references want one member.
-        let is_rename = coverage == ConsumerCoverage::WholeWorkspace;
-        if !is_rename && !doc.text.contains(method) {
+        if !has_word(&program_objects::with_escapes_read(&doc.text), method) {
             return Vec::new();
         }
+        // A rename rewrites the whole family, references want one member.
+        let is_rename = coverage == ConsumerCoverage::WholeWorkspace;
         let program = self.program_objects(&doc.uri, index).await;
         let analysis = self
             .analyse_with_workspace_classes(
@@ -18434,15 +18436,16 @@ impl Backend {
             },
         );
         let is_indexed = plan.is_some();
-        let (family, mut uris, class_names) = match plan {
+        let (family, family_uris, mut uris, class_names) = match plan {
             Some(plan) => {
-                let mut uris = plan.family_uris;
+                let mut uris = plan.family_uris.clone();
                 uris.extend(plan.consumer_uris);
-                (plan.family, uris, plan.class_names)
+                (plan.family, plan.family_uris, uris, plan.class_names)
             }
             // No file has a record of the member, so any may call it.
             None => (
                 vec![seed_class.clone()],
+                Vec::new(),
                 index.document_uris(),
                 Arc::new(WorkspaceClassNames::of(index)),
             ),
@@ -18450,9 +18453,24 @@ impl Backend {
         uris.push(uri.as_str().to_owned());
         uris.sort();
         uris.dedup();
+        if is_indexed {
+            uris = self
+                .files_that_may_use_a_member(
+                    index,
+                    uris,
+                    (&family, &family_uris),
+                    &[&method, new_name],
+                )
+                .await;
+        }
         let hints = self.object_hints(index, &uris).await;
-        for u in uris {
-            let Ok(parsed) = Uri::from_str(&u) else {
+        for (at, u) in uris.iter().enumerate() {
+            if is_indexed && at % MOST_READERS == 0 {
+                let next = uris[at..].iter().take(MOST_READERS);
+                let next = next.filter_map(|uri| Uri::from_str(uri).ok());
+                self.analyse_together(next, &class_names, index).await;
+            }
+            let Ok(parsed) = Uri::from_str(u) else {
                 continue;
             };
             let Some(target_doc) = self.read_document(&parsed).await else {
@@ -18482,7 +18500,7 @@ impl Backend {
             } else {
                 None
             };
-            let elsewhere = hints.of_files_linked_to(&u);
+            let elsewhere = hints.of_files_linked_to(u);
             if let Some(refusal) = core_rename_safety::method_rename_hazard(
                 &target_doc.text,
                 tcl_lsp_core::profile_for_dialect(&target_doc.dialect),
@@ -18497,7 +18515,7 @@ impl Backend {
                 },
                 &target_doc.line_index,
             ) {
-                return Some(refusal.placed_in(&u));
+                return Some(refusal.placed_in(u));
             }
         }
         None
@@ -58091,6 +58109,55 @@ proc p {} {
         .await;
         register(&backend, &main, "set a [Animal new]\n$a speak\n").await;
         (backend, animal, main)
+    }
+
+    /// #3758: a rename analyses only the files that can use the method.
+    #[tokio::test]
+    async fn a_method_rename_leaves_out_the_files_that_cannot_use_it() {
+        let (backend, animal, main) = register_consumer_workspace().await;
+        let at = |name: &str| Uri::from_str(&format!("file:///{name}.tcl")).unwrap();
+        let kind = |name: &str| format!("oo::class create {name} {{ superclass Animal }}\n");
+        for (name, text) in [
+            ("make", kind("Cat") + "proc make {} { Cat new }\n"),
+            ("called", "source make.tcl\n[make] $m\n".into()),
+            (
+                "shop",
+                kind("Dog") + "oo::class create Shop { method sell {} { Dog new } }\n",
+            ),
+            (
+                "sold",
+                "source shop.tcl\nset s [Shop new]\n[$s sell] $m\n".into(),
+            ),
+            ("shared", kind("Cow") + "set pet [Cow new]\n"),
+            ("taken", "source shared.tcl\n$pet $m\n".into()),
+            ("own_set", kind("Ant") + "proc set {args} { Ant new }\n"),
+            ("escaped", "set a [\\x41nimal new]\n$a $m\n".into()),
+            ("other", "set b [list 1]\n[set b] $m\n".into()),
+            ("animals", "proc animals {x} { $x go }\n".into()),
+        ] {
+            register(&backend, &at(name), &text).await;
+        }
+        let index = backend.settled_workspace().await.index;
+        let family = ["Animal", "Cat", "Dog", "Cow", "Ant"].map(|name| format!("::{name}"));
+        let found = backend
+            .files_that_may_use_a_member(
+                &index,
+                index.document_uris(),
+                (&family, &[]),
+                &["speak", "talk"],
+            )
+            .await;
+        let mut found: Vec<&str> = found.iter().map(String::as_str).collect();
+        found.sort_unstable();
+        let mut expected: Vec<Uri> = [
+            "called", "escaped", "make", "own_set", "shared", "shop", "sold", "taken",
+        ]
+        .map(at)
+        .into();
+        expected.extend([animal, main]);
+        let mut expected: Vec<&str> = expected.iter().map(|uri| uri.as_str()).collect();
+        expected.sort_unstable();
+        assert_eq!(found, expected);
     }
 
     #[tokio::test]
