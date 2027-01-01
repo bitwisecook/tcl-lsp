@@ -24,13 +24,14 @@
 //! 9.1.0 lets wrap, as [`Rules::checked`] says.
 
 mod format_scan;
-mod grammar;
+pub(super) mod grammar;
 
 use std::convert::identity;
 
 use tcl_dialect::TclVersion;
 
 use super::catalog::Catalog;
+use super::configure::Limits;
 use super::conversion::{DAY, EPOCH_JDN, Instant, julian_day};
 use super::zone::{Zone, format_offset};
 use super::{MAX_SECONDS, Unit, days_in_month, weekdays_offs};
@@ -40,13 +41,8 @@ pub(super) use format_scan::scan as scan_format;
 
 /// 9.x always changes to the Gregorian calendar in 1752.
 const CHANGEOVER: i64 = 2_361_222;
-/// The last Julian Day a scan may name, 9999-12-31.
-const MAX_JULIAN_DAY: i64 = 5_373_484;
 /// 9.0.5 keeps relative counts within this, so that no sum can wrap.
 const MAX_RELATIVE: i64 = 1 << 60;
-
-/// The first two-digit year that belongs to the last century.
-const CENTURY_SWITCH: i64 = 38;
 
 /// What a scan has read, C's `CLF_*`.
 mod seen {
@@ -83,7 +79,7 @@ struct Stale {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum HalfDay {
+pub(super) enum HalfDay {
     None,
     Morning,
     Afternoon,
@@ -102,11 +98,18 @@ struct Checks {
 #[derive(Debug, Clone)]
 struct Rules {
     release: TclVersion,
+    limits: Limits,
 }
 
 impl Rules {
-    fn new(release: TclVersion) -> Self {
-        Self { release }
+    /// The year that two digits stand for.
+    fn full_year(&self, year: i64) -> i64 {
+        let last = year >= self.limits.century_switch.into();
+        year + i64::from(self.limits.century) - if last { 100 } else { 0 }
+    }
+
+    fn allow_year(&self, year: i64) -> bool {
+        (self.limits.min_year.into()..=self.limits.max_year.into()).contains(&year)
     }
 
     /// 9.0.5 checks what 9.1.0 lets wrap.
@@ -133,13 +136,8 @@ impl Rules {
     }
 }
 
-/// The year that two digits stand for.
-fn full_year(year: i64) -> i64 {
-    year + if year >= CENTURY_SWITCH { 1900 } else { 2000 }
-}
-
 /// The value C keeps when it cuts a wide integer to an `int`.
-fn low_word(number: i64) -> i64 {
+pub(super) fn low_word(number: i64) -> i64 {
     i64::from(number as i32)
 }
 
@@ -301,14 +299,14 @@ pub(super) struct DateInfo {
 
 impl DateInfo {
     /// The fields of `base`, with no time of day.
-    pub fn new(base: i64, zone: Zone, validate: bool, release: TclVersion) -> Self {
+    pub fn new(base: i64, zone: Zone, limits: Limits, release: TclVersion) -> Self {
         let local = base + zone.offset_at(base);
         Self {
-            rules: Rules::new(release),
+            rules: Rules { release, limits },
             zone,
             checks: Checks {
-                fields: validate,
-                result: validate,
+                fields: limits.validate,
+                result: limits.validate,
             },
             adding: false,
             seen: 0,
@@ -354,7 +352,7 @@ impl DateInfo {
         self.date.year = low_word(year);
         if self.has(seen::YEAR) {
             if self.date.year < 100 {
-                self.date.year = full_year(self.date.year);
+                self.date.year = self.rules.full_year(self.date.year);
             }
             self.date.bce = false;
             self.stale.julian_day = true;
@@ -426,6 +424,15 @@ impl DateInfo {
         Ok(())
     }
 
+    /// The Julian Day with its fraction, which counts from noon.
+    #[expect(
+        clippy::cast_precision_loss,
+        reason = "C compares doubles, and the limit is far below 2^53"
+    )]
+    fn julian_time(&self) -> f64 {
+        self.date.julian_day as f64 + (self.second_of_day - DAY / 2) as f64 / DAY as f64
+    }
+
     /// C's `ClockScanCommit`.
     fn commit(&mut self) -> Result<(), CmdError> {
         if self.stale.seconds || self.has(seen::LOCAL_SECONDS) {
@@ -434,14 +441,11 @@ impl DateInfo {
         if self.stale.julian_day {
             self.join_date();
         }
-        if self.has(seen::JULIAN_DAY) {
-            let days = self.second_of_day.div_euclid(DAY);
-            if self.date.julian_day.saturating_add(days) > MAX_JULIAN_DAY {
-                return Err(CmdError::with_error_code(
-                    "requested date too large to represent",
-                    "CLOCK dateTooLarge",
-                ));
-            }
+        if self.has(seen::JULIAN_DAY) && self.julian_time() > self.rules.limits.max_julian_day {
+            return Err(CmdError::with_error_code(
+                "requested date too large to represent",
+                "CLOCK dateTooLarge",
+            ));
         }
         if self.second_of_day >= DAY {
             self.date.julian_day += self.second_of_day / DAY;
@@ -473,6 +477,12 @@ impl DateInfo {
             return Ok(());
         }
         self.checks.fields = false;
+        if self.has(seen::ISO_YEAR) && !self.rules.allow_year(self.date.iso_year) {
+            return Err(invalid_field("iso year"));
+        }
+        if self.has(seen::YEAR) && !self.rules.allow_year(self.date.year) {
+            return Err(invalid_field("year"));
+        }
         if self.has(seen::ISO_YEAR) {
             if !self.has(seen::YEAR) {
                 self.date.year = self.date.iso_year;
@@ -775,6 +785,7 @@ mod tests {
     use TclVersion::{V9_0, V9_1};
     use tcl_platform::{Clock, TimeZone};
 
+    use super::super::zoneinfo::Zoneinfo;
     use super::*;
 
     /// 2001-09-09 01:46:40, a Sunday.
@@ -800,12 +811,12 @@ mod tests {
     fn find_zone(name: &str) -> Result<Zone, CmdError> {
         match name {
             ":GMT" => Ok(Zone::gmt()),
-            _ => Zone::named(name, &Host, V9_0),
+            _ => Zone::named(name, &Zoneinfo::of(&Host), V9_0),
         }
     }
 
     fn info(release: TclVersion) -> DateInfo {
-        DateInfo::new(BASE, Zone::gmt(), true, release)
+        DateInfo::new(BASE, Zone::gmt(), Limits::default(), release)
     }
 
     fn free(input: &str, release: TclVersion) -> Result<i64, CmdError> {
@@ -977,7 +988,8 @@ mod tests {
             (2_147_483_647, -111_324_600_547_200),
             (2_147_483_646, -111_324_600_633_600),
         ] {
-            let mut info = DateInfo::new(951_782_400, Zone::gmt(), false, V9_1).for_add();
+            let mut info =
+                DateInfo::new(951_782_400, Zone::gmt(), Limits::default(), V9_1).for_add();
             info.add(count, Unit::Weekdays).expect("an int");
             assert_eq!(info.added().expect("in range"), expected, "{count}");
         }
@@ -986,7 +998,8 @@ mod tests {
     #[test]
     fn added_months_stop_at_the_end_of_a_month() {
         let added = |counts: &[(i64, Unit)]| {
-            let mut info = DateInfo::new(980_812_800, Zone::gmt(), false, V9_0).for_add();
+            let mut info =
+                DateInfo::new(980_812_800, Zone::gmt(), Limits::default(), V9_0).for_add();
             for (count, unit) in counts {
                 info.add(*count, *unit)?;
             }

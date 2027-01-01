@@ -28,17 +28,17 @@ use tcl_dialect::TclVersion;
 
 /// Which of the relative counts a unit belongs to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Counter {
+pub(in crate::clock) enum Counter {
     Months,
     Days,
     Seconds,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Token {
+pub(in crate::clock) enum Token {
     End,
     Number(i64),
-    /// Eight digits, `YYYYMMDD`.
+    /// Eight digits, `YYYYMMDD`, and in 8.x any number of six digits or more.
     Digits8(i64),
     /// Six digits, `YYMMDD` or `hhmmss`.
     Digits6(i64),
@@ -111,12 +111,14 @@ fn unit(word: &str) -> Option<Token> {
 }
 
 /// A zone's name as [`Token::Zone`] or [`Token::SummerZone`].
-fn zone(word: &str, release: TclVersion) -> Option<Token> {
-    // 9.1.0 cuts the half hours off in its table.
-    let half = if release < TclVersion::V9_1 { 30 } else { 0 };
+pub(in crate::clock) fn zone(word: &str, release: TclVersion) -> Option<Token> {
+    // 8.6 and 9.1.0 cut the half hours off in their tables.
+    let cuts = matches!(release, TclVersion::V8_6 | TclVersion::V9_1);
+    let half = if cuts { 0 } else { 30 };
     let hours = |hours: i64| Token::Zone(hours * 60);
     let summer = |hours: i64| Token::SummerZone(hours * 60);
     Some(match word {
+        "akst" | "akdt" if release < TclVersion::V8_6 => return None,
         "gmt" | "ut" | "utc" | "uct" | "wet" => hours(0),
         "bst" => summer(0),
         "wat" => hours(1),
@@ -165,7 +167,7 @@ fn zone(word: &str, release: TclVersion) -> Option<Token> {
     })
 }
 
-fn military_zone(letter: u8) -> Option<Token> {
+pub(in crate::clock) fn military_zone(letter: u8, release: TclVersion) -> Option<Token> {
     let west = match letter {
         b'a'..=b'i' => i64::from(b'a') - i64::from(letter) - 1,
         b'k'..=b'm' => i64::from(b'a') - i64::from(letter),
@@ -173,11 +175,13 @@ fn military_zone(letter: u8) -> Option<Token> {
         b'z' => 0,
         _ => return None,
     };
-    Some(Token::Zone(west * 60))
+    // 8.4 has them the other way round.
+    let sign = if release == TclVersion::V8_4 { -1 } else { 1 };
+    Some(Token::Zone(sign * west * 60))
 }
 
 /// C's `LookupWord`, with what it leaves in its buffer on the way.
-fn look_up(word: &str, release: TclVersion) -> Token {
+pub(in crate::clock) fn look_up(word: &str, release: TclVersion) -> Token {
     let mut word = word.to_ascii_lowercase();
     match word.as_str() {
         "am" | "a.m." => return Token::HalfDay(HalfDay::Morning),
@@ -200,7 +204,8 @@ fn look_up(word: &str, release: TclVersion) -> Token {
     if let Some(token) = zone(&word, release).or_else(|| unit(&word)) {
         return token;
     }
-    if word.len() > 1 && word.ends_with('s') {
+    // In 8.4 that leaves nothing of a lone `s`.
+    if word.ends_with('s') && (word.len() > 1 || release == TclVersion::V8_4) {
         word.pop();
         if let Some(token) = unit(&word) {
             return token;
@@ -219,7 +224,7 @@ fn look_up(word: &str, release: TclVersion) -> Token {
         _ => {}
     }
     if let [letter] = word.as_bytes()
-        && let Some(token) = military_zone(*letter)
+        && let Some(token) = military_zone(*letter, release)
     {
         return token;
     }
@@ -231,7 +236,7 @@ fn look_up(word: &str, release: TclVersion) -> Token {
     Token::Unknown
 }
 
-fn is_blank(byte: u8) -> bool {
+pub(in crate::clock) fn is_blank(byte: u8) -> bool {
     matches!(byte, b' ' | b'\t'..=b'\r')
 }
 

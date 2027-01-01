@@ -16,752 +16,254 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Free-form `clock scan` before Tcl 9, after `tclGetDate.y` of 8.x.
+//! Free-form `clock scan` before Tcl 9: `FreeScan` of `clock.tcl` in 8.5 and
+//! 8.6, `TclGetDate` in 8.4.
 
-use super::native::invalid_field;
-use super::{Civil, ClockArgs, Unit, Zone, add_units, days_from_civil, days_in_month, overflow};
-use crate::error::CmdError;
+mod grammar;
+mod tcl84;
+
 use tcl_dialect::TclVersion;
 
-const MONTHS: [&str; 12] = [
-    "January",
-    "February",
-    "March",
-    "April",
-    "May",
-    "June",
-    "July",
-    "August",
-    "September",
-    "October",
-    "November",
-    "December",
-];
-const WEEKDAYS: [&str; 7] = [
-    "Sunday",
-    "Monday",
-    "Tuesday",
-    "Wednesday",
-    "Thursday",
-    "Friday",
-    "Saturday",
-];
+use super::calendar::Calendar;
+use super::conversion::{Instant, ROMAN_CHANGE, julian_day};
+use super::native::grammar::{Token, military_zone, zone};
+use super::native::low_word;
+use super::zone::{Zone, format_offset};
+use super::zoneinfo::Zoneinfo;
+use super::{ClockOp, Unit, is_old_count, overflow};
+use crate::error::CmdError;
+use grammar::{Items, ZoneItem};
 
-#[derive(Clone, Copy)]
-enum Kind<'a> {
-    Number(i64),
-    Word(&'a str),
-    Punctuation(u8),
-}
+pub(super) use tcl84::scan as scan_84;
 
-#[derive(Clone, Copy)]
-struct Token<'a> {
-    kind: Kind<'a>,
-    /// Where an error at this token starts.
-    blamed_from: usize,
-    start: usize,
-    end: usize,
-}
+/// The Julian Day on which `FreeScan` changes to the Gregorian calendar, whatever the locale.
+const CHANGEOVER: i64 = 2_361_222;
 
-#[derive(Clone, Copy, Default)]
-struct Date {
-    year: Option<i64>,
-    month: Option<i64>,
-    day: Option<i64>,
-}
-
-impl Date {
-    fn new(year: Option<i64>, month: Option<i64>, day: i64) -> Self {
-        Self {
-            year,
-            month,
-            day: Some(day),
-        }
-    }
-}
-
-#[derive(Clone, Copy, Default)]
-struct Time {
-    hour: i64,
-    minute: i64,
-    second: i64,
-    pm: Option<bool>,
-}
-
-#[derive(Default)]
-struct Fields {
-    weekday: Option<(i64, i64)>,
-    ordinal_month: Option<(i64, i64)>,
-    date: Option<Date>,
-    time: Option<Time>,
-    offset: Option<i64>,
-    relative: [i128; 3],
-}
-
-fn parse_error(input: &str, start: usize, end: usize) -> CmdError {
-    CmdError::with_error_code(
-        format!(
-            "unable to convert date-time string \"{input}\": syntax error (characters {start}-{end})"
-        ),
-        "TCL VALUE DATE PARSE",
-    )
-}
-
-fn duplicate(input: &str, field: &str) -> CmdError {
-    CmdError::with_error_code(
-        format!("unable to convert date-time string \"{input}\": more than one {field} in string"),
-        "TCL VALUE DATE MULTIPLE",
-    )
-}
-
-fn tokenize(input: &str) -> Result<Vec<Token<'_>>, CmdError> {
-    // An error's range starts with the blanks before its token.
-    let mut blamed_from = 0;
-    let mut tokens = Vec::new();
-    let mut at = 0;
-    let bytes = input.as_bytes();
-    while let Some(&byte) = bytes.get(at) {
-        let start = at;
-        at += 1;
-        let kind = match byte {
-            b if b.is_ascii_whitespace() => continue,
-            b if b.is_ascii_digit() => {
-                while bytes.get(at).is_some_and(u8::is_ascii_digit) {
-                    at += 1;
-                }
-                Kind::Number(
-                    input[start..at]
-                        .parse()
-                        .map_err(|_| parse_error(input, start, start + 1))?,
-                )
-            }
-            b if b.is_ascii_alphabetic() => {
-                while bytes
-                    .get(at)
-                    .is_some_and(|b| b.is_ascii_alphabetic() || *b == b'.')
-                {
-                    at += 1;
-                }
-                Kind::Word(&input[start..at])
-            }
-            b'(' => {
-                let mut depth = 1;
-                while depth > 0 {
-                    match bytes.get(at) {
-                        Some(b'(') => depth += 1,
-                        Some(b')') => depth -= 1,
-                        Some(_) => {}
-                        None => return Err(parse_error(input, start, at)),
-                    }
-                    at += 1;
-                }
-                continue;
-            }
-            b => Kind::Punctuation(b),
-        };
-        tokens.push(Token {
-            kind,
-            blamed_from,
-            start,
-            end: at - 1,
-        });
-        blamed_from = at;
-    }
-    Ok(tokens)
-}
-
-fn month(word: &str) -> Option<i64> {
-    MONTHS.iter().zip(1..).find_map(|(name, number)| {
-        let word = word.strip_suffix('.').unwrap_or(word);
-        (word.eq_ignore_ascii_case(name)
-            || word.eq_ignore_ascii_case(&name[..3])
-            || (number == 9 && word.eq_ignore_ascii_case("sept")))
-        .then_some(number)
-    })
-}
-
-fn weekday(word: &str) -> Option<i64> {
-    let word = word.strip_suffix('.').unwrap_or(word);
-    match word.to_ascii_lowercase().as_str() {
-        "tues" => Some(2),
-        "wednes" => Some(3),
-        "thur" | "thurs" => Some(4),
-        _ => WEEKDAYS.iter().zip(0..).find_map(|(name, number)| {
-            (word.eq_ignore_ascii_case(name) || word.eq_ignore_ascii_case(&name[..3]))
-                .then_some(number)
-        }),
-    }
-}
-
-fn meridian(word: &str) -> Option<bool> {
-    match word.to_ascii_lowercase().as_str() {
-        "am" | "a.m." => Some(false),
-        "pm" | "p.m." => Some(true),
+/// The offset of the zone that `%Z` reads, in seconds east of Greenwich.
+pub(super) fn offset(word: &str, release: TclVersion) -> Option<i64> {
+    let token = zone(word, release).or_else(|| match word.as_bytes() {
+        [letter] => military_zone(*letter, release),
+        _ => None,
+    })?;
+    match token {
+        Token::Zone(west) => Some(-west * 60),
+        Token::SummerZone(west) => Some(-west * 60 + 3600),
         _ => None,
     }
 }
 
-fn relative_unit(word: &str) -> Option<(usize, i128)> {
-    let word = word.strip_suffix('s').unwrap_or(word);
-    Some(match word {
-        "year" => (0, 12),
-        "month" => (0, 1),
-        "fortnight" => (1, 14),
-        "week" => (1, 7),
-        "day" => (1, 1),
-        "hour" => (2, 3600),
-        "minute" | "min" => (2, 60),
-        "second" | "sec" => (2, 1),
-        _ => return None,
-    })
-}
-
-pub(super) fn offset(word: &str, release: TclVersion) -> Option<i64> {
-    let modern = !matches!(release, TclVersion::V8_4 | TclVersion::V8_5);
-    // 8.6 cuts the half hours off in its table.
-    let half = if release == TclVersion::V8_6 { 0 } else { 30 };
-    let minutes = match word {
-        "akst" | "akdt" if !modern => return None,
-        "gmt" | "ut" | "utc" | "uct" | "wet" => 0,
-        "wat" => -60,
-        "at" => -120,
-        "nft" | "nst" => -180 - half,
-        "ndt" => -120 - half,
-        "ast" | "edt" => -240,
-        "adt" => -180,
-        "est" | "cdt" => -300,
-        "cst" | "mdt" => -360,
-        "mst" | "pdt" => -420,
-        "pst" | "ydt" | "akdt" => -480,
-        "yst" | "akst" | "hdt" => -540,
-        "hst" | "cat" | "ahst" => -600,
-        "nt" => -660,
-        "idlw" => -720,
-        "bst" | "cet" | "met" | "mewt" | "swt" | "fwt" => 60,
-        "cest" | "mest" | "sst" | "fst" | "eet" => 120,
-        "bt" => 180,
-        "it" => 180 + half,
-        "zp4" => 240,
-        "ist" => 300 + half,
-        "zp5" => 300,
-        "zp6" => 360,
-        "wast" => 420,
-        "jt" => 420 + half,
-        "wadt" | "cct" => 480,
-        "jst" | "kst" => 540,
-        "cast" => 540 + half,
-        "jdt" | "kdt" | "east" | "gst" => 600,
-        "cadt" => 600 + half,
-        "eadt" => 660,
-        "nzt" | "nzst" | "idle" => 720,
-        "nzdt" => 780,
-        _ => {
-            let east = match word.as_bytes() {
-                [letter @ b'a'..=b'i'] => i64::from(letter - b'a' + 1) * 60,
-                [letter @ b'k'..=b'm'] => i64::from(letter - b'a') * 60,
-                [letter @ b'n'..=b'y'] => -i64::from(letter - b'n' + 1) * 60,
-                [b'z'] => 0,
-                _ => return None,
-            };
-            // 8.4 has the military letters the other way round.
-            if release == TclVersion::V8_4 {
-                -east
-            } else {
-                east
-            }
-        }
-    };
-    Some(minutes * 60)
-}
-
-/// Whether a zone's name already says summer time, which `dst` cannot repeat.
-fn is_daylight(zone: &str) -> bool {
-    matches!(
-        zone,
-        "bst"
-            | "ndt"
-            | "adt"
-            | "edt"
-            | "cdt"
-            | "mdt"
-            | "pdt"
-            | "ydt"
-            | "akdt"
-            | "hdt"
-            | "cest"
-            | "mest"
-            | "sst"
-            | "fst"
-            | "wadt"
-            | "jdt"
-            | "kdt"
-            | "cadt"
-            | "eadt"
-            | "nzdt"
-    )
-}
-
-impl Fields {
-    fn date(&mut self, input: &str, date: Date) -> Result<(), CmdError> {
-        if self.date.replace(date).is_some() {
-            return Err(duplicate(input, "date"));
-        }
-        Ok(())
-    }
-
-    fn time(&mut self, input: &str, time: Time) -> Result<(), CmdError> {
-        if self.time.replace(time).is_some() {
-            return Err(duplicate(input, "time of day"));
-        }
-        Ok(())
-    }
-
-    fn zone(&mut self, input: &str, offset: i64) -> Result<(), CmdError> {
-        if self.offset.replace(offset).is_some() {
-            return Err(duplicate(input, "time zone"));
-        }
-        Ok(())
-    }
-
-    fn relative(&mut self, unit: (usize, i128), count: i64, ago: bool) {
-        let (index, scale) = unit;
-        let limit = 1i128 << 60;
-        let delta = (i128::from(count) * scale).clamp(-limit, limit);
-        self.relative[index] = (self.relative[index] + delta).clamp(-limit, limit);
-        if ago {
-            self.relative = self.relative.map(|count| -count);
-        }
-    }
-}
-
-fn parse_absolute(
-    input: &str,
-    remaining: &[Kind<'_>],
-    fields: &mut Fields,
-) -> Result<usize, CmdError> {
-    use Kind::{Number as N, Punctuation as P, Word as W};
-
-    Ok(match remaining {
-        [N(year), P(b'-'), N(month), P(b'-'), N(day), ..] => {
-            fields.date(input, Date::new(Some(*year), Some(*month), *day))?;
-            5
-        }
-        [N(day), P(b'-'), W(name), P(b'-'), N(year), ..] if month(name).is_some() => {
-            fields.date(input, Date::new(Some(*year), month(name), *day))?;
-            5
-        }
-        [N(month), P(b'/'), N(day), ..] => {
-            let year = match remaining.get(3..5) {
-                Some([P(b'/'), N(year)]) => Some(*year),
-                _ => None,
-            };
-            fields.date(input, Date::new(year, Some(*month), *day))?;
-            if year.is_some() { 5 } else { 3 }
-        }
-        [N(hour), P(b':'), N(minute), ..] => {
-            let (second, length) = match remaining.get(3..5) {
-                Some([P(b':'), N(second)]) => (*second, 5),
-                _ => (0, 3),
-            };
-            let pm = match remaining.get(length) {
-                Some(W(word)) => meridian(word),
-                _ => None,
-            };
-            fields.time(
-                input,
-                Time {
-                    hour: *hour,
-                    minute: *minute,
-                    second,
-                    pm,
-                },
-            )?;
-            length + usize::from(pm.is_some())
-        }
-        [N(hour), W(word), ..] if meridian(word).is_some() => {
-            fields.time(
-                input,
-                Time {
-                    hour: *hour,
-                    pm: meridian(word),
-                    ..Time::default()
-                },
-            )?;
-            2
-        }
-        [W(name), N(day), ..] if month(name).is_some() => {
-            let year = match remaining.get(2..4) {
-                Some([P(b','), N(year)]) => Some(*year),
-                _ => None,
-            };
-            fields.date(input, Date::new(year, month(name), *day))?;
-            if year.is_some() { 4 } else { 2 }
-        }
-        [N(day), W(name), rest @ ..] if month(name).is_some() => {
-            let year = match rest {
-                [N(year), ..] => Some(*year),
-                _ => None,
-            };
-            fields.date(input, Date::new(year, month(name), *day))?;
-            2 + usize::from(year.is_some())
-        }
-        [W(word), ..] if word.eq_ignore_ascii_case("epoch") => {
-            fields.date(input, Date::new(Some(1970), Some(1), 1))?;
-            1
-        }
-        [W(word), N(_), ..] if fields.date.is_some() && word.eq_ignore_ascii_case("t") => 1,
-        _ => 0,
-    })
-}
-
-fn parse_relative(remaining: &[Kind<'_>], fields: &mut Fields) -> Option<usize> {
-    use Kind::{Number as N, Punctuation as P, Word as W};
-
-    let (length, count, word) = match remaining {
-        [P(sign @ (b'+' | b'-')), N(count), W(unit), ..] => {
-            (3, if *sign == b'-' { -*count } else { *count }, *unit)
-        }
-        [N(count), W(unit), ..] => (2, *count, *unit),
-        [W(next), N(count), W(unit), ..] if next.eq_ignore_ascii_case("next") => (3, *count, *unit),
-        [W(next), W(unit), ..] if next.eq_ignore_ascii_case("next") => (2, 1, *unit),
-        [W(last), W(unit), ..] if last.eq_ignore_ascii_case("last") => (2, -1, *unit),
-        [W(word), ..] => (1, 1, *word),
-        _ => return None,
-    };
-    let unit = match word.to_ascii_lowercase().as_str() {
-        "tomorrow" if length == 1 => (1, 1),
-        "yesterday" if length == 1 => (1, -1),
-        "today" | "now" | "this" if length == 1 => (2, 0),
-        unit => relative_unit(unit)?,
-    };
-    let ago = matches!(remaining.get(length), Some(W(word)) if word.eq_ignore_ascii_case("ago"));
-    fields.relative(unit, count, ago);
-    Some(length + usize::from(ago))
-}
-
-fn parse_other(
-    input: &str,
-    remaining: &[Kind<'_>],
-    fields: &mut Fields,
-    token: Token<'_>,
-    release: TclVersion,
-) -> Result<usize, CmdError> {
-    use Kind::{Number as N, Punctuation as P, Word as W};
-
-    Ok(match remaining {
-        [P(sign @ (b'+' | b'-')), N(offset), ..] if fields.time.is_some() => {
-            let ahead = if *sign == b'-' { -1 } else { 1 };
-            if *offset > 9999 {
-                return Err(parse_error(input, token.blamed_from, token.end));
-            }
-            let offset = if *offset < 100 {
-                *offset * 100
-            } else {
-                *offset
-            };
-            fields.zone(input, ahead * (offset / 100 * 3600 + offset % 100 * 60))?;
-            2
-        }
-        [W(word), rest @ ..]
-            if offset(&word.to_ascii_lowercase().replace('.', ""), release).is_some() =>
-        {
-            let mut value =
-                offset(&word.to_ascii_lowercase().replace('.', ""), release).unwrap_or_default();
-            let dst = !is_daylight(&word.to_ascii_lowercase())
-                && matches!(rest, [W(word), ..] if word.eq_ignore_ascii_case("dst"));
-            if dst {
-                value += 3600;
-            }
-            fields.zone(input, value)?;
-            1 + usize::from(dst)
-        }
-        [N(year), ..]
-            if fields.time.is_some()
-                && fields.date.as_ref().is_some_and(|date| date.year.is_none()) =>
-        {
-            if let Some(date) = fields.date.as_mut() {
-                date.year = Some(*year);
-            }
-            1
-        }
-        [N(number), ..]
-            if matches!(token.end - token.start + 1, 6 | 8) && fields.date.is_none() =>
-        {
-            fields.date(
-                input,
-                Date::new(
-                    Some(*number / 10_000),
-                    Some(*number / 100 % 100),
-                    *number % 100,
-                ),
-            )?;
-            1
-        }
-        [N(number), ..]
-            if token.end - token.start == 5 && fields.date.is_some() && fields.time.is_none() =>
-        {
-            fields.time(
-                input,
-                Time {
-                    hour: *number / 10_000,
-                    minute: *number / 100 % 100,
-                    second: *number % 100,
-                    pm: None,
-                },
-            )?;
-            1
-        }
-        [N(number), ..] if fields.time.is_none() => {
-            let (hour, minute) = if token.end - token.start < 2 {
-                (*number, 0)
-            } else {
-                (*number / 100, *number % 100)
-            };
-            fields.time(
-                input,
-                Time {
-                    hour,
-                    minute,
-                    ..Time::default()
-                },
-            )?;
-            1
-        }
-        _ => {
-            return Err(parse_error(input, token.blamed_from, token.end));
-        }
-    })
-}
-
-fn parse_ordinal(
-    input: &str,
-    remaining: &[Kind<'_>],
-    fields: &mut Fields,
-) -> Result<usize, CmdError> {
-    use Kind::{Number as N, Punctuation as P, Word as W};
-
-    let (length, count, word) = match remaining {
-        [W(next), N(count), W(word), ..] if next.eq_ignore_ascii_case("next") => (3, *count, *word),
-        [W(next), W(word), ..] if next.eq_ignore_ascii_case("next") => (2, 2, *word),
-        [W(last), W(word), ..] if last.eq_ignore_ascii_case("last") => (2, -1, *word),
-        [P(sign @ (b'+' | b'-')), N(count), W(word), ..] => {
-            (3, if *sign == b'-' { -*count } else { *count }, *word)
-        }
-        [N(count), W(word), ..] => (2, *count, *word),
-        [W(word), P(b','), ..] => (2, 1, *word),
-        [W(word), ..] => (1, 1, *word),
-        _ => return Ok(0),
-    };
-    if let Some(day) = weekday(word) {
-        if fields.weekday.replace((day, count)).is_some() {
-            return Err(duplicate(input, "day of week"));
-        }
-        return Ok(length);
-    }
-    if let [W(next), ..] = remaining
-        && next.eq_ignore_ascii_case("next")
-        && let Some(month) = month(word)
-    {
-        if fields
-            .ordinal_month
-            .replace((month, if length == 2 { 1 } else { count }))
-            .is_some()
-        {
-            return Err(duplicate(input, "ordinal month"));
-        }
-        return Ok(length);
-    }
-    Ok(0)
-}
-
-fn parse(input: &str, release: TclVersion) -> Result<Fields, CmdError> {
-    let tokens = tokenize(input)?;
-    let kinds: Vec<_> = tokens.iter().map(|token| token.kind).collect();
-    let mut fields = Fields::default();
-    let mut at = 0;
-    while at < kinds.len() {
-        let remaining = &kinds[at..];
-        let absolute = parse_absolute(input, remaining, &mut fields)?;
-        if absolute != 0 {
-            at += absolute;
-            continue;
-        }
-        if let Some(relative) = parse_relative(remaining, &mut fields) {
-            at += relative;
-            continue;
-        }
-        let ordinal = parse_ordinal(input, remaining, &mut fields)?;
-        at += if ordinal == 0 {
-            parse_other(input, remaining, &mut fields, tokens[at], release)?
-        } else {
-            ordinal
-        };
-    }
-    Ok(fields)
-}
-
-/// The low 32 bits, which are all that the parser keeps.
-fn clock_int(value: i64) -> i32 {
-    let [a, b, c, d, ..] = value.to_le_bytes();
-    i32::from_le_bytes([a, b, c, d])
-}
-
-fn time_error(field: &str, description: &str) -> CmdError {
-    CmdError::with_error_code(
-        format!("unable to convert input string: invalid time{description}"),
-        format!("CLOCK invInpStr {field}"),
-    )
-}
-
-impl Time {
-    fn seconds(self, validate: bool) -> Result<i64, CmdError> {
-        let hour = i64::from(clock_int(self.hour));
-        let minute = i64::from(clock_int(self.minute));
-        let second = i64::from(clock_int(self.second));
-        if validate {
-            let valid_hour = if self.pm.is_some() {
-                (1..=12).contains(&hour)
-            } else {
-                (0..=24).contains(&hour)
-            };
-            if !valid_hour {
-                return Err(time_error("hour", " (hour)"));
-            }
-            if !(0..60).contains(&minute) {
-                return Err(time_error("minutes", " (minutes)"));
-            }
-            if hour == 24 && (minute != 0 || second != 0) {
-                return Err(time_error("time", ""));
-            }
-            if !(0..60).contains(&second) {
-                return Err(time_error("seconds", ""));
-            }
-        }
-        let hour = match self.pm {
-            Some(pm) => (if hour == 12 { 0 } else { hour }) + i64::from(pm) * 12,
-            None => hour,
-        };
-        Ok(hour * 3600 + minute * 60 + second)
-    }
-}
-
+/// `FreeScan` of 8.5 and 8.6.
+///
+/// # Errors
+/// The string can't be read, or its offset or count of seconds is one that
+/// `clock.tcl` refuses.
 pub(super) fn scan(
     input: &str,
-    args: &ClockArgs,
+    base: i64,
     zone: &Zone,
+    zones: &Zoneinfo<'_>,
     release: TclVersion,
 ) -> Result<i64, CmdError> {
-    let fields = parse(input, release)?;
-    let base_local = args
-        .base
-        .checked_add(zone.offset_at(args.base))
+    let local = base
+        .checked_add(zone.offset_at(base))
         .ok_or_else(overflow)?;
-    let base = Civil::from_secs(base_local);
-    let date_supplied = fields.date.is_some();
-    let [months, days, seconds] = fields.relative;
-    if !date_supplied
-        && fields.time.is_none()
-        && fields.offset.is_none()
-        && fields.weekday.is_none()
-        && fields.ordinal_month.is_none()
-        && fields.relative == [0; 3]
-    {
-        // An empty string is midnight in 8.4, as a date without a time is.
-        return if release == TclVersion::V8_4 {
-            Ok(zone.to_utc(base_local - base_local.rem_euclid(86_400))?.utc)
-        } else {
-            Ok(args.base)
+    let base = Instant::at(local, CHANGEOVER);
+    let items = Items::new(base.year, base.month, base.day);
+    let items = grammar::parse(input, items, release)?;
+
+    let (julian, month) = if items.has_date() {
+        let year = match low_word(items.year) {
+            year @ 39..100 => year + 1900,
+            year if year < 100 => year + 2000,
+            year => year,
         };
-    }
-    let fixed = fields.offset.map(Zone::scan_offset);
-    let zone = fixed.as_ref().unwrap_or(zone);
-    let local = absolute_local(&fields, &base, args)?;
-    let resolved = zone.to_utc(local)?;
-    let mut utc = relative_add(resolved.utc, months, Unit::Months, zone)?;
-    utc = relative_add(utc, days, Unit::Days, zone)?;
-    if let Some((target, count)) = fields.ordinal_month {
-        let current = local_civil(utc, zone)?;
-        let difference = i128::from((target - i64::from(current.month) - 1).rem_euclid(12) + 1);
-        utc = relative_add(
-            utc,
-            difference + 12 * (i128::from(count) - 1),
-            Unit::Months,
-            zone,
-        )?;
-    }
-    if let Some((target, ordinal)) = fields.weekday {
-        let current = local_civil(utc, zone)?.weekday;
-        if date_supplied {
-            if args.validate && target != current {
-                return Err(invalid_field("day of week"));
-            }
-        } else {
-            let weeks = i128::from(ordinal) - i128::from(ordinal > 0);
-            let days = i128::from((target - current).rem_euclid(7)) + weeks * 7;
-            utc = relative_add(utc, days, Unit::Days, zone)?;
+        let month = low_word(items.month);
+        let day = low_word(items.day);
+        let julian = low_word(julian_day(year, month, day, CHANGEOVER));
+        (julian, month)
+    } else {
+        (base.julian_day, base.month)
+    };
+    let relative = [items.months, items.days].map(low_word);
+    let second_of_day = if items.has_time() {
+        // A time that 8.5 refuses is the second before midnight there.
+        low_word(items.second_of_day(release).unwrap_or(-1))
+    } else if items.has_date()
+        || items.has_weekday()
+        || items.has_ordinal_month()
+        || relative != [0, 0]
+    {
+        0
+    } else {
+        base.second_of_day
+    };
+    let named = match items.zone {
+        Some(ZoneItem { west, summer }) => {
+            let offset = -60 * low_word(west) + 3600 * i64::from(summer);
+            Some(Zone::named(&format_offset(offset), zones, release)?)
         }
+        None => None,
+    };
+    let calendar = Calendar {
+        zone: named.as_ref().unwrap_or(zone),
+        changeover: CHANGEOVER,
+    };
+    // `FreeScan` calls `clock add`, which has another day.
+    let steps = Calendar {
+        changeover: ROMAN_CHANGE,
+        ..calendar
+    };
+
+    let mut seconds = calendar.instant(julian, second_of_day)?;
+    if items.has_relative() {
+        let [months, days] = relative;
+        seconds = steps.add(seconds, months, Unit::Months)?;
+        seconds = steps.add(seconds, days, Unit::Days)?;
+        let more = if release == TclVersion::V8_5 {
+            low_word(items.seconds)
+        } else {
+            items.seconds
+        };
+        if !is_old_count(more) {
+            return Err(ClockOp::Add.rejection(release, &more.to_string()));
+        }
+        seconds = steps.add(seconds, more, Unit::Seconds)?;
     }
-    utc = relative_add(utc, seconds, Unit::Seconds, zone)?;
-    if Civil::from_secs(utc).year.unsigned_abs() > u64::from(i32::MAX.unsigned_abs()) {
-        return Err(invalid_field("year"));
+    if items.has_weekday() {
+        let today = calendar.at(seconds)?.julian_day;
+        let ordinal = low_word(items.day_ordinal);
+        // The Julian Day 0 was a Monday.
+        let ahead = (items.weekday - 1 - today).rem_euclid(7);
+        let weeks = ordinal - i64::from(ordinal > 0);
+        seconds = calendar.instant(today + ahead + 7 * weeks, second_of_day)?;
     }
-    Ok(utc)
+    if items.has_ordinal_month() {
+        let target = low_word(items.month);
+        let ordinal = low_word(items.month_ordinal);
+        let (years, months) = if ordinal > 0 {
+            let months = target - month;
+            (ordinal - 1, if months <= 0 { months + 12 } else { months })
+        } else {
+            let months = month - target;
+            (ordinal + 1, if months >= 0 { months - 12 } else { months })
+        };
+        seconds = steps.add(seconds, years, Unit::Years)?;
+        seconds = steps.add(seconds, months, Unit::Months)?;
+    }
+    Ok(seconds)
 }
 
-fn absolute_local(fields: &Fields, base: &Civil, args: &ClockArgs) -> Result<i64, CmdError> {
-    let date_supplied = fields.date.is_some();
-    let date = fields.date.unwrap_or_default();
-    let mut year = match date.year {
-        Some(year) => i64::from(i32::try_from(year).map_err(|_| invalid_field("year"))?),
-        None => base.year,
-    };
-    if date.year.is_some() && year < 100 {
-        year += if year >= 69 { 1900 } else { 2000 };
-    }
-    let month = date
-        .month
-        .map(clock_int)
-        .map_or(i64::from(base.month), i64::from);
-    let day = date
-        .day
-        .map(clock_int)
-        .map_or(i64::from(base.day), i64::from);
-    let [months, days, _] = fields.relative;
-    if args.validate && !(1..=12).contains(&month) {
-        return Err(invalid_field("month"));
-    }
-    year += (month - 1).div_euclid(12);
-    let month = u32::try_from((month - 1).rem_euclid(12) + 1).map_err(|_| overflow())?;
-    if args.validate && !(1..=i64::from(days_in_month(year, month))).contains(&day) {
-        return Err(invalid_field("day"));
-    }
-    let tod = match fields.time {
-        Some(time) => time.seconds(args.validate)?,
-        None if date_supplied
-            || months != 0
-            || days != 0
-            || fields.weekday.is_some()
-            || fields.ordinal_month.is_some() =>
-        {
+#[cfg(test)]
+mod tests {
+    use tcl_dialect::TclVersion::{V8_4, V8_5, V8_6};
+
+    use super::*;
+
+    struct Host;
+
+    impl tcl_platform::Clock for Host {
+        fn now_secs(&self) -> i64 {
             0
         }
-        None => base.tod,
-    };
-    let local = (i128::from(days_from_civil(year, month, 1)) + i128::from(day) - 1) * 86_400
-        + i128::from(tod);
-    i64::try_from(local).map_err(|_| overflow())
-}
 
-fn local_civil(utc: i64, zone: &Zone) -> Result<Civil, CmdError> {
-    utc.checked_add(zone.offset_at(utc))
-        .map(Civil::from_secs)
-        .ok_or_else(overflow)
-}
-
-fn relative_add(utc: i64, count: i128, unit: Unit, zone: &Zone) -> Result<i64, CmdError> {
-    if count == 0 {
-        return Ok(utc);
+        fn now_millis(&self) -> i128 {
+            0
+        }
     }
-    let count = i64::try_from(count).map_err(|_| invalid_field("year"))?;
-    add_units(utc, count, unit, zone).map_err(|_| invalid_field("year"))
+
+    const BASE: i64 = 1_000_000_000;
+
+    fn scanned(input: &str, release: TclVersion) -> Result<i64, CmdError> {
+        let zone = Zone::gmt();
+        if release == V8_4 {
+            scan_84(input, BASE, &zone, true)
+        } else {
+            scan(input, BASE, &zone, &Zoneinfo::of(&Host), release)
+        }
+    }
+
+    /// tclsh 8.6.18, 8.5.19 and 8.4.20: `clock scan <input> -base 1000000000
+    /// -gmt 1`, where `None` is an error.
+    #[test]
+    fn strings_read_as_each_release_reads_them() {
+        for (input, v86, v85, v84) in [
+            ("", Some(BASE), Some(BASE), Some(999_993_600)),
+            ("3692", Some(1_000_128_720), Some(999_993_599), None),
+            ("june 8573", Some(1_731_974_400), Some(1_731_974_400), None),
+            ("1 jan 39", Some(-978_307_200), Some(-978_307_200), None),
+            (
+                "2000-01-01T12:30:40",
+                Some(946_729_840),
+                Some(946_755_040),
+                Some(946_704_640),
+            ),
+            ("2000-01-01 gmt", None, Some(946_684_800), Some(946_684_800)),
+            ("20000101mst12:30:40", None, Some(946_729_840), None),
+            (
+                "next 3 march",
+                Some(1_078_790_400),
+                Some(1_078_790_400),
+                Some(1_078_099_200),
+            ),
+            (
+                "1 year 2 days ago 3 hours",
+                Some(968_295_600),
+                Some(968_295_600),
+                Some(968_302_000),
+            ),
+            ("+5", Some(999_999_700), None, None),
+            (
+                "17 nst",
+                Some(1_000_065_600),
+                Some(1_000_067_400),
+                Some(1_000_067_400),
+            ),
+            ("17 s", Some(1_000_076_400), Some(1_000_076_400), None),
+            ("last", Some(999_990_000), Some(999_993_599), None),
+        ] {
+            for (release, expected) in [(V8_6, v86), (V8_5, v85), (V8_4, v84)] {
+                assert_eq!(
+                    scanned(input, release).ok(),
+                    expected,
+                    "{input} {release:?}"
+                );
+            }
+        }
+    }
+
+    /// tclsh 8.6.18, which gives no error code.
+    #[test]
+    fn refusals_name_the_characters_or_the_repeated_item() {
+        for (input, reason) in [
+            ("-5071084 second", "syntax error (characters 1-7)"),
+            ("12 this week", "syntax error (characters 2-6)"),
+            ("noon", "syntax error (characters 0-3)"),
+            ("10:00 11:00", "more than one time of day in string"),
+            ("est gmt", "more than one time zone in string"),
+            ("mon tue", "more than one weekday in string"),
+            (
+                "next may next june",
+                "more than one ordinal month in string",
+            ),
+            ("20000101 a 123040", ""),
+        ] {
+            let error = scanned(input, V8_6).expect_err(input);
+            let message = format!("unable to convert date-time string \"{input}\": {reason}");
+            assert_eq!(error.into_parts(), (message, None));
+        }
+    }
+
+    /// tclsh 8.6.18 and 8.5.19, which keeps 32 bits of the seconds.
+    #[test]
+    fn seconds_past_32_bits_are_an_option_of_clock_add_in_86() {
+        let input = "99999 hours 99999 hours 99999 hours 99999 hours \
+                     99999 hours 99999 hours 99999 hours 99999 hours \
+                     99999 hours 99999 hours 99999 hours 99999 hours";
+        let error = scanned(input, V8_6).expect_err("past 32 bits");
+        assert_eq!(
+            error.message(),
+            "bad option \"4319956800\", must be -gmt, -locale or -timezone"
+        );
+        assert_eq!(scanned(input, V8_5).ok(), Some(1_024_989_504));
+    }
 }

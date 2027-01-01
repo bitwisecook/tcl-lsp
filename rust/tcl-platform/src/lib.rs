@@ -45,6 +45,7 @@ use std::rc::Rc;
 /// The time-zone type [`Clock`] speaks, re-exported so hosts need no jiff
 /// dependency of their own to implement it.
 pub use jiff::tz::TimeZone;
+use jiff::tz::TimeZoneDatabase;
 
 /// What a host environment can do. A uniform query over the [`Host`] regardless
 /// of build; the conditional accessors ([`Host::filesystem`] etc.) still gate
@@ -527,10 +528,41 @@ pub trait Clock {
         TimeZone::UTC
     }
     /// The zone an IANA identifier names (`clock … -timezone :Europe/Paris`),
-    /// from jiff's database: the system zoneinfo, or the bundled copy on
-    /// targets without one.
+    /// from the system's zoneinfo, or from the bundled copy where the system
+    /// hasn't the name.
     fn time_zone(&self, name: &str) -> Option<TimeZone> {
-        TimeZone::get(name).ok()
+        TimeZone::get(name)
+            .or_else(|_| TimeZoneDatabase::bundled().get(name))
+            .ok()
+    }
+}
+
+#[cfg(test)]
+mod clock_tests {
+    use super::*;
+
+    struct Host;
+
+    impl Clock for Host {
+        fn now_secs(&self) -> i64 {
+            0
+        }
+
+        fn now_millis(&self) -> i128 {
+            0
+        }
+    }
+
+    /// `NZ` is not among the files of Ubuntu 24.04's `tzdata`.
+    #[test]
+    fn time_zone_knows_old_names_and_refuses_unknown_ones() {
+        let offset_1970 = |name| {
+            let zone = Host.time_zone(name)?;
+            Some(zone.to_offset(jiff::Timestamp::UNIX_EPOCH).seconds())
+        };
+        assert_eq!(offset_1970("NZ"), Some(12 * 3600));
+        assert_eq!(offset_1970("US/Eastern"), Some(-5 * 3600));
+        assert_eq!(offset_1970("Europe/Nowhere"), None);
     }
 }
 

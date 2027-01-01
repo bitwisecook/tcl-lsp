@@ -1503,6 +1503,8 @@ pub struct InterpState {
     /// fresh VM is reproducible; `srand(n)` and
     /// [`Vm::seed_rand_from_clock`] reset it.
     rand_seed: i64,
+    /// What `::tcl::unsupported::clock::configure` set.
+    pub(crate) clock_settings: tcl_cmd_core::clock::Settings,
     /// Child interpreters (`interp create`), keyed by name. Each id addresses
     /// a full [`InterpState`] in the engine's arena, sharing this one's output
     /// sink and compile service; command tables, namespaces, variables, and
@@ -2609,6 +2611,7 @@ impl InterpState {
     /// A fresh interpreter state writing `puts` output to `out` — no commands
     /// registered yet. [`Vm::with_shared_output`] and [`Vm::create_child`]
     /// register the builtins after placing this state in the interpreter arena.
+    #[expect(clippy::too_many_lines, reason = "one line for each field")]
     fn fresh(out: Rc<RefCell<Box<dyn Write>>>) -> Self {
         let unpinned = crate::environment::profile_for_dialect("");
         Self {
@@ -2704,6 +2707,7 @@ impl InterpState {
             limits: LimitSet::default(),
             commands_run: 0,
             rand_seed: 1,
+            clock_settings: tcl_cmd_core::clock::Settings::default(),
             oo: crate::cmd_oo::OoState::default(),
             coro: crate::cmd_coro::CoroSystem::default(),
             pending: PendingControl::default(),
