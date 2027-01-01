@@ -8032,5 +8032,12 @@
     "title": "JetBrains: the generated Mermaid diagram has parse errors for conditions with a command",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3832",
     "added_after_initial_inventory": true
+  },
+  {
+    "number": 3833,
+    "state": "open",
+    "title": "Runtimes: `lset`, `ledit` and `lpop` skip read traces, and `append` with several values fires its write trace once",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3833",
+    "added_after_initial_inventory": true
   }
 ]

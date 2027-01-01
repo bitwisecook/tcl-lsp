@@ -116,3 +116,4 @@
 3830	W234 is silent for `! [HTTP::host] contains …` because iRules getters declare no value shape
 3831	Bundle Mermaid without ELK in the VS Code extension and the compiler explorer
 3832	JetBrains: the generated Mermaid diagram has parse errors for conditions with a command
+3833	Runtimes: `lset`, `ledit` and `lpop` skip read traces, and `append` with several values fires its write trace once
