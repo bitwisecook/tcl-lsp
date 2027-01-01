@@ -196,8 +196,9 @@ pub(crate) fn encoding_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             Code::Ok
         }
         b"user" => {
-            let user = interp.host().system_encoding();
-            interp.set_result_bytes(user.as_str().as_bytes());
+            let user =
+                tcl_cmd_core::encoding::user_encoding(interp.runtime_version(), &*interp.host());
+            interp.set_result_bytes(user.name().as_bytes());
             Code::Ok
         }
         b"names" => {

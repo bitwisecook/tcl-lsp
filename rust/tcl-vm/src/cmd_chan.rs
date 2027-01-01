@@ -46,6 +46,7 @@ use tcl_cmd_core::platform::{
     ChildChannels, ExecContext, channel_not_opened, close_pipeline, open_pipeline, with_reason,
 };
 use tcl_dialect::TclVersion;
+use tcl_host_native::{native_path, open_file};
 use tcl_platform::{Host, Stream};
 use tcl_runtime_api::Completion;
 
@@ -184,7 +185,7 @@ fn cmd_open(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     }
 
     if access.is_readable() && !access.is_writable() {
-        match std::fs::read(&name) {
+        match std::fs::read(native_path(&name)) {
             Ok(data) => {
                 let id = vm.add_channel(Channel::Read {
                     data: Cursor::new(data),
@@ -204,7 +205,7 @@ fn cmd_open(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             .create(access.creates())
             .create_new(access.creates() && access.is_exclusive());
         // `Tcl_FSOpenFileChannel` starts an appending channel at the end.
-        let opened = opts.open(&name).and_then(|mut file| {
+        let opened = open_file(&opts, &name).and_then(|mut file| {
             if access.appends() {
                 file.seek(SeekFrom::End(0))?;
             }
@@ -254,12 +255,12 @@ pub(crate) fn exec_context<'a>(vm: &Vm, host: &'a dyn Host) -> ExecContext<'a> {
 /// `variable`. With no variable the script never learns the name, and the
 /// file goes when the channel closes.
 pub(crate) fn open_temporary(vm: &mut Vm, path: &str, variable: Option<&str>) -> Completion<Value> {
-    let file = match OpenOptions::new().read(true).write(true).open(path) {
+    let file = match open_file(OpenOptions::new().read(true).write(true), path) {
         Ok(file) => file,
         Err(e) => return err(format!("can't create temporary file: {}", io_reason(&e))),
     };
     if variable.is_none() {
-        let _ = std::fs::remove_file(path);
+        let _ = std::fs::remove_file(native_path(path));
     }
     let version = vm.runtime_version();
     let access = resolve_open_access_mode(version, "w+").expect("a mode of every release");

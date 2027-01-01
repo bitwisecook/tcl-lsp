@@ -18,7 +18,7 @@
 
 //! The path-name cores of `file`: `split`, `join`, `dirname`, `tail`,
 //! `pathtype`, `extension` and `rootname`, as `tclFileName.c` and
-//! `tclPathObj.c` read a name on Unix.
+//! `tclPathObj.c` read a name, on Unix and on Windows ([`windows`]).
 //!
 //! Byte→byte operations on `/`-separated names: no filesystem, so each
 //! runtime hands in the name's bytes and builds its own result. A name reads
@@ -47,6 +47,7 @@ use tcl_platform::{Env, Filesystem};
 use crate::error::CmdError;
 
 mod canonical;
+mod windows;
 
 /// How a release reads a leading `//` and a `~`.
 ///
@@ -68,12 +69,18 @@ pub enum PathReading {
     /// Tcl 9.0 and 9.1: `~` is a plain character, and a leading `//` followed
     /// by a name is a root of its own (`//host`).
     Tcl9,
+    /// A release on Windows, where `\` separates elements too and a name can
+    /// start with a drive or a share.
+    Windows(TclVersion),
 }
 
 impl PathReading {
-    /// The reading of `release`.
+    /// The reading of `release` on this host.
     #[must_use]
     pub const fn of_release(release: TclVersion) -> Self {
+        if cfg!(windows) {
+            return Self::Windows(release);
+        }
         match release {
             TclVersion::V8_4 => Self::Tcl84,
             TclVersion::V8_5 => Self::Tcl85,
@@ -84,7 +91,29 @@ impl PathReading {
 
     /// Whether a `~` names a home directory.
     const fn tilde_is_home(self) -> bool {
-        !matches!(self, Self::Tcl9)
+        !self.has_zipfs()
+    }
+
+    /// Whether zipfs reads a name first.
+    const fn has_zipfs(self) -> bool {
+        matches!(
+            self,
+            Self::Tcl9 | Self::Windows(TclVersion::V9_0 | TclVersion::V9_1)
+        )
+    }
+
+    /// What `file separator` answers.
+    #[must_use]
+    pub const fn separator(self) -> &'static str {
+        match self {
+            Self::Windows(_) => "\\",
+            _ => "/",
+        }
+    }
+
+    /// Whether `byte` ends an element.
+    const fn separates(self, byte: u8) -> bool {
+        byte == b'/' || (byte == b'\\' && matches!(self, Self::Windows(_)))
     }
 }
 
@@ -121,7 +150,7 @@ struct Root<'a> {
     len: usize,
     /// The text the root stands for, which a volume-relative zipfs name
     /// writes apart (`//zipfsab` is the volume `//zipfs:` and `b`).
-    text: &'a [u8],
+    text: Cow<'a, [u8]>,
     kind: PathType,
     /// Whether zipfs, not the native filesystem, reads it.
     zipfs: bool,
@@ -148,11 +177,11 @@ fn network_root(name: &[u8], reading: PathReading) -> Option<usize> {
 /// (`TclpGetNativePathType`): `/`, a `//host`, or to 8.x the `~user` before
 /// the first separator.
 fn root(name: &[u8], reading: PathReading) -> Option<Root<'_>> {
-    if reading == PathReading::Tcl9 && name.len() >= ZIPFS_VOLUME.len() {
+    if reading.has_zipfs() && name.len() >= ZIPFS_VOLUME.len() {
         if name.starts_with(ZIPFS_VOLUME) {
             return Some(Root {
                 len: ZIPFS_VOLUME.len(),
-                text: ZIPFS_VOLUME,
+                text: Cow::Borrowed(ZIPFS_VOLUME),
                 kind: PathType::Absolute,
                 zipfs: true,
             });
@@ -161,7 +190,7 @@ fn root(name: &[u8], reading: PathReading) -> Option<Root<'_>> {
         if name.starts_with(&volume[..volume.len() - 1]) {
             return Some(Root {
                 len: volume.len(),
-                text: volume,
+                text: Cow::Borrowed(volume),
                 kind: PathType::VolumeRelative,
                 zipfs: true,
             });
@@ -172,18 +201,27 @@ fn root(name: &[u8], reading: PathReading) -> Option<Root<'_>> {
             .iter()
             .position(|&byte| byte == b'/')
             .unwrap_or(name.len()),
+        _ if let PathReading::Windows(release) = reading => {
+            let root = windows::root(name, release);
+            return (root.kind != PathType::Relative).then(|| Root {
+                len: name.len() - root.rest.len(),
+                text: Cow::Owned(root.text),
+                kind: root.kind,
+                zipfs: false,
+            });
+        }
         b'/' => network_root(name, reading).unwrap_or(1),
         _ => return None,
     };
     Some(Root {
         len,
-        text: &name[..len],
+        text: Cow::Borrowed(&name[..len]),
         kind: PathType::Absolute,
         zipfs: false,
     })
 }
 
-/// `file pathtype name` on Unix.
+/// `file pathtype name`.
 #[must_use]
 pub fn path_type(name: &[u8], reading: PathReading) -> PathType {
     root(name, reading).map_or(PathType::Relative, |root| root.kind)
@@ -197,7 +235,12 @@ pub fn path_type(name: &[u8], reading: PathReading) -> PathType {
 pub fn split(name: &[u8], reading: PathReading) -> Vec<Cow<'_, [u8]>> {
     let mut elements = Vec::new();
     let mut rest = name;
-    let zipfs = reading == PathReading::Tcl9 && name.starts_with(ZIPFS_VOLUME);
+    let zipfs = reading.has_zipfs() && name.starts_with(ZIPFS_VOLUME);
+    if let PathReading::Windows(release) = reading
+        && !zipfs
+    {
+        return windows::split(name, release);
+    }
     if zipfs || name.first() == Some(&b'/') {
         let root = if zipfs {
             ZIPFS_VOLUME.len()
@@ -287,6 +330,7 @@ pub fn join<N: AsRef<[u8]>>(names: &[N], reading: PathReading) -> Vec<u8> {
         let name = name.as_ref();
         let root = root(name, reading);
         if index == last
+            && !matches!(reading, PathReading::Windows(_))
             && root.as_ref().is_none_or(|root| !root.zipfs)
             && (root.is_some() || index == 0)
             && kept_as_given(name, root.as_ref().map_or(0, |root| root.len), reading)
@@ -296,9 +340,15 @@ pub fn join<N: AsRef<[u8]>>(names: &[N], reading: PathReading) -> Vec<u8> {
         let mut part = name;
         if let Some(root) = root {
             out.clear();
-            out.extend_from_slice(root.text);
+            out.extend_from_slice(&root.text);
             part = &name[root.len..];
             zipfs = root.zipfs;
+        }
+        if let PathReading::Windows(release) = reading
+            && !zipfs
+        {
+            windows::append(&mut out, part, release);
+            continue;
         }
         let after_volume = zipfs && out == ZIPFS_VOLUME[..ZIPFS_VOLUME.len() - 1];
         append(&mut out, part, reading, after_volume);
@@ -306,14 +356,35 @@ pub fn join<N: AsRef<[u8]>>(names: &[N], reading: PathReading) -> Vec<u8> {
     out
 }
 
+/// The root that Windows reads at the start of `name`, and the rest.
+pub(crate) fn windows_root(name: &str, release: TclVersion) -> (String, &str) {
+    let root = windows::root(name.as_bytes(), release);
+    (
+        String::from_utf8_lossy(&root.text).into_owned(),
+        &name[name.len() - root.rest.len()..],
+    )
+}
+
 /// The user whose home directory `dirname` and `tail` read in place of
 /// `name` (`TclPathPart`): where `reading` reads `~` as a home and `name` is
 /// only `~user` and separators, the `user` (empty for `~`).
 #[must_use]
 pub fn home_user(name: &[u8], reading: PathReading) -> Option<&[u8]> {
-    let root = root(name, reading)?;
-    (name[0] == b'~' && name[root.len..].iter().all(|&byte| byte == b'/'))
-        .then(|| &name[1..root.len])
+    if !reading.tilde_is_home() || name.first() != Some(&b'~') {
+        return None;
+    }
+    let end = element_end(name, reading);
+    name[end..]
+        .iter()
+        .all(|&byte| reading.separates(byte))
+        .then(|| &name[1..end])
+}
+
+/// The position of the first separator in `name`, or its length.
+fn element_end(name: &[u8], reading: PathReading) -> usize {
+    name.iter()
+        .position(|&byte| reading.separates(byte))
+        .unwrap_or(name.len())
 }
 
 /// The home directory of `user` (`TclGetHomeDir`, 9.0's
@@ -330,6 +401,15 @@ pub fn home_directory(
     user: &[u8],
     release: TclVersion,
 ) -> Result<Vec<u8>, CmdError> {
+    home_directory_as(env, user, release, PathReading::of_release(release))
+}
+
+fn home_directory_as(
+    env: &dyn Env,
+    user: &[u8],
+    release: TclVersion,
+    reading: PathReading,
+) -> Result<Vec<u8>, CmdError> {
     let error = |message: String, code: &str| {
         if release >= TclVersion::V8_6 {
             CmdError::with_error_code(message, code)
@@ -337,7 +417,6 @@ pub fn home_directory(
             CmdError::new(message)
         }
     };
-    let reading = PathReading::of_release(release);
     if user.is_empty() {
         return match env.get("HOME") {
             Some(home) => Ok(join(&[home], reading)),
@@ -372,18 +451,57 @@ pub fn tilde_expand<'a>(
     if name.first() != Some(&b'~') {
         return Ok(Cow::Borrowed(name));
     }
-    let split = name
-        .iter()
-        .position(|&byte| byte == b'/')
-        .unwrap_or(name.len());
+    let reading = PathReading::of_release(release);
+    let split = element_end(name, reading);
     let home = home_directory(env, &name[1..split], release)?;
     Ok(Cow::Owned(match name.get(split + 1..) {
-        Some(rest) => join(&[home.as_slice(), rest], PathReading::of_release(release)),
+        Some(rest) => join(&[home.as_slice(), rest], reading),
         None => home,
     }))
 }
 
-/// The name `file nativename` gives on Unix (`Tcl_FSGetTranslatedPath`):
+/// `file nativename name`: the [`translate`]d name, on Windows with `\` in
+/// place of `/`.
+///
+/// # Errors
+///
+/// Where the home directory cannot be found ([`home_directory`]).
+pub fn native_name(name: &[u8], release: TclVersion, env: &dyn Env) -> Result<Vec<u8>, CmdError> {
+    native_name_as(name, release, PathReading::of_release(release), env)
+}
+
+fn native_name_as(
+    name: &[u8],
+    release: TclVersion,
+    reading: PathReading,
+    env: &dyn Env,
+) -> Result<Vec<u8>, CmdError> {
+    let name = translate_as(name, release, reading, env)?;
+    Ok(match reading {
+        PathReading::Windows(_) => windows::native(&name),
+        _ => name.into_owned(),
+    })
+}
+
+/// The directory `cd name` enters: `name`, which Windows needs normalised,
+/// since it would keep the letters' case as given (`Tcl_FSChdir`).
+///
+/// # Errors
+///
+/// Where the home directory cannot be found ([`home_directory`]).
+pub fn directory_to_enter<'a>(
+    name: &'a [u8],
+    release: TclVersion,
+    env: &dyn Env,
+    fs: Option<&dyn Filesystem>,
+) -> Result<Cow<'a, [u8]>, CmdError> {
+    if matches!(PathReading::of_release(release), PathReading::Windows(_)) && !name.is_empty() {
+        return normalize(name, release, env, fs).map(Cow::Owned);
+    }
+    Ok(Cow::Borrowed(name))
+}
+
+/// The name the file system is asked for (`Tcl_FSGetTranslatedPath`):
 /// `name` joined, where the release reads its first element `~user` as a
 /// home directory, that user's home in its place (`~/x` is `$HOME/x`). What
 /// follows `~user/` joins as one part, so a `./` before a `~` drops; 8.4
@@ -399,27 +517,42 @@ pub fn translate<'a>(
     release: TclVersion,
     env: &dyn Env,
 ) -> Result<Cow<'a, [u8]>, CmdError> {
-    let reading = PathReading::of_release(release);
+    translate_as(name, release, PathReading::of_release(release), env)
+}
+
+fn translate_as<'a>(
+    name: &'a [u8],
+    release: TclVersion,
+    reading: PathReading,
+    env: &dyn Env,
+) -> Result<Cow<'a, [u8]>, CmdError> {
     if !reading.tilde_is_home() || name.first() != Some(&b'~') {
         return Ok(Cow::Owned(join(&[name], reading)));
     }
-    let root = root(name, reading).map_or(name.len(), |root| root.len);
-    let mut out = home_directory(env, &name[1..root], release)?;
+    let root = element_end(name, reading);
+    let mut out = home_directory_as(env, &name[1..root], release, reading)?;
     if root == name.len() {
         return Ok(Cow::Owned(out));
     }
     let rest = &name[root + 1..];
-    if rest.first() != Some(&b'/') {
-        if matches!(reading, PathReading::Tcl84 | PathReading::Tcl85) {
+    if !rest.first().is_some_and(|&byte| reading.separates(byte)) {
+        if release < TclVersion::V8_6 {
             return Ok(Cow::Owned(join(&[out.as_slice(), rest], reading)));
         }
-        append(&mut out, rest, reading, false);
+        append_relative(&mut out, rest, reading);
         return Ok(Cow::Owned(out));
     }
     for element in split(name, reading).iter().skip(1) {
-        append(&mut out, element, reading, false);
+        append_relative(&mut out, element, reading);
     }
     Ok(Cow::Owned(out))
+}
+
+fn append_relative(out: &mut Vec<u8>, part: &[u8], reading: PathReading) {
+    match reading {
+        PathReading::Windows(release) => windows::append(out, part, release),
+        _ => append(out, part, reading, false),
+    }
 }
 
 /// `file normalize name`: the [`translate`]d name made absolute against the
@@ -436,7 +569,8 @@ pub fn normalize(
     env: &dyn Env,
     fs: Option<&dyn Filesystem>,
 ) -> Result<Vec<u8>, CmdError> {
-    normalize_with_cwd(name, release, env, fs).map(|(path, _)| path)
+    normalize_with_cwd(name, release, PathReading::of_release(release), env, fs)
+        .map(|(path, _)| path)
 }
 
 /// A path object's normalised representation. Relative names are tied to
@@ -461,7 +595,7 @@ impl NormalisedPath {
         fs: Option<&dyn Filesystem>,
     ) -> Result<Self, CmdError> {
         let reading = PathReading::of_release(release);
-        let (bytes, cwd) = normalize_with_cwd(name, release, env, fs)?;
+        let (bytes, cwd) = normalize_with_cwd(name, release, reading, env, fs)?;
         Ok(Self {
             bytes: bytes.into(),
             cwd: cwd.map(Rc::from),
@@ -494,11 +628,14 @@ fn working_directory(env: &dyn Env) -> String {
 fn normalize_with_cwd(
     name: &[u8],
     release: TclVersion,
+    reading: PathReading,
     env: &dyn Env,
     fs: Option<&dyn Filesystem>,
 ) -> Result<(Vec<u8>, Option<String>), CmdError> {
-    let reading = PathReading::of_release(release);
-    let translated = translate(name, release, env)?;
+    let translated = translate_as(name, release, reading, env)?;
+    if matches!(reading, PathReading::Windows(_)) {
+        return Ok(normalize_on_windows(&translated, release, reading, env, fs));
+    }
     let cwd = (!translated.is_empty() && path_type(&translated, reading) == PathType::Relative)
         .then(|| working_directory(env));
     let exists = |prefix: &[u8]| fs.is_some_and(|fs| fs.exists(&String::from_utf8_lossy(prefix)));
@@ -509,6 +646,34 @@ fn normalize_with_cwd(
         &exists,
     );
     Ok((path, cwd))
+}
+
+/// As [`normalize_with_cwd`], for a name already translated.
+fn normalize_on_windows(
+    translated: &[u8],
+    release: TclVersion,
+    reading: PathReading,
+    env: &dyn Env,
+    fs: Option<&dyn Filesystem>,
+) -> (Vec<u8>, Option<String>) {
+    let (path, cwd) = match path_type(translated, reading) {
+        _ if translated.is_empty() => return (Vec::new(), None),
+        _ if windows::is_zipfs(translated, release) => {
+            let path = canonical::normalize_absolute(translated, PathReading::Tcl9, &|_| false);
+            return (path, None);
+        }
+        PathType::Absolute => (Cow::Borrowed(translated), None),
+        kind => {
+            let cwd = working_directory(env);
+            let path = if kind == PathType::Relative {
+                join(&[cwd.as_bytes(), translated], reading)
+            } else {
+                windows::from_volume(translated, cwd.as_bytes(), release, fs)
+            };
+            (Cow::Owned(path), Some(cwd))
+        }
+    };
+    (windows::normalize_absolute(&path, release, fs), cwd)
 }
 
 /// The name `dirname` and `tail` read for `name` (`TclPathPart`): where
@@ -559,7 +724,10 @@ pub fn dirname(name: &[u8], reading: PathReading) -> Cow<'_, [u8]> {
 /// `file extension name`: from the last dot to the end of `name`, or the
 /// empty string where `name` has no dot or a separator follows its last.
 #[must_use]
-pub fn extension(name: &[u8]) -> &[u8] {
+pub fn extension(name: &[u8], reading: PathReading) -> &[u8] {
+    if matches!(reading, PathReading::Windows(_)) {
+        return &name[windows::extension_start(name).unwrap_or(name.len())..];
+    }
     let Some(dot) = name.iter().rposition(|&byte| byte == b'.') else {
         return b"";
     };
@@ -571,8 +739,8 @@ pub fn extension(name: &[u8]) -> &[u8] {
 
 /// `file rootname name`: `name` without its [`extension`].
 #[must_use]
-pub fn rootname(name: &[u8]) -> &[u8] {
-    &name[..name.len() - extension(name).len()]
+pub fn rootname(name: &[u8], reading: PathReading) -> &[u8] {
+    &name[..name.len() - extension(name, reading).len()]
 }
 
 #[cfg(test)]
@@ -1001,7 +1169,7 @@ mod tests {
         match reading {
             PathReading::Tcl84 | PathReading::Tcl86 => 0,
             PathReading::Tcl85 => 1,
-            PathReading::Tcl9 => 2,
+            PathReading::Tcl9 | PathReading::Windows(_) => 2,
         }
     }
 
@@ -1023,8 +1191,8 @@ mod tests {
                 let got = match operation {
                     "dirname" => text(&dirname(name, reading)).to_owned(),
                     "tail" => text(&tail(name, reading)).to_owned(),
-                    "extension" => text(extension(name)).to_owned(),
-                    "rootname" => text(rootname(name)).to_owned(),
+                    "extension" => text(extension(name, reading)).to_owned(),
+                    "rootname" => text(rootname(name, reading)).to_owned(),
                     other => unreachable!("no {other} row"),
                 };
                 assert_eq!(
@@ -1443,5 +1611,113 @@ mod tests {
         }
         let error = tilde_expand(b"~/x", TclVersion::V9_0, &Home(None)).expect_err("homeless");
         assert_eq!(error.error_code(), Some("TCL VALUE PATH HOMELESS"));
+    }
+}
+
+/// The Windows reading, which every host has the code of, against C Tcl
+/// 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0 built for Windows. `HOME` was
+/// `C:/home/me` and the working directory `C:/probe`. A row of the table has
+/// the command, the name or the two names with ` + ` between them, and the
+/// answers from 8.4 on: `=` for the release before's, which also stands for
+/// any left out at the end.
+#[cfg(test)]
+mod windows_tests {
+    use tcl_platform::{HostError, Metadata};
+
+    use super::*;
+
+    const ANSWERS: &str = include_str!("path/windows_tests.tsv");
+
+    struct Probe;
+
+    impl Env for Probe {
+        fn get(&self, key: &str) -> Option<String> {
+            (key == "HOME").then(|| "C:/home/me".to_owned())
+        }
+        fn set(&self, _key: &str, _val: &str) {}
+        fn unset(&self, _key: &str) {}
+        fn vars(&self) -> Vec<(String, String)> {
+            Vec::new()
+        }
+        fn cwd(&self) -> Result<String, HostError> {
+            Ok("C:/probe".to_owned())
+        }
+        fn chdir(&self, _path: &str) -> Result<(), HostError> {
+            Ok(())
+        }
+    }
+
+    impl Filesystem for Probe {
+        fn exists(&self, path: &str) -> bool {
+            let path = path.replace('\\', "/").to_lowercase();
+            ["c:", "c:/", "c:/probe", "c:/probe/", "//?/c:/"].contains(&path.as_str())
+        }
+        fn metadata(&self, _path: &str) -> Result<Metadata, HostError> {
+            Err(HostError::NotFound)
+        }
+        fn read(&self, _path: &str) -> Result<Vec<u8>, HostError> {
+            Err(HostError::NotFound)
+        }
+        fn write(&self, _path: &str, _data: &[u8]) -> Result<(), HostError> {
+            Err(HostError::Unsupported)
+        }
+        fn read_dir(&self, _path: &str) -> Result<Vec<String>, HostError> {
+            Err(HostError::NotFound)
+        }
+        fn create_dir_all(&self, _path: &str) -> Result<(), HostError> {
+            Err(HostError::Unsupported)
+        }
+        fn remove(&self, _path: &str, _recursive: bool) -> Result<(), HostError> {
+            Err(HostError::Unsupported)
+        }
+    }
+
+    fn answer(operation: &str, names: &[&str], release: TclVersion) -> Result<Vec<u8>, CmdError> {
+        let reading = PathReading::Windows(release);
+        let name = names[0].as_bytes();
+        let normal = || {
+            normalize_with_cwd(name, release, reading, &Probe, Some(&Probe)).map(|(path, _)| path)
+        };
+        let part = || match home_user(name, reading) {
+            Some(_) => normal(),
+            None => Ok(name.to_vec()),
+        };
+        Ok(match operation {
+            "pathtype" => path_type(name, reading).name().into(),
+            "split" => {
+                let elements = split(name, reading);
+                let elements = elements.iter().map(|part| String::from_utf8_lossy(part));
+                tcl_syntax::list::join_list(elements).into()
+            }
+            "join" => join(names, reading),
+            "dirname" => dirname(&part()?, reading).into_owned(),
+            "tail" => tail(&part()?, reading).into_owned(),
+            "extension" => extension(name, reading).to_vec(),
+            "rootname" => rootname(name, reading).to_vec(),
+            "normalize" => normal()?,
+            "nativename" => native_name_as(name, release, reading, &Probe)?,
+            _ => panic!("{operation}"),
+        })
+    }
+
+    #[test]
+    fn names_read_as_c_tcl_reads_them_on_windows() {
+        for row in ANSWERS.lines() {
+            let mut columns = row.split('\t');
+            let operation = columns.next().expect("a command");
+            let names: Vec<&str> = columns.next().expect("names").split(" + ").collect();
+            let mut expected = "";
+            for release in TclVersion::ALL {
+                expected = columns
+                    .next()
+                    .filter(|&column| column != "=")
+                    .unwrap_or(expected);
+                let found = answer(operation, &names, release)
+                    .map_or_else(CmdError::into_message, |path| {
+                        String::from_utf8_lossy(&path).into_owned()
+                    });
+                assert_eq!(found, expected, "{release:?}: file {operation} {names:?}");
+            }
+        }
     }
 }

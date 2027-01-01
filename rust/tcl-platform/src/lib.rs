@@ -185,7 +185,7 @@ impl std::error::Error for HostError {}
 // A handful of independent kind/permission flags mirroring `stat`; an enum would
 // fight the fact that they are orthogonal queries (`file type` vs `-types x`).
 #[allow(clippy::struct_excessive_bools)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Metadata {
     /// Whether the entry is a directory.
     pub is_dir: bool,
@@ -386,6 +386,33 @@ pub trait Filesystem {
     }
     /// Whether `path` exists.
     fn exists(&self, path: &str) -> bool;
+    /// The last element of `path` as the directory spells it, where the file
+    /// system ignores case and the entry exists.
+    fn name_on_disk(&self, _path: &str) -> Option<String> {
+        None
+    }
+    /// The working directory of the drive `letter`, on a host that keeps one
+    /// for each.
+    fn drive_directory(&self, _letter: char) -> Option<String> {
+        None
+    }
+    /// The roots `file volumes` lists.
+    fn volumes(&self) -> Vec<String> {
+        vec!["/".to_owned()]
+    }
+    /// The `FILE_ATTRIBUTE_` bits of the entry `path` itself, on a host whose
+    /// files have them.
+    ///
+    /// # Errors
+    /// The entry cannot be read, or [`HostError::Unsupported`].
+    fn attribute_bits(&self, _path: &str) -> Result<u32, HostError> {
+        Err(HostError::Unsupported)
+    }
+    /// Set or clear the read-only attribute of `path`, on a host with
+    /// [`Self::attribute_bits`].
+    fn set_read_only(&self, _path: &str, _read_only: bool) -> Result<(), HostError> {
+        Err(HostError::Unsupported)
+    }
     /// Metadata for `path`, following symlinks (so a link reports its target's
     /// kind). Backs `file stat`/`size`/`isdirectory`/`isfile`.
     fn metadata(&self, path: &str) -> Result<Metadata, HostError>;
@@ -549,6 +576,10 @@ pub trait Env {
     fn current_exe(&self) -> Option<String> {
         None
     }
+    /// The version of the operating system (`tcl_platform(osVersion)`).
+    fn os_version(&self) -> Option<String> {
+        None
+    }
     /// The interpreter's process id (`pid`), where the host has processes.
     fn process_id(&self) -> Option<u32> {
         None
@@ -648,6 +679,12 @@ pub trait Host {
         SystemEncoding::Utf8
     }
 
+    /// The number of the code page that Windows programs use (`GetACP`), on a
+    /// host that has one.
+    fn code_page(&self) -> Option<u32> {
+        None
+    }
+
     /// The filesystem, or `None` on a host without one (e.g. a no-VFS browser).
     fn filesystem(&self) -> Option<&dyn Filesystem> {
         None
@@ -686,9 +723,8 @@ pub mod bootstrap {
         "tcl_pkgPath",
     ];
 
-    /// Shared-library suffix exposed by `info sharedlibextension` for the
-    /// canonical Unix platform both Rust interpreters currently publish.
-    pub const SHARED_LIBRARY_EXTENSION: &str = ".so";
+    /// Shared-library suffix exposed by `info sharedlibextension`.
+    pub const SHARED_LIBRARY_EXTENSION: &str = if cfg!(windows) { ".dll" } else { ".so" };
 
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     enum ValueSource {
@@ -811,14 +847,31 @@ pub mod bootstrap {
     }
 
     const ENTRIES: &[Entry] = &[
-        Entry::new("platform", ValueSource::Literal("unix"), false),
-        Entry::new("os", ValueSource::Literal("Linux"), true),
+        Entry::new(
+            "platform",
+            ValueSource::Literal(if cfg!(windows) { "windows" } else { "unix" }),
+            false,
+        ),
+        Entry::new(
+            "os",
+            ValueSource::Literal(if cfg!(windows) { "Windows NT" } else { "Linux" }),
+            true,
+        ),
         Entry::new("osVersion", ValueSource::OsVersion, true),
         Entry::new("machine", ValueSource::Machine, true),
         Entry::new("byteOrder", ValueSource::Literal("littleEndian"), false),
-        Entry::new("wordSize", ValueSource::Literal("8"), false),
+        // C's `sizeof(long)`.
+        Entry::new(
+            "wordSize",
+            ValueSource::Literal(if cfg!(windows) { "4" } else { "8" }),
+            false,
+        ),
         Entry::new("pointerSize", ValueSource::Literal("8"), false),
-        Entry::new("pathSeparator", ValueSource::Literal(":"), false),
+        Entry::new(
+            "pathSeparator",
+            ValueSource::Literal(if cfg!(windows) { ";" } else { ":" }),
+            false,
+        ),
         Entry::new("engine", ValueSource::Literal("Tcl"), false),
         // Tcl itself keeps `threaded` in a safe child.  It reports build
         // capability rather than host identity; an embedder may change it to
@@ -858,7 +911,19 @@ pub mod bootstrap {
         host.env()
             .get("USER")
             .or_else(|| host.env().get("LOGNAME"))
+            .or_else(|| cfg!(windows).then(|| host.env().user_name())?)
             .unwrap_or_default()
+    }
+
+    /// `tcl_platform(machine)`, whose names Windows has of its own.
+    const fn machine() -> &'static str {
+        if cfg!(all(windows, target_arch = "x86_64")) {
+            "amd64"
+        } else if cfg!(all(windows, target_arch = "aarch64")) {
+            "arm64"
+        } else {
+            std::env::consts::ARCH
+        }
     }
 
     /// Capture every host-derived bootstrap value for one interpreter engine.
@@ -878,8 +943,8 @@ pub mod bootstrap {
         let bpf_level = detected(key::EBPF, backend::compiled_ebpf_spec());
         let user = user_name(host);
         let values = Values {
-            os_version: "",
-            machine: std::env::consts::ARCH,
+            os_version: &host.env().os_version().unwrap_or_default(),
+            machine: machine(),
             user: &user,
             runtime,
             runtime_version,

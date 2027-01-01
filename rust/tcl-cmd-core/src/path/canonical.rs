@@ -204,7 +204,7 @@ fn drop_dots_in_place(path: &[u8], reading: PathReading) -> Vec<u8> {
 /// Whether 9.x leaves `path` to a virtual filesystem
 /// (`TclFSNormalizeToUniquePath`): it starts with two separators and the
 /// name up to the next ends in `:`.
-fn is_virtual(path: &[u8]) -> bool {
+pub(super) fn is_virtual(path: &[u8]) -> bool {
     let [lead @ (b'/' | b'\\'), second, rest @ ..] = path else {
         return false;
     };

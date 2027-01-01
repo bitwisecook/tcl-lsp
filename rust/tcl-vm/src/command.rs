@@ -2304,7 +2304,9 @@ fn cmd_encoding(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         // C declares an empty argument name here.
         "user" if args.len() != 1 => err_wrong_args("encoding user "),
         "profiles" => ok(Value::string(tcl_cmd_core::encoding::PROFILES)),
-        "user" => ok(Value::string(vm.host().system_encoding().as_str())),
+        "user" => ok(Value::string(
+            tcl_cmd_core::encoding::user_encoding(vm.runtime_version(), vm.host()).name(),
+        )),
         "names" => ok(Value::string(tcl_cmd_core::encoding::names(
             vm.runtime_version(),
         ))),

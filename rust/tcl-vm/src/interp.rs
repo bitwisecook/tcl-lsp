@@ -2141,6 +2141,13 @@ impl Vm {
                 !loaders.is_empty()
             });
         }
+        if self.cur == ROOT_INTERP && self.runtime_version != version {
+            let initial =
+                |version| tcl_cmd_core::encoding::initial_system_encoding(version, &*self.host);
+            if self.system_encoding == initial(self.runtime_version) {
+                self.system_encoding = initial(version);
+            }
+        }
         self.runtime_version = version;
         self.select_release_namespaces();
         crate::cmd_oo::select_release(self);
@@ -2385,11 +2392,12 @@ impl Vm {
     fn with_shared_output(out: Rc<RefCell<Box<dyn Write>>>) -> Self {
         static NEXT_VM_OWNER: AtomicU64 = AtomicU64::new(1);
         let state = Box::new(InterpState::fresh(out));
+        let system_encoding =
+            tcl_cmd_core::encoding::initial_system_encoding(state.runtime_version, &*state.host);
         let standard_channels = RefCell::new(tcl_cmd_core::channel::StandardChannelConfigs::new(
             state.runtime_version,
-            state.host.system_encoding(),
+            system_encoding,
         ));
-        let system_encoding = state.host.system_encoding().into();
         let mut vm = Self {
             owner_nonce: NEXT_VM_OWNER.fetch_add(1, Ordering::Relaxed),
             state,
@@ -3359,7 +3367,8 @@ impl Vm {
     /// [`NativeHost::sandboxed`](crate::host_native::NativeHost::sandboxed) to exercise
     /// the WASM-posture "unsupported" paths natively.
     pub fn set_host(&mut self, host: Rc<dyn Host>) {
-        let system_encoding = host.system_encoding().into();
+        let system_encoding =
+            tcl_cmd_core::encoding::initial_system_encoding(self.runtime_version, &*host);
         self.host = host;
         // A child has its own host capability object but shares the VM's
         // standard channel handles. Replacing a child's host therefore must
