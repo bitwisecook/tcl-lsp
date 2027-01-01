@@ -93,6 +93,8 @@ editors, `tcl` and the MCP server as before. (#3090)
 - **Formatter**: quotation marks after `{*}`, blanks after a backslash, long
   strings and conditions, and Format Selection inside a command keep the
   program.
+- **JetBrains**: "Generate Mermaid Diagram" writes text that Mermaid accepts, and
+  the labels keep quotation marks and brackets. (#3832)
 - **Quick fixes and refactorings**: fixes for unbraced code and expressions,
   `eval`, typographic quotes, `catch` and `# noqa` no longer break the script,
   and "Extract", "Inline", "Convert to switch" and "De Morgan" keep its result
