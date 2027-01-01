@@ -132,6 +132,7 @@ Copyright (c) William H. Duquette, http://www.wjduquette.com/expand
 Terms for Tcl's parts in
   runtime/rust/vendor/tcl_library
   rust/tcl-cmd-core/src/script_library.rs
+  rust/tcl-cmd-core/vendor/tcl_clock
   rust/tcl-cmd-core/vendor/tcl_encoding/8.6.18
   rust/tcl-cmd-core/vendor/tcl_encoding/9.0.5
   rust/tcl-core-types/src/characters/tables.rs
@@ -374,13 +375,14 @@ wasm-bindgen, wasm-bindgen-futures, wasm-bindgen-macro,
 wasm-bindgen-macro-support, wasm-bindgen-shared, wasm-encoder,
 wasm-metadata, wasmparser, web_atoms, windows, windows-collections,
 windows-core, windows-future, windows-implement, windows-interface,
-windows-link, windows-numerics, windows-result, windows-strings,
-windows-sys, windows-targets, windows-threading, windows_aarch64_gnullvm,
-windows_aarch64_msvc, windows_i686_gnu, windows_i686_gnullvm,
-windows_i686_msvc, windows_x86_64_gnu, windows_x86_64_gnullvm,
-windows_x86_64_msvc, wit-bindgen, wit-bindgen-core, wit-bindgen-rt,
-wit-bindgen-rust, wit-bindgen-rust-macro, wit-component, wit-parser, wnaf,
-x509-parser, xattr, zed_extension_api, zeroize, zeroize_derive, zopfli
+windows-link, windows-numerics, windows-registry, windows-result,
+windows-strings, windows-sys, windows-targets, windows-threading,
+windows-version, windows_aarch64_gnullvm, windows_aarch64_msvc,
+windows_i686_gnu, windows_i686_gnullvm, windows_i686_msvc,
+windows_x86_64_gnu, windows_x86_64_gnullvm, windows_x86_64_msvc,
+wit-bindgen, wit-bindgen-core, wit-bindgen-rt, wit-bindgen-rust,
+wit-bindgen-rust-macro, wit-component, wit-parser, wnaf, x509-parser, xattr,
+zed_extension_api, zeroize, zeroize_derive, zopfli
 ------------------------------------------------------------------------------
 
                               Apache License
