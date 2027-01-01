@@ -30,7 +30,7 @@ use tcl_registry::types::TclType;
 use tcl_syntax::naming::{key_tail, qualify};
 
 use super::Finding;
-use super::flow::{Flow, Node};
+use super::flow::{Flow, LazyFlow, Node};
 use super::leftovers::{Scan, arguments, is_object_word};
 use super::program::{Family, File, Kind, Program, Statement};
 use crate::definition::MethodBucket;
@@ -119,10 +119,10 @@ pub(super) fn written_with_a_backslash(program: &Program<'_>) -> Option<Finding>
 
 /// A call on a value that can be an object of the class or an ensemble of the
 /// procedure.
-pub(super) fn reached_by_a_value(program: &Program<'_>) -> Option<Finding> {
-    match &program.target.kind {
-        Kind::Method(family) => calls_a_built_name(program, family),
-        Kind::Procedure(command) => calls_through_a_value(program, command),
+pub(super) fn reached_by_a_value(flow: &LazyFlow<'_, '_>) -> Option<Finding> {
+    match &flow.program.target.kind {
+        Kind::Method(family) => calls_a_built_name(flow, family),
+        Kind::Procedure(command) => calls_through_a_value(flow, command),
         _ => None,
     }
 }
@@ -169,7 +169,8 @@ fn called_by(
 
 /// `[make] $m` and `$o $m`, where no class is known for the object, one of the
 /// renamed method's can reach it, and the name is put together.
-fn calls_a_built_name(program: &Program<'_>, family: &Family) -> Option<Finding> {
+fn calls_a_built_name(flow: &LazyFlow<'_, '_>, family: &Family) -> Option<Finding> {
+    let program = flow.program;
     if family.bucket != MethodBucket::Instance {
         return None;
     }
@@ -190,8 +191,8 @@ fn calls_a_built_name(program: &Program<'_>, family: &Family) -> Option<Finding>
     if !program.files.iter().any(has_call) {
         return None;
     }
-    let flow = Flow::of(program);
-    let objects = reached_from(&flow, |scan, statement, word| {
+    let flow = flow.get();
+    let objects = reached_from(flow, |scan, statement, word| {
         let span = statement.command.argv[word].span;
         scan.file.statements.iter().any(|made| {
             contains(span, made.command.span.start())
@@ -199,7 +200,7 @@ fn calls_a_built_name(program: &Program<'_>, family: &Family) -> Option<Finding>
                 && makes_an_object(scan, made, family)
         })
     });
-    let built = reached_from(&flow, puts_together);
+    let built = reached_from(flow, puts_together);
     program.files.iter().enumerate().find_map(|(index, file)| {
         let scan = Scan { program, file };
         let mut statements = program.statements(file).enumerate();
@@ -239,7 +240,8 @@ fn can_end_as(statement: &Statement, name: &str) -> bool {
 
 /// A subcommand that is a shorter form of the name, behind a value that can be
 /// an ensemble of the procedure: `$o su` for `sum`.
-pub(super) fn shortened_for_an_ensemble(program: &Program<'_>) -> Option<Finding> {
+pub(super) fn shortened_for_an_ensemble(flow: &LazyFlow<'_, '_>) -> Option<Finding> {
+    let program = flow.program;
     let Kind::Procedure(command) = &program.target.kind else {
         return None;
     };
@@ -248,12 +250,12 @@ pub(super) fn shortened_for_an_ensemble(program: &Program<'_>) -> Option<Finding
     }
     let name = program.target.name.as_str();
     let is_short = |word: &str| !word.is_empty() && word != name && name.starts_with(word);
-    let flow = Flow::of(program);
+    let flow = flow.get();
     let ends = flow.ends_of_ensembles();
     if ends.is_empty() {
         return None;
     }
-    let short = reached_from(&flow, |_, statement, word| {
+    let short = reached_from(flow, |_, statement, word| {
         word > 0 && Scan::word(statement, word).split_whitespace().any(is_short)
     });
     let found = ends.iter().filter(|end| short.contains(end));
@@ -300,7 +302,8 @@ fn makes_an_object(scan: &Scan<'_, '_>, statement: &Statement, family: &Family) 
 }
 
 /// `$o name`, where `o` can hold the name of an ensemble of the procedure.
-fn calls_through_a_value(program: &Program<'_>, command: &str) -> Option<Finding> {
+fn calls_through_a_value(flow: &LazyFlow<'_, '_>, command: &str) -> Option<Finding> {
+    let program = flow.program;
     let is_kept = |scan: &Scan<'_, '_>, statement: &Statement| {
         let called = statement.command.argv.get(1);
         called.is_some_and(|word| !scan.file.is_edited(word.span))
@@ -316,9 +319,9 @@ fn calls_through_a_value(program: &Program<'_>, command: &str) -> Option<Finding
     if !program.files.iter().any(has_call) {
         return None;
     }
-    let flow = Flow::of(program);
+    let flow = flow.get();
     let ensembles = ensembles_of(program, command);
-    let named = reached_from(&flow, |_, statement, word| {
+    let named = reached_from(flow, |_, statement, word| {
         // A text can hold a script: `{return ens}`.
         let is_end = |c: char| c.is_whitespace() || "{}[]\";".contains(c);
         let mut names = Scan::word(statement, word).split(is_end);
