@@ -306,6 +306,10 @@ straight-line start of a procedure, a constant `if` included, the link facts of 
 the state of a linked name before the call. Elsewhere a name an earlier
 statement may have written through a link is `Pending`, and silent.
 
+Those facts also cover the reads before a link (`puts $w; set v 1; upvar 0 v w`)
+and a link to a global (`upvar #0 g w; unset ::g`), where the module has no
+trace. What holds of a global ends at any call that may run other code (#3677).
+
 ## Errors a script caught
 
 A command that fails sets `errorInfo` and `errorCode`

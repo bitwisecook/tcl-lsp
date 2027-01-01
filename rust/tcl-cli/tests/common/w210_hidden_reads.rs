@@ -643,3 +643,52 @@ fn a_stored_script_of_unknown_effect_leaves_a_helpers_write_set() {
         .collect();
     check(&cases);
 }
+
+/// A link made after the read, and a global unset behind its link (#3677).
+#[test]
+fn a_link_does_not_hide_a_read_of_an_unset_name() {
+    let program = |body: &str| format!("proc q args {{set ::g 2}}\nproc p {{}} {{\n{body}\n}}\np");
+    let traced = "trace add variable ::g unset q\nproc q args {set ::g 2}\n\
+                  proc p {} {set ::g 1; upvar #0 g w; unset ::g; puts $w}\np";
+    check(&[
+        (&program("puts $w; set v 1; upvar 0 v w"), &[(3, 6)]),
+        (&program("set v 1; upvar 0 v w; puts $w"), &[]),
+        (
+            &program("puts [info exists w]; set v 1; upvar 0 v w; puts $w"),
+            &[],
+        ),
+        (
+            &program("set ::g 1; upvar #0 g w; unset ::g; puts $w"),
+            &[(3, 42)],
+        ),
+        (&program("set ::g 1; upvar #0 g w; puts $w"), &[]),
+        (
+            &program("set ::g 1; upvar #0 g w; unset ::g; set ::g 2; puts $w"),
+            &[],
+        ),
+        (
+            &program("set ::g 1; upvar #0 g w; unset ::g; q; puts $w"),
+            &[],
+        ),
+        (traced, &[]),
+    ]);
+}
+
+/// `dict with` reads its variable, which nothing has set (#3677). A key of
+/// another dictionary may have.
+#[test]
+fn dict_with_reads_its_dictionary() {
+    check(&[
+        ("proc p {} {dict with missing {puts ok}}\np", &[(1, 12)]),
+        ("proc p {d} {dict with d {puts ok}}\np {k 1}", &[]),
+        ("proc p {} {global d; dict with d {}}\nset d {k 1}\np", &[]),
+        (
+            "proc p {x} {dict with x {}; dict with d {puts ok}}\np {d {k 1}}",
+            &[],
+        ),
+        (
+            "proc p {} {if {[info exists d]} {dict with d {puts ok}}}\np",
+            &[],
+        ),
+    ]);
+}
