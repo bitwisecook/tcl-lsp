@@ -91,20 +91,18 @@ editors, `tcl` and the MCP server as before. (#3090)
   loses the extra blanks between its words before it is split, so some split
   lines look different once. "Generate docstring" follows the docstring
   settings.
-- **Speed**: `tcl diag` is several times faster on files with hundreds of
-  procedures. Loading a file of 4,000 procedures into the bytecode VM takes
-  about two seconds instead of half a minute, and 40,000 procedures take 1.6 GB
+- **Speed**: `tcl diag` is two or more times faster on files with hundreds of
+  procedures, and no longer slows down sharply on deeply nested `[catch {…}]`.
+  (#3773) Loading a file of 4,000 procedures into the bytecode VM takes less
+  than a second instead of most of a minute, and 40,000 procedures take 1.6 GB
   of memory instead of 30 GB. (#2978) It compiles a procedure when it is first
-  called, so `package require tcltest` takes less than a third of the time.
-  (#3625) `lappend`, `dict set` and `append` there, and `lset` in both runtimes,
-  no longer copy the whole value, and a list that a command has read as a string
-  isn't parsed again. (#3803, #3823)
-  `tcl diag` no longer slows down sharply on deeply nested `[catch {…}]`.
-  (#3773)
-  In a folder with hundreds of files, such as all of Tcllib, hover and completion
-  answer within a second or two while you type, instead of half a minute, and
-  requests stay fast while many open files are read again, for example after a
-  spec pack changes. (#2546)
+  called. (#3625) `lappend`, `dict set` and `append` there, and `lset` in both
+  runtimes, no longer copy the whole value, and a list that a command has read
+  as a string isn't parsed again. (#3803, #3823)
+  In a folder with hundreds of files, such as all of Tcllib, hover and
+  completion answer within a second or two while you type, instead of half a
+  minute, and requests stay fast while many open files are read again, for
+  example after a spec pack changes. (#2546)
 - The bytecode VM loads the packages of the library that `TCL_LIBRARY` names,
   so `package require tcltest` and Tcl's own test files run in it.
 - 169 argument counts of Tcllib commands follow the real procedures.
@@ -231,11 +229,11 @@ editors, `tcl` and the MCP server as before. (#3090)
   ([f5-cli#12](https://github.com/bitwisecook/f5-cli/issues/12))
 - `tcl opt` and `tcl minify` can still miss a command that a program replaces in
   a hidden way. (#3826)
-- In a file that takes seconds to read, such as Tcllib's `practcl.tcl`, a hover
-  can wait up to 20 seconds while you type without a pause; in 2.2.7 it was 16.
-- Renaming a method can take a few seconds, and up to about 15 seconds right
-  after a large folder is opened. A rename is refused when its check would take
-  more than two minutes. (#3845)
+- In a very large file, such as Tcllib's `practcl.tcl`, a hover waits until you
+  stop typing and some seconds more, as in 2.2.7. (#3850)
+- In a folder with hundreds of files, a rename usually takes a few seconds and
+  can take up to two minutes. It is refused when its check would take longer.
+  (#3845)
 - A rename is still refused for some safe names when the check can't prove them
   safe, for example a word that also stands in a text while the program computes
   names. The message names the line. Opening a smaller folder can help. (#3845)
