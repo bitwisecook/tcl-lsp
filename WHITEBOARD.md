@@ -1447,7 +1447,7 @@ All 15 questions were answered on 2026-12-24 on BIG-IP VE 21.1.0.4. [`notes/rele
 
 ## Unassigned pool
 
-The pool is empty: every open issue has an owner. This table is the complete list (2027-01-01T14:27Z, 119 open, 110 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
+The pool is empty: every open issue has an owner. This table is the complete list (2027-01-01T14:47Z, 121 open, 109 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
 
 | Chunk | Blocks 2.2.8 | Other open issues |
 | --- | --- | --- |
@@ -1458,11 +1458,11 @@ The pool is empty: every open issue has an owner. This table is the complete lis
 | 05 | #2551 #3820 #3821 | — |
 | 06 | #3762 #3763 #3764 #3759 #3768 #3755 | — |
 | 07 | #3093 #3800 #3801 #3814 #3819 | — |
-| 08 | #3731 #3745 #3813 #3817 | — |
+| 08 | #3731 #3745 #3813 #3817 | #3834 |
 | 09 | — | #2950 |
 | 10 | #3769 #3778 #3779 #3750 #3803 #3804 #3805 #3833 | — |
 | 11 | #3008 #3659 #3786 #3796 #3823 #3829 | — |
-| 12 | #3701 #2758 #3807 #3808 #3809 #3810 #3811 | — |
+| 12 | #3701 #2758 #3807 #3808 #3809 #3811 | #3810 |
 | 13 | #3772 #3722 #3749 #3767 #3787 #3789 #3828 | — |
 | 14 | #3760 #3754 #3752 #3608 #3788 #3825 | — |
 | 15 | #2744 #3797 #3798 #3799 | — |
@@ -1472,7 +1472,7 @@ The pool is empty: every open issue has an owner. This table is the complete lis
 | TclOO | — | — |
 | tcltest | #2752 #2754 #2750 #3806 | #3790 #3791 #3792 #3793 |
 | maintainer | #2740 #2741 #2742 #2743 #2745 #2746 #2747 #2748 #2749 #2751 #2753 #2755 #2756 #2757 #2759 | #2559 #3203 #3739 #3741 |
-| formatter (18) | #3742 | — |
+| formatter (18) | #3742 | #3835 |
 
 Notes for the successors:
 
@@ -1515,7 +1515,7 @@ Notes for the successors:
 
 ## Status
 
-Checked 2027-01-01T14:27Z on `rust` `8ba3d42733`. **#3090 is merged (11:31Z); #3231 is closed, its work is in f5-cli#12.** **`rust` is frozen since 16:17Z: only a repair that a replay shows to be needed for the release goes in, with the steward's word.** The column "Blocks 2.2.8" in the table of owners decides what blocks 2.2.8: 110 of 119 open issues. Issues by chunk: [owners table](#unassigned-pool). The work goes through groups of branches that 02 joins in `claude/2.2.8-joined`, then one large pull request and a second one for what comes later. Earlier pull requests: **2 to 5 (#3643 #3661 #3687 #3693), 6 (#3727), 7 (#3732), and 8 with 9 (#3737, #3748, at 04:27Z on 31 December) are merged.**
+Checked 2027-01-01T14:47Z on `rust` `8ba3d42733`. **#3090 is merged (11:31Z); #3231 is closed, its work is in f5-cli#12.** **`rust` is frozen since 16:17Z: only a repair that a replay shows to be needed for the release goes in, with the steward's word.** The column "Blocks 2.2.8" in the table of owners decides what blocks 2.2.8: 109 of 121 open issues. Issues by chunk: [owners table](#unassigned-pool). The work goes through groups of branches that 02 joins in `claude/2.2.8-joined`, then one large pull request and a second one for what comes later. Earlier pull requests: **2 to 5 (#3643 #3661 #3687 #3693), 6 (#3727), 7 (#3732), and 8 with 9 (#3737, #3748, at 04:27Z on 31 December) are merged.**
 
 | Chunk | State | Current work | Pull request and exact-head CI | Next |
 | --- | --- | --- | --- | --- |
@@ -1526,13 +1526,13 @@ Checked 2027-01-01T14:27Z on `rust` `8ba3d42733`. **#3090 is merged (11:31Z); #3
 | 04 | active | def3d7c669 (#3773 #3771 #3740 #3780) is in the joined branch. #3747, #3689, #3824 next | — | — |
 | 05 | active | E: 91883b9707 (#2551) read and tested, may be joined; bf7c4cd06c (#3820 #3821) read, waits for 05's tests | — | — |
 | 06 | active | F: #3762 #3763 #3764 #3759 #3768; takes 13 in | — | — |
-| 07 | active | E: eb3c9accd2 (#3093) read and tested; its repair 377925360d read, my runs pending. #3801 #3800 #3819 #3814 follow | — | — |
+| 07 | active | E: eb3c9accd2 (#3093) read and tested; 377925360d held back: 500 tests with a procedure in `-setup` take 44 s instead of 0.5 s. 07 repairs it. #3801 #3800 #3819 #3814 follow | — | — |
 | 08 | active | F: 3fc4527eda may go in; ce48e1d6c3 (#3745 #3817 #3813) read, runs on 06's next head | — | — |
 | 09 | active | #2969 closed, #2950 after the release (maintainer, 10:24Z) | — | — |
-| 10, 12, 16 | active | G: their parts are in 7270d1b64a; third step: 10's 23f2638fc0 (#3803 #3804 #3805) read, my runs pending; H: #3625 on top of G | — | #2758: first Windows run |
-| 11 | active | G: 7270d1b64a is in the joined branch; second join (#3786 #3796 #3823 #3829) closed, its suites are running | — | — |
+| 10, 12, 16 | active | 12: ae1c865ed2 (#3811) read; on a real Mac 132 of 134 cases the same, 1 known, 1 a fault in C Tcl. G: their parts are in 7270d1b64a; third step: 10's 23f2638fc0 (#3803 #3804 #3805) read, my runs pending; H: #3625 on top of G | — | #2758: first Windows run |
+| 11 | active | G: 7270d1b64a is in the joined branch; second join is at 3ceba3904f (#3786 #3796 #3823 #3829 #3797 #3798 #3799 #3807 #3808 #3809), my runs start | — | — |
 | 13 | active | F: 8c913db6ff ready; 13b37303c3 (#3787), 4c7475fbf0 (#3789) and a69cbdf5cb (#3828, one rare form stays) read, runs on 06's next head | — | — |
-| 14 | active | E: 687f945095 (#3760 #3754 #3608 #3752) read, small programs run; larger runs wait for 14's tests | — | #3788, #3825 |
+| 14 | active | E: 687f945095 (#3760 #3754 #3608 #3752) read, 14's tests pass, my large runs are going | — | #3788, #3825 |
 | 15 | active | G: 18d82c0c7b (#2744) in; 8ee779a911 (#3797 #3798 #3799 #3805) read, for the second join | — | — |
 | 17 | active | I: 7764ec462d (#2546, #3827) read; joins after F | — | Stress run on the merged tree |
 | 18 | active | D: 5a75b52dfc (#3802 #2723 #3822) is in the joined branch, JetBrains plugin built; 01c189071c (#3831 #3832) read, VSIX build and JetBrains tests pending; #3742 (1b74bc26c) read, not final, joins after F | — | — |
