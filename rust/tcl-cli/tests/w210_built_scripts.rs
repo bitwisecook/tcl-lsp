@@ -855,3 +855,78 @@ fn w210_after_a_body_in_a_body_3677() {
     ];
     check(CASES);
 }
+
+#[test]
+fn w210_after_a_branch_on_a_caught_error_3673() {
+    const CASES: &[Case] = &[
+        right(
+            "if {[catch {open /nx; set x 1}]} {list bad}\nlist $x",
+            &["x"],
+        ),
+        right(
+            "proc p {} {if {[catch {open /nx; set x 1}]} {list bad}; list $x}\np",
+            &["x"],
+        ),
+        right(
+            "proc p {} {if {[catch {set x [open /nx]} m]} {list $m}; return $x}\np",
+            &["x"],
+        ),
+        right(
+            "proc p {} {if {![catch {open /nx; set x 1}]} {list ok}; list $x}\np",
+            &["x"],
+        ),
+        right(
+            "if {[catch {uplevel #0 {open /nx; set x 1}}]} {list bad}\nlist $x",
+            &["x"],
+        ),
+        right(
+            "proc p {} {foreach i {1 2} {if {[catch {open /nx; set x 1}]} {list b}; list $x}}\np",
+            &["x"],
+        ),
+        right(
+            "if {[catch {uplevel #0 {set x 1}}]} {list bad}\nlist $x",
+            &[],
+        ),
+        right(
+            "if {[catch {uplevel #0 {open /nx; set x 1}}]} {exit}\nlist $x",
+            &[],
+        ),
+        right(
+            "proc p {} {if {[catch {open /nx; set x 1}]} {return}; list $x}\np",
+            &[],
+        ),
+        right(
+            "proc p {} {if {[catch {open /nx; set x 1}]} {set x 2}; list $x}\np",
+            &[],
+        ),
+        right(
+            "proc p {} {if {[catch {open /nx; set x 1}]} {list b} else {list $x}}\np",
+            &[],
+        ),
+        right(
+            "proc p {} {if {![catch {open /nx; set x 1}]} {list $x}}\np",
+            &[],
+        ),
+        right(
+            "proc p {} {set x 0; if {[catch {open /nx; set x 1}]} {list b}; list $x}\np",
+            &[],
+        ),
+        right(
+            "proc p {n} {if {[catch {set x 1; set y $n; open /nx}]} {list b}; list $x $y}\np 1",
+            &[],
+        ),
+        right(
+            "proc p {c} {if {[catch {\nuplevel #0 [list {*}$c]\n} r o]} {list b}; list $r $o}\np {list a}",
+            &[],
+        ),
+        right(
+            "proc p {} {foreach i {1 2} {if {[catch {open /nx; set x 1}]} {continue}; list $x}}\np",
+            &[],
+        ),
+        right(
+            "proc p {} {if {[catch {open /nx; set x 1}]} {list b}; if {[info exists x]} {list $x}}\np",
+            &[],
+        ),
+    ];
+    check(CASES);
+}

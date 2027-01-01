@@ -48,6 +48,7 @@ use crate::unseen_effects::Policy;
 
 mod body_writes;
 mod caught_scripts;
+pub(super) mod failed_catch;
 mod ordered_guards;
 mod ordered_links;
 mod ordered_scripts;

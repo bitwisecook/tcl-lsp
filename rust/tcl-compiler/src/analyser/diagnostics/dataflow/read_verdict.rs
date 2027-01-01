@@ -699,6 +699,8 @@ impl Analyser {
         read: &Read<'_>,
     ) -> Option<NameFacts> {
         let reached = version_read_in(fu, read.name, read.version, read.block);
+        let failed = &frame.supp.failed_catches;
+        let reached = failed.version_read_in(fu, read.name, reached, read.block);
         let key = (
             read.name.to_owned(),
             read.version,

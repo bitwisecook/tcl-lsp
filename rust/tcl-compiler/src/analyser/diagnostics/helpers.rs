@@ -33,6 +33,7 @@ use tcl_dialect::model::SurfaceQuery;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
+use super::dataflow::failed_catch::{FailedCatches, mark_failed_catches};
 use crate::cfg::BlockId;
 use crate::unseen_effects::{Policy, UnseenView};
 
@@ -1495,6 +1496,8 @@ pub(super) struct UndefSuppression {
     /// read of one is read-before-set; the def-use pass can't express this
     /// because the read targets the *phi* version, not a version-0 origin.
     pub(super) can_undef: FxHashSet<(String, crate::ssa::Version)>,
+    /// The branches taken where a `catch` in their condition caught an error.
+    pub(super) failed_catches: FailedCatches,
     /// The definitions of [`Self::can_undef`] whose statement left their
     /// place untouched ([`crate::sccp::SccpResult::preserved`]): the solver
     /// proved no substitution wrote them, so the name-level
@@ -2164,6 +2167,9 @@ pub(super) fn build_undef_suppression(
     } = semantics;
     let commands = registry.unwrap_or_else(|| tcl_registry::default_registry());
     let call_steps = call_steps(fu, considered, module, commands);
+    let unseen = w210_unseen(fu, considered, initial_global);
+    let mut maps = build_phi_undef_index(fu, considered, registry, &call_steps, module);
+    let failed_catches = mark_failed_catches(fu, (module, commands), unseen, &mut maps);
     let UndefIndexMaps {
         phi_def,
         phi_block,
@@ -2171,7 +2177,7 @@ pub(super) fn build_undef_suppression(
         may_defs,
         binding_arms,
         elsewhere,
-    } = build_phi_undef_index(fu, considered, registry, &call_steps, module);
+    } = maps;
     // Phi versions that can reach an undef origin on some executable path —
     // a statement read of one is read-before-set. The per-use existence
     // guard + suppression set still apply in the emitter loop.
@@ -2191,7 +2197,7 @@ pub(super) fn build_undef_suppression(
         ssa: &fu.ssa,
         finally_exits: &fu.cfg.finally_exits,
         preserved: &fu.sccp.preserved,
-        unseen: w210_unseen(fu, considered, initial_global),
+        unseen,
     };
     let mut can_undef: FxHashSet<(String, crate::ssa::Version)> = FxHashSet::default();
     // One memo for the whole sweep and the loop-entry fixpoint below: both run
@@ -2248,6 +2254,7 @@ pub(super) fn build_undef_suppression(
         may_defs,
         binding_arms,
         elsewhere,
+        failed_catches,
         can_undef,
         preserved_undef,
         loop_entry_only_undef,
