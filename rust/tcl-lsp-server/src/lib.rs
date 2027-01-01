@@ -33526,6 +33526,9 @@ pub struct SourceInheritance {
     /// `handle_namespace_import_command` already strike by flipping
     /// `has_dynamic_providers`.
     unresolvable_source: bool,
+    /// The other files that `source` connects with this document, in either
+    /// direction.
+    connected: Vec<String>,
 }
 
 impl SourceInheritance {
@@ -33723,12 +33726,13 @@ fn defined_commands(text: &str, dialect: &'static tcl_dialect::DialectProfile) -
 /// A package command in a namespace answers a bare call by its tail, because
 /// an import may bring it there. Where the registry knows the command, the
 /// analyser has already looked for that import, so the installed copy of the
-/// package adds nothing and must not change the report.
+/// package adds nothing and must not change the report. Only an import with a
+/// computed name in a `connected` file leaves that open.
 fn refine_w123_diagnostics(
     diags: Vec<tcl_compiler::analyser::Diagnostic>,
     analysis: &AnalysisResult,
     registry: &CommandRegistry,
-    available: &[String],
+    (available, connected): (&[String], &[String]),
     resolver: &PackageResolver,
     store: &dyn vfs::SourceStore,
     dialect: &'static tcl_dialect::DialectProfile,
@@ -33757,6 +33761,17 @@ fn refine_w123_diagnostics(
         .filter(|qualified| !needs_import(qualified))
         .map(|qualified| command_tail(qualified))
         .collect();
+    let computed_import = std::cell::LazyCell::new(|| {
+        connected
+            .iter()
+            .any(|uri| has_computed_import(uri, store, dialect))
+    });
+    let may_be_imported = |name: &str| {
+        package_commands
+            .iter()
+            .any(|qualified| command_tail(qualified) == name)
+            && *computed_import
+    };
     let called_in_its_namespace = |span: tcl_lexer::Span| {
         analysis
             .command_invocations
@@ -33778,7 +33793,8 @@ fn refine_w123_diagnostics(
             // `::`-qualified heads), so resolve auto-load against `::`.
             !(resolver.auto_loads_command(name, "::")
                 || by_tail.contains(name)
-                || called_in_its_namespace(d.span))
+                || called_in_its_namespace(d.span)
+                || may_be_imported(name))
         })
         .collect()
 }
@@ -33873,7 +33889,7 @@ async fn refine_workspace_w123(
         analyser_diags,
         analysis,
         registry,
-        &available,
+        (&available, &inheritance.connected),
         &resolver,
         store,
         dialect,
@@ -34009,10 +34025,15 @@ fn compute_source_inheritance(
     // is still the authority for every *other* document's edges and requires.
     let uri_str = uri.as_str();
     if analysis.source_targets.is_empty() {
+        let connected = if ambient.is_empty() {
+            Vec::new()
+        } else {
+            connected_documents(uri_str, &workspace_source_edges(index))
+        };
         return SourceInheritance {
             ambient,
-            placed: Vec::new(),
-            unresolvable_source: false,
+            connected,
+            ..SourceInheritance::default()
         };
     }
     let mut unresolvable_source = false;
@@ -34061,7 +34082,52 @@ fn compute_source_inheritance(
         ambient,
         placed: tcl_lsp_core::source_graph::descendant_requires(uri_str, &edges, &requires),
         unresolvable_source,
+        connected: connected_documents(uri_str, &edges),
     }
+}
+
+/// See [`SourceInheritance::connected`].
+fn connected_documents(uri: &str, edges: &[tcl_lsp_core::source_graph::RunEdge]) -> Vec<String> {
+    let mut beside: HashMap<&str, Vec<&str>> = HashMap::new();
+    for edge in edges {
+        beside.entry(&edge.parent).or_default().push(&edge.child);
+        beside.entry(&edge.child).or_default().push(&edge.parent);
+    }
+    let mut seen = HashSet::from([uri]);
+    let mut found = vec![uri];
+    let mut next = 0;
+    while let Some(&document) = found.get(next) {
+        next += 1;
+        for &other in beside.get(document).into_iter().flatten() {
+            if seen.insert(other) {
+                found.push(other);
+            }
+        }
+    }
+    found.into_iter().skip(1).map(str::to_owned).collect()
+}
+
+/// Whether the file at `uri` may import commands that its text doesn't name
+/// (`namespace import ::${n}::*`).
+fn has_computed_import(
+    uri: &str,
+    store: &dyn vfs::SourceStore,
+    dialect: &'static tcl_dialect::DialectProfile,
+) -> bool {
+    let Some(path) = Uri::from_str(uri)
+        .ok()
+        .and_then(|uri| uri.to_file_path().map(std::borrow::Cow::into_owned))
+    else {
+        return false;
+    };
+    let Ok((text, _)) = store.read_source(&path) else {
+        return false;
+    };
+    text.contains("import")
+        && Analyser::new()
+            .structure_only()
+            .analyse(&text, dialect.name)
+            .has_dynamic_providers
 }
 
 /// A range covering line `line` (1-based) of `path`, for a pack-load notice.
@@ -36443,7 +36509,7 @@ mod tests {
                 at: 20,
                 enclosing_body: None,
             }],
-            unresolvable_source: false,
+            ..SourceInheritance::default()
         };
         assert!(
             inheritance.available_at(5, None).is_empty(),
@@ -36467,7 +36533,7 @@ mod tests {
                 at: 90,
                 enclosing_body: None,
             }],
-            unresolvable_source: false,
+            ..SourceInheritance::default()
         };
         // A call at offset 40 inside a body spanning 30..60 — textually above
         // the `source` at 90, but it cannot run until the body is invoked.
