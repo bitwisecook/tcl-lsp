@@ -26,6 +26,8 @@
 mod format_scan;
 mod grammar;
 
+use std::convert::identity;
+
 use tcl_dialect::TclVersion;
 
 use super::catalog::Catalog;
@@ -737,12 +739,12 @@ impl DateInfo {
             Unit::Seconds => (&mut self.relative_seconds, 1),
         };
         let count = if unit == Unit::Weekdays {
-            let days = weekdays_offs(self.date.weekday, count);
-            if self.rules.checked() {
-                days
+            let stored = if self.rules.checked() {
+                identity
             } else {
-                low_word(days)
-            }
+                low_word
+            };
+            weekdays_offs(self.date.weekday, count, stored)
         } else {
             count
         };
@@ -968,6 +970,19 @@ mod tests {
 
     /// tclsh 9.0.5: clock add 980812800 <counts> -gmt 1, from Tuesday
     /// 2001-01-30.
+    #[test]
+    fn weekdays_beyond_an_int_wrap_on_9_1() {
+        // tclsh9.1: clock add 951782400 <count> weekdays -gmt 1
+        for (count, expected) in [
+            (2_147_483_647, -111_324_600_547_200),
+            (2_147_483_646, -111_324_600_633_600),
+        ] {
+            let mut info = DateInfo::new(951_782_400, Zone::gmt(), false, V9_1).for_add();
+            info.add(count, Unit::Weekdays).expect("an int");
+            assert_eq!(info.added().expect("in range"), expected, "{count}");
+        }
+    }
+
     #[test]
     fn added_months_stop_at_the_end_of_a_month() {
         let added = |counts: &[(i64, Unit)]| {

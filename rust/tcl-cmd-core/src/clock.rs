@@ -46,6 +46,8 @@
     clippy::similar_names
 )]
 
+use std::convert::identity;
+
 use tcl_dialect::TclVersion;
 use tcl_platform::Clock;
 use tcl_runtime_api::VarStore;
@@ -544,13 +546,6 @@ where
     let reading = zone.at(args.base);
     let local = args.base.checked_add(reading.offset).ok_or_else(overflow)?;
     let catalog = args.catalog(ops, release)?;
-    // The 9.1.0 catalogue still has unescaped quotes in the era names.
-    if catalog.language() == "he" && release == TclVersion::V9_1 {
-        return Err(CmdError::with_error_code(
-            "extra characters after close-quote",
-            "NONE",
-        ));
-    }
     let instant = Instant::at(local, conversion::changeover(&catalog, release));
     let rendering = Rendering {
         zone: &reading,
@@ -684,14 +679,15 @@ const MAX_CIVIL_YEAR: i64 = 300_000_000_000;
 
 /// C's `ClockWeekdaysOffs`: the calendar days spanning `offs` weekdays from a
 /// day whose ISO weekday (Monday 1 … Sunday 7) is `day_of_week`.
-fn weekdays_offs(day_of_week: i64, offs: i64) -> i64 {
+/// `stored` is what the release keeps of a count of days.
+fn weekdays_offs(day_of_week: i64, offs: i64, stored: fn(i64) -> i64) -> i64 {
     let mut weeks = offs / 5;
     let mut offs = offs % 5;
     if offs < 0 {
         offs += 5;
         weeks -= 1;
     }
-    offs += 7 * weeks;
+    offs = stored(offs + 7 * weeks);
     let mut result_day = day_of_week + offs.rem_euclid(7);
     if day_of_week > 5 {
         let adj = 5 - day_of_week;
@@ -701,7 +697,7 @@ fn weekdays_offs(day_of_week: i64, offs: i64) -> i64 {
     if result_day > 5 {
         offs += 2;
     }
-    offs
+    stored(offs)
 }
 
 /// Apply `count` of `unit` to the timestamp `t` (UTC seconds). Hours, minutes
@@ -730,7 +726,7 @@ fn add_units(t: i64, count: i64, unit: Unit, zone: &Zone) -> Result<i64, CmdErro
         Unit::Weekdays => {
             let weekday = Civil::from_secs(local_in).weekday;
             let iso = if weekday == 0 { 7 } else { weekday };
-            Some(weekdays_offs(iso, count))
+            Some(weekdays_offs(iso, count, identity))
         }
         _ => None,
     };
@@ -1276,11 +1272,11 @@ mod tests {
     #[test]
     fn weekdays_skip_the_weekend_as_c_does() {
         // ISO weekdays: Thursday 4, Sunday 7 (tclsh 9.0 `clock add … weekdays`).
-        assert_eq!(weekdays_offs(4, 1), 1);
-        assert_eq!(weekdays_offs(4, 5), 7);
-        assert_eq!(weekdays_offs(4, -1), -1);
-        assert_eq!(weekdays_offs(7, 1), 1);
-        assert_eq!(weekdays_offs(5, 1), 3);
+        assert_eq!(weekdays_offs(4, 1, identity), 1);
+        assert_eq!(weekdays_offs(4, 5, identity), 7);
+        assert_eq!(weekdays_offs(4, -1, identity), -1);
+        assert_eq!(weekdays_offs(7, 1, identity), 1);
+        assert_eq!(weekdays_offs(5, 1, identity), 3);
     }
 
     #[test]
