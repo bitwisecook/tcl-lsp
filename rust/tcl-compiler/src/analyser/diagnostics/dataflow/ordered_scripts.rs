@@ -33,7 +33,7 @@ use tcl_registry::{
     InvocationArguments, InvocationWord, InvocationWords, ResolvedInvocation, ScriptTiming, Traits,
 };
 
-use super::ordered_guards::{Guards, divides_by_zero};
+use super::ordered_guards::{Guards, divides_by_zero, spellings_in};
 use super::ordered_links::{Links, may_follow, statement_links};
 use super::read_verdict::{EarlierScript, OrderedEntry, ReadFrame, TraceEvidence};
 use super::same_frame_links::ReadFacts;
@@ -66,6 +66,8 @@ struct Facts {
     /// Names a command unbound and nothing has written since, whatever a
     /// variable trace may have done about it.
     unbound: FxHashSet<String>,
+    /// Those of `places` that a procedure it called left unset.
+    unset_by_call: FxHashSet<String>,
     /// Places that a command such as `scan` was given to write, on every path
     /// that leaves them unset: whether a later command of its script reads them.
     offered: FxHashMap<String, bool>,
@@ -116,6 +118,7 @@ impl Facts {
         self.places.clear();
         self.written.clear();
         self.unbound.clear();
+        self.unset_by_call.clear();
         self.offered.clear();
         self.values.clear();
         self.whole.clear();
@@ -203,6 +206,7 @@ impl Facts {
             self.whole.remove(&name);
         }
         self.unbound.remove(globalless(&name));
+        self.unset_by_call.remove(&name);
         self.offered.remove(&name);
         self.values.remove(&name);
         self.written.insert(name.clone());
@@ -485,6 +489,7 @@ impl Reads<'_> {
             .collect();
         current.written.extend(incoming.written);
         current.unbound.extend(incoming.unbound);
+        current.unset_by_call.extend(incoming.unset_by_call);
         current
             .values
             .retain(|name, value| incoming.values.get(name) == Some(value));
@@ -496,6 +501,7 @@ impl Reads<'_> {
             links: std::mem::take(&mut current.links),
             written: std::mem::take(&mut current.written),
             unbound: std::mem::take(&mut current.unbound),
+            unset_by_call: std::mem::take(&mut current.unset_by_call),
             values: std::mem::take(&mut current.values),
             whole: std::mem::take(&mut current.whole),
             opaque: current.opaque || incoming.opaque,
@@ -585,14 +591,17 @@ impl Reads<'_> {
         if (fact == Existence::Unbound || (fact == Existence::MayBound && !shared && !offered))
             && !self.guards.error_was_caught(name, span)
         {
-            self.first
-                .entry(name.to_owned())
-                .and_modify(|first| {
-                    if span.start() < first.start() {
-                        *first = span;
-                    }
-                })
-                .or_insert(span);
+            // `catch {set b}` may be how a test looks at what its helper unset.
+            if !(self.around.catches && facts.unset_by_call.contains(&place)) {
+                self.first
+                    .entry(name.to_owned())
+                    .and_modify(|first| {
+                        if span.start() < first.start() {
+                            *first = span;
+                        }
+                    })
+                    .or_insert(span);
+            }
             let failed = flow.normal.clone();
             self.join_completion(flow, Some(Code::Error), failed);
             if fact == Existence::Unbound {
@@ -617,6 +626,7 @@ impl Reads<'_> {
             WordExpr::CommandSubstitution { source, spelling } => {
                 let around = flow.offered();
                 self.substitution(spelling, base + source.span.start(), flow, depth);
+                Self::may_look_for(spelling, flow);
                 flow.read_later(&around);
             }
             WordExpr::Template { parts, .. } => {
@@ -628,6 +638,7 @@ impl Reads<'_> {
                         WordPart::CommandSubstitution { source, spelling } => {
                             let around = flow.offered();
                             self.substitution(spelling, base + source.span.start(), flow, depth);
+                            Self::may_look_for(spelling, flow);
                             flow.read_later(&around);
                         }
                         WordPart::Text { .. } | WordPart::Opaque { .. } => {}
@@ -637,6 +648,19 @@ impl Reads<'_> {
             WordExpr::Expand { word, .. } => self.word(word, base, flow, depth),
             WordExpr::Literal { .. } | WordExpr::BracedLiteral { .. } | WordExpr::Opaque { .. } => {
             }
+        }
+    }
+
+    /// A command in brackets may look whether a variable that a helper unset
+    /// is there (`set e [info exists b]`), and what follows depends on it.
+    fn may_look_for(spelling: &str, flow: &mut Flow) {
+        let Some(facts) = flow.normal.as_mut() else {
+            return;
+        };
+        let found = |name: &&String| spellings_in(spelling, name).next().is_some();
+        let found: Vec<_> = facts.unset_by_call.iter().filter(found).cloned().collect();
+        for name in found {
+            facts.write_place(name, Existence::Pending);
         }
     }
 
@@ -878,6 +902,10 @@ impl Reads<'_> {
                             self.caught = None;
                             let around = flow.offered();
                             self.substitution(text, base + start, flow, depth);
+                            let edges = local_predicate_edges(node, reading, flow.normal.as_ref());
+                            if edges.on_true.is_empty() {
+                                Self::may_look_for(text, flow);
+                            }
                             flow.read_later(&around);
                             let caught = self.caught.take();
                             paths.caught = caught
@@ -1283,8 +1311,14 @@ impl Reads<'_> {
             .registry
             .resolve_structured_invocation(invocation_words, self.registry.own_surface_query());
         let Some(call) = resolution.resolved() else {
-            self.unknown_command(flow);
             let at = head.source().span.start() + base;
+            // All that a procedure known to unset runs is known: it replaces
+            // no command.
+            if self.guards.unset_by_call(&lookup, at).is_empty() {
+                self.unknown_command(flow);
+            } else {
+                self.join_completion(flow, None, flow.normal.clone());
+            }
             if !self.guards.defines(&lookup, at) {
                 Self::may_write_given(&values, flow);
                 return;
@@ -1656,6 +1690,8 @@ impl Reads<'_> {
         for name in self.guards.unset_by_call(name, at) {
             if let Some(facts) = flow.normal.as_mut() {
                 facts.unbind(&name, removed);
+                let place = facts.place(&name).into_owned();
+                facts.unset_by_call.insert(place);
             }
         }
         if !self.guards.procedure_reaches_caller(name, at) {

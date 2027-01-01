@@ -381,7 +381,7 @@ fn read_end(fu: &FunctionUnit, (block, index): (BlockId, i32)) -> u32 {
 }
 
 /// Where `text` has the word `name`, other than as what a `$` reads.
-fn spellings_in<'t>(text: &'t str, name: &'t str) -> impl Iterator<Item = usize> + 't {
+pub(super) fn spellings_in<'t>(text: &'t str, name: &'t str) -> impl Iterator<Item = usize> + 't {
     let part = |c: char| c.is_alphanumeric() || c == '_';
     text.match_indices(name)
         .map(|(at, _)| at)
@@ -2769,7 +2769,8 @@ impl<'a> Guards<'a> {
     }
 
     /// The variables that the procedure `head`, called at `at`, is certain to
-    /// leave unset: it unsets them, and neither it nor what it calls writes them.
+    /// leave unset: it unsets them, does not write them, and runs no command
+    /// but builtins it spells.
     pub(super) fn unset_by_call(&self, head: &str, at: u32) -> Vec<String> {
         let index = self.index();
         let called = index.called_at(&(self.namespace_at(at), head.to_owned()), at);
@@ -2779,7 +2780,7 @@ impl<'a> Guards<'a> {
         let definer = &index.definers[*id];
         let uses = self.span_uses(definer.command, Skip::Defined, true, &definer.namespace);
         if uses.unspelled != Unspelled::No
-            || (uses.commands.iter()).any(|call| !index.called(call).is_empty())
+            || !uses.commands.is_empty()
             || !self.runs_to_its_last_unset(definer, at)
         {
             return Vec::new();

@@ -339,6 +339,52 @@ fn w210_a_linked_variable_set_from_the_global_frame_3743() {
     check(CASES);
 }
 
+/// `info exists` guards a read after a helper that unsets, as after `unset`.
+#[test]
+fn w210_a_guard_after_what_unsets_3471() {
+    macro_rules! after {
+        ($unset:literal) => {&[
+            right(concat!("package require tcltest\nproc drop {} {unset -nocomplain ::b}\ntcltest::test a {} -body {", $unset, "; if {[info exists b]} {puts $b}}"), &[]),
+            right(concat!("package require tcltest\nproc drop {} {unset -nocomplain ::b}\ntcltest::test a {} -setup {", $unset, "} -body {if {[info exists b]} {puts $b}}"), &[]),
+            right(concat!("package require tcltest\nproc drop {} {unset -nocomplain ::b}\ntcltest::test a {} -body {", $unset, "; if {[info exists b] && $b ne {}} {puts x}}"), &[]),
+            right(concat!("package require tcltest\nproc drop {} {unset -nocomplain ::b}\ntcltest::test a {} -setup {", $unset, "} -body {if {[info exists b] && $b ne {}} {puts x}}"), &[]),
+            right(concat!("package require tcltest\nproc drop {} {unset -nocomplain ::b}\ntcltest::test a {} -body {", $unset, "; puts [expr {[info exists b] ? $b : 0}]}"), &[]),
+            right(concat!("package require tcltest\nproc drop {} {unset -nocomplain ::b}\ntcltest::test a {} -setup {", $unset, "} -body {puts [expr {[info exists b] ? $b : 0}]}"), &[]),
+            right(concat!("package require tcltest\nproc drop {} {unset -nocomplain ::b}\ntcltest::test a {} -body {", $unset, "; if {![info exists b]} {return none}; puts $b}"), &[]),
+            right(concat!("package require tcltest\nproc drop {} {unset -nocomplain ::b}\ntcltest::test a {} -setup {", $unset, "} -body {if {![info exists b]} {return none}; puts $b}"), &[]),
+            right(concat!("package require tcltest\nproc drop {} {unset -nocomplain ::b}\ntcltest::test a {} -body {", $unset, "; puts $b}"), &["b"]),
+            right(concat!("package require tcltest\nproc drop {} {unset -nocomplain ::b}\ntcltest::test a {} -body {", $unset, "; if {[info exists b]} {puts x}; puts $b}"), &["b"]),
+        ]};
+    }
+    const HELPER: &[Case] = after!("drop");
+    const LOOKS: &[Case] = &[
+        right(
+            "package require tcltest\nproc drop {} {unset -nocomplain ::b}\ntcltest::test a {} -body {drop; set e [info exists b]; if {$e} {puts $b}}",
+            &[],
+        ),
+        right(
+            "package require tcltest\nproc drop {} {unset -nocomplain ::b}\ntcltest::test a {} -body {drop; if {[llength [info vars b]]} {puts $b}}",
+            &[],
+        ),
+        right(
+            "package require tcltest\nproc drop {} {unset -nocomplain ::b}\ntcltest::test a {} -body {drop; if {[catch {set b} v]} {puts n}}",
+            &[],
+        ),
+        right(
+            "package require tcltest\nproc drop {} {unset -nocomplain ::b}\ntcltest::test a {} -body {drop; catch {set b}; puts $b}",
+            &["b"],
+        ),
+        right(
+            "package require tcltest\nproc drop {} {unset -nocomplain ::b}\ntcltest::test a {} -body {drop; if {[info exists z]} {puts z}; puts $b}",
+            &["b"],
+        ),
+    ];
+    const PLAIN: &[Case] = after!("unset -nocomplain b");
+    check(HELPER);
+    check(LOOKS);
+    check(PLAIN);
+}
+
 /// The script of a `try` may be computed: its handlers still bind names.
 #[test]
 fn w210_in_the_handlers_of_a_computed_try_3743() {
