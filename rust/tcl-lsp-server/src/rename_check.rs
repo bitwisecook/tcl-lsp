@@ -350,6 +350,17 @@ impl File {
     }
 }
 
+/// The last part of the name at `at`.
+fn word_at(text: &str, at: u32) -> &str {
+    let is_end = |c: char| c.is_whitespace() || "{}[]()\";$:".contains(c);
+    let at = text.floor_char_boundary(at as usize);
+    let start = text[..at].rfind(is_end).map_or(0, |end| {
+        end + text[end..].chars().next().map_or(0, char::len_utf8)
+    });
+    let end = text[at..].find(is_end).map_or(text.len(), |end| at + end);
+    &text[start..end]
+}
+
 fn error_of_a_stop(why: Why, new_name: &str) -> jsonrpc::Error {
     if why != Why::Late {
         return jsonrpc::Error::request_cancelled();
@@ -376,6 +387,8 @@ impl Backend {
         stop: &Stop,
     ) -> jsonrpc::Result<Option<WorkspaceEdit>> {
         let uri = &params.text_document_position.text_document.uri;
+        let at = params.text_document_position.position;
+        let old = (asked.as_deref()).map_or("", |text| word_at(text, crate::offset_at(text, at)));
         let mut last_end = None;
         // The edits are spans into live text, so none may move under them.
         for attempt in 1..=8 {
@@ -386,7 +399,7 @@ impl Backend {
                     if attempt == 1 {
                         self.index_files_changed_on_disk().await;
                     }
-                    self.settle_call_sites().await;
+                    self.settle_call_sites(uri, old).await;
                     self.settled_workspace_with(OpenFacts::ReadAgain).await
                 } => settled,
             };
@@ -612,7 +625,7 @@ impl Backend {
         };
         let programs = self.programs(index).await;
         let linked = programs.of(&[requested.as_str()]);
-        let joined = programs.all_that_run_with(requested.as_str());
+        let joined = programs.all_that_run_with(HashSet::from([requested.as_str().to_owned()]));
         let is_defined_here = files
             .iter()
             .any(|file| linked.contains(file.uri.as_str()) && file.is_self_contained(&old));
@@ -701,6 +714,41 @@ impl Backend {
         }
         let documents: Vec<_> = files.iter().map(|file| file.renamed(changes)).collect();
         rename_check::refusal_while(&documents, &params.new_name, &|| stop.why().is_none())
+    }
+
+    /// The files that can run together with one that has the word `old`, each
+    /// with its configuration.
+    pub(crate) async fn files_near(
+        &self,
+        uri: &Uri,
+        old: &str,
+    ) -> HashMap<Uri, tcl_lsp_db::AnalyserConfig> {
+        let index = self.workspace_index.read().await.clone();
+        let programs = self.programs(&index).await;
+        let files: Vec<(Uri, tcl_lsp_db::SourceFile)> = {
+            let files = self.db_files.lock().await;
+            files
+                .iter()
+                .map(|(uri, &file)| (uri.clone(), file))
+                .collect()
+        };
+        let with_the_word = {
+            let db = self.db.snapshot("files_near").await;
+            (files.iter())
+                .filter(|(_, file)| !old.is_empty() && file.text(&*db).contains(old))
+                .map(|(uri, _)| uri.as_str().to_owned())
+                .chain([uri.as_str().to_owned()])
+                .collect()
+        };
+        let near = programs.all_that_run_with(with_the_word);
+        let mut found = HashMap::new();
+        for (uri, _) in files {
+            if near.contains(uri.as_str()) {
+                let config = self.resolved_db_config(&uri).await;
+                found.insert(uri, config);
+            }
+        }
+        found
     }
 
     /// Which files of `index` run together.
@@ -844,7 +892,7 @@ impl Programs {
         if separate.is_empty() {
             return;
         }
-        let joined = self.all_that_run_with(requested.as_str());
+        let joined = self.all_that_run_with(HashSet::from([requested.as_str().to_owned()]));
         changes.retain(|uri, _| {
             uri == requested
                 || !separate.contains(uri.as_str())
@@ -992,8 +1040,8 @@ impl Programs {
         !one.is_empty() && !other.is_empty() && one.is_disjoint(&other)
     }
 
-    /// All files that one script can load together with `uri`.
-    fn all_that_run_with(&self, uri: &str) -> HashSet<String> {
+    /// All files that one script can load together with one of `files`.
+    fn all_that_run_with(&self, files: HashSet<String>) -> HashSet<String> {
         let mut loads = Edges::default();
         let mut loaded_by = Edges::default();
         let all = (self.sources.iter())
@@ -1003,7 +1051,7 @@ impl Programs {
             loads.add(parent, child);
             loaded_by.add(child, parent);
         }
-        loads.reached_from(loaded_by.reached_from(HashSet::from([uri.to_owned()])))
+        loads.reached_from(loaded_by.reached_from(files))
     }
 
     /// Whether a script near both files can load them, for all that one can
