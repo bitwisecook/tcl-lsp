@@ -124,11 +124,15 @@ properties:
   `DiagCode::refined_by_workspace`, which the LSP layer only asks. The deep pass
   otherwise only *adds* diagnostics, so the fast tier is a strict subset and no
   fast-tier diagnostic is ever contradicted.
-- **Currency and ordering.** The fast tier publishes strictly before the deep
-  tier within a run (the deep future cannot publish until it is polled, after
-  the fast publish), both are currency-guarded on the run's revision under the
-  `documents` lock, and the per-document scheduler runs one worker at a time —
-  so no edit can invert them and no cross-run interleaving is possible.
+- **Currency and ordering.** Both tiers of a run are deposited under the
+  `documents` lock and currency-guarded on the run's revision there. The deep
+  tier marks the run's complete set as sent under that lock, and the fast tier
+  is not deposited after it. The per-document scheduler runs one worker at a
+  time, so no edit can invert them and no cross-run interleaving is possible.
+- **Both tiers stay polled.** The deep pass queues for the database and other
+  fair locks. Tokio hands such a lock to the oldest waiter even when nobody
+  polls it, so a deep pass parked behind the fast tier would keep the lock from
+  the whole server (#2546).
 - **Push-only, deep-only pull.** The fast tier is push-only and never primes the
   pull cache; `textDocument/diagnostic` always serves or computes the complete
   deep set. A pull-capable client skips the fast tier entirely.
