@@ -1447,7 +1447,7 @@ All 15 questions were answered on 2026-12-24 on BIG-IP VE 21.1.0.4. [`notes/rele
 
 ## Unassigned pool
 
-The pool is empty: every open issue has an owner. This table is the complete list (2027-01-01T14:47Z, 121 open, 109 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
+The pool is empty: every open issue has an owner. This table is the complete list (2027-01-01T15:15Z, 122 open, 109 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
 
 | Chunk | Blocks 2.2.8 | Other open issues |
 | --- | --- | --- |
@@ -1464,7 +1464,7 @@ The pool is empty: every open issue has an owner. This table is the complete lis
 | 11 | #3008 #3659 #3786 #3796 #3823 #3829 | — |
 | 12 | #3701 #2758 #3807 #3808 #3809 #3811 | #3810 |
 | 13 | #3772 #3722 #3749 #3767 #3787 #3789 #3828 | — |
-| 14 | #3760 #3754 #3752 #3608 #3788 #3825 | — |
+| 14 | #3760 #3754 #3752 #3608 #3788 #3825 | #3836 |
 | 15 | #2744 #3797 #3798 #3799 | — |
 | 16 | #2978 #3625 | — |
 | 17 | #2546 #3827 | — |
@@ -1515,7 +1515,7 @@ Notes for the successors:
 
 ## Status
 
-Checked 2027-01-01T14:47Z on `rust` `8ba3d42733`. **#3090 is merged (11:31Z); #3231 is closed, its work is in f5-cli#12.** **`rust` is frozen since 16:17Z: only a repair that a replay shows to be needed for the release goes in, with the steward's word.** The column "Blocks 2.2.8" in the table of owners decides what blocks 2.2.8: 109 of 121 open issues. Issues by chunk: [owners table](#unassigned-pool). The work goes through groups of branches that 02 joins in `claude/2.2.8-joined`, then one large pull request and a second one for what comes later. Earlier pull requests: **2 to 5 (#3643 #3661 #3687 #3693), 6 (#3727), 7 (#3732), and 8 with 9 (#3737, #3748, at 04:27Z on 31 December) are merged.**
+Checked 2027-01-01T15:15Z on `rust` `8ba3d42733`. **#3090 is merged (11:31Z); #3231 is closed, its work is in f5-cli#12.** **`rust` is frozen since 16:17Z: only a repair that a replay shows to be needed for the release goes in, with the steward's word.** The column "Blocks 2.2.8" in the table of owners decides what blocks 2.2.8: 109 of 122 open issues. Issues by chunk: [owners table](#unassigned-pool). The work goes through groups of branches that 02 joins in `claude/2.2.8-joined`, then one large pull request and a second one for what comes later. Earlier pull requests: **2 to 5 (#3643 #3661 #3687 #3693), 6 (#3727), 7 (#3732), and 8 with 9 (#3737, #3748, at 04:27Z on 31 December) are merged.**
 
 | Chunk | State | Current work | Pull request and exact-head CI | Next |
 | --- | --- | --- | --- | --- |
@@ -1524,18 +1524,18 @@ Checked 2027-01-01T14:47Z on `rust` `8ba3d42733`. **#3090 is merged (11:31Z); #3
 | 02 | active | E: 2231a8e343 and b78a4701c8 (#3677 #3673 #3126) read; runs on the second pending. 07's 377925360d on top read; my runs on it cover both. Joins the groups into `claude/2.2.8-joined` (e3b87067f3: 01, 04, #3744, G, D; each join read) | — | Then 05 and 03 |
 | 03 | active | E: 62ea6391f1 (#3744) read, ready; 2754968f9a (#3010) read and tested, may be joined; #3785 for G | — | — |
 | 04 | active | def3d7c669 (#3773 #3771 #3740 #3780) is in the joined branch. #3747, #3689, #3824 next | — | — |
-| 05 | active | E: 91883b9707 (#2551) read and tested, may be joined; bf7c4cd06c (#3820 #3821) read, waits for 05's tests | — | — |
-| 06 | active | F: #3762 #3763 #3764 #3759 #3768; takes 13 in | — | — |
-| 07 | active | E: eb3c9accd2 (#3093) read and tested; 377925360d held back: 500 tests with a procedure in `-setup` take 44 s instead of 0.5 s. 07 repairs it. #3801 #3800 #3819 #3814 follow | — | — |
-| 08 | active | F: 3fc4527eda may go in; ce48e1d6c3 (#3745 #3817 #3813) read, runs on 06's next head | — | — |
+| 05 | active | E: 91883b9707 (#2551) and bf7c4cd06c (#3820 #3821) read and green | — | — |
+| 06 | active | F: fd2d34e8f3 has all ten issues, but a rename across all of Tcllib takes minutes; 06 narrows the links of #3755, or #3755 goes to the second pull request | — | — |
+| 07 | active | E: 26992ed421 (#3093 with its speed repair) read, my runs are going; 02 pushes E after them. #3801 #3800 #3819 #3814 follow | — | — |
+| 08 | active | F: 3fc4527eda may go in; a4983ef4fe (#3745 #3817 #3813) read and right; #3834 if the repair is small | — | — |
 | 09 | active | #2969 closed, #2950 after the release (maintainer, 10:24Z) | — | — |
-| 10, 12, 16 | active | 12: ae1c865ed2 (#3811) read; on a real Mac 132 of 134 cases the same, 1 known, 1 a fault in C Tcl. G: their parts are in 7270d1b64a; third step: 10's 23f2638fc0 (#3803 #3804 #3805) read, my runs pending; H: #3625 on top of G | — | #2758: first Windows run |
-| 11 | active | G: 7270d1b64a is in the joined branch; second join is at 3ceba3904f (#3786 #3796 #3823 #3829 #3797 #3798 #3799 #3807 #3808 #3809), my runs start | — | — |
+| 10, 12, 16 | active | G: 10 (#3803 #3804 #3805 #3833) and 12 (#3807 #3808 #3809 #3811, tried on a real Mac) read and in the third join; H: #3625 on top of G | — | #2758: first Windows run |
+| 11 | active | G: 7270d1b64a is in the joined branch; second join 3ceba3904f nearly green; third join d923ca3d49 read, my large runs are queued | — | — |
 | 13 | active | F: 8c913db6ff ready; 13b37303c3 (#3787), 4c7475fbf0 (#3789) and a69cbdf5cb (#3828, one rare form stays) read, runs on 06's next head | — | — |
-| 14 | active | E: 687f945095 (#3760 #3754 #3608 #3752) read, 14's tests pass, my large runs are going | — | #3788, #3825 |
+| 14 | active | E: 687f945095 (#3760 #3754 #3608 #3752) read and through my large sets; #3788 and #3825 read, 14 repairs their speed first. Joins as a step of its own | — | — |
 | 15 | active | G: 18d82c0c7b (#2744) in; 8ee779a911 (#3797 #3798 #3799 #3805) read, for the second join | — | — |
-| 17 | active | I: 7764ec462d (#2546, #3827) read; joins after F | — | Stress run on the merged tree |
-| 18 | active | D: 5a75b52dfc (#3802 #2723 #3822) is in the joined branch, JetBrains plugin built; 01c189071c (#3831 #3832) read, VSIX build and JetBrains tests pending; #3742 (1b74bc26c) read, not final, joins after F | — | — |
+| 17 | active | I: 7764ec462d (#2546, #3827) on hold: in 2 of 18 storms find references and rename stopped answering | — | Find the cause |
+| 18 | active | D: 5a75b52dfc is in the joined branch; 01c189071c (#3831 #3832) read, VSIX build and JetBrains tests running; #3742 (5dbb428f39) held back: with two options together it puts a blank into a word | — | — |
 | tcltest | active | — | — | — |
 | TclOO | active | #3617 closed. #3731 after the release | — | — |
 
