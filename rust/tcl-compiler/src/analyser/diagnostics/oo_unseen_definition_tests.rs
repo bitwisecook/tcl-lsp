@@ -165,6 +165,8 @@ fn a_computed_definer_adds_a_method_3825() {
         "set k {oo::define C}; {*}$k {method h {} {}}\n",
         "set k [list oo::define C]; {*}$k {method h {} {}}\n",
         "namespace path ::oo; define C {method h {} {}}\n",
+        "set k oo::define; set c C; $k $c method h {} {}\n",
+        "set k oo::define; set c C; $k $c {method h {} {}}\n",
     ] {
         let source = format!("{C}{definition}[C new] h\n[C new] nope\n");
         reports(&source, &["nope"]);
@@ -175,9 +177,18 @@ fn a_computed_definer_adds_a_method_3825() {
         ),
         &[],
     );
+    reports(
+        &format!(
+            "{C}set o [C new]\nset k oo::objdefine; $k $o method h {{}} {{}}\n$o h\n$o nope\n"
+        ),
+        &["nope"],
+    );
     for other in [
         "oo::class create D\nset k oo::define; $k D {method h {} {}}\n",
         "set k oo::define; $k C {method g {} {}}\n",
+        "set k oo::define; set c C; $k $c method g {} {}\n",
+        "set k oo::define; set c C; $k $c variable h\n",
+        "set k oo::define; set p list; $p $k h\n",
         "set o [C new]; set p $o; $p m\n",
         "set k {oo::define C}; {*}$k {method g {} {}}\n",
         "namespace path ::oo; define C {method g {} {}}\n",
