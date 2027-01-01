@@ -337,7 +337,8 @@ impl ValueOps for Interp {
         &mut self,
         v: &*mut TclObj,
     ) -> Result<Vec<(*mut TclObj, *mut TclObj)>, ValueError> {
-        crate::dict::dict_pairs(*v).map_err(|e| ValueError::BadList(e.message()))
+        crate::dict::dict_pairs(*v)
+            .map_err(|e| ValueError::BadList(e.message(self.runtime_version())))
     }
 
     fn dict_lookup(
@@ -346,17 +347,18 @@ impl ValueOps for Interp {
         key: &*mut TclObj,
     ) -> Result<Option<*mut TclObj>, ValueError> {
         crate::dict::dict_get(*v, &crate::obj::bytes_of(*key))
-            .map_err(|e| ValueError::BadList(e.message()))
+            .map_err(|e| ValueError::BadList(e.message(self.runtime_version())))
     }
 
     fn dict_len(&mut self, v: &*mut TclObj) -> Result<usize, ValueError> {
-        crate::dict::dict_size(*v).map_err(|e| ValueError::BadList(e.message()))
+        crate::dict::dict_size(*v)
+            .map_err(|e| ValueError::BadList(e.message(self.runtime_version())))
     }
 
     fn dict_hash_bucket_count(&mut self, v: &*mut TclObj) -> Result<Option<usize>, ValueError> {
         crate::dict::dict_hash_bucket_count(*v)
             .map(Some)
-            .map_err(|e| ValueError::BadList(e.message()))
+            .map_err(|e| ValueError::BadList(e.message(self.runtime_version())))
     }
 
     fn new_dict(&mut self, pairs: Vec<(*mut TclObj, *mut TclObj)>) -> *mut TclObj {

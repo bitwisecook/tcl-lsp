@@ -77,7 +77,19 @@ pub fn for_usage(release: tcl_dialect::TclVersion) -> &'static str {
     }
 }
 
-/// Re-word a list-codec parse failure as the dict failure C reports.
+/// What the error for a string that does not parse as a dict calls it: before
+/// 8.6, C reads a dict with the list parser and reports that parser's error.
+#[must_use]
+pub fn parse_noun(release: tcl_dialect::TclVersion) -> &'static str {
+    if release < tcl_dialect::TclVersion::V8_6 {
+        "list"
+    } else {
+        "dict"
+    }
+}
+
+/// Re-word a list-codec parse failure as the dict failure C reports from 8.6
+/// ([`parse_noun`]).
 ///
 /// `SetDictFromAny` uses the same element grammar with the type strings
 /// `dict`/`DICTIONARY`; the shared list codec therefore supplies the structure

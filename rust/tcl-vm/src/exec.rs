@@ -1184,7 +1184,15 @@ fn pop(f: &mut Frame) -> Value {
 /// Messages that are not value-parse failures at all — `wrong # args:`, a
 /// missing key — are returned untouched, so they keep the `errorCode` their own
 /// rules give them.
+///
+/// Before 8.6 the list failure is the one reported
+/// ([`parse_noun`](tcl_cmd_core::dict::parse_noun)).
 pub(crate) fn dict_parse_err(message: &str) -> Completion<Value> {
+    if tcl_syntax::number::runtime_release()
+        .is_some_and(|release| tcl_cmd_core::dict::parse_noun(release) == "list")
+    {
+        return err(message);
+    }
     let worded = tcl_cmd_core::dict::worded_parse_error(message);
     let (msg, code) = if worded.starts_with("dict element in ") {
         (worded, "TCL VALUE DICTIONARY JUNK")

@@ -150,7 +150,7 @@ pub(crate) fn lappend(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                     interp.set_result(o);
                     Code::Ok
                 }
-                Err(e) => bad_list(interp, e),
+                Err(e) => bad_list(interp, o, e),
             },
             None => {
                 let empty = list::new_list_obj(&[]); // rc 0
@@ -281,7 +281,7 @@ fn lassign(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     }
     let elems = match list::held_elements(argv[1]) {
         Ok(e) => e,
-        Err(e) => return bad_list(interp, e),
+        Err(e) => return bad_list(interp, argv[1], e),
     };
     let vars = &argv[2..];
     for (i, &var) in vars.iter().enumerate() {
@@ -314,8 +314,9 @@ fn lassign(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 
 // error helpers
 
-fn bad_list(interp: &mut Interp, e: crate::parse::ListError) -> Code {
-    interp.error_with_code(e.message(), e.error_code())
+fn bad_list(interp: &mut Interp, value: *mut TclObj, e: crate::parse::ListError) -> Code {
+    let message = crate::parse::list_error_message(&obj_bytes(value), e);
+    interp.error_with_code(&message, e.error_code())
 }
 
 // lrepeat / linsert / lreplace / lsearch / lsort
@@ -533,7 +534,7 @@ fn lsort(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     // merge sort over the user comparator (which evaluates Tcl), then build.
     let words = match list::list_elements(job.cmd_prefix) {
         Ok(v) => v.iter().map(|&w| obj_bytes(w)).collect::<Vec<_>>(),
-        Err(e) => return bad_list(interp, e),
+        Err(e) => return bad_list(interp, job.cmd_prefix, e),
     };
     // The comparator may free the list's elements, or those the keys came from.
     let keys = job.items.iter().map(|&(_, key)| key);

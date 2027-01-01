@@ -1,0 +1,970 @@
+==== 8.4 file ====
+junk lappend: 1 <list element in braces followed by "zz" instead of space> NONE
+junk lappend1: 1 <list element in braces followed by "zz" instead of space> NONE
+junk lappend local: 0 <list element in braces followed by "zz" instead of space> NONE
+junk lsort: 1 <list element in braces followed by "zz" instead of space> NONE
+open lappend: 1 <unmatched open brace in list> NONE
+open lappend1: 1 <unmatched open brace in list> NONE
+open lappend local: 0 <unmatched open brace in list> NONE
+open lsort: 1 <unmatched open brace in list> NONE
+quote lappend: 1 <list element in quotes followed by "zz" instead of space> NONE
+quote lappend1: 1 <list element in quotes followed by "zz" instead of space> NONE
+quote lappend local: 0 <list element in quotes followed by "zz" instead of space> NONE
+quote lsort: 1 <list element in quotes followed by "zz" instead of space> NONE
+odd lappend: 0 <a b c> NONE
+odd lappend1: 0 <a b c x> NONE
+odd lappend local: 0 <a b c> NONE
+odd lsort: 1 <invalid command name "a"> NONE
+==== 8.4 stdin ====
+junk lappend: 1 <list element in braces followed by "zz" instead of space> NONE
+junk lappend1: 1 <list element in braces followed by "zz" instead of space> NONE
+junk lappend local: 0 <list element in braces followed by "zz" instead of space> NONE
+junk lsort: 1 <list element in braces followed by "zz" instead of space> NONE
+open lappend: 1 <unmatched open brace in list> NONE
+open lappend1: 1 <unmatched open brace in list> NONE
+open lappend local: 0 <unmatched open brace in list> NONE
+open lsort: 1 <unmatched open brace in list> NONE
+quote lappend: 1 <list element in quotes followed by "zz" instead of space> NONE
+quote lappend1: 1 <list element in quotes followed by "zz" instead of space> NONE
+quote lappend local: 0 <list element in quotes followed by "zz" instead of space> NONE
+quote lsort: 1 <list element in quotes followed by "zz" instead of space> NONE
+odd lappend: 0 <a b c> NONE
+odd lappend1: 0 <a b c x> NONE
+odd lappend local: 0 <a b c> NONE
+odd lsort: 1 <invalid command name "a"> NONE
+==== 8.5 file ====
+junk lappend: 1 <list element in braces followed by "zz" instead of space> NONE
+junk lappend1: 1 <list element in braces followed by "zz" instead of space> NONE
+junk lappend local: 0 <list element in braces followed by "zz" instead of space> NONE
+junk lsort: 1 <list element in braces followed by "zz" instead of space> NONE
+junk lassign: 1 <list element in braces followed by "zz" instead of space> NONE
+junk dict set: 1 <list element in braces followed by "zz" instead of space> NONE
+junk dict set2: 1 <list element in braces followed by "zz" instead of space> NONE
+junk dict unset: 1 <list element in braces followed by "zz" instead of space> NONE
+junk dict unset2: 1 <list element in braces followed by "zz" instead of space> NONE
+junk dict incr: 1 <list element in braces followed by "zz" instead of space> NONE
+junk dict lappend: 1 <list element in braces followed by "zz" instead of space> NONE
+junk dict append: 1 <list element in braces followed by "zz" instead of space> NONE
+junk dict get: 1 <list element in braces followed by "zz" instead of space> NONE
+junk dict size: 1 <list element in braces followed by "zz" instead of space> NONE
+junk dict keys: 1 <list element in braces followed by "zz" instead of space> NONE
+junk dict exists: 0 <0> NONE
+junk dict replace: 1 <list element in braces followed by "zz" instead of space> NONE
+junk dict remove: 1 <list element in braces followed by "zz" instead of space> NONE
+junk dict merge: 1 <list element in braces followed by "zz" instead of space> NONE
+junk dict merge2: 1 <list element in braces followed by "zz" instead of space> NONE
+junk dict update: 1 <list element in braces followed by "zz" instead of space> NONE
+junk dict with: 1 <list element in braces followed by "zz" instead of space> NONE
+junk dict for: 1 <list element in braces followed by "zz" instead of space> NONE
+junk dict values: 1 <list element in braces followed by "zz" instead of space> NONE
+junk dict info: 1 <list element in braces followed by "zz" instead of space> NONE
+junk dict filter: 1 <list element in braces followed by "zz" instead of space> NONE
+junk dict filter2: 1 <list element in braces followed by "zz" instead of space> NONE
+junk dict map: 1 <list element in braces followed by "zz" instead of space> NONE
+junk dict inner: 1 <list element in braces followed by "zz" instead of space> NONE
+open lappend: 1 <unmatched open brace in list> NONE
+open lappend1: 1 <unmatched open brace in list> NONE
+open lappend local: 0 <unmatched open brace in list> NONE
+open lsort: 1 <unmatched open brace in list> NONE
+open lassign: 1 <unmatched open brace in list> NONE
+open dict set: 1 <unmatched open brace in list> NONE
+open dict set2: 1 <unmatched open brace in list> NONE
+open dict unset: 1 <unmatched open brace in list> NONE
+open dict unset2: 1 <unmatched open brace in list> NONE
+open dict incr: 1 <unmatched open brace in list> NONE
+open dict lappend: 1 <unmatched open brace in list> NONE
+open dict append: 1 <unmatched open brace in list> NONE
+open dict get: 1 <unmatched open brace in list> NONE
+open dict size: 1 <unmatched open brace in list> NONE
+open dict keys: 1 <unmatched open brace in list> NONE
+open dict exists: 0 <0> NONE
+open dict replace: 1 <unmatched open brace in list> NONE
+open dict remove: 1 <unmatched open brace in list> NONE
+open dict merge: 1 <unmatched open brace in list> NONE
+open dict merge2: 1 <unmatched open brace in list> NONE
+open dict update: 1 <unmatched open brace in list> NONE
+open dict with: 1 <unmatched open brace in list> NONE
+open dict for: 1 <unmatched open brace in list> NONE
+open dict values: 1 <unmatched open brace in list> NONE
+open dict info: 1 <unmatched open brace in list> NONE
+open dict filter: 1 <unmatched open brace in list> NONE
+open dict filter2: 1 <unmatched open brace in list> NONE
+open dict map: 1 <unmatched open brace in list> NONE
+open dict inner: 1 <unmatched open brace in list> NONE
+quote lappend: 1 <list element in quotes followed by "zz" instead of space> NONE
+quote lappend1: 1 <list element in quotes followed by "zz" instead of space> NONE
+quote lappend local: 0 <list element in quotes followed by "zz" instead of space> NONE
+quote lsort: 1 <list element in quotes followed by "zz" instead of space> NONE
+quote lassign: 1 <list element in quotes followed by "zz" instead of space> NONE
+quote dict set: 1 <list element in quotes followed by "zz" instead of space> NONE
+quote dict set2: 1 <list element in quotes followed by "zz" instead of space> NONE
+quote dict unset: 1 <list element in quotes followed by "zz" instead of space> NONE
+quote dict unset2: 1 <list element in quotes followed by "zz" instead of space> NONE
+quote dict incr: 1 <list element in quotes followed by "zz" instead of space> NONE
+quote dict lappend: 1 <list element in quotes followed by "zz" instead of space> NONE
+quote dict append: 1 <list element in quotes followed by "zz" instead of space> NONE
+quote dict get: 1 <list element in quotes followed by "zz" instead of space> NONE
+quote dict size: 1 <list element in quotes followed by "zz" instead of space> NONE
+quote dict keys: 1 <list element in quotes followed by "zz" instead of space> NONE
+quote dict exists: 0 <0> NONE
+quote dict replace: 1 <list element in quotes followed by "zz" instead of space> NONE
+quote dict remove: 1 <list element in quotes followed by "zz" instead of space> NONE
+quote dict merge: 1 <list element in quotes followed by "zz" instead of space> NONE
+quote dict merge2: 1 <list element in quotes followed by "zz" instead of space> NONE
+quote dict update: 1 <list element in quotes followed by "zz" instead of space> NONE
+quote dict with: 1 <list element in quotes followed by "zz" instead of space> NONE
+quote dict for: 1 <list element in quotes followed by "zz" instead of space> NONE
+quote dict values: 1 <list element in quotes followed by "zz" instead of space> NONE
+quote dict info: 1 <list element in quotes followed by "zz" instead of space> NONE
+quote dict filter: 1 <list element in quotes followed by "zz" instead of space> NONE
+quote dict filter2: 1 <list element in quotes followed by "zz" instead of space> NONE
+quote dict map: 1 <list element in quotes followed by "zz" instead of space> NONE
+quote dict inner: 1 <list element in quotes followed by "zz" instead of space> NONE
+odd lappend: 0 <a b c> NONE
+odd lappend1: 0 <a b c x> NONE
+odd lappend local: 0 <a b c> NONE
+odd lsort: 1 <invalid command name "a"> NONE
+odd lassign: 0 <b c> NONE
+odd dict set: 1 <missing value to go with key> NONE
+odd dict set2: 1 <missing value to go with key> NONE
+odd dict unset: 1 <missing value to go with key> NONE
+odd dict unset2: 1 <missing value to go with key> NONE
+odd dict incr: 1 <missing value to go with key> NONE
+odd dict lappend: 1 <missing value to go with key> NONE
+odd dict append: 1 <missing value to go with key> NONE
+odd dict get: 1 <missing value to go with key> NONE
+odd dict size: 1 <missing value to go with key> NONE
+odd dict keys: 1 <missing value to go with key> NONE
+odd dict exists: 0 <0> NONE
+odd dict replace: 1 <missing value to go with key> NONE
+odd dict remove: 1 <missing value to go with key> NONE
+odd dict merge: 1 <missing value to go with key> NONE
+odd dict merge2: 1 <missing value to go with key> NONE
+odd dict update: 1 <missing value to go with key> NONE
+odd dict with: 1 <missing value to go with key> NONE
+odd dict for: 1 <missing value to go with key> NONE
+odd dict values: 1 <missing value to go with key> NONE
+odd dict info: 1 <missing value to go with key> NONE
+odd dict filter: 1 <missing value to go with key> NONE
+odd dict filter2: 1 <missing value to go with key> NONE
+odd dict map: 1 <missing value to go with key> NONE
+odd dict inner: 1 <missing value to go with key> NONE
+==== 8.5 stdin ====
+junk lappend: 1 <list element in braces followed by "zz" instead of space> NONE
+junk lappend1: 1 <list element in braces followed by "zz" instead of space> NONE
+junk lappend local: 0 <list element in braces followed by "zz" instead of space> NONE
+junk lsort: 1 <list element in braces followed by "zz" instead of space> NONE
+junk lassign: 1 <list element in braces followed by "zz" instead of space> NONE
+junk dict set: 1 <list element in braces followed by "zz" instead of space> NONE
+junk dict set2: 1 <list element in braces followed by "zz" instead of space> NONE
+junk dict unset: 1 <list element in braces followed by "zz" instead of space> NONE
+junk dict unset2: 1 <list element in braces followed by "zz" instead of space> NONE
+junk dict incr: 1 <list element in braces followed by "zz" instead of space> NONE
+junk dict lappend: 1 <list element in braces followed by "zz" instead of space> NONE
+junk dict append: 1 <list element in braces followed by "zz" instead of space> NONE
+junk dict get: 1 <list element in braces followed by "zz" instead of space> NONE
+junk dict size: 1 <list element in braces followed by "zz" instead of space> NONE
+junk dict keys: 1 <list element in braces followed by "zz" instead of space> NONE
+junk dict exists: 0 <0> NONE
+junk dict replace: 1 <list element in braces followed by "zz" instead of space> NONE
+junk dict remove: 1 <list element in braces followed by "zz" instead of space> NONE
+junk dict merge: 1 <list element in braces followed by "zz" instead of space> NONE
+junk dict merge2: 1 <list element in braces followed by "zz" instead of space> NONE
+junk dict update: 1 <list element in braces followed by "zz" instead of space> NONE
+junk dict with: 1 <list element in braces followed by "zz" instead of space> NONE
+junk dict for: 1 <list element in braces followed by "zz" instead of space> NONE
+junk dict values: 1 <list element in braces followed by "zz" instead of space> NONE
+junk dict info: 1 <list element in braces followed by "zz" instead of space> NONE
+junk dict filter: 1 <list element in braces followed by "zz" instead of space> NONE
+junk dict filter2: 1 <list element in braces followed by "zz" instead of space> NONE
+junk dict map: 1 <list element in braces followed by "zz" instead of space> NONE
+junk dict inner: 1 <list element in braces followed by "zz" instead of space> NONE
+open lappend: 1 <unmatched open brace in list> NONE
+open lappend1: 1 <unmatched open brace in list> NONE
+open lappend local: 0 <unmatched open brace in list> NONE
+open lsort: 1 <unmatched open brace in list> NONE
+open lassign: 1 <unmatched open brace in list> NONE
+open dict set: 1 <unmatched open brace in list> NONE
+open dict set2: 1 <unmatched open brace in list> NONE
+open dict unset: 1 <unmatched open brace in list> NONE
+open dict unset2: 1 <unmatched open brace in list> NONE
+open dict incr: 1 <unmatched open brace in list> NONE
+open dict lappend: 1 <unmatched open brace in list> NONE
+open dict append: 1 <unmatched open brace in list> NONE
+open dict get: 1 <unmatched open brace in list> NONE
+open dict size: 1 <unmatched open brace in list> NONE
+open dict keys: 1 <unmatched open brace in list> NONE
+open dict exists: 0 <0> NONE
+open dict replace: 1 <unmatched open brace in list> NONE
+open dict remove: 1 <unmatched open brace in list> NONE
+open dict merge: 1 <unmatched open brace in list> NONE
+open dict merge2: 1 <unmatched open brace in list> NONE
+open dict update: 1 <unmatched open brace in list> NONE
+open dict with: 1 <unmatched open brace in list> NONE
+open dict for: 1 <unmatched open brace in list> NONE
+open dict values: 1 <unmatched open brace in list> NONE
+open dict info: 1 <unmatched open brace in list> NONE
+open dict filter: 1 <unmatched open brace in list> NONE
+open dict filter2: 1 <unmatched open brace in list> NONE
+open dict map: 1 <unmatched open brace in list> NONE
+open dict inner: 1 <unmatched open brace in list> NONE
+quote lappend: 1 <list element in quotes followed by "zz" instead of space> NONE
+quote lappend1: 1 <list element in quotes followed by "zz" instead of space> NONE
+quote lappend local: 0 <list element in quotes followed by "zz" instead of space> NONE
+quote lsort: 1 <list element in quotes followed by "zz" instead of space> NONE
+quote lassign: 1 <list element in quotes followed by "zz" instead of space> NONE
+quote dict set: 1 <list element in quotes followed by "zz" instead of space> NONE
+quote dict set2: 1 <list element in quotes followed by "zz" instead of space> NONE
+quote dict unset: 1 <list element in quotes followed by "zz" instead of space> NONE
+quote dict unset2: 1 <list element in quotes followed by "zz" instead of space> NONE
+quote dict incr: 1 <list element in quotes followed by "zz" instead of space> NONE
+quote dict lappend: 1 <list element in quotes followed by "zz" instead of space> NONE
+quote dict append: 1 <list element in quotes followed by "zz" instead of space> NONE
+quote dict get: 1 <list element in quotes followed by "zz" instead of space> NONE
+quote dict size: 1 <list element in quotes followed by "zz" instead of space> NONE
+quote dict keys: 1 <list element in quotes followed by "zz" instead of space> NONE
+quote dict exists: 0 <0> NONE
+quote dict replace: 1 <list element in quotes followed by "zz" instead of space> NONE
+quote dict remove: 1 <list element in quotes followed by "zz" instead of space> NONE
+quote dict merge: 1 <list element in quotes followed by "zz" instead of space> NONE
+quote dict merge2: 1 <list element in quotes followed by "zz" instead of space> NONE
+quote dict update: 1 <list element in quotes followed by "zz" instead of space> NONE
+quote dict with: 1 <list element in quotes followed by "zz" instead of space> NONE
+quote dict for: 1 <list element in quotes followed by "zz" instead of space> NONE
+quote dict values: 1 <list element in quotes followed by "zz" instead of space> NONE
+quote dict info: 1 <list element in quotes followed by "zz" instead of space> NONE
+quote dict filter: 1 <list element in quotes followed by "zz" instead of space> NONE
+quote dict filter2: 1 <list element in quotes followed by "zz" instead of space> NONE
+quote dict map: 1 <list element in quotes followed by "zz" instead of space> NONE
+quote dict inner: 1 <list element in quotes followed by "zz" instead of space> NONE
+odd lappend: 0 <a b c> NONE
+odd lappend1: 0 <a b c x> NONE
+odd lappend local: 0 <a b c> NONE
+odd lsort: 1 <invalid command name "a"> NONE
+odd lassign: 0 <b c> NONE
+odd dict set: 1 <missing value to go with key> NONE
+odd dict set2: 1 <missing value to go with key> NONE
+odd dict unset: 1 <missing value to go with key> NONE
+odd dict unset2: 1 <missing value to go with key> NONE
+odd dict incr: 1 <missing value to go with key> NONE
+odd dict lappend: 1 <missing value to go with key> NONE
+odd dict append: 1 <missing value to go with key> NONE
+odd dict get: 1 <missing value to go with key> NONE
+odd dict size: 1 <missing value to go with key> NONE
+odd dict keys: 1 <missing value to go with key> NONE
+odd dict exists: 0 <0> NONE
+odd dict replace: 1 <missing value to go with key> NONE
+odd dict remove: 1 <missing value to go with key> NONE
+odd dict merge: 1 <missing value to go with key> NONE
+odd dict merge2: 1 <missing value to go with key> NONE
+odd dict update: 1 <missing value to go with key> NONE
+odd dict with: 1 <missing value to go with key> NONE
+odd dict for: 1 <missing value to go with key> NONE
+odd dict values: 1 <missing value to go with key> NONE
+odd dict info: 1 <missing value to go with key> NONE
+odd dict filter: 1 <missing value to go with key> NONE
+odd dict filter2: 1 <missing value to go with key> NONE
+odd dict map: 1 <missing value to go with key> NONE
+odd dict inner: 1 <missing value to go with key> NONE
+==== 8.6 file ====
+junk lappend: 1 <list element in braces followed by "zz" instead of space> TCL VALUE LIST JUNK
+junk lappend1: 1 <list element in braces followed by "zz" instead of space> TCL VALUE LIST JUNK
+junk lappend local: 0 <list element in braces followed by "zz" instead of space> TCL VALUE LIST JUNK
+junk lsort: 1 <list element in braces followed by "zz" instead of space> TCL VALUE LIST JUNK
+junk lassign: 1 <list element in braces followed by "zz" instead of space> TCL VALUE LIST JUNK
+junk dict set: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict set2: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict unset: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict unset2: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict incr: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict lappend: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict append: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict get: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict size: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict keys: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict exists: 0 <0> TCL VALUE DICTIONARY JUNK
+junk dict replace: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict remove: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict merge: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict merge2: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict update: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict with: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict for: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict values: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict info: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict filter: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict filter2: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict map: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict inner: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+open lappend: 1 <unmatched open brace in list> TCL VALUE LIST BRACE
+open lappend1: 1 <unmatched open brace in list> TCL VALUE LIST BRACE
+open lappend local: 0 <unmatched open brace in list> TCL VALUE LIST BRACE
+open lsort: 1 <unmatched open brace in list> TCL VALUE LIST BRACE
+open lassign: 1 <unmatched open brace in list> TCL VALUE LIST BRACE
+open dict set: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict set2: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict unset: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict unset2: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict incr: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict lappend: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict append: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict get: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict size: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict keys: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict exists: 0 <0> TCL VALUE DICTIONARY BRACE
+open dict replace: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict remove: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict merge: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict merge2: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict update: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict with: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict for: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict values: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict info: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict filter: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict filter2: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict map: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict inner: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+quote lappend: 1 <list element in quotes followed by "zz" instead of space> TCL VALUE LIST JUNK
+quote lappend1: 1 <list element in quotes followed by "zz" instead of space> TCL VALUE LIST JUNK
+quote lappend local: 0 <list element in quotes followed by "zz" instead of space> TCL VALUE LIST JUNK
+quote lsort: 1 <list element in quotes followed by "zz" instead of space> TCL VALUE LIST JUNK
+quote lassign: 1 <list element in quotes followed by "zz" instead of space> TCL VALUE LIST JUNK
+quote dict set: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict set2: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict unset: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict unset2: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict incr: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict lappend: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict append: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict get: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict size: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict keys: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict exists: 0 <0> TCL VALUE DICTIONARY JUNK
+quote dict replace: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict remove: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict merge: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict merge2: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict update: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict with: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict for: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict values: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict info: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict filter: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict filter2: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict map: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict inner: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+odd lappend: 0 <a b c> TCL VALUE DICTIONARY JUNK
+odd lappend1: 0 <a b c x> TCL VALUE DICTIONARY JUNK
+odd lappend local: 0 <a b c> TCL VALUE DICTIONARY JUNK
+odd lsort: 1 <invalid command name "a"> TCL LOOKUP COMMAND a
+odd lassign: 0 <b c> TCL LOOKUP COMMAND a
+odd dict set: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict set2: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict unset: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict unset2: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict incr: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict lappend: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict append: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict get: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict size: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict keys: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict exists: 0 <0> TCL VALUE DICTIONARY
+odd dict replace: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict remove: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict merge: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict merge2: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict update: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict with: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict for: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict values: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict info: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict filter: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict filter2: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict map: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict inner: 1 <missing value to go with key> TCL VALUE DICTIONARY
+==== 8.6 stdin ====
+junk lappend: 1 <list element in braces followed by "zz" instead of space> TCL VALUE LIST JUNK
+junk lappend1: 1 <list element in braces followed by "zz" instead of space> TCL VALUE LIST JUNK
+junk lappend local: 0 <list element in braces followed by "zz" instead of space> TCL VALUE LIST JUNK
+junk lsort: 1 <list element in braces followed by "zz" instead of space> TCL VALUE LIST JUNK
+junk lassign: 1 <list element in braces followed by "zz" instead of space> TCL VALUE LIST JUNK
+junk dict set: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict set2: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict unset: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict unset2: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict incr: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict lappend: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict append: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict get: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict size: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict keys: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict exists: 0 <0> TCL VALUE DICTIONARY JUNK
+junk dict replace: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict remove: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict merge: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict merge2: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict update: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict with: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict for: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict values: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict info: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict filter: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict filter2: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict map: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict inner: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+open lappend: 1 <unmatched open brace in list> TCL VALUE LIST BRACE
+open lappend1: 1 <unmatched open brace in list> TCL VALUE LIST BRACE
+open lappend local: 0 <unmatched open brace in list> TCL VALUE LIST BRACE
+open lsort: 1 <unmatched open brace in list> TCL VALUE LIST BRACE
+open lassign: 1 <unmatched open brace in list> TCL VALUE LIST BRACE
+open dict set: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict set2: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict unset: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict unset2: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict incr: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict lappend: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict append: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict get: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict size: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict keys: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict exists: 0 <0> TCL VALUE DICTIONARY BRACE
+open dict replace: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict remove: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict merge: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict merge2: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict update: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict with: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict for: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict values: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict info: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict filter: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict filter2: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict map: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict inner: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+quote lappend: 1 <list element in quotes followed by "zz" instead of space> TCL VALUE LIST JUNK
+quote lappend1: 1 <list element in quotes followed by "zz" instead of space> TCL VALUE LIST JUNK
+quote lappend local: 0 <list element in quotes followed by "zz" instead of space> TCL VALUE LIST JUNK
+quote lsort: 1 <list element in quotes followed by "zz" instead of space> TCL VALUE LIST JUNK
+quote lassign: 1 <list element in quotes followed by "zz" instead of space> TCL VALUE LIST JUNK
+quote dict set: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict set2: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict unset: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict unset2: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict incr: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict lappend: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict append: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict get: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict size: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict keys: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict exists: 0 <0> TCL VALUE DICTIONARY JUNK
+quote dict replace: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict remove: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict merge: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict merge2: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict update: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict with: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict for: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict values: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict info: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict filter: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict filter2: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict map: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict inner: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+odd lappend: 0 <a b c> TCL VALUE DICTIONARY JUNK
+odd lappend1: 0 <a b c x> TCL VALUE DICTIONARY JUNK
+odd lappend local: 0 <a b c> TCL VALUE DICTIONARY JUNK
+odd lsort: 1 <invalid command name "a"> TCL LOOKUP COMMAND a
+odd lassign: 0 <b c> TCL LOOKUP COMMAND a
+odd dict set: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict set2: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict unset: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict unset2: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict incr: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict lappend: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict append: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict get: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict size: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict keys: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict exists: 0 <0> TCL VALUE DICTIONARY
+odd dict replace: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict remove: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict merge: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict merge2: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict update: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict with: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict for: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict values: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict info: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict filter: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict filter2: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict map: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict inner: 1 <missing value to go with key> TCL VALUE DICTIONARY
+==== 9.0 file ====
+junk lappend: 1 <list element in braces followed by "zz" instead of space> TCL VALUE LIST JUNK
+junk lappend1: 1 <list element in braces followed by "zz" instead of space> TCL VALUE LIST JUNK
+junk lappend local: 0 <list element in braces followed by "zz" instead of space> TCL VALUE LIST JUNK
+junk lsort: 1 <list element in braces followed by "zz" instead of space> TCL VALUE LIST JUNK
+junk lassign: 1 <list element in braces followed by "zz" instead of space> TCL VALUE LIST JUNK
+junk dict set: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict set2: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict unset: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict unset2: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict incr: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict lappend: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict append: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict get: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict size: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict keys: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict exists: 0 <0> TCL VALUE DICTIONARY JUNK
+junk dict replace: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict remove: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict merge: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict merge2: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict update: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict with: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict for: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict values: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict info: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict filter: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict filter2: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict map: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict inner: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+open lappend: 1 <unmatched open brace in list> TCL VALUE LIST BRACE
+open lappend1: 1 <unmatched open brace in list> TCL VALUE LIST BRACE
+open lappend local: 0 <unmatched open brace in list> TCL VALUE LIST BRACE
+open lsort: 1 <unmatched open brace in list> TCL VALUE LIST BRACE
+open lassign: 1 <unmatched open brace in list> TCL VALUE LIST BRACE
+open dict set: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict set2: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict unset: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict unset2: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict incr: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict lappend: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict append: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict get: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict size: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict keys: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict exists: 0 <0> TCL VALUE DICTIONARY BRACE
+open dict replace: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict remove: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict merge: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict merge2: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict update: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict with: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict for: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict values: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict info: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict filter: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict filter2: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict map: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict inner: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+quote lappend: 1 <list element in quotes followed by "zz" instead of space> TCL VALUE LIST JUNK
+quote lappend1: 1 <list element in quotes followed by "zz" instead of space> TCL VALUE LIST JUNK
+quote lappend local: 0 <list element in quotes followed by "zz" instead of space> TCL VALUE LIST JUNK
+quote lsort: 1 <list element in quotes followed by "zz" instead of space> TCL VALUE LIST JUNK
+quote lassign: 1 <list element in quotes followed by "zz" instead of space> TCL VALUE LIST JUNK
+quote dict set: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict set2: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict unset: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict unset2: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict incr: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict lappend: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict append: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict get: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict size: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict keys: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict exists: 0 <0> TCL VALUE DICTIONARY JUNK
+quote dict replace: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict remove: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict merge: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict merge2: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict update: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict with: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict for: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict values: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict info: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict filter: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict filter2: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict map: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict inner: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+odd lappend: 0 <a b c> TCL VALUE DICTIONARY JUNK
+odd lappend1: 0 <a b c x> TCL VALUE DICTIONARY JUNK
+odd lappend local: 0 <a b c> TCL VALUE DICTIONARY JUNK
+odd lsort: 1 <invalid command name "a"> TCL LOOKUP COMMAND a
+odd lassign: 0 <b c> TCL LOOKUP COMMAND a
+odd dict set: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict set2: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict unset: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict unset2: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict incr: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict lappend: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict append: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict get: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict size: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict keys: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict exists: 0 <0> TCL VALUE DICTIONARY
+odd dict replace: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict remove: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict merge: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict merge2: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict update: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict with: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict for: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict values: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict info: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict filter: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict filter2: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict map: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict inner: 1 <missing value to go with key> TCL VALUE DICTIONARY
+==== 9.0 stdin ====
+junk lappend: 1 <list element in braces followed by "zz" instead of space> TCL VALUE LIST JUNK
+junk lappend1: 1 <list element in braces followed by "zz" instead of space> TCL VALUE LIST JUNK
+junk lappend local: 0 <list element in braces followed by "zz" instead of space> TCL VALUE LIST JUNK
+junk lsort: 1 <list element in braces followed by "zz" instead of space> TCL VALUE LIST JUNK
+junk lassign: 1 <list element in braces followed by "zz" instead of space> TCL VALUE LIST JUNK
+junk dict set: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict set2: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict unset: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict unset2: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict incr: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict lappend: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict append: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict get: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict size: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict keys: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict exists: 0 <0> TCL VALUE DICTIONARY JUNK
+junk dict replace: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict remove: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict merge: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict merge2: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict update: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict with: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict for: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict values: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict info: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict filter: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict filter2: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict map: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict inner: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+open lappend: 1 <unmatched open brace in list> TCL VALUE LIST BRACE
+open lappend1: 1 <unmatched open brace in list> TCL VALUE LIST BRACE
+open lappend local: 0 <unmatched open brace in list> TCL VALUE LIST BRACE
+open lsort: 1 <unmatched open brace in list> TCL VALUE LIST BRACE
+open lassign: 1 <unmatched open brace in list> TCL VALUE LIST BRACE
+open dict set: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict set2: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict unset: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict unset2: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict incr: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict lappend: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict append: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict get: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict size: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict keys: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict exists: 0 <0> TCL VALUE DICTIONARY BRACE
+open dict replace: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict remove: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict merge: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict merge2: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict update: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict with: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict for: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict values: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict info: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict filter: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict filter2: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict map: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict inner: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+quote lappend: 1 <list element in quotes followed by "zz" instead of space> TCL VALUE LIST JUNK
+quote lappend1: 1 <list element in quotes followed by "zz" instead of space> TCL VALUE LIST JUNK
+quote lappend local: 0 <list element in quotes followed by "zz" instead of space> TCL VALUE LIST JUNK
+quote lsort: 1 <list element in quotes followed by "zz" instead of space> TCL VALUE LIST JUNK
+quote lassign: 1 <list element in quotes followed by "zz" instead of space> TCL VALUE LIST JUNK
+quote dict set: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict set2: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict unset: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict unset2: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict incr: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict lappend: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict append: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict get: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict size: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict keys: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict exists: 0 <0> TCL VALUE DICTIONARY JUNK
+quote dict replace: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict remove: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict merge: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict merge2: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict update: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict with: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict for: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict values: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict info: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict filter: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict filter2: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict map: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict inner: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+odd lappend: 0 <a b c> TCL VALUE DICTIONARY JUNK
+odd lappend1: 0 <a b c x> TCL VALUE DICTIONARY JUNK
+odd lappend local: 0 <a b c> TCL VALUE DICTIONARY JUNK
+odd lsort: 1 <invalid command name "a"> TCL LOOKUP COMMAND a
+odd lassign: 0 <b c> TCL LOOKUP COMMAND a
+odd dict set: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict set2: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict unset: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict unset2: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict incr: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict lappend: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict append: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict get: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict size: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict keys: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict exists: 0 <0> TCL VALUE DICTIONARY
+odd dict replace: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict remove: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict merge: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict merge2: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict update: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict with: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict for: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict values: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict info: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict filter: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict filter2: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict map: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict inner: 1 <missing value to go with key> TCL VALUE DICTIONARY
+==== 9.1 file ====
+junk lappend: 1 <list element in braces followed by "zz" instead of space> TCL VALUE LIST JUNK
+junk lappend1: 1 <list element in braces followed by "zz" instead of space> TCL VALUE LIST JUNK
+junk lappend local: 0 <list element in braces followed by "zz" instead of space> TCL VALUE LIST JUNK
+junk lsort: 1 <list element in braces followed by "zz" instead of space> TCL VALUE LIST JUNK
+junk lassign: 1 <list element in braces followed by "zz" instead of space> TCL VALUE LIST JUNK
+junk dict set: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict set2: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict unset: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict unset2: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict incr: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict lappend: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict append: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict get: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict size: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict keys: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict exists: 0 <0> TCL VALUE DICTIONARY JUNK
+junk dict replace: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict remove: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict merge: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict merge2: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict update: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict with: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict for: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict values: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict info: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict filter: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict filter2: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict map: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict inner: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+open lappend: 1 <unmatched open brace in list> TCL VALUE LIST BRACE
+open lappend1: 1 <unmatched open brace in list> TCL VALUE LIST BRACE
+open lappend local: 0 <unmatched open brace in list> TCL VALUE LIST BRACE
+open lsort: 1 <unmatched open brace in list> TCL VALUE LIST BRACE
+open lassign: 1 <unmatched open brace in list> TCL VALUE LIST BRACE
+open dict set: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict set2: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict unset: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict unset2: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict incr: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict lappend: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict append: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict get: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict size: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict keys: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict exists: 0 <0> TCL VALUE DICTIONARY BRACE
+open dict replace: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict remove: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict merge: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict merge2: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict update: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict with: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict for: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict values: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict info: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict filter: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict filter2: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict map: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict inner: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+quote lappend: 1 <list element in quotes followed by "zz" instead of space> TCL VALUE LIST JUNK
+quote lappend1: 1 <list element in quotes followed by "zz" instead of space> TCL VALUE LIST JUNK
+quote lappend local: 0 <list element in quotes followed by "zz" instead of space> TCL VALUE LIST JUNK
+quote lsort: 1 <list element in quotes followed by "zz" instead of space> TCL VALUE LIST JUNK
+quote lassign: 1 <list element in quotes followed by "zz" instead of space> TCL VALUE LIST JUNK
+quote dict set: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict set2: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict unset: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict unset2: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict incr: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict lappend: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict append: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict get: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict size: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict keys: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict exists: 0 <0> TCL VALUE DICTIONARY JUNK
+quote dict replace: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict remove: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict merge: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict merge2: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict update: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict with: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict for: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict values: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict info: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict filter: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict filter2: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict map: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict inner: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+odd lappend: 0 <a b c> TCL VALUE DICTIONARY JUNK
+odd lappend1: 0 <a b c x> TCL VALUE DICTIONARY JUNK
+odd lappend local: 0 <a b c> TCL VALUE DICTIONARY JUNK
+odd lsort: 1 <invalid command name "a"> TCL LOOKUP COMMAND a
+odd lassign: 0 <b c> TCL LOOKUP COMMAND a
+odd dict set: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict set2: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict unset: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict unset2: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict incr: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict lappend: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict append: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict get: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict size: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict keys: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict exists: 0 <0> TCL VALUE DICTIONARY
+odd dict replace: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict remove: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict merge: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict merge2: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict update: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict with: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict for: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict values: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict info: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict filter: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict filter2: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict map: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict inner: 1 <missing value to go with key> TCL VALUE DICTIONARY
+==== 9.1 stdin ====
+junk lappend: 1 <list element in braces followed by "zz" instead of space> TCL VALUE LIST JUNK
+junk lappend1: 1 <list element in braces followed by "zz" instead of space> TCL VALUE LIST JUNK
+junk lappend local: 0 <list element in braces followed by "zz" instead of space> TCL VALUE LIST JUNK
+junk lsort: 1 <list element in braces followed by "zz" instead of space> TCL VALUE LIST JUNK
+junk lassign: 1 <list element in braces followed by "zz" instead of space> TCL VALUE LIST JUNK
+junk dict set: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict set2: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict unset: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict unset2: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict incr: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict lappend: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict append: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict get: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict size: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict keys: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict exists: 0 <0> TCL VALUE DICTIONARY JUNK
+junk dict replace: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict remove: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict merge: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict merge2: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict update: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict with: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict for: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict values: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict info: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict filter: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict filter2: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict map: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+junk dict inner: 1 <dict element in braces followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+open lappend: 1 <unmatched open brace in list> TCL VALUE LIST BRACE
+open lappend1: 1 <unmatched open brace in list> TCL VALUE LIST BRACE
+open lappend local: 0 <unmatched open brace in list> TCL VALUE LIST BRACE
+open lsort: 1 <unmatched open brace in list> TCL VALUE LIST BRACE
+open lassign: 1 <unmatched open brace in list> TCL VALUE LIST BRACE
+open dict set: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict set2: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict unset: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict unset2: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict incr: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict lappend: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict append: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict get: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict size: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict keys: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict exists: 0 <0> TCL VALUE DICTIONARY BRACE
+open dict replace: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict remove: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict merge: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict merge2: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict update: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict with: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict for: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict values: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict info: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict filter: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict filter2: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict map: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+open dict inner: 1 <unmatched open brace in dict> TCL VALUE DICTIONARY BRACE
+quote lappend: 1 <list element in quotes followed by "zz" instead of space> TCL VALUE LIST JUNK
+quote lappend1: 1 <list element in quotes followed by "zz" instead of space> TCL VALUE LIST JUNK
+quote lappend local: 0 <list element in quotes followed by "zz" instead of space> TCL VALUE LIST JUNK
+quote lsort: 1 <list element in quotes followed by "zz" instead of space> TCL VALUE LIST JUNK
+quote lassign: 1 <list element in quotes followed by "zz" instead of space> TCL VALUE LIST JUNK
+quote dict set: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict set2: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict unset: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict unset2: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict incr: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict lappend: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict append: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict get: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict size: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict keys: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict exists: 0 <0> TCL VALUE DICTIONARY JUNK
+quote dict replace: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict remove: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict merge: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict merge2: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict update: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict with: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict for: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict values: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict info: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict filter: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict filter2: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict map: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+quote dict inner: 1 <dict element in quotes followed by "zz" instead of space> TCL VALUE DICTIONARY JUNK
+odd lappend: 0 <a b c> TCL VALUE DICTIONARY JUNK
+odd lappend1: 0 <a b c x> TCL VALUE DICTIONARY JUNK
+odd lappend local: 0 <a b c> TCL VALUE DICTIONARY JUNK
+odd lsort: 1 <invalid command name "a"> TCL LOOKUP COMMAND a
+odd lassign: 0 <b c> TCL LOOKUP COMMAND a
+odd dict set: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict set2: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict unset: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict unset2: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict incr: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict lappend: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict append: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict get: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict size: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict keys: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict exists: 0 <0> TCL VALUE DICTIONARY
+odd dict replace: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict remove: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict merge: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict merge2: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict update: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict with: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict for: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict values: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict info: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict filter: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict filter2: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict map: 1 <missing value to go with key> TCL VALUE DICTIONARY
+odd dict inner: 1 <missing value to go with key> TCL VALUE DICTIONARY
