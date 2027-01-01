@@ -129,7 +129,7 @@ pub enum DiagnosticSubject {
     /// (W308, E002, E003). Another file of the program can define one again.
     ProcedureResult(Box<[Box<str>]>),
     /// The command of the call's namespace that would take the place of the
-    /// registry's (W127, W137). Another file of the program can define it.
+    /// registry's (E002, E003, W001, W127). Another file of the program can define it.
     NamespaceCommand(Box<str>),
 }
 

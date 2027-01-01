@@ -2907,13 +2907,12 @@ impl Analyser {
             {
                 continue;
             }
-            let local = (diag.code == DiagCode::W127)
-                .then(|| namespace_command(&cmd_name, &ns))
-                .flatten();
-            self.result.diagnostics.push(match local {
-                Some(subject) => diag.with_subject(subject),
-                None => diag,
-            });
+            self.result
+                .diagnostics
+                .push(match namespace_command(&cmd_name, &ns) {
+                    Some(subject) => diag.with_subject(subject),
+                    None => diag,
+                });
         }
     }
 
