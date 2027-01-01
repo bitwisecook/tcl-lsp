@@ -35,12 +35,15 @@
 use std::collections::{HashMap, HashSet};
 use tcl_core_types::DiagCode;
 
+use unseen_definitions::Receivers;
+
 mod class_object;
 mod foreign_classes;
 mod method_result;
 mod properties;
 mod registry_class;
 mod self_arity;
+mod unseen_definitions;
 mod visibility;
 
 use rustc_hash::{FxHashMap, FxHashSet};
@@ -1045,6 +1048,11 @@ impl Analyser {
         inherited_fallback
             || unknowable
             || self.unread_definition_may_add(class_names, method_name, hierarchy)
+            || self.unseen_definition_may_add(
+                Receivers::ObjectsOf(&class_names.iter().map(String::as_str).collect::<Vec<_>>()),
+                method_name,
+                hierarchy,
+            )
             || class_names.iter().any(|cls| {
                 hierarchy.is_property_accessor(self.registry.as_deref(), cls, method_name)
                     || self.exports_unlisted_method(cls, method_name, Some(hierarchy))
@@ -2132,6 +2140,12 @@ impl Analyser {
                     );
                     if let Err(hidden) = verdict
                         && Self::method_word_is_literal(method)
+                        && !self.a_nearer_class_answers(
+                            (head, site.cmd_span.start()),
+                            &cls_qn,
+                            method,
+                            hierarchy,
+                        )
                     {
                         let w308_site = W308DiagnosticSite {
                             reach: tcl_registry::definer::MethodReach::ObjectCommand,
@@ -2704,6 +2718,36 @@ impl Analyser {
             .unwrap_or_else(|| name.to_string())
     }
 
+    /// Whether `head` at `at` can also name another class than `class`, one of
+    /// the namespace there, and that one has `method`.
+    fn a_nearer_class_answers(
+        &self,
+        (head, at): (&str, u32),
+        class: &str,
+        method: &str,
+        hierarchy: Option<&super::class_hierarchy::ClassHierarchy>,
+    ) -> bool {
+        let namespace =
+            crate::analyser::scope::command_resolution_namespace_at(&self.result.global_scope, at);
+        crate::naming::bareword_resolution_candidates(&namespace, head)
+            .iter()
+            .filter(|name| *name != class)
+            .filter_map(|name| Some((name, self.result.all_classes.get(name)?)))
+            .any(|(name, definition)| {
+                self.validate_method_on_class(
+                    name,
+                    method,
+                    Some(definition),
+                    hierarchy,
+                    (
+                        tcl_registry::definer::MethodReach::ObjectCommand,
+                        ReceiverKind::Instance,
+                    ),
+                )
+                .is_ok()
+            })
+    }
+
     /// Decide whether `method` is callable on `class_name` through a
     /// dispatch of the given `reach`, consulting the class hierarchy, the
     /// class's local method tables, and the class system's own built-in
@@ -2819,6 +2863,11 @@ impl Analyser {
             || self.method_set_unknowable(class_name, hierarchy, reach)
             || hierarchy.is_some_and(|hierarchy| {
                 self.unread_definition_may_add(std::iter::once(class_name), method, hierarchy)
+                    || self.unseen_definition_may_add(
+                        Receivers::ObjectsOf(&[class_name]),
+                        method,
+                        hierarchy,
+                    )
             })
     }
 
@@ -3152,8 +3201,8 @@ impl Analyser {
         })
     }
 
-    /// The unread `oo::objdefine` states of computed objects, such as `[self]`,
-    /// in the methods of `class`.
+    /// The unread `oo::objdefine` states of computed objects, such as `[self]`
+    /// or a variable that may hold it, in the methods of `class`.
     fn unread_states_in<'a>(
         &'a self,
         class: &'a str,
@@ -3161,8 +3210,12 @@ impl Analyser {
         self.result
             .object_member_state
             .iter()
-            .filter(|(receiver, _)| crate::naming::is_dynamic_word(receiver))
-            .flat_map(|(_, states)| states)
+            .flat_map(|(receiver, states)| states.iter().map(move |state| (receiver, state)))
+            .filter(|(receiver, state)| {
+                crate::naming::is_dynamic_word(receiver)
+                    || (self.source.as_bytes()).get(state.anchor_offset as usize) == Some(&b'$')
+            })
+            .map(|(_, state)| state)
             .filter(|state| state.members_unread)
             .filter(move |state| {
                 self.result.class_body_spans.iter().any(|(owner, body)| {
