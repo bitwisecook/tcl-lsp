@@ -34,17 +34,18 @@ use tower_lsp_server::ls_types::Uri;
 
 use crate::program_objects::MOST_READERS;
 use crate::{
-    CrossFileEvidenceSnapshot, CrossFileEvidenceUpdate, DbSnapshot, EvidenceHandles, Unfinished,
-    apply_cross_file_evidence_if_current, call_site_evidence_matches,
+    CrossFileEvidenceSnapshot, CrossFileEvidenceUpdate, DbSnapshot, EvidenceHandles,
+    RescheduleOnDrop, Unfinished, apply_cross_file_evidence_if_current, call_site_evidence_matches,
     files_with_covered_load_targets,
 };
 
 /// Brings the calls into the files `near` up to date, and returns those whose
 /// analysis that can change. The result is the one that the diagnostics get
-/// from all files.
+/// from all files. `moved` gets those files too, also when the caller goes away.
 pub(crate) async fn sync_calls_into(
     handles: &EvidenceHandles,
     near: &Arc<HashMap<Uri, AnalyserConfig>>,
+    moved: &Arc<RescheduleOnDrop>,
 ) -> Result<Vec<Uri>, Unfinished> {
     let Some(CrossFileEvidenceSnapshot {
         snapshot,
@@ -100,7 +101,7 @@ pub(crate) async fn sync_calls_into(
     if pending.is_empty() {
         return Ok(Vec::new());
     }
-    apply_cross_file_evidence_if_current(handles, revision, pending)
+    apply_cross_file_evidence_if_current(handles, revision, pending, Some(Arc::clone(moved)))
         .await
         .map(|changes| changes.changed)
         .ok_or(Unfinished::Overtaken)
