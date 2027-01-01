@@ -296,3 +296,71 @@ fn extender_member_words_resolve_the_class_namespace_aware_2595() {
     // Lines 10 (`Other`) and 11 (`::elsewhere::Shape`) name other classes.
     assert_eq!(lines, vec![0, 3, 4, 5, 7, 9], "{spans:?}");
 }
+
+// #3787 — one name on both sides of a class: for its instances, and for the
+// class itself through `self`.
+
+/// The lines with a word that a rename of `old` in `::Dog` changes.
+fn lines_naming_old(src: &str, environment: &str, is_classmethod: bool) -> Vec<usize> {
+    let analysis = Analyser::new().analyse(src, environment).clone();
+    let profile = tcl_registry::model::ingress::resolve_environment(environment).analyser_profile();
+    let spans = method_spans_in_document(src, profile, &analysis, "::Dog", "old", is_classmethod);
+    word_spans(src, &spans)
+        .iter()
+        .map(|(at, _)| src[..*at].matches('\n').count())
+        .collect()
+}
+
+const TWO_SIDES: &str =
+    "oo::class create Dog {\n    method old {} {return i}\n    self method old {} {return c}\n}\n";
+
+#[test]
+fn definition_words_belong_to_one_side_3787() {
+    for (words, on_instances) in [
+        ("oo::define Dog self renamemethod old new", false),
+        ("oo::define Dog self {renamemethod old new}", false),
+        ("oo::define Dog {self renamemethod old new}", false),
+        ("oo::define Dog {self {\nexport old\n}}", false),
+        ("oo::define Dog self deletemethod old", false),
+        ("oo::define Dog self forward other my old", false),
+        ("oo::define Dog renamemethod old new", true),
+        ("oo::define Dog {renamemethod old new}", true),
+        ("oo::define Dog forward other my old", true),
+    ] {
+        let src = format!("{TWO_SIDES}{words}\n");
+        let word = TWO_SIDES.len() + words.find("old").expect("a word");
+        let line = src[..word].matches('\n').count();
+        for is_classmethod in [false, true] {
+            assert_eq!(
+                lines_naming_old(&src, "tcl8.6", is_classmethod).contains(&line),
+                on_instances != is_classmethod,
+                "{words}, class method: {is_classmethod}"
+            );
+        }
+    }
+}
+
+/// A `classmethod` can be called on an instance too, so the words for
+/// instances name it as well (tclsh 9.0.4: `unexport old` hides `$dog old`,
+/// and `renamemethod old new` fails when `old` is gone).
+#[test]
+fn definition_words_of_a_classmethod_are_on_both_sides_3787() {
+    let src = "oo::class create Dog {\n    classmethod old {} {return c}\n    unexport old\n    self unexport old\n}\n";
+    assert_eq!(lines_naming_old(src, "tcl9.0", true), [1, 2, 3]);
+}
+
+/// Another file that only extends the class.
+#[test]
+fn extender_document_keeps_the_sides_apart_3787() {
+    let src = "oo::define Dog {\n    self renamemethod old new\n}\n";
+    assert!(lines_naming_old(src, "tcl8.6", false).is_empty());
+    assert_eq!(lines_naming_old(src, "tcl8.6", true), [1]);
+}
+
+/// The rename itself leaves the words of the other side alone.
+#[test]
+fn rename_of_an_instance_method_leaves_the_class_method_3787() {
+    let src = format!("{TWO_SIDES}oo::define Dog self renamemethod old new\n");
+    let edits = rename_at(&src, 1, 11, "zap");
+    assert_eq!(edit_starts(&edits), [(1, 11)], "{edits:?}");
+}

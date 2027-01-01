@@ -19,6 +19,7 @@
 //! The places where a rename leaves the old name and the program can still
 //! run it or use it as a name.
 
+use tcl_compiler::analyser::class_hierarchy::resolve_written_class_name;
 use tcl_compiler::analyser::types::is_computed_class_name;
 use tcl_compiler::naming::is_dynamic_word;
 use tcl_lexer::{Span, TokenType};
@@ -61,6 +62,8 @@ pub(super) const RUN: &str = "the old name stands in a text that the program run
 pub(super) const NAMES: &str = "the old name stands here as a name that the program looks up";
 const CALLS: &str = "nothing proves that this call reaches another method";
 const DEFINES: &str = "this statement names the method too, and the rename does not change it";
+const OTHER_SIDE: &str = "the class and its instances each have a method of this name, and this \
+                          statement names the other one";
 pub(super) const VARIABLE: &str =
     "this place can name the same variable, and the rename does not change it";
 pub(super) const COMPUTED: &str = "the old name stands in a text, and the program takes names or calls from \
@@ -128,6 +131,32 @@ pub(super) fn find(program: &Program<'_>) -> Option<Finding> {
                 span: Some(place.span),
                 reason: reason.to_owned(),
             })
+        })
+    })
+}
+
+/// A word of a class definition that the rename changes, although it names the
+/// method of the same name on the other side of the class.
+pub(super) fn edits_the_other_side(program: &Program<'_>) -> Option<Finding> {
+    let Kind::Method(family) = &program.target.kind else {
+        return None;
+    };
+    program.files.iter().enumerate().find_map(|(index, file)| {
+        let scan = Scan { program, file };
+        let mut edits = file.edits.iter().take_while(|_| program.goes_on());
+        let edit = edits.find(|edit| {
+            file.statement_at(edit.start())
+                .and_then(|(statement, word)| {
+                    let definition = statement.definition.as_ref()?;
+                    (Scan::word(statement, word) == program.target.name)
+                        .then(|| scan.is_on_the_other_side(family, definition))
+                })
+                .unwrap_or(false)
+        })?;
+        Some(Finding {
+            file: index,
+            span: Some(*edit),
+            reason: OTHER_SIDE.to_owned(),
         })
     })
 }
@@ -1108,6 +1137,57 @@ impl<'p> Scan<'p, '_> {
             })
     }
 
+    /// Whether an instance method of the family is a method of the class itself,
+    /// which has no method of that name of its own.
+    fn class_object_gets_it(&self, family: &Family, class_q: &str) -> bool {
+        let name = &self.program.target.name;
+        let has_its_own = self
+            .program
+            .class(class_q)
+            .is_some_and(|class| class.class_methods.contains_key(name));
+        !has_its_own
+            && (self.class_object_has_one_of(class_q, &family.classes)
+                || self.is_made_by_one_of(class_q, &family.classes))
+    }
+
+    /// Whether the class itself, as an object, is an instance of one of
+    /// `classes` (`M create C {…}`), or of a class that nothing declares.
+    fn is_made_by_one_of(&self, class_q: &str, classes: &[String]) -> bool {
+        self.program.files.iter().any(|file| {
+            let document = file.document;
+            let Some(class) = document.analysis.all_classes.get(class_q) else {
+                return false;
+            };
+            if document.registry.get(&class.metaclass).is_some() {
+                return false;
+            }
+            resolve_written_class_name(&class.metaclass, &self.program.hierarchy.classes)
+                .is_none_or(|metaclass| self.program.is_related(&metaclass, classes))
+        })
+    }
+
+    /// Whether a definition acts on the side of its class that does not have
+    /// the renamed method: `self export m` for a method of the instances,
+    /// `export m` for a method that only the class itself has.
+    fn is_on_the_other_side(&self, family: &Family, definition: &Definition) -> bool {
+        let Some(class_q) = definition.class_q.as_ref() else {
+            return false;
+        };
+        if family.object.is_some() || family.bucket == definition.side {
+            return false;
+        }
+        if definition.side == MethodBucket::Class {
+            return !self.class_object_gets_it(family, class_q);
+        }
+        let mut declared = family
+            .classes
+            .iter()
+            .filter_map(|class| self.program.class(class))
+            .filter_map(|class| class.class_methods.get(&self.program.target.name))
+            .peekable();
+        declared.peek().is_some() && declared.all(|method| method.is_self_method)
+    }
+
     fn method_in_definition(
         &self,
         family: &Family,
@@ -1130,10 +1210,13 @@ impl<'p> Scan<'p, '_> {
                 self.program.is_related(class, &family.classes)
                     || is_computed(class)
                     || family.classes.iter().any(is_computed)
+                    || family.bucket == MethodBucket::Instance
+                        && definition.side == MethodBucket::Class
+                        && self.class_object_gets_it(family, class)
             })
         };
         let used = |reason| {
-            if concerns_family() {
+            if concerns_family() && !self.is_on_the_other_side(family, definition) {
                 Verdict::Used(reason)
             } else {
                 Verdict::Harmless
@@ -1163,6 +1246,14 @@ impl<'p> Scan<'p, '_> {
                 } else {
                     Verdict::Text
                 }
+            }
+            // `self deletemethod m` acts on a method that the class itself
+            // declares, never on one that it gets.
+            MemberEffect::Retraction
+                if family.bucket == MethodBucket::Instance
+                    && definition.side == MethodBucket::Class =>
+            {
+                Verdict::Harmless
             }
             MemberEffect::Retraction | MemberEffect::Visibility => used(DEFINES),
             _ if member.all_args_ref == Some(MemberRefKind::Method) => used(DEFINES),

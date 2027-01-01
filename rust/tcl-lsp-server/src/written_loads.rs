@@ -57,6 +57,9 @@ pub(crate) struct WrittenNames {
     packages: Vec<(String, BTreeSet<Name>)>,
     /// The words of the text, if a computed name can consist of them.
     words: HashSet<String>,
+    /// How often the text only asks for the version of a package, such as
+    /// `[package provide Tcl]`.
+    asked: HashMap<String, usize>,
 }
 
 impl WrittenNames {
@@ -67,9 +70,11 @@ impl WrittenNames {
         let mut names = BTreeSet::new();
         let mut packages = Vec::new();
         let mut rest = text.as_str();
-        while let Some((before, after)) = rest.split_once("package ifneeded ") {
+        let declares = "package ifneeded ";
+        while let Some((before, after)) = rest.split_once(declares) {
             names.extend(names_in(before));
-            let (command, next) = after.split_at(end_of_command(after));
+            let until_next = &after[..after.find(declares).unwrap_or(after.len())];
+            let (command, next) = after.split_at(end_of_command(until_next));
             match command.split_whitespace().next() {
                 Some(package) => packages.push((package.to_owned(), names_in(command))),
                 None => names.extend(names_in(command)),
@@ -77,6 +82,15 @@ impl WrittenNames {
             rest = next;
         }
         names.extend(names_in(rest));
+        let mut asked = HashMap::new();
+        for (at, command) in text.match_indices("package provide ") {
+            let line = (text[at + command.len()..].lines().next()).unwrap_or_default();
+            let asks = line[..end_of_command(line)].trim_end_matches(';');
+            let mut words = asks.split_whitespace();
+            if let (Some(package), None) = (words.next(), words.next()) {
+                *asked.entry(package.to_owned()).or_default() += 1;
+            }
+        }
         let is_partly_written = names
             .iter()
             .any(|name| !matches!(name.file, Written::Plain(_)));
@@ -91,16 +105,20 @@ impl WrittenNames {
             names,
             packages,
             words,
+            asked,
         }
     }
 }
 
 /// Where the command that `text` starts in ends, or the script around it.
 fn end_of_command(text: &str) -> usize {
+    let end = tcl_lexer::command_boundaries(text)
+        .first()
+        .map_or(text.len(), |end| *end as usize);
     let mut depth = 0_usize;
     let mut is_quoted = false;
     let mut is_escaped = false;
-    for (at, c) in text.char_indices() {
+    for (at, c) in text[..end].char_indices() {
         if std::mem::take(&mut is_escaped) {
             continue;
         }
@@ -110,11 +128,10 @@ fn end_of_command(text: &str) -> usize {
             '{' | '[' => depth += 1,
             '}' | ']' if depth == 0 && !is_quoted => return at,
             '}' | ']' => depth = depth.saturating_sub(1),
-            '\n' | ';' if depth == 0 && !is_quoted => return at,
             _ => {}
         }
     }
-    text.len()
+    end
 }
 
 /// The names of scripts in `text`. A package index is none: it loads nothing
@@ -331,6 +348,8 @@ pub(crate) struct WrittenLoads {
     pub(crate) loads: Vec<(String, String)>,
     /// A package with the file that registers it and those that it loads.
     pub(crate) packages: Vec<(String, String, Vec<String>)>,
+    /// How often a file only asks for the version of a package.
+    pub(crate) asked: HashMap<(String, String), usize>,
 }
 
 impl WrittenLoads {
@@ -342,6 +361,8 @@ impl WrittenLoads {
             let Some((folder, _)) = folder_and_name(uri) else {
                 continue;
             };
+            let asked = written.asked.iter();
+            (found.asked).extend(asked.map(|(name, count)| ((uri.clone(), name.clone()), *count)));
             let all = |names: &BTreeSet<Name>| -> BTreeSet<String> {
                 (names.iter())
                     .flat_map(|name| files.named(name, &folder, &written.words))
@@ -466,5 +487,21 @@ mod tests {
             .map(|(package, _, files)| (package.as_str(), files.len()))
             .collect();
         assert_eq!(packages, [("one", 1), ("two", 2)]);
+    }
+
+    #[test]
+    fn a_question_for_a_version_provides_nothing() {
+        let text = "if {![package vsatisfies [package provide Tcl] 8.5]} return\n\
+                    # package provide no\n\
+                    package provide one 1.0\n\
+                    if {[package provide one] ne {}} {package provide two $v; package provide Tk}\n\
+                    package provide Img; package provide three \\\n    1.0\n";
+        let mut asked: Vec<(String, usize)> = WrittenNames::of(text).asked.into_iter().collect();
+        asked.sort();
+        let expected = [("Img", 1), ("Tcl", 1), ("Tk", 1), ("one", 1)];
+        assert_eq!(
+            asked,
+            expected.map(|(name, count)| (name.to_owned(), count))
+        );
     }
 }

@@ -33754,7 +33754,9 @@ fn defined_commands(text: &str, dialect: &'static tcl_dialect::DialectProfile) -
 /// an import may bring it there. Where the registry knows the command, the
 /// analyser has already looked for that import, so the installed copy of the
 /// package adds nothing and must not change the report. Only an import with a
-/// computed name in a `connected` file leaves that open.
+/// computed name in a `connected` file leaves that open. A call written inside
+/// the package's own namespace needs no import, and for a command the registry
+/// knows no installed copy either.
 fn refine_w123_diagnostics(
     diags: Vec<tcl_compiler::analyser::Diagnostic>,
     analysis: &AnalysisResult,
@@ -33799,13 +33801,23 @@ fn refine_w123_diagnostics(
             .any(|qualified| command_tail(qualified) == name)
             && *computed_import
     };
+    let in_available_package = |qualified: &str| {
+        let name = qualified.trim_start_matches("::");
+        name.contains("::")
+            && registry
+                .get(name)
+                .and_then(|spec| spec.required_package)
+                .is_some_and(|package| available.iter().any(|known| known == package))
+    };
     let called_in_its_namespace = |span: tcl_lexer::Span| {
         analysis
             .command_invocations
             .iter()
             .filter(|call| call.range == span)
             .flat_map(|call| &call.resolution_candidates)
-            .any(|candidate| package_commands.contains(candidate))
+            .any(|candidate| {
+                package_commands.contains(candidate) || in_available_package(candidate)
+            })
     };
     diags
         .into_iter()

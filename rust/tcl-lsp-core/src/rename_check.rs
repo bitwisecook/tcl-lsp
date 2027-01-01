@@ -188,7 +188,7 @@ pub fn refusal_while(
     goes_on: &dyn Fn() -> bool,
 ) -> Option<RenameRefusal> {
     let program = Program::of(documents, goes_on)?;
-    let steps: [Step<'_>; 30] = [
+    let steps: [Step<'_>; 31] = [
         &|program| new_name::taken(program, new_name),
         &|program| new_name::changes_export(program, new_name),
         &ordinary::edits_another_name,
@@ -206,6 +206,7 @@ pub fn refusal_while(
         &|program| ordinary::pattern_loses_it(program, new_name),
         &callers::handles_a_channel,
         &callers::written_with_a_backslash,
+        &leftovers::edits_the_other_side,
         &leftovers::find,
         &moved::find,
         &leftovers::uncertain_edit,
