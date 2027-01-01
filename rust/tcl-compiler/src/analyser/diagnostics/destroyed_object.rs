@@ -29,7 +29,7 @@ use std::collections::HashMap;
 
 use tcl_core_types::DiagCode;
 use tcl_lexer::{Span, TokenType};
-use tcl_registry::{CommandRegistry, Traits};
+use tcl_registry::{CommandRegistry, CommandSpec, Traits};
 
 use super::oo_load::{Call, leaves_commands_alone};
 use super::validity::qualify_candidates;
@@ -400,6 +400,38 @@ impl Analyser {
     fn ends_every_object_of(&self, class: &str, word: &str) -> bool {
         self.deletes_every_object_of(class, word)
             && !self.unread_definition_may_add([class], word, self.result.class_hierarchy())
+            && !self.a_destructor_may_define_commands(class)
+    }
+
+    /// Whether a destructor of `class` runs something that can give the name of
+    /// the object to another command.
+    fn a_destructor_may_define_commands(&self, class: &str) -> bool {
+        let Some(registry) = self.registry.as_deref() else {
+            return true;
+        };
+        let hierarchy = self.result.class_hierarchy();
+        let bodies: Vec<Span> = (hierarchy.mro_or_self(class).iter())
+            .filter_map(|name| self.result.all_classes.get(name)?.destructor.as_ref())
+            .map(|destructor| destructor.body_span)
+            .collect();
+        (self.result.command_invocations.iter())
+            .filter(|call| !call.is_mathfunc_call)
+            .filter(|call| {
+                let at = call.range.start();
+                bodies
+                    .iter()
+                    .any(|body| body.start() <= at && at < body.end())
+            })
+            .any(|call| {
+                let runs_own_code = |spec: &CommandSpec| {
+                    spec.traits
+                        .intersects(Traits::DEFINES_PROCEDURE.union(Traits::TCLOO_SELF_DISPATCH))
+                        || spec.definition_body.is_some()
+                };
+                registry.get(&call.name).is_none_or(runs_own_code)
+                    || (self.result.all_procs.keys())
+                        .any(|name| key_tail(name) == key_tail(&call.name))
+            })
     }
 }
 

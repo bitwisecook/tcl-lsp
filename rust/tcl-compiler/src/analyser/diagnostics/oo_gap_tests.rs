@@ -434,6 +434,27 @@ fn a_method_after_the_object_was_destroyed() {
     }
 }
 
+#[test]
+fn a_destructor_that_gives_the_name_to_another_command() {
+    let program = |destructor: &str| {
+        format!(
+            "proc again {{}} {{proc ::a args {{}}}}\noo::class create A {{method m {{}} {{return 1}}\n\
+             method more {{}} {{proc ::a args {{}}}}\ndestructor {{{destructor}}}}}\n\
+             set o [A create a]\n$o destroy\n$o m\n"
+        )
+    };
+    reports(&program("puts bye"), BOTH, "W128", "$o");
+    reports(
+        &program("if {[info exists ::n]} {puts bye}"),
+        BOTH,
+        "W128",
+        "$o",
+    );
+    for destructor in ["proc ::a args {}", "if 1 {again}", "my more"] {
+        silent(&program(destructor), BOTH);
+    }
+}
+
 const UNSET: &[(&str, &str)] = &[
     (
         "oo::class create C {method m {} {classvariable nope; puts $nope}}\n[C new] m\n",

@@ -150,6 +150,7 @@ impl Analyser {
         else {
             return false;
         };
+        // drift-ok: builds the index of class names, compares none
         let tails = super::class_hierarchy::build_tail_index(result.all_classes.keys());
         registry
             .object_command_method(word)
