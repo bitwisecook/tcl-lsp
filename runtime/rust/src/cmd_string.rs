@@ -95,25 +95,39 @@ pub(crate) fn append(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         return c;
     }
 
-    // Byte-exact concatenation, shared with the VM via `append_bytes`: it grows
-    // the current value in place when it's an unshared plain string (returning
-    // that same object) else builds a fresh copy/new value.
-    let cur = read_cur(interp);
-    let result = tcl_cmd_core::var::append_bytes(interp, cur, values);
+    // C stores after each value, which only a trace can tell from one store.
+    let apart = values.len() > 1 && interp.traces_may_observe(&base);
+    let step = if apart { 1 } else { values.len() };
+    for values in values.chunks(step) {
+        // Byte-exact concatenation, shared with the VM via `append_bytes`: it
+        // grows the current value in place when it's an unshared plain string
+        // (returning that same object) else builds a fresh copy/new value.
+        let cur = read_cur(interp);
+        let result = tcl_cmd_core::var::append_bytes(interp, cur, values);
 
-    // Always store back: rebinds the variable to `result` — a refcount-neutral
-    // re-set when it was grown in place — and fires the write trace exactly once
-    // (an in-place path that skipped the store would fire no trace, diverging
-    // from C). `store_var_result` holds a protective reference
-    // across the store so a write trace that unsets the variable can't free a
-    // fresh `result` before it becomes the result (a use-after-free).
-    match interp.store_var_result(&base, elem.as_deref(), result) {
-        Ok(()) => Code::Ok,
-        Err(e) => {
+        // Always store back: rebinds the variable to `result` — a
+        // refcount-neutral re-set when it was grown in place — and fires the
+        // write trace. `store_var_result` holds a protective reference across
+        // the store so a write trace that unsets the variable can't free a
+        // fresh `result` before it becomes the result (a use-after-free).
+        if let Err(e) = interp.store_var_result(&base, elem.as_deref(), result) {
             let lookup = interp.variable_lookup(argv, 1, &base);
-            crate::builtins::split_store_error(interp, lookup, &name, &base, elem.as_deref(), e)
+            return crate::builtins::split_store_error(
+                interp,
+                lookup,
+                &name,
+                &base,
+                elem.as_deref(),
+                e,
+            );
+        }
+        // C's error for a trace that leaves no value has no message. It raises
+        // one for a single value only where it doesn't compile the command.
+        if apart && read_cur(interp).is_none() {
+            return interp.error(b"");
         }
     }
+    Code::Ok
 }
 
 // string ensemble

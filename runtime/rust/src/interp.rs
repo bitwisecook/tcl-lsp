@@ -13886,7 +13886,7 @@ impl Interp {
     /// [`Self::var_read_or_miss`] once the read traces have run. C keeps what
     /// the read selected alive across them, so a callback that deletes or
     /// retypes the variable cannot turn the read into a lookup failure.
-    fn var_read_traced_or_miss(
+    pub(crate) fn var_read_traced_or_miss(
         &mut self,
         base: &[u8],
         index: Option<&[u8]>,

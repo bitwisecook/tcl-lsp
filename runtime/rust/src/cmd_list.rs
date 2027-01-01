@@ -368,11 +368,9 @@ fn read_list_var(
     base: &[u8],
     elem: Option<&[u8]>,
 ) -> Result<*mut TclObj, Code> {
-    let cur = match elem {
-        Some(k) => interp.var_get_elem(base, k),
-        None => interp.var_get(base),
-    };
-    cur.ok_or_else(|| interp.report_read_miss(base, elem))
+    interp
+        .var_read_traced_or_miss(base, elem)?
+        .map_err(|miss| interp.report_variable_miss(tcl_cmd_core::VarOp::Read, base, elem, miss))
 }
 
 /// `lset listVar ?index ...? value` — set the element at the index path in the

@@ -368,9 +368,11 @@ fn cmd_append(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             Ok(None) => vm.read_miss(&n),
         };
     }
+    if vm.var_trace_may_fire(&n) {
+        return append_traced(vm, &n, vals);
+    }
     // The byte-exact concatenation is shared with the WASM runtime via
-    // `tcl_cmd_core::var::append_bytes`; the single store fires the write trace
-    // once. Text that the variable alone holds grows in place.
+    // `tcl_cmd_core::var::append_bytes`. Text that the variable alone holds grows in place.
     if let Some(stored) = vm.extend_held_text(&n, None, vals) {
         return ok(stored);
     }
@@ -380,6 +382,26 @@ fn cmd_append(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         Ok(stored) => ok(stored),
         Err(e) => e,
     }
+}
+
+/// `append` where a trace may run: a store for each value, as C makes. A trace
+/// that leaves the variable without a value ends an `append` of several with an
+/// error that has no message. C ends one of a single value so only where it
+/// doesn't compile it, which is rare.
+fn append_traced(vm: &mut Vm, name: &str, values: &[Value]) -> Completion<Value> {
+    let mut stored = Value::empty();
+    for value in values {
+        let current = vm.var_get(name);
+        let grown = tcl_cmd_core::var::append_bytes(vm, current, std::slice::from_ref(value));
+        stored = match vm.store_var_result(name, grown) {
+            Ok(stored) => stored,
+            Err(e) => return e,
+        };
+        if values.len() > 1 && vm.var_get(name).is_none() {
+            return err("");
+        }
+    }
+    ok(stored)
 }
 
 #[cfg(test)]
