@@ -12284,8 +12284,15 @@ impl Vm {
                             .is_some()
                 })
         };
+        let in_direct_eval = || {
+            let frame = self.command_frame.as_ref()?;
+            frame
+                .in_direct_eval()
+                .then(|| self.literal_body_location(body))?
+        };
         self.direct_literal_body_location(body)
             .or_else(|| self.forwarded_literal_location(body))
+            .or_else(in_direct_eval)
             .or_else(|| {
                 (!compiled())
                     .then(|| self.folded_script(&body.to_str()))
@@ -12373,6 +12380,16 @@ impl Vm {
             .as_ref()
             .and_then(|frame| frame.folded_word(self.lexer_config(), script))
             .or_else(|| self.script_caches.folded.origin(script))
+    }
+
+    /// Keep the lines that `script`, a word of the command running now, folds
+    /// for a later evaluation of it.
+    pub(crate) fn keep_folded_lines(&mut self, script: &str) {
+        let origin = self.command_frame.as_ref();
+        let origin = origin.and_then(|frame| frame.folded_word(self.lexer_config(), script));
+        if let Some(folds) = origin.and_then(|origin| origin.folds) {
+            self.script_caches.folded.keep(&folds);
+        }
     }
 
     /// The words of the active call whose frame is `id`, also while an
@@ -16294,7 +16311,7 @@ impl Vm {
                 evaluation,
                 role,
                 None,
-                crate::cmd_frames::ScriptFrame::Eval,
+                crate::cmd_frames::ScriptFrame::Uplevel(self.script_caches.folded.origin(src)),
             )
             .unwrap_or_else(crate::command::completion_from_tcl_error);
         if !direct && outermost {

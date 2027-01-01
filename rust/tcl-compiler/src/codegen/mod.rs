@@ -74,6 +74,25 @@ pub(crate) struct InlineLoop {
     pub(crate) exit: String,
 }
 
+/// Where a word is in the command being emitted ([`CodegenCtx::enter_word`]).
+#[derive(Clone, Copy, Debug, Default)]
+pub(crate) struct WordPlace {
+    start: usize,
+    /// Where to look for the next word in it.
+    next: usize,
+    /// The span of that command's statement.
+    statement: Option<Span>,
+}
+
+/// Where the next copy of `spelling` in `text` is, from `from` on or else from
+/// the start.
+fn find_from(text: &str, spelling: &str, from: usize) -> Option<usize> {
+    text.get(from..)
+        .and_then(|rest| rest.find(spelling))
+        .map(|at| from + at)
+        .or_else(|| text.find(spelling))
+}
+
 /// Mutable context for bytecode emission.
 ///
 /// Replaces `_Emitter` class-level state (`self.asm`,
@@ -218,6 +237,12 @@ pub struct CodegenCtx<'r> {
     /// Lines between the enclosing command's start and that of the script
     /// command being emitted inline in it.
     pub(crate) inline_line: u32,
+    /// That script command's text.
+    pub(crate) inline_command: Option<std::rc::Rc<str>>,
+    /// Where that command is in the statement, if that is known.
+    pub(crate) inline_start: Option<usize>,
+    /// Where the word being emitted is in its command.
+    pub(crate) word_place: WordPlace,
     /// Whether a generic invoke (`invokeStk1`) has been seen.
     pub seen_generic_invoke: bool,
     /// Whether a generic invoke was actually used (for peephole).
@@ -395,6 +420,9 @@ impl<'r> CodegenCtx<'r> {
             inline_loops: Vec::new(),
             catch_depth: 0,
             inline_line: 0,
+            inline_command: None,
+            inline_start: None,
+            word_place: WordPlace::default(),
             seen_generic_invoke: false,
             used_generic_invoke: false,
             used_inline_cmd_subst: false,
@@ -835,6 +863,7 @@ impl<'r> CodegenCtx<'r> {
                 instruction.error_info_command = Some(tcl_bytecode::ErrorInfoCommand {
                     text: text.to_owned(),
                     line,
+                    offset: 0,
                     nested: true,
                     enclosing: Vec::new(),
                 });
@@ -937,6 +966,7 @@ impl<'r> CodegenCtx<'r> {
         (!trailing.is_empty()).then(|| tcl_bytecode::ErrorInfoCommand {
             text: format!("{text}{trailing}"),
             line: self.span_line(),
+            offset: 0,
             nested: false,
             enclosing: Vec::new(),
         })
@@ -1017,6 +1047,7 @@ impl<'r> CodegenCtx<'r> {
             .map(|word| self.source_line(*word))
             .filter(|&line| line != 0)
             .unwrap_or(start_line + leading);
+        let offset = self.statement_offset_of(spelling, text);
         // Evaluated directly, each substitution is a script of its own that
         // the enclosing one logs again as the error leaves it.
         let direct = self.direct_statement_error_info();
@@ -1038,6 +1069,7 @@ impl<'r> CodegenCtx<'r> {
                     instruction.error_info_command = Some(tcl_bytecode::ErrorInfoCommand {
                         text: text.to_owned(),
                         line,
+                        offset,
                         nested: true,
                         enclosing: direct.iter().cloned().collect(),
                     });
@@ -1046,14 +1078,91 @@ impl<'r> CodegenCtx<'r> {
         }
     }
 
-    /// The line the first copy of `spelling` in the statement being emitted
-    /// starts on: the estimate for a substitution emitted without its source
-    /// site. `None` when the statement does not hold it.
+    /// The line `spelling` starts on, looked for from the word being emitted
+    /// and else from the command's start: the estimate for a substitution
+    /// emitted without its source site. `None` when the command does not hold
+    /// it.
     pub(crate) fn statement_line_of(&self, spelling: &str) -> Option<u32> {
-        let statement = self.command_span_text();
-        let at = statement.find(spelling)?;
-        let before = u32::try_from(statement[..at].matches('\n').count()).unwrap_or(0);
-        Some(self.span_line() + before)
+        let text = self.command_being_emitted();
+        let at = find_from(text, spelling, self.word_place().start)?;
+        let before = u32::try_from(text[..at].matches('\n').count()).unwrap_or(0);
+        let inline = self.inline_command.as_ref().map_or(0, |_| self.inline_line);
+        Some(self.span_line() + inline + before)
+    }
+
+    /// Where `text`, the command in the substitution `spelling`, is in the
+    /// statement being emitted.
+    fn statement_offset_of(&self, spelling: &str, text: &str) -> u32 {
+        let command = self.command_being_emitted();
+        self.command_start()
+            .zip(find_from(command, spelling, self.word_place().start))
+            .and_then(|(start, at)| {
+                u32::try_from(start + at + spelling.len() - 1 - text.len()).ok()
+            })
+            .unwrap_or(0)
+    }
+
+    fn command_start(&self) -> Option<usize> {
+        match self.inline_command {
+            Some(_) => self.inline_start,
+            None => Some(0),
+        }
+    }
+
+    /// Where `body`, a script `line` lines below the start of the command being
+    /// emitted, is in the statement.
+    pub(crate) fn body_start(&self, body: &str, line: u32) -> Option<usize> {
+        let command = self.command_being_emitted();
+        let from = match line.checked_sub(1) {
+            Some(before) => command.match_indices('\n').nth(before as usize)?.0 + 1,
+            None => 0,
+        };
+        let at = command.get(from..)?.find(body)?;
+        Some(self.command_start()? + from + at)
+    }
+
+    /// The text of the command being emitted, the inlined one where there is
+    /// one.
+    fn command_being_emitted(&self) -> &str {
+        match (&self.inline_command, self.current_span) {
+            (Some(command), _) => command,
+            (None, Some(span)) if self.current_span_is_command => {
+                structured::command_text(&self.source, span)
+            }
+            _ => "",
+        }
+    }
+
+    fn word_place(&self) -> WordPlace {
+        Some(self.word_place)
+            .filter(|place| place.statement == self.current_span)
+            .unwrap_or_default()
+    }
+
+    /// Note that `word` is emitted now: the next copy of it in the command.
+    /// Returns what [`Self::leave_word`] takes.
+    pub(crate) fn enter_word(&mut self, word: &str, braced: bool) -> Option<(WordPlace, usize)> {
+        if braced || !word.contains('[') {
+            return None;
+        }
+        let outer = self.word_place();
+        let start = find_from(self.command_being_emitted(), word, outer.next)?;
+        self.word_place = WordPlace {
+            start,
+            next: start,
+            statement: self.current_span,
+        };
+        Some((outer, start + word.len()))
+    }
+
+    pub(crate) fn leave_word(&mut self, entered: Option<(WordPlace, usize)>) {
+        if let Some((outer, next)) = entered {
+            self.word_place = WordPlace {
+                next,
+                statement: self.current_span,
+                ..outer
+            };
+        }
     }
 
     /// Whether the statement being emitted is one the release evaluates
@@ -1093,6 +1202,7 @@ impl<'r> CodegenCtx<'r> {
                 instruction.error_info_command = Some(tcl_bytecode::ErrorInfoCommand {
                     text: text.to_owned(),
                     line,
+                    offset: 0,
                     nested: true,
                     enclosing: vec![statement.clone()],
                 });

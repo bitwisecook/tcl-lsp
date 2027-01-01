@@ -569,6 +569,7 @@ impl CodegenCtx<'_> {
 
         let last_complete = segmented.commands.len().saturating_sub(1);
         let outer_line = self.inline_line;
+        let start = self.body_start(body, line);
         for (index, command) in segmented.commands.iter().enumerate() {
             let execution_span = command.execution_span(body);
             let command_text = body
@@ -582,7 +583,14 @@ impl CodegenCtx<'_> {
             self.inline_line = outer_line
                 .saturating_add(line)
                 .saturating_add(u32::try_from(prefix_lines).unwrap_or(u32::MAX));
+            let outer_command = self.inline_command.replace(command_text.into());
+            let command_start = start.map(|start| start + execution_span.start() as usize);
+            let outer_start = std::mem::replace(&mut self.inline_start, command_start);
+            let outer_word = std::mem::take(&mut self.word_place);
             self.emit_catch_body(command_text);
+            self.inline_command = outer_command;
+            self.inline_start = outer_start;
+            self.word_place = outer_word;
             let line = self.span_line().saturating_add(self.inline_line);
             self.inline_line = outer_line;
             self.restamp_emitted_inline_command_boundaries(emitted_start, command_text, line);

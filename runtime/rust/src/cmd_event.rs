@@ -128,6 +128,9 @@ fn after_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                 );
             }
             let script = join_args(&argv[2..]);
+            if let &[_, _, word] = argv {
+                interp.keep_folded_lines(word);
+            }
             let id = interp.events_mut().schedule_after(owner, None, script);
             set_after_id(interp, id);
             Code::Ok
@@ -167,6 +170,9 @@ fn after_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                 return delay(interp, ms);
             }
             let script = join_args(&argv[2..]);
+            if let &[_, _, word] = argv {
+                interp.keep_folded_lines(word);
+            }
             let id = interp.events_mut().schedule_after(owner, Some(ms), script);
             set_after_id(interp, id);
             Code::Ok

@@ -1,0 +1,76 @@
+==== 8.4 file ====
+no info frame
+==== 8.4 stdin ====
+no info frame
+==== 8.5 file ====
+14 15
+a {19 20} x20 x21y {21
+     }
+25 26
+30 31 32
+{source 36 ::p3 {info frame 0}} {source 37 ::p3 {info frame 0}}
+source 40 {info frame 0}
+source 41 {info frame 0}
+==== 8.5 stdin ====
+2 3
+a {2 3} x3 x4y {4
+     }
+1 2
+2 3 4
+{proc 8 ::p3 {info frame 0}} {proc 9 ::p3 {info frame 0}}
+eval 1 {info frame 0}
+eval 2 {info frame 0}
+==== 8.6 file ====
+14 15
+a {19 20} x20 x21y {21
+     }
+25 26
+30 31 32
+{source 36 ::p3 {info frame 0}} {source 37 ::p3 {info frame 0}}
+source 40 {info frame 0}
+source 41 {info frame 0}
+==== 8.6 stdin ====
+2 3
+a {2 3} x3 x4y {4
+     }
+1 2
+2 3 4
+{proc 8 ::p3 {info frame 0}} {proc 9 ::p3 {info frame 0}}
+eval 1 {info frame 0}
+eval 2 {info frame 0}
+==== 9.0 file ====
+14 15
+a {19 20} x20 x21y {21
+     }
+25 26
+30 31 32
+{source 36 ::p3 {info frame 0}} {source 37 ::p3 {info frame 0}}
+source 40 {info frame 0}
+source 41 {info frame 0}
+==== 9.0 stdin ====
+2 3
+a {2 3} x3 x4y {4
+     }
+1 2
+2 3 4
+{proc 8 ::p3 {info frame 0}} {proc 9 ::p3 {info frame 0}}
+eval 1 {info frame 0}
+eval 2 {info frame 0}
+==== 9.1 file ====
+14 15
+a {19 20} x20 x21y {21
+     }
+25 26
+30 31 32
+{source 36 ::p3 {info frame 0}} {source 37 ::p3 {info frame 0}}
+source 40 {info frame 0}
+source 41 {info frame 0}
+==== 9.1 stdin ====
+2 3
+a {2 3} x3 x4y {4
+     }
+1 2
+2 3 4
+{proc 8 ::p3 {info frame 0}} {proc 9 ::p3 {info frame 0}}
+eval 1 {info frame 0}
+eval 2 {info frame 0}

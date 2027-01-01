@@ -10390,6 +10390,13 @@ impl Interp {
             .or_else(|| self.folded_literals.get(&obj_bytes(obj)))
     }
 
+    /// Keep the lines that `script` folds for a later evaluation of its text.
+    pub(crate) fn keep_folded_lines(&self, script: *mut TclObj) {
+        if let Some(folds) = self.value_folds(script) {
+            self.folded_literals.note(&obj_bytes(script), &folds);
+        }
+    }
+
     /// [`Self::literal_origin`] for a word of the command now running. A body
     /// that a variable carried here from an outer call has no location, unlike
     /// a script given to `eval`.

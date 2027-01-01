@@ -165,6 +165,12 @@ impl FoldedLiterals {
         }
     }
 
+    pub(crate) fn keep(&mut self, script: &FoldedScript) {
+        self.noted = true;
+        let key = Self::key(&script.text);
+        self.lines.get_mut().insert(key, script.lines.clone());
+    }
+
     /// The origin of `script`, which counts its own lines, if it folded any.
     pub(crate) fn origin(&self, script: &str) -> Option<FrameOrigin> {
         if !self.noted {
@@ -382,6 +388,20 @@ pub(crate) fn separate_evaluations<'asm>(
 
 fn is_eval_region(region: &ErrorRegion) -> bool {
     matches!(&region.frame, ErrorRegionFrame::Body(label) if label == "eval")
+}
+
+/// The `switch` arm among the bodies `around` a command that an `eval` which
+/// runs directly evaluates, where a list holds the arms: no place in the script
+/// is known for the element of a list.
+fn list_arm_in_direct_eval<'asm>(around: &[&'asm ErrorRegion]) -> Option<&'asm ErrorRegion> {
+    let eval = around.iter().position(|region| is_eval_region(region))?;
+    let arm = around[..eval].last()?;
+    let ErrorRegionFrame::Line(_) = &arm.frame else {
+        return None;
+    };
+    let words = tcl_syntax::list::split_list(&arm.cmd_text).ok()?;
+    let strings = words.iter().skip(1).filter(|word| !word.starts_with('-'));
+    (strings.count() == 2).then_some(*arm)
 }
 
 /// Inlined literal `eval` may still be a separate evaluation in C Tcl.
@@ -653,6 +673,16 @@ impl CommandFrame {
                 .any(|frame| in_region(&frame))
     }
 
+    /// Whether the current command is one of the script of an `eval` that runs
+    /// directly.
+    pub(crate) fn in_direct_eval(&self) -> bool {
+        self.eval_runs_directly
+            && self
+                .separate_evaluations()
+                .first()
+                .is_some_and(|region| is_eval_region(region))
+    }
+
     /// Whether the current command is evaluated straight from a file. Only such
     /// a command publishes the locations of its literal words.
     pub(crate) fn evaluates_words_directly(&self) -> bool {
@@ -676,17 +706,21 @@ impl CommandFrame {
     /// Where the current command is written.
     fn command_place(&self) -> CommandPlace {
         let (command, line) = self.command();
-        let from = self.statement_start();
+        let from = self.command_start();
         self.place(command, line, from, &self.separate_evaluations())
     }
 
-    /// Where the statement running now starts in its script, if its
-    /// instructions tell.
-    fn statement_start(&self) -> usize {
+    /// From where on to look for the current command in its script: its own
+    /// start or else its statement's, if its instructions tell.
+    fn command_start(&self) -> usize {
         self.instruction()
             .filter(|_| self.asm.body_base_line == 0)
-            .and_then(|instruction| instruction.source_span)
-            .map_or(0, |span| span.start() as usize)
+            .and_then(|instruction| {
+                let command = instruction.error_info_command.as_ref();
+                let offset = command.map_or(0, |command| command.offset);
+                Some((instruction.source_span?.start() + offset) as usize)
+            })
+            .unwrap_or(0)
     }
 
     /// Where `command`, on `line` of the instructions, at `from` or later and
@@ -712,6 +746,15 @@ impl CommandFrame {
             .iter()
             .find(|region| self.eval_runs_directly && is_eval_region(region))
             .filter(|_| self.effective_file().is_none());
+        if apart.is_some()
+            && let Some(arm) = list_arm_in_direct_eval(around)
+        {
+            return CommandPlace {
+                line: line.saturating_sub(self.body_line(arm.line_base)),
+                at,
+                in_procedure: false,
+            };
+        }
         let Some(region) = apart else {
             return CommandPlace {
                 line: origin
@@ -748,7 +791,7 @@ impl CommandFrame {
         let place = self.place(
             script,
             line,
-            self.statement_start(),
+            self.command_start(),
             &self.separate_evaluations(),
         );
         FrameOrigin {
