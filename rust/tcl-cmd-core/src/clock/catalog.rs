@@ -53,10 +53,17 @@ fn shipped(locale: &str, key: &str) -> Option<&'static str> {
 }
 
 /// What differs in the catalogues before a release: 8.x has the Hebrew eras
-/// the wrong way round.
-const EARLIER: [(TclVersion, &str, &str, &str); 2] = [
+/// the wrong way round, and 8.5 doesn't know the Japanese era of 2019.
+const EARLIER: [(TclVersion, &str, &str, &str); 3] = [
     (TclVersion::V9_0, "he", "BCE", "לסה\"נ"),
     (TclVersion::V9_0, "he", "CE", "לפסה\"נ"),
+    (
+        TclVersion::V8_6,
+        "ja",
+        "LOCALE_ERAS",
+        "{-9223372036854775808 西暦 0} {-3061011600 明治 1867} {-1812186000 大正 1911} \
+         {-1357635600 昭和 1925} {600220800 平成 1988}",
+    ),
 ];
 
 /// The format groups that stand for other groups, in the order Tcl replaces
@@ -392,9 +399,33 @@ mod tests {
 
     #[test]
     fn earlier_releases_have_their_own_eras() {
+        let names = |release| {
+            let mut catalog = Catalog::shipped("ja");
+            catalog.add_earlier(release);
+            catalog.era_names()
+        };
+        assert_eq!(
+            names(TclVersion::V8_6).last().map(String::as_str),
+            Some("令和")
+        );
+        assert_eq!(
+            names(TclVersion::V8_5).last().map(String::as_str),
+            Some("平成")
+        );
         let mut hebrew = Catalog::shipped("he");
         assert_eq!(hebrew.text("CE"), "לסה\"נ");
         hebrew.add_earlier(TclVersion::V8_6);
         assert_eq!(hebrew.text("CE"), "לפסה\"נ");
+    }
+
+    #[test]
+    fn every_shipped_list_can_be_read() {
+        assert_eq!(SHIPPED.len(), 132);
+        for locale in SHIPPED.keys() {
+            let catalog = Catalog::shipped(locale);
+            assert_eq!(catalog.list("DAYS_OF_WEEK_FULL").len(), 7, "{locale}");
+            assert!(catalog.list("MONTHS_FULL").len() >= 12, "{locale}");
+        }
+        assert_eq!(Catalog::shipped("de_AT").entry("MONTHS_FULL", 0), "Jänner");
     }
 }
