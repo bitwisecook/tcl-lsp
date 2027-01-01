@@ -230,6 +230,37 @@ that did attach (`TCL_LSP_NO_VERIFY=1` is the documented escape hatch, and is no
 to recommend).  Fix forward and re-run the failed jobs on the same tag; the
 assets that already uploaded are overwritten in place.
 
+## Third-party notices go with every program
+
+[`THIRD-PARTY-NOTICES.txt`](../../../THIRD-PARTY-NOTICES.txt) has the copyright
+notices and licence terms of all that we bundle: parts of Tcl and Tcllib, the
+Rust crates, the npm packages, Mermaid, and the trust-store data. Their licences
+ask that the texts go with every copy, so:
+
+- each VSIX, the JetBrains plugin, the Zed extension and the skills archive have
+  the file in their top directory, the container images in
+  `/usr/share/doc/tcl-lsp/`, and the web pages beside their `.wasm` files;
+- `tcl licences`, `tcl-mcp --licences` and `tcl-lsp-server --licences` print
+  it, because those programs are also released without a package.
+
+`scripts/release/third_party_notices.py` generates the file. Run it after you
+change a dependency or one of the parts:
+
+| Part | Where its text comes from | What to do for a new one |
+|---|---|---|
+| Tcl, Tcllib | every `vendor/tcl_*` directory, and the sources in `DERIVED` | put a `license.terms` in the directory, or add the source to `DERIVED` |
+| Crates | the sources of the crates in the lock files | nothing; for a new program, add it to `SHIPPED_CRATES` |
+| npm packages, Mermaid | `licences/web-packages.json` | run the script with `--web`, which needs `npm`; for a new direct one, add it to `SHIPPED_WEB` first |
+| Data, and parts whose package has no licence text | the files in `KEPT` | put the text of its repository into `licences/`, with its address, and add it to `KEPT` |
+
+The file names no versions, so most updates of a dependency don't change it.
+`make xtask-third-party-notices` fails for a stale file, a part without a text,
+and a licence file in the repository that no list names.
+
+The packaging targets run the same script with `--packages`. It looks for
+compiled code and Tcl's data in the finished file, and fails if there is some
+but not the notices.
+
 ## The pre-release sequence is a program, not a procedure
 
 Step 2 above is the *primitive*.  The `rust` line has work that must happen

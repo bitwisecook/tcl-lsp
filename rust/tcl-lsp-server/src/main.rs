@@ -99,6 +99,13 @@ fn main() {
     if mode.as_ref().is_some_and(|arg| arg == "--tcltest") {
         std::process::exit(run_tcltest(args.collect()).into());
     }
+    if mode
+        .as_ref()
+        .is_some_and(|arg| arg == "--licences" || arg == "--licenses")
+    {
+        print!("{}", tcl_lsp_server::THIRD_PARTY_NOTICES);
+        return;
+    }
     if mode.is_some_and(|arg| arg == "--build-library-index") {
         let dialect = args.next().filter(|arg| !arg.is_empty());
         let directories: Vec<std::path::PathBuf> = args.map(Into::into).collect();

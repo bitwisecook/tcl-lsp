@@ -19,6 +19,12 @@
  */
 
 /*
+ * `pkga_eq` and `pkga_quote` are copied from `unix/dltest/pkga.c` of Tcl 9.0.5,
+ * under the terms in `licences/tcl-9.0.5.terms`:
+ * Copyright (c) 1995 Sun Microsystems, Inc.
+ */
+
+/*
  * pkga.c — a test extension shaped like the `pkga` package Tcl ships in
  * unix/dltest: `pkga_eq` and `pkga_quote` exactly as there, plus `pkga_calc`
  * (Tcl_GetIndexFromObj subcommand dispatch over the whole value API) and a

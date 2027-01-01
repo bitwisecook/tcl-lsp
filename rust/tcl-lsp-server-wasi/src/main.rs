@@ -96,6 +96,13 @@ mod wasi_poll;
 const STACK_SIZE: usize = 64 * 1024 * 1024;
 
 fn main() {
+    if std::env::args()
+        .nth(1)
+        .is_some_and(|arg| arg == "--licences" || arg == "--licenses")
+    {
+        print!("{}", tcl_lsp_server::THIRD_PARTY_NOTICES);
+        return;
+    }
     // A current-thread runtime with the timer wheel, and nothing else. wasip1
     // has no thread-spawn syscall, so `new_multi_thread` builds and then fails
     // at run time with `os error 58`; `enable_io` would want a reactor there is

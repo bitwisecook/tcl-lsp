@@ -713,7 +713,7 @@ const MATH__EXACT_CMDS: &[Row] = &[(
     "math::exact::exactexpr",
     Arity::exact(1),
     &["math::exact::exactexpr expr"],
-    "Accepts a mathematical expression in Tcl syntax, and returns an object that represents the program to calculate s",
+    "Makes an object for exact real arithmetic from an expression.",
 )];
 
 /// The `math::figurate` package.

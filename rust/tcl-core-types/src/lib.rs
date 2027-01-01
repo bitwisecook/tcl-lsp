@@ -44,6 +44,10 @@ pub use diag_code::{
     DiagCode, DiagFamily, DiagSection, DiagTag, DocRow, OptCategory, UnknownDiagCode,
 };
 
+/// The copyright notices and licence terms of what our programs bundle.
+/// Every program we ship prints this text on request.
+pub const THIRD_PARTY_NOTICES: &str = include_str!("../../../THIRD-PARTY-NOTICES.txt");
+
 mod recursion;
 pub use recursion::{RecursionGuard, RecursionLimit};
 

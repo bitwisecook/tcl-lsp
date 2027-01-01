@@ -7,7 +7,9 @@
 ## Examples
 
 Each file names the native `.rs` declaration in its header comment so its
-loaded `CommandSpec` can be compared with that declaration.
+loaded `CommandSpec` can be compared with that declaration. Some descriptions
+quote Tcl's manual pages, whose notices and terms are in
+[`THIRD-PARTY-NOTICES.txt`](https://github.com/bitwisecook/tcl-lsp/blob/rust/THIRD-PARTY-NOTICES.txt).
 
 | Pack file | Native declaration | Constructs demonstrated |
 |---|---|---|

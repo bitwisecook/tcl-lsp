@@ -19,6 +19,17 @@
  */
 
 /*
+ * The declarations follow `generic/tcl.h` and `generic/tcl.decls` of Tcl 9.0.5,
+ * under the terms in `licences/tcl-9.0.5.terms`:
+ * Copyright (c) 1987-1994 The Regents of the University of California.
+ * Copyright (c) 1993-1996 Lucent Technologies.
+ * Copyright (c) 1994-1998 Sun Microsystems, Inc.
+ * Copyright (c) 1998-2000 by Scriptics Corporation.
+ * Copyright (c) 2001, 2002 by Kevin B. Kenny.  All rights reserved.
+ * Copyright (c) 2007 Daniel A. Steffen.
+ */
+
+/*
  * tcl.h — the C Tcl API an extension is compiled against: one header, two
  * hosts.
  *

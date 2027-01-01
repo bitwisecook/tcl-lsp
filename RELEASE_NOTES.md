@@ -24,6 +24,10 @@ faster and closer to C Tcl.
   found and renamed, and `tcl test` runs them.
 - **Test panel** for tcltest files in VS Code and JetBrains, and a **BIG-IP
   Profiler** panel in VS Code.
+- **Container images** for x86-64 and arm64 on ghcr.io:
+  `ghcr.io/bitwisecook/tcl-lsp-cli:2.2.8` has only `tcl`, and
+  `ghcr.io/bitwisecook/tcl-lsp-dev:2.2.8` a shell, Tcl 8.6 and 9.0, Tcllib and
+  the three programs. (#2723)
 - `interp cancel`, `array startsearch` and its companions, background error
   handlers, `timerate`, `foreachLine`, `readFile`, `writeFile` and ten more
   `file` subcommands in the bytecode VM, and `classmethod` and `initialise` of
@@ -44,7 +48,8 @@ editors, `tcl` and the MCP server as before. (#3090)
   [bigip-report](https://github.com/bitwisecook/bigip-report).
 - **The iRule test framework** is in
   [bigip-irule-testing](https://github.com/bitwisecook/bigip-irule-testing). The
-  MCP server still writes its tests.
+  MCP server still writes its tests; set `IRULE_TEST_LIB` to the `tcl` directory
+  of that repository to run them.
 - **The iRules-to-XC translator** is developed in
   [f5-xc-rs](https://github.com/bitwisecook/f5-xc-rs). The editors still offer
   it.
@@ -68,6 +73,10 @@ editors, `tcl` and the MCP server as before. (#3090)
 - The BIG-IP features are built on the published `bigip-*` crates and their
   traffic maps, and read past a lone `"` in an iRule.
 - The Vivado dialect knows `set_property -dict`.
+- Every program, package and container image now carries the licence texts of
+  what it bundles: the parts of Tcl and Tcllib, the Rust crates and the web
+  packages. `tcl licences`, `tcl-mcp --licences` and `tcl-lsp-server --licences`
+  print them. (#3802, #3822)
 
 ## Bug fixes
 
@@ -105,12 +114,10 @@ editors, `tcl` and the MCP server as before. (#3090)
 
 ## Known issues
 
-- `f5-query` 2.2.8 from f5-cli, which `install.sh` downloads, can't `fetch` or
-  `push` over iControl REST; the one in tcl-lsp 2.2.7 could. Fetch with
+- `f5-query` from f5-cli, which `install.sh` downloads, can't `fetch` or `push`
+  over iControl REST; the one in tcl-lsp 2.2.7 could. Fetch with
   `--transport ssh` instead; `pull` still works over REST.
-  ([f5-cli#12](https://github.com/bitwisecook/f5-cli/issues/12)) As in 2.2.7, it
-  also leaves out every object after an iRule with a lone `"`, and `validate`
-  then reports nothing. (#3591)
+  ([f5-cli#12](https://github.com/bitwisecook/f5-cli/issues/12))
 - `tcl opt` can still change rare programs, as in 2.2.7. (#3592, #3675, #3744)
 - In a file that takes seconds to read, such as Tcllib's `practcl.tcl`, a hover
   can wait up to 20 seconds while you type without a pause; in 2.2.7 it was 16.

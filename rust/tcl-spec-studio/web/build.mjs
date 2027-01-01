@@ -66,7 +66,7 @@ const banner = `// SPDX-License-Identifier: AGPL-3.0-or-later
 
 /**
  * The editor bundle carries third-party code. Its licences travel with it —
- * see web/THIRD-PARTY-NOTICES.md for the full texts and versions.
+ * see THIRD-PARTY-NOTICES.txt beside the page for the full texts.
  */
 const vendorBanner = `${banner}
 //
@@ -77,7 +77,7 @@ const vendorBanner = `${banner}
 //   vscode-languageserver-types    (c) Microsoft Corporation      — MIT
 //   vscode-oniguruma                (c) Microsoft Corporation      — MIT/BSD-2-Clause
 //   vscode-textmate                 (c) Microsoft Corporation      — MIT
-// Full licence texts: rust/tcl-spec-studio/web/THIRD-PARTY-NOTICES.md`;
+// Full licence texts: THIRD-PARTY-NOTICES.txt`;
 
 rmSync(distDir, { recursive: true, force: true });
 mkdirSync(assetsDir, { recursive: true });

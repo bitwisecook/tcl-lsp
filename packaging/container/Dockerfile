@@ -21,11 +21,11 @@
 #   dev  a shell, Tcl 8.6 and 9.0, Tcllib, and tcl, tcl-mcp, tcl-lsp-server
 #
 # scripts/release/container_images.sh builds them. Its build context holds
-# linux/<arch>/<binary> and LICENSE; nothing is compiled here.
+# linux/<arch>/<binary>, LICENSE, and THIRD-PARTY-NOTICES.txt; nothing is compiled here.
 
 FROM gcr.io/distroless/cc-debian13:nonroot@sha256:147226966a55b5d45e282d5c504872f2b0abcc2ef2a3a7eba44f8e175f872bdd AS cli
 ARG TARGETARCH
-COPY LICENSE /usr/share/doc/tcl-lsp/LICENSE
+COPY LICENSE THIRD-PARTY-NOTICES.txt /usr/share/doc/tcl-lsp/
 COPY --chmod=0755 linux/${TARGETARCH}/tcl /usr/local/bin/tcl
 USER 65532:65532
 WORKDIR /work
@@ -45,7 +45,7 @@ RUN set -eu; \
         ca-certificates curl git less make tcl tcl8.6 tcl9.0 tcllib; \
     rm -rf /var/lib/apt/lists/* /var/cache/apt/* /var/cache/ldconfig/aux-cache \
         /var/log/apt /var/log/dpkg.log /var/log/alternatives.log
-COPY LICENSE /usr/share/doc/tcl-lsp/LICENSE
+COPY LICENSE THIRD-PARTY-NOTICES.txt /usr/share/doc/tcl-lsp/
 COPY --chmod=0755 linux/${TARGETARCH}/ /usr/local/bin/
 USER ubuntu
 WORKDIR /work

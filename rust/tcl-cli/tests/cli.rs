@@ -83,6 +83,13 @@ fn run_tcl_in(current_dir: &std::path::Path, args: &[&str]) -> Output {
 }
 
 #[test]
+fn licences_prints_the_third_party_notices() {
+    let expected = include_bytes!("../../../THIRD-PARTY-NOTICES.txt");
+    assert_eq!(run_tcl(&["licences"]), expected);
+    assert_eq!(run_tcl(&["licenses"]), expected);
+}
+
+#[test]
 fn command_info_discovers_the_current_projects_spec_pack() {
     let project = spec_pack_project();
     let with_pack = tcl()

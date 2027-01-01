@@ -142,7 +142,7 @@ script — so `build.mjs` runs two builds and `studio.ts` reaches the second one
 through a dynamic `import()` of a **runtime-built** URL, which is what stops
 esbuild pulling Monaco back into the first.
 
-Third-party licences: `web/THIRD-PARTY-NOTICES.md`, restated as a banner
+Third-party licences: the root `THIRD-PARTY-NOTICES.txt`, restated as a banner
 comment at the top of the editor chunk.
 
 ## The documentation dock

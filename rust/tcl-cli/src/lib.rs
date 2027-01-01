@@ -41,8 +41,10 @@ pub use commands::help::help_json;
 /// The `find-legacy` convertible-code table, shared with the native MCP
 /// `find-legacy` tool so the two don't hand-duplicate the same 6 codes.
 pub use commands::misc::{CONVERTIBLE_CODES, conversion_for};
+pub use tcl_lsp_server::THIRD_PARTY_NOTICES;
 
 use std::ffi::OsString;
+use std::io::Write as _;
 use std::process::ExitCode;
 
 use clap::Parser;
@@ -288,6 +290,10 @@ fn dispatch(command: &Command) -> anyhow::Result<u8> {
             json,
         } => commands::minimize::run_minimize(input, *no_rename, *json),
         Command::IssueReport(args) => commands::report::run(args),
+        Command::Licences => {
+            std::io::stdout().write_all(THIRD_PARTY_NOTICES.as_bytes())?;
+            Ok(0)
+        }
         Command::Pkg { action } => commands::pkg::run(action),
         Command::Test(args) => commands::test::run(args),
         Command::Venv { action } => commands::venv::run(action),
