@@ -57,13 +57,18 @@ pub(crate) struct WrittenNames {
     packages: Vec<(String, BTreeSet<Name>)>,
     /// The words of the text, if a computed name can consist of them.
     words: HashSet<String>,
-    /// How often the text only asks for the version of a package, such as
+    /// Where the text only asks for the version of a package, such as
     /// `[package provide Tcl]`.
-    asked: HashMap<String, usize>,
+    questions: BTreeSet<u32>,
+    /// The variables that only ever hold written values, and whether those name
+    /// scripts.
+    values: BTreeMap<String, bool>,
 }
 
 impl WrittenNames {
     pub(crate) fn of(text: &str) -> Self {
+        let questions = questions_in(text);
+        let values = written_values(text);
         let text: String = (text.split_inclusive('\n'))
             .filter(|line| !line.trim_start().starts_with('#'))
             .collect();
@@ -82,15 +87,6 @@ impl WrittenNames {
             rest = next;
         }
         names.extend(names_in(rest));
-        let mut asked = HashMap::new();
-        for (at, command) in text.match_indices("package provide ") {
-            let line = (text[at + command.len()..].lines().next()).unwrap_or_default();
-            let asks = line[..end_of_command(line)].trim_end_matches(';');
-            let mut words = asks.split_whitespace();
-            if let (Some(package), None) = (words.next(), words.next()) {
-                *asked.entry(package.to_owned()).or_default() += 1;
-            }
-        }
         let is_partly_written = names
             .iter()
             .any(|name| !matches!(name.file, Written::Plain(_)));
@@ -105,9 +101,90 @@ impl WrittenNames {
             names,
             packages,
             words,
-            asked,
+            questions,
+            values,
         }
     }
+}
+
+/// The last part of a written path, such as `$f.tcl` in `[file join $d $f.tcl]`
+/// and in `[file dirname $d]/$f.tcl`.
+fn last_part(path: &str) -> Option<&str> {
+    let mut path = path.trim_matches('"');
+    while let Some(inner) = path.strip_prefix("[file normalize ") {
+        path = inner.strip_suffix(']')?;
+    }
+    let joined = (path.strip_prefix("[file join ")).and_then(|path| path.strip_suffix(']'));
+    if let Some(parts) = joined.filter(|_| opening(path, '[', ']') == Some(0)) {
+        return Some(&parts[start_of_part(parts, parts.len())..]);
+    }
+    let last = &path[start_of_part(path, path.len())..];
+    let mut start = path.len() - last.len();
+    while start > 0 {
+        start = start_of_part(path, path[..start].strip_suffix('/')?.len());
+    }
+    Some(last)
+}
+
+/// The variables that the text never changes but with `set f $dir/pkg.tcl` or
+/// `foreach f {a.tcl b.tcl}`, and whether all those values name a script.
+fn written_values(text: &str) -> BTreeMap<String, bool> {
+    let is_written = |part: &str| {
+        !part.is_empty() && !part.contains('\\') && matches!(read_part(part), Written::Plain(_))
+    };
+    let mut values: BTreeMap<String, (usize, bool)> = BTreeMap::new();
+    for (name, loops) in [("set ", false), ("foreach ", true), ("lmap ", true)] {
+        for (at, _) in text.match_indices(name) {
+            let before = text[..at].trim_end_matches([' ', '\t']);
+            if !before.is_empty() && !before.ends_with(['\n', ';', '{', '[']) {
+                continue;
+            }
+            let after = &text[at + name.len()..];
+            let command = after[..end_of_command(after)].trim_end_matches([';', '\n']);
+            let Some((variable, value)) = command.split_once(' ') else {
+                continue;
+            };
+            let value = value.trim();
+            let parts: Option<Vec<&str>> = if loops {
+                let list = value
+                    .strip_prefix('{')
+                    .and_then(|list| list.split_once('}'));
+                list.and_then(|(list, _)| list.split_whitespace().map(last_part).collect())
+            } else {
+                last_part(value).map(|part| vec![part])
+            };
+            let Some(parts) = parts.filter(|parts| parts.iter().all(|part| is_written(part)))
+            else {
+                continue;
+            };
+            let are_scripts = parts.iter().all(|part| !names_in(part).is_empty());
+            let value = values.entry(variable.to_owned()).or_insert((0, true));
+            *value = (value.0 + 1, value.1 && are_scripts);
+        }
+    }
+    let is_changed_elsewhere = |variable: &str, changes: usize| {
+        let places = tcl_lsp_core::rename_check::word_places(text, variable);
+        let is_read = |at: usize| text[..at].ends_with(['$', '.']) || text[..at].ends_with("${");
+        places.filter(|at| !is_read(*at)).count() != changes
+    };
+    values
+        .into_iter()
+        .filter(|(variable, (changes, _))| !is_changed_elsewhere(variable, *changes))
+        .map(|(variable, (_, are_scripts))| (variable, are_scripts))
+        .collect()
+}
+
+/// The places of `package provide` without a version.
+fn questions_in(text: &str) -> BTreeSet<u32> {
+    (text.match_indices("package provide "))
+        .filter(|(at, command)| {
+            let line = text[at + command.len()..].lines().next();
+            let line = line.unwrap_or_default();
+            let asks = line[..end_of_command(line)].trim_end_matches(';');
+            asks.split_whitespace().count() == 1
+        })
+        .filter_map(|(at, _)| u32::try_from(at).ok())
+        .collect()
 }
 
 /// Where the command that `text` starts in ends, or the script around it.
@@ -348,11 +425,38 @@ pub(crate) struct WrittenLoads {
     pub(crate) loads: Vec<(String, String)>,
     /// A package with the file that registers it and those that it loads.
     pub(crate) packages: Vec<(String, String, Vec<String>)>,
-    /// How often a file only asks for the version of a package.
-    pub(crate) asked: HashMap<(String, String), usize>,
+    /// Where a file only asks for the version of a package.
+    pub(crate) questions: HashSet<(String, u32)>,
+    /// A file with its variables that only ever hold written values.
+    values: HashMap<String, BTreeMap<String, bool>>,
 }
 
 impl WrittenLoads {
+    /// Whether `uri` writes every name that the computed `path` of one of its
+    /// loads can end in.
+    pub(crate) fn has_all_names_of(&self, uri: &str, path: &str) -> bool {
+        let Some(part) = last_part(path) else {
+            return false;
+        };
+        // `[localPath pkg.tcl]` has one name too.
+        let is_one_name = |part: &str| !part.contains('$') && names_in(part).len() == 1;
+        let (before, after) = match read_part(part) {
+            Written::Computed(before, after) => (before, after),
+            Written::Plain(name) => return !name.is_empty(),
+            Written::Glob(_) => return false,
+        };
+        if is_one_name(part) {
+            return true;
+        }
+        let variable = &part[before.len()..part.len() - after.len()];
+        let variable = variable
+            .trim_start_matches(['$', '{'])
+            .trim_end_matches('}');
+        let is_whole = before.is_empty() && after.is_empty();
+        (self.values.get(uri).and_then(|values| values.get(variable)))
+            .is_some_and(|are_scripts| *are_scripts || !is_whole && !names_in(part).is_empty())
+    }
+
     /// What `names` say, where each belongs to a document.
     pub(crate) fn of(names: &KeptNames) -> Self {
         let files = Files::of(names.keys().map(String::as_str));
@@ -361,8 +465,11 @@ impl WrittenLoads {
             let Some((folder, _)) = folder_and_name(uri) else {
                 continue;
             };
-            let asked = written.asked.iter();
-            (found.asked).extend(asked.map(|(name, count)| ((uri.clone(), name.clone()), *count)));
+            if !written.values.is_empty() {
+                (found.values).insert(uri.clone(), written.values.clone());
+            }
+            let questions = written.questions.iter();
+            (found.questions).extend(questions.map(|at| (uri.clone(), *at)));
             let all = |names: &BTreeSet<Name>| -> BTreeSet<String> {
                 (names.iter())
                     .flat_map(|name| files.named(name, &folder, &written.words))
@@ -491,17 +598,57 @@ mod tests {
 
     #[test]
     fn a_question_for_a_version_provides_nothing() {
-        let text = "if {![package vsatisfies [package provide Tcl] 8.5]} return\n\
-                    # package provide no\n\
-                    package provide one 1.0\n\
-                    if {[package provide one] ne {}} {package provide two $v; package provide Tk}\n\
-                    package provide Img; package provide three \\\n    1.0\n";
-        let mut asked: Vec<(String, usize)> = WrittenNames::of(text).asked.into_iter().collect();
-        asked.sort();
-        let expected = [("Img", 1), ("Tcl", 1), ("Tk", 1), ("one", 1)];
-        assert_eq!(
-            asked,
-            expected.map(|(name, count)| (name.to_owned(), count))
-        );
+        for (command, asks) in [
+            ("package provide Tk", true),
+            ("package provide Tk; puts x", true),
+            ("package provide Tk] 8.5]} return", true),
+            ("package provide Tk}", true),
+            ("package provide lib 1.0", false),
+            ("package provide lib $v; puts x", false),
+            ("package provide lib [version]", false),
+            ("package provide lib \\\n    1.0", false),
+        ] {
+            let text = format!("# é\n{command}\n");
+            let at = u32::try_from(text.find("package").unwrap()).unwrap();
+            let expected = if asks { vec![at] } else { Vec::new() };
+            assert_eq!(Vec::from_iter(questions_in(&text)), expected, "{command}");
+        }
+    }
+
+    #[test]
+    fn a_load_is_readable_if_all_its_names_are_written() {
+        for (text, path, is_readable) in [
+            ("set f [file join $dir pkg.tcl]\nsource $f", "$f", true),
+            ("set f [file dirname $d]/pkg.tcl; source ${f}", "${f}", true),
+            ("set f \"$dir/pkg.tcl\"\nsource $f", "$f", true),
+            ("set f a.tcl\nsource $f\nset f b.tcl\nsource $f", "$f", true),
+            ("foreach f {a.tcl b.tcl} {source $d/$f}", "$d/$f", true),
+            (
+                "foreach f {a b} {source [file join $d $f.tcl]}",
+                "[file join $d $f.tcl]",
+                true,
+            ),
+            ("lmap f {a b} {source $d/$f.tcl}", "$d/$f.tcl", true),
+            ("foreach f {a b} {source $f}", "$f", false),
+            ("foreach f {a b} {source $f.$end}", "$f.$end", false),
+            ("foreach f [list pkg.tcl $other] {source $f}", "$f", false),
+            ("foreach f {a.tcl} {source [pick $f]}", "[pick $f]", false),
+            ("foreach f {a.tcl} {source $plugin}", "$plugin", false),
+            ("set f a.tcl\nforeach f $files {source $f}", "$f", false),
+            ("set f a.tcl\nset f $other\nsource $f", "$f", false),
+            ("set f a.tcl\nproc load {f} {source $f}", "$f", false),
+            ("set f [file join $d $name.tcl]\nsource $f", "$f", false),
+            ("set f [pick a.tcl]\nsource $f", "$f", false),
+            ("puts \"set f a.tcl\"\nsource $f", "$f", false),
+            ("", "[file dirname [info script]]/pkg.tcl", true),
+            ("", "[file normalize [file join $d pkg.tcl]]", true),
+            ("", "[localPath pkg.tcl]", true),
+            ("", "[pick pkg.tcl $other]", false),
+            ("", "[lindex $argv 0]", false),
+        ] {
+            let mut found = WrittenLoads::default();
+            (found.values).insert(String::new(), written_values(text));
+            assert_eq!(found.has_all_names_of("", path), is_readable, "{text}");
+        }
     }
 }

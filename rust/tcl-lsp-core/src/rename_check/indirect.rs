@@ -36,7 +36,7 @@ use super::Finding;
 use super::callers::{
     ALONE, ENSEMBLE, HANDLER, ensembles_of, first, gives_a_new_text, has_methods,
 };
-use super::flow::{Flow, Node};
+use super::flow::{LazyFlow, Node};
 use super::leftovers::{Scan, arguments, is_object_word};
 use super::ordinary::{Cell, PATTERN, traits_of};
 use super::program::{File, Kind, Program, Statement};
@@ -49,7 +49,8 @@ const JOINED: &str = "these parts make the old name";
 
 /// A class or procedure with the name of a method, where the program runs a
 /// name that it got as a method's: `[[self method] new]`.
-pub(super) fn called_by_a_method_name(program: &Program<'_>) -> Option<Finding> {
+pub(super) fn called_by_a_method_name(flow: &LazyFlow<'_, '_>) -> Option<Finding> {
+    let program = flow.program;
     let name = program.target.name.as_str();
     let is_named = match &program.target.kind {
         Kind::Class(_) | Kind::Procedure(_) => is_a_method_name(program, name),
@@ -59,7 +60,7 @@ pub(super) fn called_by_a_method_name(program: &Program<'_>) -> Option<Finding> 
     if !is_named {
         return None;
     }
-    let flow = Flow::of(program);
+    let flow = flow.get();
     let asked = flow.asked.iter().filter(|(file, index, _)| {
         let known = &program.files[*file];
         tells_a_method(known, &known.statements[*index])
