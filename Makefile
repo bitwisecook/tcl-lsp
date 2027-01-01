@@ -1029,7 +1029,7 @@ check-c-api-ownership: ## Verify the C-API ownership/error contract: capi.rs exp
 	@echo "==> Checking C-API ownership contract coverage (offline)"
 	python3 $(ROOT)scripts/check_c_api_ownership.py $(if $(TCL_SOURCE),--tcl-source $(TCL_SOURCE))
 
-xtask-third-party-notices: ## Verify that every part of Tcl has its licence and THIRD-PARTY-NOTICES.txt is current
+xtask-third-party-notices: ## Verify that THIRD-PARTY-NOTICES.txt has the licence of every bundled part
 	@echo "==> Checking the third-party notices"
 	python3 $(ROOT)scripts/release/third_party_notices.py --self-test
 	python3 $(ROOT)scripts/release/third_party_notices.py --check
@@ -2477,7 +2477,7 @@ ZED_LANGS   := $(shell find $(ZED_DIR)/languages -type f 2>/dev/null)
 
 build-editor-zed: $(ZED_ARCHIVE) ## Build Zed extension archive (.zip)
 
-$(ZED_ARCHIVE): $(ZED_DIR)/Cargo.toml $(ZED_DIR)/extension.toml $(ZED_DIR)/LICENSE $(ZED_VERSION_SCRIPT) $(ZED_SRCS) $(ZED_LANGS)
+$(ZED_ARCHIVE): $(ZED_DIR)/Cargo.toml $(ZED_DIR)/extension.toml $(ZED_DIR)/LICENSE $(NOTICES_SRC) $(ZED_VERSION_SCRIPT) $(ZED_SRCS) $(ZED_LANGS)
 	@# A Zed extension is a single cross-platform WASM module, so it cannot
 	@# embed a per-platform native binary. Instead the extension downloads the
 	@# matching `tcl-lsp-server-<triple>` release asset for
@@ -2498,7 +2498,7 @@ $(ZED_ARCHIVE): $(ZED_DIR)/Cargo.toml $(ZED_DIR)/extension.toml $(ZED_DIR)/LICEN
 	@echo "==> Staging Zed extension archive"
 	@rm -rf $(BUILD_DIR)/zed-stage
 	@mkdir -p $(BUILD_DIR)/zed-stage
-	cp $(ZED_DIR)/extension.toml $(ZED_DIR)/LICENSE $(BUILD_DIR)/zed-stage/
+	cp $(ZED_DIR)/extension.toml $(ZED_DIR)/LICENSE $(NOTICES_SRC) $(BUILD_DIR)/zed-stage/
 	cp $(ZED_DIR)/target/wasm32-wasip2/release/tcl_lsp_zed.wasm $(BUILD_DIR)/zed-stage/extension.wasm
 	cp -r $(ZED_DIR)/languages $(BUILD_DIR)/zed-stage/
 	@echo "==> Packaging Zed extension archive"

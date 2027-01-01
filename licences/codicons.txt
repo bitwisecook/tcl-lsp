@@ -1,0 +1,8 @@
+Codicons, the icon font in Monaco Editor
+
+Copyright (c) Microsoft Corporation
+<https://github.com/microsoft/vscode-codicons>
+
+Licensed under the Creative Commons Attribution 4.0 International Public
+License, <https://creativecommons.org/licenses/by/4.0/legalcode>. The font is
+unmodified.

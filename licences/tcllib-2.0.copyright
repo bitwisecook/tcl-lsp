@@ -1,0 +1,91 @@
+Copyright (c) 1995 by Sun Microsystems
+Copyright (c) 1998-2000 by Ajuba Solutions.
+Copyright (C) 1999-2004 Jochen C. Loewer (loewerj@web.de)
+Copyright (c) 2000 by Andreas Kupries
+Copyright (c) 2000-2009,2019 by Andreas Kupries <andreas_kupries@users.sourceforge.net>
+Copyright (c) 2001 by ActiveState Tool Corp.
+Copyright (c) 2001 by Ideogramic ApS and other parties
+Copyright (c) 2001-2009 Andreas Kupries <andreas_kupries@users.sourceforge.net>
+Copyright (c) 2002, Pat Thoyts
+Copyright (c) 2002, Pat Thoyts <patthoyts@users.sourceforge.net>
+Copyright (c) 2002,2003,2004 Arjen Markus
+Copyright (c) 2003, Pat Thoyts <patthoyts@users.sourceforge.net>
+Copyright (c) 2003-2008 Andreas Kupries <andreas_kupries@users.sourceforge.net>
+Copyright (c) 2003-2013 Andreas Kupries <andreas_kupries@users.sourceforge.net>
+Copyright (c) 2003-2019 Andreas Kupries <andreas_kupries@users.sourceforge.net>
+Copyright (c) 2003-2024 Andreas Kupries <andreas_kupries@users.sourceforge.net>
+Copyright (c) 2004 Andreas Kupries <andreas_kupries@users.sourceforge.net>
+Copyright (c) 2004 Arjen Markus <arjenmarkus at users dot sourceforge dot net>
+Copyright (c) 2004 Arjen Markus <arjenmarkus@users.sourceforge.net>
+Copyright (c) 2004 Colin McCormack <coldstore@users.sourceforge.net>
+Copyright (c) 2004 Ed Hume <http://www.hume.com/contact.us.htm>
+Copyright (c) 2004 Jochen Loewer <loewerj@web.de>
+Copyright (c) 2004 Kevn B. Kenny <kennykb@users.sourceforge.net>
+Copyright (c) 2004 Salvatore Sanfilippo <antirez at invece dot org>
+Copyright (C) 2004 Salvatore Sanfilippo <antirez@invece.org>.
+Copyright (c) 2004, Code: Aaron Faupell <afaupell@users.sourceforge.net>
+Copyright (c) 2004, Doc: Andreas Kupries <andreas_kupries@users.sourceforge.net>
+Copyright (c) 2004, Pat Thoyts
+Copyright (c) 2004, Pat Thoyts <patthoyts@users.sourceforge.net>
+Copyright (c) 2004,2005 Kevn B. Kenny <kennykb@users.sourceforge.net>
+Copyright (c) 2004-2005 Colin McCormack <coldstore@users.sourceforge.net>
+Copyright (c) 2004-2005, Code: Aaron Faupell <afaupell@users.sourceforge.net>
+Copyright (c) 2004-2008 Andreas Kupries <andreas_kupries@users.sourceforge.net>
+Copyright (c) 2004-2008 Arjen Markus <arjenmarkus@users.sourceforge.net>
+Copyright (c) 2004-2009, Doc: Andreas Kupries <andreas_kupries@users.sourceforge.net>
+Copyright (c) 2004-2011 Michael Schlenker <mic42@users.sourceforge.net>
+Copyright (c) 2005 Aamer Akhter <aakhter@cisco.com>
+Copyright (c) 2005 Andreas Kupries <andreas_kupries@users.sourceforge.net>
+Copyright (c) 2005 Arjen Markus <arjenmarkus@users.sourceforge.net>
+Copyright (c) 2005 for documentation, Andreas Kupries <andreas_kupries@users.sourceforge.net>
+Copyright (c) 2005, Andreas Kupries <andreas_kupries@users.sourceforge.net>
+Copyright (c) 2005, Colin McCormack <coldstore@users.sourceforge.net>
+Copyright (c) 2005, Pat Thoyts <patthoyts@users.sourceforge.net>
+Copyright (c) 2005-2006 Andreas Kupries <andreas_kupries@users.sourceforge.net>
+Copyright (c) 2005-2006, Aaron Faupell <afaupell@users.sourceforge.net>
+Copyright (c) 2005-2006, Pat Thoyts <patthoyts@users.sourceforge.net>
+Copyright (c) 2005-2011 Andreas Kupries <andreas_kupries@users.sourceforge.net>
+Copyright (c) 2006 Andreas Kupries <andreas_kupries@users.sourceforge.net>
+Copyright (C) 2006 Michael Schlenker (mic42@users.sourceforge.net)
+Copyright (c) 2006 Michael Schlenker <mic42@users.sourceforge.net>
+Copyright (c) 2006-2008 Andreas Kupries <andreas_kupries@users.sourceforge.net>
+Copyright (c) 2006-2009, Aaron Faupell <afaupell@users.sourceforge.net>
+Copyright (c) 2006-2011 Andreas Kupries <andreas_kupries@users.sourceforge.net>
+Copyright (c) 2007 Andreas Kupries <andreas_kupries@users.sourceforge.net>
+Copyright (c) 2007 Kevin B. Kenny <kennykb@acm.org>
+Copyright (c) 2007, Code: Andreas Kupries <andreas_kupries@users.sourceforge.net>
+Copyright (c) 2007-2008 Andreas Kupries <andreas_kupries@users.sourceforge.net>
+Copyright (c) 2007-2012 Andreas Kupries <andreas_kupries@users.sourceforge.net>
+Copyright (c) 2008 Andreas Kupries <andreas_kupries@users.sourceforge.net>
+Copyright (c) 2008 Arjen Markus <arjenmarkus@users.sourceforge.net>
+Copyright (c) 2008 by Alejandro Paz <vidriloco@gmail.com>
+Copyright (c) 2008 Michael Baudin <michael.baudin@sourceforge.net>
+Copyright (c) 2008 Michael Buadin <relaxkmike@users.sourceforge.net>
+Copyright (c) 2008, Andreas Kupries <andreas_kupries@users.sourceforge.net>
+Copyright (c) 2008-2022 Andreas Kupries
+Copyright (c) 2009 Andreas Kupries <andreas_kupries@users.sourceforge.net>
+Copyright (c) 2009, 2019 Andreas Kupries <andreas_kupries@users.sourceforge.net>
+Copyright (c) 2009-2017 Andreas Kupries <andreas_kupries@users.sourceforge.net>
+Copyright (c) 2009-2019 Andreas Kupries <andreas_kupries@users.sourceforge.net>
+Copyright (c) 200?, Colin McCormack, Wub Server Utilities
+Copyright (c) 2010 by Andreas Kupries
+Copyright (c) 2010 by Kevin Kenny
+Copyright (c) 2010, 2011, 2012, 2013, 2021 - 2024 Roy Keene, Andreas Kupries, Ashok P. Nadkarni
+Copyright (c) 2010, by William H. Duquette
+Copyright (c) 2010, Keith Vetter <kvetter@gmail.com>
+Copyright (c) 2011 Andreas Kupries <andreas_kupries@users.sourceforge.net>
+Copyright (c) 2011 Mark Alston <mark at beernut dot com>
+Copyright (c) 2011, Code: Pat Thoyts <patthoyts@users.sourceforge.net>
+Copyright (c) 2012-2014, Andreas Kupries <andreas_kupries@users.sourceforge.net>
+Copyright (C) 2013 Nicola Hall <nicci.hall@gmail.com>
+Copyright (c) 2014 Javi P. <hxm@eggdrop.es>
+Copyright (c) 2015 Sean Woods <yoda@etoyoc.com>
+Copyright (c) 2015-2018 Sean Woods <yoda@etoyoc.com>
+Copyright (c) 2016-2018 Poor Yorick <tk.tcl.core.tcllib@pooryorick.com>
+Copyright (c) 2016-2018 Sean Woods <yoda@etoyoc.com>
+Copyright (c) 2018 Arjen Markus
+Copyright (c) 2018 by Arjen Markus
+Copyright (c) 2019-2024, Detlef Groth <detlef(at)dgroth(dot)de>
+Copyright (c) 2020 by Arjen Markus
+Copyright (c) 2020 by Manfred Rosenberger
+Copyright (c) William H. Duquette, http://www.wjduquette.com/expand

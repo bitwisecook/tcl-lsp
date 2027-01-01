@@ -24,6 +24,10 @@ faster and closer to C Tcl.
   found and renamed, and `tcl test` runs them.
 - **Test panel** for tcltest files in VS Code and JetBrains, and a **BIG-IP
   Profiler** panel in VS Code.
+- **Container images** for x86-64 and arm64 on ghcr.io:
+  `ghcr.io/bitwisecook/tcl-lsp-cli:2.2.8` has only `tcl`, and
+  `ghcr.io/bitwisecook/tcl-lsp-dev:2.2.8` a shell, Tcl 8.6 and 9.0, Tcllib and
+  the three programs. (#2723)
 - `interp cancel`, `array startsearch` and its companions, background error
   handlers, `timerate`, `foreachLine`, `readFile`, `writeFile` and ten more
   `file` subcommands in the bytecode VM, and `classmethod` and `initialise` of
@@ -69,9 +73,10 @@ editors, `tcl` and the MCP server as before. (#3090)
 - The BIG-IP features are built on the published `bigip-*` crates and their
   traffic maps, and read past a lone `"` in an iRule.
 - The Vivado dialect knows `set_property -dict`.
-- Every program, package and container image that contains files from Tcl now
-  carries Tcl's licence. `tcl licences`, `tcl-mcp --licences` and
-  `tcl-lsp-server --licences` print it. (#3802)
+- Every program, package and container image now carries the licence texts of
+  what it bundles: the parts of Tcl and Tcllib, the Rust crates and the web
+  packages. `tcl licences`, `tcl-mcp --licences` and `tcl-lsp-server --licences`
+  print them. (#3802, #3822)
 
 ## Bug fixes
 

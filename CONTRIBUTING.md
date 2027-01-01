@@ -69,7 +69,10 @@ Models used so far: Claude Opus 4.6, Gemini 3.1 Pro, GPT-5.3-Codex.
 - Keep Tcl's notices with everything taken from Tcl: a `license.terms` in each
   vendored directory, and below our header the copyright notices and the path
   of the release's terms (`licences/`) in our own files with a part of Tcl. List
-  such a file in `scripts/release/third_party_notices.py` and run that script.
+  such a file in `scripts/release/third_party_notices.py`.
+- After a change of the dependencies, run
+  `python3 scripts/release/third_party_notices.py`. It collects the licence
+  texts of all that we bundle, and says what to do if one is missing.
 
 ## Code reuse and deduplication
 

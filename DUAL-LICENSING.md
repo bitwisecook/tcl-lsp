@@ -68,6 +68,9 @@ examples include:
   `runtime/rust/include/tcl.h`, and two commands of a test extension
   (`rust/tcl-cshim/tests/c/pkga.c`). Each file has Tcl's copyright notices and
   names the license text of its release in [`licences/`](licences/).
+- **Tcllib manual pages** — passages in command descriptions
+  (`rust/tcl-registry/src/commands/tcllib/`), under
+  [`licences/tcllib-2.0.terms`](licences/tcllib-2.0.terms).
 - **Henry Spencer's Advanced Regular Expression test corpus**
   (`rust/tcl-regex/tests/data/reg.test`) — Copyright © 1998, 1999 Henry
   Spencer; retained verbatim from Tcl's test suite, with Tcl's `license.terms`
@@ -81,8 +84,8 @@ original notice is retained and the origin and nature of modifications are
 indicated — which this project does here and in the engine's documentation.
 
 [`THIRD-PARTY-NOTICES.txt`](THIRD-PARTY-NOTICES.txt) has the copyright notices
-and license terms of the Tcl parts that our programs contain. It goes into
-every package and container image, and `tcl licences`, `tcl-mcp --licences` and
+and license terms of everything that our programs and packages bundle: the parts
+of Tcl and Tcllib, the Rust crates and the web packages. It goes into every package and container image, and `tcl licences`, `tcl-mcp --licences` and
 `tcl-lsp-server --licences` print it.
 
 When a third-party component's license imposes obligations (such as retaining a

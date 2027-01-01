@@ -148,7 +148,7 @@ const COMM_CMDS: &[Row] = &[(
     "comm::comm_send",
     Arity::exact(0),
     &["comm::comm_send"],
-    "Invoking this procedure will substitute the Tk send and winfo interps commands with these equivalents that use ::",
+    "Replaces Tk's `send` and `winfo interps` with versions built on `comm`.",
 )];
 
 /// The `cron` package.
