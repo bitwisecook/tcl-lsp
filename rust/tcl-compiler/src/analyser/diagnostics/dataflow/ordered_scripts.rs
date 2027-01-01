@@ -32,7 +32,8 @@ use tcl_registry::value_transfer::{AnalysisTier, BindingKind, DomainFact, Existe
 use tcl_registry::{
     ArgRole, BodyKind, ClausePlan, ClauseTiming, CommandBindingTransition, CommandRegistry,
     InterpreterScope, IntrinsicId, InvocationArguments, InvocationWord, InvocationWords,
-    ResolvedInvocation, ScriptTiming, SemanticOperationId, StateTransition, Traits,
+    ResolvedInvocation, ScriptTiming, SemanticOperationId, StateTransition, StateTransitions,
+    Traits,
 };
 
 use super::ordered_guards::{Guards, divides_by_zero, spellings_in};
@@ -2960,28 +2961,7 @@ impl Reads<'_> {
         };
         let dispatch_uncertain = facts.dispatch_uncertain;
         let transitions = call.state_transitions();
-        for fact in transitions.facts() {
-            let StateTransition::CommandBinding(binding) = &fact.transition else {
-                continue;
-            };
-            match binding {
-                // The index has those outside the scripts of tests.
-                CommandBindingTransition::Define { name, .. } => {
-                    let name = name.literal().unwrap_or_default();
-                    if !self.guards.defines(name, command.start()) {
-                        let written = self.guards.define_in_script(name, command);
-                        self.defined.extend(written);
-                    }
-                }
-                CommandBindingTransition::Alias { alias, .. } => {
-                    let name = alias.literal().unwrap_or_default();
-                    let words = call.words.arguments();
-                    self.defined
-                        .extend(self.guards.alias_in_script(name, words));
-                }
-                _ => {}
-            }
-        }
+        self.note_definitions(call, &transitions, command);
         let establishes_trace = transitions.facts().iter().any(|fact| {
             crate::command_binding::may_establish_alias_trace(&fact.transition, traits)
         });
@@ -3050,6 +3030,37 @@ impl Reads<'_> {
             }
         }
         self.finish_invocation(call, args, flow, dispatch_uncertain);
+    }
+
+    /// Record the commands that `call`, at `command`, defines.
+    fn note_definitions(
+        &mut self,
+        call: &ResolvedInvocation<'_, '_>,
+        transitions: &StateTransitions,
+        command: Span,
+    ) {
+        for fact in transitions.facts() {
+            let StateTransition::CommandBinding(binding) = &fact.transition else {
+                continue;
+            };
+            match binding {
+                // The index has those outside the scripts of tests.
+                CommandBindingTransition::Define { name, .. } => {
+                    let name = name.literal().unwrap_or_default();
+                    if !self.guards.defines(name, command.start()) {
+                        let written = self.guards.define_in_script(name, command);
+                        self.defined.extend(written);
+                    }
+                }
+                CommandBindingTransition::Alias { alias, .. } => {
+                    let name = alias.literal().unwrap_or_default();
+                    let words = call.words.arguments();
+                    self.defined
+                        .extend(self.guards.alias_in_script(name, words));
+                }
+                _ => {}
+            }
+        }
     }
 
     /// What an `unset` leaves of a variable, which a trace may set again.
