@@ -28,7 +28,7 @@ The check is not limited to builtin commands. It also covers:
 - `interp alias` targets, shifted by any prepended arguments.
 - `rename`d commands, which keep the original's arity — or, if the old name is
   later re-declared as a fresh `proc`, that new declaration's arity.
-- TclOO methods and `forward`s, including `forward NAME my TARGET ?ARG…?`.
+- TclOO methods, class methods and `forward`s, including `forward NAME my TARGET ?ARG…?`.
 - TclOO manufacturer calls (`ClassName new ?args?` / `ClassName create name
   ?args?`), checked against the nearest explicit `constructor` in the class's
   inheritance chain. A class with no `constructor` anywhere in its hierarchy is

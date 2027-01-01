@@ -68,6 +68,8 @@ fn a_member_of_the_class_command_is_none_of_its_objects() {
 fn a_class_command_that_makes_other_objects_stays_silent() {
     for change in [
         "oo::objdefine C method new {} {Y new}",
+        "if 1 {oo::objdefine C method new {} {Y new}}",
+        "oo::class create N {method new {} {Y new}}\nif 1 {oo::objdefine C mixin N}",
         "oo::objdefine C {method f {} {}; forward new Y new}",
         "oo::class create N {method new {} {Y new}}\noo::objdefine C mixin N",
         "oo::class create N {method new {} {Y new}}\noo::objdefine C mixin X N",
@@ -109,7 +111,6 @@ fn an_indirect_definition_stays_silent() {
     for change in [
         "proc h {} {oo::objdefine C method f {} {}}\nh",
         "foreach c {C X} {oo::objdefine $c method f {} {}}",
-        "if {$argc} {oo::objdefine C method f {} {}}",
         "set m X\noo::objdefine C mixin $m",
     ] {
         let code = format!("{change}\n[C new] f");
