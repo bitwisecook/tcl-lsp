@@ -1246,3 +1246,42 @@ fn issue_3688_another_element_is_not_named() {
     let found = findings("T101", source, "tcl8.6");
     assert_eq!(found.len(), 1, "{found:?}");
 }
+
+/// Input that a script reads in another interpreter is followed there.
+#[test]
+fn issue_3747_input_read_in_another_interpreter_is_followed() {
+    let create = "set i [interp create]\n";
+    for (calls, line) in [
+        (
+            "$i eval {set y [gets stdin]}\ninterp eval $i {eval $y}",
+            "3",
+        ),
+        ("interp eval $i {set y [gets stdin]; eval $y}", "2"),
+        ("$i eval {gets stdin y}\n$i eval {if 1 {exec $y}}", "3"),
+        (
+            "$i eval {proc p {} {gets stdin ::y}}\n$i eval {p; eval $y}",
+            "3",
+        ),
+        (
+            "interp create kid; kid eval {gets stdin y}\ninterp eval kid {eval $y}",
+            "3",
+        ),
+    ] {
+        let source = format!("{create}{calls}");
+        let found = findings("T105", &source, "tcl8.6");
+        let found: Vec<_> = found.iter().filter_map(|at| at.split(':').next()).collect();
+        assert_eq!(found, [line], "{source}");
+    }
+    for calls in [
+        "$i eval {set y 1; set z [gets stdin]}\ninterp eval $i {eval $y}",
+        "$i eval {eval $y}\n$i eval {set y [gets stdin]}",
+        "$i eval {set y [gets stdin]}\nset i [interp create]\n$i eval {eval $y}",
+        "set j [interp create]; $i eval {set y [gets stdin]}\n$j eval {eval $y}",
+        "$i eval {set y [gets stdin]}\n$i eval {puts $y; if {$y > 1} {}}",
+        "$i eval {set y [gets stdin]; set y 1}\n$i eval {eval $y}",
+        "$db eval {set y [gets stdin]}\n$db eval {eval $y}",
+    ] {
+        let source = format!("{create}{calls}");
+        assert!(findings("T105", &source, "tcl8.6").is_empty(), "{source}");
+    }
+}

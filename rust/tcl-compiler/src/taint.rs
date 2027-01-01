@@ -114,6 +114,7 @@ use tcl_registry::{ArgRole, BodyInterpreter, CommandRegistry, TaintColourAtom, T
 pub(crate) mod by_name;
 mod checked;
 mod child_interp;
+mod child_scripts;
 pub(crate) mod code_words;
 mod nested;
 mod shared;
@@ -4332,7 +4333,7 @@ fn find_taint_warnings_for_function_with_identities<
     module_traces: crate::compilation_unit::ModuleTraceFacts<'_>,
     identities: &crate::realm::CommandBindingRealm,
 ) -> Vec<TaintWarning> {
-    find_taint_warnings_impl(
+    let mut out = find_taint_warnings_impl(
         &fu.cfg,
         &fu.ssa,
         taints,
@@ -4347,7 +4348,10 @@ fn find_taint_warnings_for_function_with_identities<
             module_traces,
             identities,
         }),
-    )
+    );
+    let in_children = child_scripts::find_child_script_warnings(fu, registry, dialect, &out);
+    out.extend(in_children);
+    out
 }
 
 #[derive(Clone, Copy)]
