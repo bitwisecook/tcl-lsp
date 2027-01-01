@@ -557,20 +557,21 @@ fn unlocatable_member_reference(
         let Some(class_def) = analysis.all_classes.get(class_q) else {
             continue;
         };
-        // Both sides count. The word is load-bearing wherever it was written,
-        // and a `self export X` / `self filter X` left behind breaks the class
-        // command's dispatch of the renamed member exactly as an unwrapped one
-        // breaks an instance's — so the class-side sets have to
-        // be consulted here or the refusal silently stops covering them.
-        let recorded = class_def.exports.contains(target.method)
+        // The word is load-bearing wherever it was written: a `self export X` /
+        // `self filter X` left behind breaks the class command's dispatch of
+        // the renamed member exactly as an unwrapped one breaks an instance's.
+        let sides = crate::references::WordSides::of_member(
+            class_def,
+            target.method,
+            target.is_classmethod,
+        );
+        let on_instances = class_def.exports.contains(target.method)
             || class_def.unexports.contains(target.method)
-            || class_def.class_exports.contains(target.method)
+            || class_def.filters.iter().any(|f| f == target.method);
+        let on_class = class_def.class_exports.contains(target.method)
             || class_def.class_unexports.contains(target.method)
-            || class_def
-                .filters
-                .iter()
-                .chain(class_def.class_filters.iter())
-                .any(|f| f == target.method);
+            || class_def.class_filters.iter().any(|f| f == target.method);
+        let recorded = sides.instance && on_instances || sides.class_object && on_class;
         if !recorded {
             continue;
         }
@@ -580,6 +581,7 @@ fn unlocatable_member_reference(
             analysis,
             class_def,
             target.method,
+            sides,
         )
         .is_empty()
         {

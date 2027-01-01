@@ -4938,6 +4938,7 @@ dependencies = [
  "tcl-lsp-db",
  "tcl-registry",
  "tcl-spectcl",
+ "tcl-syntax",
  "tcl-test-runner",
  "tcl-test-support",
  "tcl-version",

@@ -31,7 +31,9 @@
 //! A comment and a text that is only printed can keep the old name. A name
 //! that the program builds at run time (`"wo$x"`) is not found.
 
+mod callers;
 mod flow;
+mod indirect;
 mod leftovers;
 mod measured;
 mod moved;
@@ -47,6 +49,7 @@ use tcl_lexer::{LineIndex, Span};
 
 use crate::definition::{LspRange, byte_offset_at};
 use crate::rename_safety::RenameRefusal;
+use flow::LazyFlow;
 use program::{Kind, Program};
 
 /// One file of the program and what the rename changes in it.
@@ -186,7 +189,8 @@ pub fn refusal_while(
     goes_on: &dyn Fn() -> bool,
 ) -> Option<RenameRefusal> {
     let program = Program::of(documents, goes_on)?;
-    let steps: [Step<'_>; 20] = [
+    let flow = LazyFlow::of(&program);
+    let steps: [Step<'_>; 31] = [
         &|program| new_name::taken(program, new_name),
         &|program| new_name::changes_export(program, new_name),
         &ordinary::edits_another_name,
@@ -202,11 +206,22 @@ pub fn refusal_while(
         &ordinary::edits_a_call_of_an_ensemble,
         &ordinary::is_listed_beside_a_map,
         &|program| ordinary::pattern_loses_it(program, new_name),
-        &leftovers::find,
+        &callers::handles_a_channel,
+        &callers::written_with_a_backslash,
+        &leftovers::edits_the_other_side,
+        &|_| leftovers::find(&flow),
         &moved::find,
-        &leftovers::uncertain_edit,
-        &|program| ordinary::compared_pattern_loses_it(program, new_name),
-        &measured::find,
+        &|_| leftovers::uncertain_edit(&flow),
+        &|_| ordinary::compared_pattern_loses_it(&flow, new_name),
+        &|_| measured::find(&flow, new_name),
+        &|_| callers::reached_by_a_value(&flow),
+        &|_| callers::shortened_for_an_ensemble(&flow),
+        &indirect::through_a_moved_ensemble,
+        &indirect::behind_an_empty_value,
+        &indirect::for_a_channel_made_elsewhere,
+        &|program| indirect::listed_by_a_pattern(program, new_name),
+        &indirect::joined_from_parts,
+        &|_| indirect::called_by_a_method_name(&flow),
     ];
     let finding = steps
         .into_iter()
@@ -324,6 +339,24 @@ mod tests {
         };
         assert!(checked(1000, &goes_on).is_none());
         assert!(asked.get() < 20, "{}", asked.get());
+    }
+
+    #[test]
+    fn a_check_ends_wherever_it_is_stopped() {
+        let stopped_after = |most: usize| {
+            let asked = std::cell::Cell::new(0);
+            let refusal = checked(100, &|| {
+                asked.set(asked.get() + 1);
+                asked.get() < most
+            });
+            assert!(refusal.is_none());
+            asked.get()
+        };
+        let all = stopped_after(usize::MAX);
+        for most in (1..all).step_by(all / 60) {
+            let asked = stopped_after(most);
+            assert!(asked < most + 60, "{most} {asked}");
+        }
     }
 
     #[test]

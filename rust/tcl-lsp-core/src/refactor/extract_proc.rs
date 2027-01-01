@@ -1644,6 +1644,7 @@ mod tests {
             ("for {set i 0} {$i < 3} {incr i} {", "}"),
             ("foreach j {1 2} {foreach i {a b} {", "}}"),
             ("foreach i {a b c} {if {$i ne {}} {", "}}"),
+            ("set i x\ntime {", "} 2"),
         ] {
             for (selection, prev) in [
                 ("puts $prev$i\nset prev $i", "set prev none\n"),
@@ -1655,6 +1656,27 @@ mod tests {
                     assert!(result.contains("upvar 1 $prevName prev"), "{result}");
                 }
             }
+        }
+    }
+
+    /// Oracle, tclsh 8.6 to 9.1: `$x eq {$q}` compares with the text `$q`.
+    #[test]
+    fn tn_a_braced_operand_reads_no_variable() {
+        for (selection, params) in [
+            ("if {$x eq {$q}} {puts 1}", "{x}"),
+            (
+                "if {[string length $x] == 2 && {a$q} ne $y} {puts 1}",
+                "{x y}",
+            ),
+            ("if {$x eq \"$q\"} {puts 1}", "{q x}"),
+            ("puts [expr {$x in {a $q}}]", "{x}"),
+        ] {
+            let source = format!("set x {{$q}}\nset y 1\n{selection}\n");
+            let result = outcome(&source, selection).unwrap();
+            assert!(
+                result.contains(&format!("proc extracted_proc {params} {{")),
+                "{result}"
+            );
         }
     }
 

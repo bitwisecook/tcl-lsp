@@ -225,7 +225,9 @@ impl Program<'_> {
         !self.is_related(class_q, classes)
             && self.hierarchy.mro_or_self(class_q).iter().any(|class_q| {
                 self.class(class_q).is_some_and(|class| {
-                    let has = |name: &str| class.methods.contains_key(name);
+                    let has = |name: &str| {
+                        class.methods.contains_key(name) || class.class_methods.contains_key(name)
+                    };
                     class.is_computed()
                         || is_option && class.properties.contains_key(name)
                         || !is_option && (has(name) || has("unknown"))

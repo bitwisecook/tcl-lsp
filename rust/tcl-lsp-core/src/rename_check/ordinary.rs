@@ -19,8 +19,7 @@
 //! Procedures, namespaces, and variables that belong to no class.
 
 use tcl_compiler::analyser::{Scope, ScopeKind, VarDef};
-use tcl_compiler::naming::is_dynamic_word;
-use tcl_lexer::{Span, TokenType};
+use tcl_lexer::Span;
 use tcl_registry::{ArgRole, Traits};
 use tcl_syntax::naming::{key_tail, qualify};
 
@@ -36,6 +35,7 @@ mod commands;
 mod elsewhere;
 mod ensembles;
 mod lives;
+mod paths;
 mod patterns;
 
 pub(super) use cells::{UsedFrame, edits_in_an_unknown_frame, variable_named};
@@ -48,7 +48,8 @@ pub(super) use elsewhere::{
 };
 pub(super) use ensembles::{edits_a_call_of_an_ensemble, is_listed_beside_a_map};
 pub(super) use lives::runs_at_another_time;
-pub(super) use patterns::compared_pattern_loses_it;
+pub(super) use paths::PathEnd;
+pub(super) use patterns::{PATTERN, compared_pattern_loses_it};
 
 const FRAME: &str = "this script runs in a frame that is only known when the program runs";
 const PASSED: &str = "a procedure gets this and can use variables of its caller";
@@ -439,7 +440,7 @@ pub(super) fn pattern_loses_it(program: &Program<'_>, new_name: &str) -> Option<
     );
     in_files(program, |file| {
         file.statements.iter().find_map(|statement| {
-            let pattern = statement.command.texts.get(2)?;
+            let pattern = patterns::written_value(file, statement, 2)?;
             let is_export = file
                 .document
                 .analysis
@@ -448,8 +449,6 @@ pub(super) fn pattern_loses_it(program: &Program<'_>, new_name: &str) -> Option<
                 .any(|export| overlap(export.range, statement.command.argv[2].span));
             if is_export && !imports_by_pattern(program, qualified)
                 || !pattern.contains(['*', '?', '['])
-                || statement.command.argv[2].kind == TokenType::Var
-                || is_dynamic_word(pattern) && statement.command.argv[2].kind != TokenType::Str
                 || !traits_of(file, statement).contains(trait_of_kind)
             {
                 return None;
@@ -458,7 +457,7 @@ pub(super) fn pattern_loses_it(program: &Program<'_>, new_name: &str) -> Option<
             let analysis = file.document.analysis;
             let here =
                 namespace_context_at(&analysis.global_scope, at, &analysis.namespace_overrides);
-            let pattern = qualify(&here, pattern);
+            let pattern = qualify(&here, &pattern);
             let finds = |name: &str| tcl_syntax::glob::string_match(&pattern, name);
             (finds(qualified) != finds(&renamed)).then_some(statement.command.argv[2].span)
         })
@@ -466,7 +465,7 @@ pub(super) fn pattern_loses_it(program: &Program<'_>, new_name: &str) -> Option<
     .map(|(file, span)| Finding {
         file,
         span: Some(span),
-        reason: patterns::PATTERN.to_owned(),
+        reason: PATTERN.to_owned(),
     })
 }
 

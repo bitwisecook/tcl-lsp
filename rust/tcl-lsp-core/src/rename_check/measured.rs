@@ -20,28 +20,33 @@
 //! something from its characters, such as its length. No text shows that name,
 //! so the place that computes is what forbids the rename.
 
+use tcl_compiler::naming::is_dynamic_word;
 use tcl_lexer::Span;
+use tcl_registry::ArgRole;
 use tcl_registry::spec::OoContextFact;
 use tcl_registry::traits::Traits;
 use tcl_registry::types::TclType;
+use tcl_syntax::glob::string_match;
+use tcl_syntax::naming::key_tail;
 
 use super::Finding;
-use super::flow::{Flow, Node};
+use super::flow::{Flow, LazyFlow, Node};
 use super::leftovers::{Scan, arguments};
-use super::program::{File, Kind, Program};
+use super::program::{File, Kind, Program, Statement};
 
 const MEASURED: &str = "the program computes something from the characters of the name, which \
                         the language gives it";
 
 /// The first word that computes something from the renamed name.
-pub(super) fn find(program: &Program<'_>) -> Option<Finding> {
+pub(super) fn find(flow: &LazyFlow<'_, '_>, new_name: &str) -> Option<Finding> {
+    let program = flow.program;
     let scans = || program.files.iter().map(|file| Scan { program, file });
     if !scans().any(|scan| scan.file.statements.iter().any(|at| scan.tells_a_name(at))) {
         return None;
     }
-    let flow = Flow::of(program);
+    let flow = flow.get();
     let places = flow.asked.iter().filter_map(|(file, index, start)| {
-        let own = gives_renamed_name(&flow, *file, *index)?;
+        let own = gives_renamed_name(flow, (*file, *index), new_name)?;
         flow.reached([start.clone()])
             .into_iter()
             .filter(|node| own || node != start)
@@ -53,7 +58,11 @@ pub(super) fn find(program: &Program<'_>) -> Option<Finding> {
 
 /// Whether the statement gives the renamed name itself, and not only a list
 /// that can hold it. `None` when it gives no name of the renamed kind.
-fn gives_renamed_name(flow: &Flow<'_, '_>, file: usize, index: usize) -> Option<bool> {
+fn gives_renamed_name(
+    flow: &Flow<'_, '_>,
+    (file, index): (usize, usize),
+    new_name: &str,
+) -> Option<bool> {
     let program = flow.program;
     let known = &program.files[file];
     let statement = &known.statements[index];
@@ -80,9 +89,32 @@ fn gives_renamed_name(flow: &Flow<'_, '_>, file: usize, index: usize) -> Option<
             });
             (!is_other).then_some(true)
         }
-        Kind::Class(_) => Some(!spec.traits.contains(Traits::TCLOO_INTROSPECTION)),
+        Kind::Class(class) => {
+            let scan = Scan {
+                program,
+                file: known,
+            };
+            (!looks_up_others(&scan, statement, [key_tail(class), new_name]))
+                .then(|| !spec.traits.contains(Traits::TCLOO_INTROSPECTION))
+        }
         _ => None,
     }
+}
+
+/// Whether the command finds no command with one of `names`: it looks for other
+/// ones, as `info commands ::app::_*` does.
+fn looks_up_others(scan: &Scan<'_, '_>, statement: &Statement, names: [&str; 2]) -> bool {
+    let words = 1..statement.command.argv.len();
+    let mut probes =
+        words.filter(|word| scan.has_role(statement, *word, &[ArgRole::CommandNameProbe]));
+    let Some(pattern) = probes.next().map(|word| Scan::word(statement, word)) else {
+        return false;
+    };
+    !is_dynamic_word(pattern)
+        && !pattern.contains('\\')
+        && !names
+            .iter()
+            .any(|name| string_match(key_tail(pattern), name))
 }
 
 /// The word, if the command makes a number or a truth value from its

@@ -19,6 +19,8 @@
 //! The places where a rename leaves the old name and the program can still
 //! run it or use it as a name.
 
+use tcl_compiler::analyser::class_hierarchy::resolve_written_class_name;
+use tcl_compiler::analyser::types::is_computed_class_name;
 use tcl_compiler::naming::is_dynamic_word;
 use tcl_lexer::{Span, TokenType};
 
@@ -27,7 +29,7 @@ use tcl_registry::hooks::InlineCodegenHookId;
 use tcl_registry::types::TclType;
 use tcl_registry::{ArgRole, Traits};
 
-use super::flow::Flow;
+use super::flow::LazyFlow;
 use super::new_name::lists_members;
 use super::program::{Definition, Family, File, Kind, Program, Statement, Variable};
 use super::{Finding, word_places};
@@ -43,6 +45,9 @@ pub(super) enum Verdict {
     /// It can only matter if the frame of the renamed local variable takes a
     /// name or a call from a value.
     TextForTheFrame,
+    /// It can only matter if the program puts it behind a namespace and calls
+    /// the path: `app::$name`.
+    TextForAPath,
     /// It can only matter if the program compares it with the names it has.
     Case,
     /// The program runs it or looks it up, for this reason.
@@ -57,6 +62,8 @@ pub(super) const RUN: &str = "the old name stands in a text that the program run
 pub(super) const NAMES: &str = "the old name stands here as a name that the program looks up";
 const CALLS: &str = "nothing proves that this call reaches another method";
 const DEFINES: &str = "this statement names the method too, and the rename does not change it";
+const OTHER_SIDE: &str = "the class and its instances each have a method of this name, and this \
+                          statement names the other one";
 pub(super) const VARIABLE: &str =
     "this place can name the same variable, and the rename does not change it";
 pub(super) const COMPUTED: &str = "the old name stands in a text, and the program takes names or calls from \
@@ -73,8 +80,8 @@ pub(super) const CODE: [ArgRole; 4] = [
 ];
 
 /// The first place that forbids the rename.
-pub(super) fn find(program: &Program<'_>) -> Option<Finding> {
-    let mut flow = None;
+pub(super) fn find(flow: &LazyFlow<'_, '_>) -> Option<Finding> {
+    let program = flow.program;
     program.files.iter().enumerate().find_map(|(index, file)| {
         let scan = Scan { program, file };
         let mut lists = None;
@@ -82,7 +89,7 @@ pub(super) fn find(program: &Program<'_>) -> Option<Finding> {
             let reason = match scan.verdict(&place) {
                 Verdict::Harmless => {
                     let (object, offset) = scan.object_before(&place)?;
-                    let flow = flow.get_or_insert_with(|| Flow::of(program));
+                    let flow = flow.get();
                     let can_be_own = flow.is_own_again && object.starts_with(['$', '[']);
                     if !can_be_own && flow.is_certain(index, object, offset) {
                         return None;
@@ -91,12 +98,16 @@ pub(super) fn find(program: &Program<'_>) -> Option<Finding> {
                 }
                 Verdict::Used(reason) => reason,
                 Verdict::Case => flow
-                    .get_or_insert_with(|| Flow::of(program))
+                    .get()
                     .is_compared_with_names(index, place.span.start())
                     .then_some(LISTED)?,
                 Verdict::TextForTheFrame => flow
-                    .get_or_insert_with(|| Flow::of(program))
+                    .get()
                     .reaches_the_frame(index, place.span.start())
+                    .then_some(COMPUTED)?,
+                Verdict::TextForAPath => flow
+                    .get()
+                    .reaches_a_path(index, place.span.start())
                     .then_some(COMPUTED)?,
                 Verdict::Text => {
                     // A list of the program's names can be compared with it.
@@ -104,7 +115,7 @@ pub(super) fn find(program: &Program<'_>) -> Option<Finding> {
                         let mut statements = file.statements.iter();
                         statements.any(|statement| lists_members(file, statement))
                     });
-                    let flow = flow.get_or_insert_with(|| Flow::of(program));
+                    let flow = flow.get();
                     let at = place.span.start();
                     if compared || flow.reaches_use(index, at) {
                         COMPUTED
@@ -124,9 +135,36 @@ pub(super) fn find(program: &Program<'_>) -> Option<Finding> {
     })
 }
 
+/// A word of a class definition that the rename changes, although it names the
+/// method of the same name on the other side of the class.
+pub(super) fn edits_the_other_side(program: &Program<'_>) -> Option<Finding> {
+    let Kind::Method(family) = &program.target.kind else {
+        return None;
+    };
+    program.files.iter().enumerate().find_map(|(index, file)| {
+        let scan = Scan { program, file };
+        let mut edits = file.edits.iter().take_while(|_| program.goes_on());
+        let edit = edits.find(|edit| {
+            file.statement_at(edit.start())
+                .and_then(|(statement, word)| {
+                    let definition = statement.definition.as_ref()?;
+                    (Scan::word(statement, word) == program.target.name)
+                        .then(|| scan.is_on_the_other_side(family, definition))
+                })
+                .unwrap_or(false)
+        })?;
+        Some(Finding {
+            file: index,
+            span: Some(*edit),
+            reason: OTHER_SIDE.to_owned(),
+        })
+    })
+}
+
 /// A call that the rename changes, on an object that can be another one than
 /// the renamed method's.
-pub(super) fn uncertain_edit(program: &Program<'_>) -> Option<Finding> {
+pub(super) fn uncertain_edit(flow: &LazyFlow<'_, '_>) -> Option<Finding> {
+    let program = flow.program;
     let (classes, reason) = match &program.target.kind {
         Kind::Method(family) => (&family.classes, UNCERTAIN),
         Kind::Property(classes) => (classes, UNCERTAIN_OPTION),
@@ -135,7 +173,6 @@ pub(super) fn uncertain_edit(program: &Program<'_>) -> Option<Finding> {
     let has_other_answers = program.has_other_answers();
     let is_replaced = program.replaces_an_object();
     let is_run_alone = program.has_empty_results() && program.is_command(&program.target.name);
-    let mut flow = None;
     program.files.iter().enumerate().find_map(|(index, file)| {
         let scan = Scan { program, file };
         let mut edits = file.edits.iter().take_while(|_| program.goes_on());
@@ -155,7 +192,7 @@ pub(super) fn uncertain_edit(program: &Program<'_>) -> Option<Finding> {
                     ))
                 })
                 .is_some_and(|(object, offset, can_be_other)| {
-                    let flow = flow.get_or_insert_with(|| Flow::of(program));
+                    let flow = flow.get();
                     if !can_be_other {
                         return !flow.holds_objects(index, object, offset);
                     }
@@ -192,6 +229,13 @@ pub(super) struct Place<'a> {
     pub(super) whole: bool,
 }
 
+/// Whether the first letter of `name` belongs to a backslash at the end of
+/// `before`, as in `\name`: Tcl puts a line end and `ame` there.
+fn starts_in_an_escape(before: &str, name: &str) -> bool {
+    let backslashes = before.len() - before.trim_end_matches('\\').len();
+    backslashes % 2 == 1 && name.starts_with(['a', 'b', 'f', 'n', 'r', 't', 'v'])
+}
+
 #[derive(Clone, Copy)]
 pub(super) struct Scan<'p, 'a> {
     pub(super) program: &'p Program<'a>,
@@ -211,6 +255,10 @@ impl<'p> Scan<'p, '_> {
                 return None;
             }
             let (statement, index) = file.statement_at(start)?;
+            let is_replaced = statement.command.argv[index].kind != TokenType::Str;
+            if is_replaced && starts_in_an_escape(&source[..at], name) {
+                return None;
+            }
             let whole = statement
                 .command
                 .texts
@@ -1089,6 +1137,57 @@ impl<'p> Scan<'p, '_> {
             })
     }
 
+    /// Whether an instance method of the family is a method of the class itself,
+    /// which has no method of that name of its own.
+    fn class_object_gets_it(&self, family: &Family, class_q: &str) -> bool {
+        let name = &self.program.target.name;
+        let has_its_own = self
+            .program
+            .class(class_q)
+            .is_some_and(|class| class.class_methods.contains_key(name));
+        !has_its_own
+            && (self.class_object_has_one_of(class_q, &family.classes)
+                || self.is_made_by_one_of(class_q, &family.classes))
+    }
+
+    /// Whether the class itself, as an object, is an instance of one of
+    /// `classes` (`M create C {…}`), or of a class that nothing declares.
+    fn is_made_by_one_of(&self, class_q: &str, classes: &[String]) -> bool {
+        self.program.files.iter().any(|file| {
+            let document = file.document;
+            let Some(class) = document.analysis.all_classes.get(class_q) else {
+                return false;
+            };
+            if document.registry.get(&class.metaclass).is_some() {
+                return false;
+            }
+            resolve_written_class_name(&class.metaclass, &self.program.hierarchy.classes)
+                .is_none_or(|metaclass| self.program.is_related(&metaclass, classes))
+        })
+    }
+
+    /// Whether a definition acts on the side of its class that does not have
+    /// the renamed method: `self export m` for a method of the instances,
+    /// `export m` for a method that only the class itself has.
+    fn is_on_the_other_side(&self, family: &Family, definition: &Definition) -> bool {
+        let Some(class_q) = definition.class_q.as_ref() else {
+            return false;
+        };
+        if family.object.is_some() || family.bucket == definition.side {
+            return false;
+        }
+        if definition.side == MethodBucket::Class {
+            return !self.class_object_gets_it(family, class_q);
+        }
+        let mut declared = family
+            .classes
+            .iter()
+            .filter_map(|class| self.program.class(class))
+            .filter_map(|class| class.class_methods.get(&self.program.target.name))
+            .peekable();
+        declared.peek().is_some() && declared.all(|method| method.is_self_method)
+    }
+
     fn method_in_definition(
         &self,
         family: &Family,
@@ -1104,14 +1203,20 @@ impl<'p> Scan<'p, '_> {
         if !place.whole && !self.is_element(place) {
             return Verdict::Harmless;
         }
+        // `oo::define $class` can define each class.
+        let is_computed = |class: &String| is_computed_class_name(class);
         let concerns_family = || {
-            definition
-                .class_q
-                .as_ref()
-                .is_none_or(|class| self.program.is_related(class, &family.classes))
+            definition.class_q.as_ref().is_none_or(|class| {
+                self.program.is_related(class, &family.classes)
+                    || is_computed(class)
+                    || family.classes.iter().any(is_computed)
+                    || family.bucket == MethodBucket::Instance
+                        && definition.side == MethodBucket::Class
+                        && self.class_object_gets_it(family, class)
+            })
         };
         let used = |reason| {
-            if concerns_family() {
+            if concerns_family() && !self.is_on_the_other_side(family, definition) {
                 Verdict::Used(reason)
             } else {
                 Verdict::Harmless
@@ -1141,6 +1246,14 @@ impl<'p> Scan<'p, '_> {
                 } else {
                     Verdict::Text
                 }
+            }
+            // `self deletemethod m` acts on a method that the class itself
+            // declares, never on one that it gets.
+            MemberEffect::Retraction
+                if family.bucket == MethodBucket::Instance
+                    && definition.side == MethodBucket::Class =>
+            {
+                Verdict::Harmless
             }
             MemberEffect::Retraction | MemberEffect::Visibility => used(DEFINES),
             _ if member.all_args_ref == Some(MemberRefKind::Method) => used(DEFINES),
@@ -1209,7 +1322,8 @@ impl<'p> Scan<'p, '_> {
         if let Some(definition) = &place.statement.definition {
             let names = definition
                 .member
-                .is_some_and(|member| member.all_args_ref == Some(MemberRefKind::Class));
+                .is_some_and(|member| member.all_args_ref == Some(MemberRefKind::Class))
+                || definition.passes(&place.statement.command, place.index);
             return if names {
                 Verdict::Used(NAMES)
             } else {
