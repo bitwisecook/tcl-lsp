@@ -326,7 +326,7 @@ impl Load<'_> {
         if let Some((namespace, body)) = self.namespace_body(call, &args) {
             return self.script(body, &namespace, depth + 1);
         }
-        if self.leaves_commands_alone(call, &args) {
+        if leaves_commands_alone(registry, call, &args) {
             return Flow::Continues;
         }
         self.known.clear();
@@ -337,7 +337,7 @@ impl Load<'_> {
     /// else than the class or object it has to.
     fn object_operand(&mut self, call: &Call<'_>, args: &[&str]) {
         let copies = || {
-            self.command_changes(call, args)
+            command_changes(self.registry, call, args)
                 .facts()
                 .iter()
                 .any(|fact| {
@@ -392,52 +392,9 @@ impl Load<'_> {
         Some((call.qualified(args[at]), Span::new(start, end)))
     }
 
-    /// Whether a registered command runs no script and changes no command.
-    fn leaves_commands_alone(&self, call: &Call<'_>, args: &[&str]) -> bool {
-        let registry = self.registry;
-        let runs_code = registry.get(call.head).is_none_or(|spec| {
-            spec.traits
-                .intersects(Traits::DYNAMIC_EVAL_BODY.union(Traits::LOADS_EXTERNAL_UNIT))
-        }) || [
-            ArgRole::Body,
-            ArgRole::LambdaLiteral,
-            ArgRole::CommandPrefix,
-        ]
-        .into_iter()
-        .any(|role| {
-            !registry
-                .arg_indices_for_role(call.head, args, role)
-                .is_empty()
-        }) || registry
-            .arg_indices_for_role(call.head, args, ArgRole::Expr)
-            .into_iter()
-            .any(|at| args[at].contains('['));
-        if runs_code {
-            return false;
-        }
-        self.command_changes(call, args).command_resolution_impact()
-            == CommandResolutionImpact::None
-    }
-
-    /// What the registry says the call does to the commands of the program.
-    fn command_changes(&self, call: &Call<'_>, args: &[&str]) -> StateTransitions {
-        let words: Vec<InvocationWord<'_>> = args
-            .iter()
-            .enumerate()
-            .map(|(at, word)| {
-                if call.computed(at) {
-                    InvocationWord::Dynamic
-                } else {
-                    InvocationWord::Literal(word)
-                }
-            })
-            .collect();
-        crate::alias::invocation_transitions(self.registry, call.head, &words)
-    }
-
     /// The name of the procedure that the call defines, and does nothing else.
     fn defined_procedure(&self, call: &Call<'_>, args: &[&str]) -> Option<String> {
-        let changes = self.command_changes(call, args);
+        let changes = command_changes(self.registry, call, args);
         let mut bindings = changes
             .facts()
             .iter()
@@ -786,12 +743,58 @@ pub(super) fn is_braced(source: &str, token: Token) -> bool {
     source.as_bytes().get(token.span.start() as usize) == Some(&b'{')
 }
 
+/// Whether a registered command runs no script and changes no command.
+pub(super) fn leaves_commands_alone(
+    registry: &CommandRegistry,
+    call: &Call<'_>,
+    args: &[&str],
+) -> bool {
+    let runs_code = registry.get(call.head).is_none_or(|spec| {
+        spec.traits
+            .intersects(Traits::DYNAMIC_EVAL_BODY.union(Traits::LOADS_EXTERNAL_UNIT))
+    }) || [
+        ArgRole::Body,
+        ArgRole::LambdaLiteral,
+        ArgRole::CommandPrefix,
+    ]
+    .into_iter()
+    .any(|role| {
+        !registry
+            .arg_indices_for_role(call.head, args, role)
+            .is_empty()
+    }) || registry
+        .arg_indices_for_role(call.head, args, ArgRole::Expr)
+        .into_iter()
+        .any(|at| args[at].contains('['));
+    if runs_code {
+        return false;
+    }
+    command_changes(registry, call, args).command_resolution_impact()
+        == CommandResolutionImpact::None
+}
+
+/// What the registry says the call does to the commands of the program.
+fn command_changes(registry: &CommandRegistry, call: &Call<'_>, args: &[&str]) -> StateTransitions {
+    let words: Vec<InvocationWord<'_>> = args
+        .iter()
+        .enumerate()
+        .map(|(at, word)| {
+            if call.computed(at) {
+                InvocationWord::Dynamic
+            } else {
+                InvocationWord::Literal(word)
+            }
+        })
+        .collect();
+    crate::alias::invocation_transitions(registry, call.head, &words)
+}
+
 /// One command of the load, with its words apart from the head.
-struct Call<'a> {
-    head: &'a str,
-    words: &'a [String],
-    tokens: &'a [Token],
-    namespace: &'a str,
+pub(super) struct Call<'a> {
+    pub(super) head: &'a str,
+    pub(super) words: &'a [String],
+    pub(super) tokens: &'a [Token],
+    pub(super) namespace: &'a str,
 }
 
 impl Call<'_> {

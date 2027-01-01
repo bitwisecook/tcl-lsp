@@ -3878,6 +3878,7 @@ impl Analyser {
         self.emit_w159_nothing_to_call_next();
         self.emit_tcloo_load_errors();
         self.flush_ctor_arity_diagnostics();
+        self.emit_destroyed_object_calls();
         self.flush_next_arity_diagnostics();
         self.emit_missing_package_require_diagnostics(&diag_registry);
         // Q8's assistance half. Disjoint from W120 by construction — that

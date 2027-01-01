@@ -24,7 +24,7 @@
 
 use crate::analyser::Analyser;
 
-const CODES: [&str; 6] = ["E002", "E003", "W001", "W161", "W308", "W315"];
+const CODES: [&str; 7] = ["E002", "E003", "W001", "W128", "W161", "W308", "W315"];
 const BOTH: &[&str] = &["tcl8.6", "tcl9.0", "tcl9.1"];
 const NINE: &[&str] = &["tcl9.0", "tcl9.1"];
 
@@ -387,5 +387,47 @@ fn a_method_that_a_helper_names() {
         "proc callback args {}\noo::class create C {method m {} {::callback nope}}\n[C new] m\n",
     ] {
         silent(source, NINE);
+    }
+}
+
+const DESTROYED: &[&str] = &[
+    "set o [A new]\n$o destroy\n$o m\n",
+    "set o [A new]\n$o m\n$o destroy\nputs [$o m]\n",
+    "set o [A create a]\n$o destroy\nset x 1\nputs $x\n$o m\n",
+    "set o [A new]\n${o} destroy\n$o m\n",
+    "proc p {} {\n  set o [A new]\n  $o destroy\n  return [$o m]\n}\np\n",
+    "oo::class create B {method run {} {set o [A new]; $o destroy; $o m}}\n[B new] run\n",
+    "set p [A new]\nset o [A new]\n$o destroy\n$p m\nset o [A new]\n$o destroy\n$o m\n",
+];
+
+const NOT_DESTROYED: &[&str] = &[
+    "set o [A new]\n$o destroy\nset o [A new]\n$o m\n",
+    "set o [A new]\n$o destroy\nlassign [list [A new]] o\n$o m\n",
+    "set o [A new]\nset q $o\n$o destroy\nproc $q {m} {}\n$o m\n",
+    "proc again {} {set ::o [A new]}\nset o [A new]\n$o destroy\nagain\n$o m\n",
+    "oo::define A destructor {set ::o [B new]}\noo::class create B {method m {} {}}\nset o [A new]\n$o destroy\n$o m\n",
+    "oo::define A destructor {upvar 1 o v; set v [B new]}\noo::class create B {method m {} {}}\nproc p {} {set o [A new]; $o destroy; $o m}\np\n",
+    "oo::define A method destroy {} {}\nset o [A new]\n$o destroy\n$o m\n",
+    "oo::class create M {method destroy {} {}}\noo::define A mixin M\nset o [A new]\n$o destroy\n$o m\n",
+    "set o [A new]\noo::objdefine $o method destroy {} {}\n$o destroy\n$o m\n",
+    "oo::define A constructor {} {oo::objdefine [self] method destroy {} {}}\nset o [A new]\n$o destroy\n$o m\n",
+    "proc unknown args {}\nset o [A new]\n$o destroy\n$o m\n",
+    "trace add variable o read {apply {args {set ::o [A new]}}}\nset o [A new]\n$o destroy\n$o m\n",
+    "set o [A new]\nif {[catch {$o destroy}]} {puts x}\n",
+    "set o [A new]\n$o destroy\nif {[info commands $o] ne {}} {$o m}\n",
+    "set o [A new]\nif {0} {$o destroy}\n$o m\n",
+    "set o [A new]\n$o destroy\nputs $o\n",
+    "proc p {} {set o [A new]; $o destroy; return; $o m}\np\n",
+    "oo::class create B {variable o\nconstructor {} {set o [A new]}\nmethod run {} {$o destroy; my again; $o m}\nmethod again {} {set o [A new]}}\n[B new] run\n",
+];
+
+#[test]
+fn a_method_after_the_object_was_destroyed() {
+    let class = "oo::class create A {method m {} {return 1}}\n";
+    for program in DESTROYED {
+        reports(&format!("{class}{program}"), BOTH, "W128", "$o");
+    }
+    for program in NOT_DESTROYED {
+        silent(&format!("{class}{program}"), BOTH);
     }
 }

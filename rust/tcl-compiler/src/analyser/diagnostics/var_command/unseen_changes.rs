@@ -108,16 +108,12 @@ impl Analyser {
                 .is_some_and(|spec| spec.traits.contains(Traits::BUILDS_SELF_METHOD_PREFIX))
     }
 
-    /// Whether `method` runs its own body, or a command that is certainly
-    /// known and takes no options.
-    pub(super) fn runs_a_certain_target(&self, method: &MethodDef) -> bool {
-        let Some((target, prepended)) = &method.forward_target else {
-            return true;
-        };
-        let Some(registry) = self.registry.as_deref() else {
-            return false;
-        };
-        let looks_elsewhere = self.result.command_invocations.iter().any(|call| {
+    /// Whether the document changes where a command name is looked up.
+    pub(in crate::analyser::diagnostics) fn looks_commands_up_elsewhere(
+        &self,
+        registry: &CommandRegistry,
+    ) -> bool {
+        self.result.command_invocations.iter().any(|call| {
             let word = call
                 .subcommand_word
                 .and_then(|word| self.source.get(word.start() as usize..word.end() as usize));
@@ -127,8 +123,19 @@ impl Analyser {
                 .and_then(|(spec, word)| spec.resolve_subcommand(word))
                 .and_then(|sub| sub.state_transitions)
                 .is_some_and(|changes| changes.may_touch(StateTransitionDomain::CommandResolution))
-        });
-        if looks_elsewhere {
+        })
+    }
+
+    /// Whether `method` runs its own body, or a command that is certainly
+    /// known and takes no options.
+    pub(super) fn runs_a_certain_target(&self, method: &MethodDef) -> bool {
+        let Some((target, prepended)) = &method.forward_target else {
+            return true;
+        };
+        let Some(registry) = self.registry.as_deref() else {
+            return false;
+        };
+        if self.looks_commands_up_elsewhere(registry) {
             return false;
         }
         let bare = target.trim_start_matches("::");

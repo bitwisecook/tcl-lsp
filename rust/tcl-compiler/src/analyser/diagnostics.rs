@@ -111,6 +111,7 @@ pub(in crate::analyser) use usage::{BodyPosition, W110Anchor};
 mod const_dispatch;
 mod dataflow;
 mod delivered;
+mod destroyed_object;
 pub(in crate::analyser) mod helpers;
 mod interp_existence;
 mod irules_advisory;
