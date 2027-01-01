@@ -1802,6 +1802,9 @@ impl DocumentStore {
         let indexed = doc.publication.indexed() && doc.indexed_revision == doc.revision;
         let mut closes = self.unread_closes();
         closes.count += 1;
+        if doc.outside_index() {
+            return;
+        }
         closes.files.push(UnreadClose {
             uri: uri.clone(),
             text: doc.text,
@@ -60794,6 +60797,37 @@ proc p {} {
             assert_eq!(line_in_main(rename().await.unwrap()), line);
             assert!(move_library().await.unwrap().is_some());
         }
+    }
+
+    #[tokio::test]
+    async fn a_view_that_is_closed_stays_out_of_the_workspace() {
+        let backend = test_backend();
+        let view = Uri::from_str("file:///old/main.tcl").unwrap();
+        let text = "proc work {} {}\nwork\n";
+        let doc = DocumentState::new(text.to_owned(), "tcl8.6".to_owned()).with_view_only(true);
+        backend
+            .documents
+            .lock("test")
+            .await
+            .insert(view.clone(), doc);
+        backend
+            .db_set_source(&view, text, "tcl8.6".to_owned())
+            .await;
+        let before = backend.settled_workspace().await;
+        let disk_read = backend.workspace_scan_gate.lock().await;
+        let close = backend.did_close(DidCloseTextDocumentParams {
+            text_document: TextDocumentIdentifier { uri: view.clone() },
+        });
+        tokio::join!(close, async {
+            while backend.documents.unread_closes().count == 0 {
+                tokio::task::yield_now().await;
+            }
+            let settled = backend.settled_workspace().await;
+            assert!(!settled.index.contains_document(view.as_str()));
+            assert_eq!(backend.edits_still_hold(&before).await, Ok(false));
+            assert_eq!(backend.edits_still_hold(&settled).await, Ok(true));
+            drop(disk_read);
+        });
     }
 
     /// Another program changes a closed file, and the editor hasn't said so.
