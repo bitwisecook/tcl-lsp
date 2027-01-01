@@ -2218,6 +2218,10 @@ impl CompileService for CachedBodyCompileService {
         target: tcl_vm::ScriptCompileTarget<'_>,
         profile: &'static tcl_dialect::DialectProfile,
     ) -> Result<Self::Module, tcl_vm::CompileError> {
+        let target = tcl_vm::ScriptCompileTarget {
+            procedures: tcl_vm::ProcedureCompilation::WithScript,
+            ..target
+        };
         self.inner
             .compile_script_for_profile(target, profile)
             .map(|module| self.inject(module))

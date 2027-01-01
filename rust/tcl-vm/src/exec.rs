@@ -36,7 +36,9 @@ use tcl_bytecode::{
 use tcl_cmd_core::string::CaseMode;
 use tcl_cmd_core::{CmdError, VarLookup, VarMiss, VarOp};
 use tcl_registry::usage::CompiledCall;
-use tcl_runtime_api::{Code, CommandEvaluation, Completion, FatalTail, ScriptCompileTarget};
+use tcl_runtime_api::{
+    Code, CommandEvaluation, Completion, FatalTail, ProcedureCompilation, ScriptCompileTarget,
+};
 use tcl_syntax::expr::{BinOp, UnaryOp};
 
 use crate::arity::Rewrite;
@@ -1631,6 +1633,7 @@ impl Vm {
                 source: &module.source,
                 namespace: &namespace,
                 evaluation: CommandEvaluation::Compiled,
+                procedures: ProcedureCompilation::AtFirstCall,
             }) {
                 Ok(module) => Some(module),
                 Err(error) => return crate::command::completion_from_tcl_error(error),
@@ -3922,6 +3925,7 @@ impl Vm {
                     source: &instr.source_cmd_text,
                     namespace: &instr.source_command_namespace,
                     evaluation: instr.evaluation,
+                    procedures: ProcedureCompilation::AtFirstCall,
                 }) {
                     Ok(asm) => asm,
                     Err(error) => {
@@ -4179,6 +4183,7 @@ impl Vm {
                             source: &instr.source_cmd_text,
                             namespace: &instr.source_command_namespace,
                             evaluation: instr.evaluation,
+                            procedures: ProcedureCompilation::AtFirstCall,
                         }) {
                             Ok(asm) => asm,
                             Err(error) => {

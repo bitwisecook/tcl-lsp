@@ -1,0 +1,170 @@
+==== 8.4 file ====
+top 6
+swapped 2 1
+exists 0 1
+linked 11
+global 12 24
+loop 7 5
+items {a 0 b 0 c 0}
+outer {2 2} {2 2}
+created {0 made}
+created_at_top made
+with {7 0} {8 1}
+element 3 3
+1 two {} {shape 1}
+1 2 {3 4} {shape 1 2 3 4}
+1 {wrong # args: should be "shape a ?b? args"}
+{a b args} {list $a $b $args [info level 0]} 1 two
+==== 8.4 stdin ====
+top 6
+swapped 2 1
+exists 0 1
+linked 11
+global 12 24
+loop 7 5
+items {a 0 b 0 c 0}
+outer {2 2} {2 2}
+created {0 made}
+created_at_top made
+with {7 0} {8 1}
+element 3 3
+1 two {} {shape 1}
+1 2 {3 4} {shape 1 2 3 4}
+1 {wrong # args: should be "shape a ?b? args"}
+{a b args} {list $a $b $args [info level 0]} 1 two
+==== 8.5 file ====
+top 6
+swapped 2 1
+exists 0 1
+linked 11
+global 12 24
+loop 7 5
+items {a 0 b 0 c 0}
+outer {2 2} {2 2}
+created {0 made}
+created_at_top made
+with {7 0} {8 1}
+element 3 3
+1 two {} {shape 1}
+1 2 {3 4} {shape 1 2 3 4}
+1 {wrong # args: should be "shape a ?b? ..."}
+{a b args} {list $a $b $args [info level 0]} 1 two
+==== 8.5 stdin ====
+top 6
+swapped 2 1
+exists 0 1
+linked 11
+global 12 24
+loop 7 5
+items {a 0 b 0 c 0}
+outer {2 2} {2 2}
+created {0 made}
+created_at_top made
+with {7 0} {8 1}
+element 3 3
+1 two {} {shape 1}
+1 2 {3 4} {shape 1 2 3 4}
+1 {wrong # args: should be "shape a ?b? ..."}
+{a b args} {list $a $b $args [info level 0]} 1 two
+==== 8.6 file ====
+top 6
+swapped 2 1
+exists 0 1
+linked 11
+global 12 24
+loop 7 5
+items {a 0 b 0 c 0}
+outer {2 2} {2 2}
+created {0 made}
+created_at_top made
+with {7 0} {8 1}
+element 3 3
+1 two {} {shape 1}
+1 2 {3 4} {shape 1 2 3 4}
+1 {wrong # args: should be "shape a ?b? ?arg ...?"}
+{a b args} {list $a $b $args [info level 0]} 1 two
+==== 8.6 stdin ====
+top 6
+swapped 2 1
+exists 0 1
+linked 11
+global 12 24
+loop 7 5
+items {a 0 b 0 c 0}
+outer {2 2} {2 2}
+created {0 made}
+created_at_top made
+with {7 0} {8 1}
+element 3 3
+1 two {} {shape 1}
+1 2 {3 4} {shape 1 2 3 4}
+1 {wrong # args: should be "shape a ?b? ?arg ...?"}
+{a b args} {list $a $b $args [info level 0]} 1 two
+==== 9.0 file ====
+top 6
+swapped 2 1
+exists 0 1
+linked 11
+global 12 24
+loop 7 5
+items {a 0 b 0 c 0}
+outer {2 2} {2 2}
+created {0 made}
+created_at_top made
+with {7 0} {8 1}
+element 3 3
+1 two {} {shape 1}
+1 2 {3 4} {shape 1 2 3 4}
+1 {wrong # args: should be "shape a ?b? ?arg ...?"}
+{a b args} {list $a $b $args [info level 0]} 1 two
+==== 9.0 stdin ====
+top 6
+swapped 2 1
+exists 0 1
+linked 11
+global 12 24
+loop 7 5
+items {a 0 b 0 c 0}
+outer {2 2} {2 2}
+created {0 made}
+created_at_top made
+with {7 0} {8 1}
+element 3 3
+1 two {} {shape 1}
+1 2 {3 4} {shape 1 2 3 4}
+1 {wrong # args: should be "shape a ?b? ?arg ...?"}
+{a b args} {list $a $b $args [info level 0]} 1 two
+==== 9.1 file ====
+top 6
+swapped 2 1
+exists 0 1
+linked 11
+global 12 24
+loop 7 5
+items {a 0 b 0 c 0}
+outer {2 2} {2 2}
+created {0 made}
+created_at_top made
+with {7 0} {8 1}
+element 3 3
+1 two {} {shape 1}
+1 2 {3 4} {shape 1 2 3 4}
+1 {wrong # args: should be "shape a ?b? ?arg ...?"}
+{a b args} {list $a $b $args [info level 0]} 1 two
+==== 9.1 stdin ====
+top 6
+swapped 2 1
+exists 0 1
+linked 11
+global 12 24
+loop 7 5
+items {a 0 b 0 c 0}
+outer {2 2} {2 2}
+created {0 made}
+created_at_top made
+with {7 0} {8 1}
+element 3 3
+1 two {} {shape 1}
+1 2 {3 4} {shape 1 2 3 4}
+1 {wrong # args: should be "shape a ?b? ?arg ...?"}
+{a b args} {list $a $b $args [info level 0]} 1 two

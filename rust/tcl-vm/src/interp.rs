@@ -31,6 +31,7 @@ mod object_vars;
 
 use std::cell::{Cell, RefCell};
 use std::collections::{BTreeSet, HashMap, HashSet};
+use std::hash::{Hash, Hasher};
 use std::io::{self, Write};
 use std::rc::{Rc, Weak};
 use std::sync::Arc;
@@ -57,9 +58,9 @@ use tcl_runtime_api::{
     ArrayElementRead, ArrayInvalidation, ArrayReadFailure, ArrayReadMiss, ArrayTarget,
     ArtefactIdentityManifest, Code, CommandEvaluation, CommandId, Commands, CompileService,
     CompileUnit, Completion, FatalTail, FileCompileInput, FrameId, FrameLinkOrigin, Frames,
-    Introspect, Namespaces, NsId, ProcInfo, ProcParam, ProcedureCompileTarget, ProcedureDispatch,
-    Procs, ROOT_NS, RegisteredBacking, Rung, RuntimeContext, ScriptCommandPlan,
-    ScriptCompileTarget, Traces, VarId, VarStore, VarUnsetError,
+    Introspect, Namespaces, NsId, ProcInfo, ProcParam, ProcedureCompilation,
+    ProcedureCompileTarget, ProcedureDispatch, Procs, ROOT_NS, RegisteredBacking, Rung,
+    RuntimeContext, ScriptCommandPlan, ScriptCompileTarget, Traces, VarId, VarStore, VarUnsetError,
 };
 use tcl_syntax::expr::{eval, parser::parse_expr_for_profile};
 use tcl_syntax::text::TclText;
@@ -1023,6 +1024,10 @@ struct ScriptCaches {
     refusals: Recent<(String, CompileUnit), Option<FatalTail>>,
     /// Where each script stops parsing ([`Vm::script_command_plan`]).
     plans: Recent<String, Rc<ScriptCommandPlan>>,
+    /// Procedure bodies compiled at a first call, by the hash of what they
+    /// depend on. A body is kept once it comes back, as in a loop that defines
+    /// its procedure on every pass; `None` marks one seen once.
+    bodies: Recent<u64, Option<Rc<FirstCallBody>>>,
     /// The literal objects of the stdin chunks `tclsh`'s history still
     /// keeps ([`Vm::record_history`]).
     history: std::collections::VecDeque<Rc<crate::compiled::LiteralValues>>,
@@ -1035,6 +1040,36 @@ impl ScriptCaches {
         self.plain.clear();
         self.refusals.clear();
         self.plans.clear();
+        self.bodies.clear();
+    }
+}
+
+/// A compiled procedure body and what it depends on beside the profile.
+struct FirstCallBody {
+    namespace: String,
+    parameters: Vec<String>,
+    source: String,
+    unit: CompiledUnit,
+}
+
+impl FirstCallBody {
+    fn hash(proc: &ProcDef, source: &str) -> u64 {
+        let mut hasher = std::hash::DefaultHasher::new();
+        proc.namespace.hash(&mut hasher);
+        for parameter in &proc.params {
+            parameter.name.hash(&mut hasher);
+        }
+        source.hash(&mut hasher);
+        hasher.finish()
+    }
+
+    fn serves(&self, proc: &ProcDef, source: &str) -> bool {
+        self.source == source
+            && self.namespace == proc.namespace
+            && self
+                .parameters
+                .iter()
+                .eq(proc.params.iter().map(|parameter| &parameter.name))
     }
 }
 
@@ -11982,6 +12017,7 @@ impl Vm {
                     source: src,
                     namespace,
                     evaluation: CommandEvaluation::Compiled,
+                    procedures: ProcedureCompilation::AtFirstCall,
                 },
                 self.pin.profile,
             )
@@ -12173,15 +12209,46 @@ impl Vm {
             || !bindings_match
             || (proc.body.command_epoch != want_epoch && proc.body.asm.plain_command_dispatch);
         if needs_compile {
-            fresh.body = self.prepare_procedure_body(
-                None,
-                &proc.params,
-                &proc.namespace,
-                &proc.body_src.to_str(),
-            )?;
+            fresh.body = match proc.body.compiler {
+                CompilerProvenance::Deferred(_) => self.first_call_body(&proc)?,
+                _ => self.prepare_procedure_body(
+                    None,
+                    &proc.params,
+                    &proc.namespace,
+                    &proc.body_src.to_str(),
+                )?,
+            };
         }
         fresh.body.command_epoch = want_epoch;
         Ok(Rc::new(fresh))
+    }
+
+    /// The body of a procedure that has not run since it was defined. An equal
+    /// body that ran before serves again while what it assumes still holds.
+    fn first_call_body(&mut self, proc: &ProcDef) -> Result<CompiledUnit, TclError> {
+        let source = proc.body_src.to_str();
+        if self.requires_plain_command_dispatch() {
+            return self.prepare_procedure_body(None, &proc.params, &proc.namespace, &source);
+        }
+        let hash = FirstCallBody::hash(proc, &source);
+        let seen = self.script_caches.bodies.get(&hash);
+        if let Some(Some(body)) = &seen
+            && body.serves(proc, &source)
+            && self.function_command_bindings_match(&body.unit.asm, body.unit.manifest.as_deref())
+        {
+            return Ok(body.unit.clone());
+        }
+        let unit = self.prepare_procedure_body(None, &proc.params, &proc.namespace, &source)?;
+        let kept = (seen.is_some() && !unit.asm.plain_command_dispatch).then(|| {
+            Rc::new(FirstCallBody {
+                namespace: proc.namespace.clone(),
+                parameters: proc.params.iter().map(|p| p.name.clone()).collect(),
+                source: source.to_string(),
+                unit: unit.clone(),
+            })
+        });
+        self.script_caches.bodies.insert(hash, kept);
+        Ok(unit)
     }
 
     /// Refresh a stored procedure and memoise it in the command domain from
@@ -15971,6 +16038,7 @@ impl Vm {
             source: src,
             namespace,
             evaluation,
+            procedures: ProcedureCompilation::AtFirstCall,
         };
         if plain {
             return self.compile_plain_cached_module(target, file);
@@ -16552,6 +16620,7 @@ impl Vm {
             source: src,
             namespace,
             evaluation,
+            procedures: ProcedureCompilation::AtFirstCall,
         };
         let module = self.compiler.as_ref()?.restore_file_for_profile(
             target,

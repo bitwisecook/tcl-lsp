@@ -169,6 +169,18 @@ model. The full exception state is a **return-options dictionary** with keys:
   compiles, and evaluates `eval`/`uplevel` scripts and the script file's
   commands directly, as 8.4 does. From 8.5 a compile procedure that cannot
   compile a command leaves it to run.
+- C compiles a procedure body at its first call, and so does the bytecode
+  VM: it asks its compile service for a script with
+  `ProcedureCompilation::AtFirstCall`. A faulty body therefore fails at the
+  call, and a body sees the commands of its first call. The script's own
+  module knows nothing of the bodies (`ir::Module::procedure_compilation`), so
+  its analysis takes a call as able to run any code: write or trace any
+  variable, move any command, return any code. A module that an artefact
+  store keeps for later runs still holds its procedures
+  (`ProcedureCompilation::WithScript`), as does every module the analyser
+  and the other compile targets build. A definition that runs again with the
+  same text takes the body it compiled before (`ScriptCaches::bodies`) while
+  that body's command bindings still hold.
 
 **Therefore the runtime must know, at every unwinding step: the command string,
 its source line, and (for procs) the proc name + the body-relative line.** That
