@@ -36,13 +36,15 @@ use super::program::{Family, File, Kind, Program, Statement};
 use crate::definition::MethodBucket;
 use crate::member_sites::contains;
 
-const HANDLER: &str = "Tcl calls the method by this name, because the object handles a channel";
+pub(super) const HANDLER: &str =
+    "Tcl calls the method by this name, because the object handles a channel";
 const ESCAPED: &str = "this word is the old name, written with a backslash";
 const BUILT: &str = "this calls a method of the renamed one's class whose name is computed";
-const ENSEMBLE: &str = "this can call the procedure through an ensemble whose name is a value";
-const ALONE: &str = "this calls the procedure if the words in front of it are empty";
+pub(super) const ENSEMBLE: &str =
+    "this can call the procedure through an ensemble whose name is a value";
+pub(super) const ALONE: &str = "this calls the procedure if the words in front of it are empty";
 
-fn first(
+pub(super) fn first(
     program: &Program<'_>,
     reason: &str,
     word: impl Fn(&Scan<'_, '_>, &Statement) -> Option<usize>,
@@ -88,7 +90,7 @@ pub(super) fn handles_a_channel(program: &Program<'_>) -> Option<Finding> {
     })
 }
 
-fn has_methods(program: &Program<'_>, family: &Family, names: &[&str]) -> bool {
+pub(super) fn has_methods(program: &Program<'_>, family: &Family, names: &[&str]) -> bool {
     let mut classes = program.hierarchy.classes.iter();
     classes.any(|(class_q, class)| {
         program.is_related(class_q, &family.classes)
@@ -273,16 +275,19 @@ fn puts_together(scan: &Scan<'_, '_>, statement: &Statement, word: usize) -> boo
     let command = &statement.command;
     let (kind, text) = (command.argv[word].kind, Scan::word(statement, word));
     let is_mixed = is_dynamic_word(text) && kind != TokenType::Str && !is_object_word(kind);
-    let spec = scan.file.document.registry.get(command.name());
-    let gives_a_new_text = spec.is_some_and(|spec| {
+    is_mixed || word > 0 && gives_a_new_text(scan, statement)
+}
+
+pub(super) fn gives_a_new_text(scan: &Scan<'_, '_>, statement: &Statement) -> bool {
+    let spec = scan.file.document.registry.get(statement.command.name());
+    spec.is_some_and(|spec| {
         let operation = spec.resolve_subcommand(Scan::word(statement, 1));
         let is_pure =
             spec.traits.contains(Traits::PURE) || operation.is_some_and(|operation| operation.pure);
         let result = spec.return_type_for_call(&arguments(statement));
         spec.lowering_hook == Some(LoweringHookId::AppendOrLappend)
             || is_pure && result == Some(TclType::String)
-    });
-    is_mixed || word > 0 && gives_a_new_text
+    })
 }
 
 fn makes_an_object(scan: &Scan<'_, '_>, statement: &Statement, family: &Family) -> bool {
@@ -294,8 +299,7 @@ fn makes_an_object(scan: &Scan<'_, '_>, statement: &Statement, family: &Family) 
         })
 }
 
-/// `$o name`, where `o` can hold the name of an ensemble of the procedure, or
-/// nothing.
+/// `$o name`, where `o` can hold the name of an ensemble of the procedure.
 fn calls_through_a_value(program: &Program<'_>, command: &str) -> Option<Finding> {
     let is_kept = |scan: &Scan<'_, '_>, statement: &Statement| {
         let called = statement.command.argv.get(1);
@@ -318,16 +322,7 @@ fn calls_through_a_value(program: &Program<'_>, command: &str) -> Option<Finding
         let mut names = Scan::word(statement, word).split_whitespace();
         names.any(|name| ensembles.contains(&key_tail(name)))
     });
-    let through = called_by(program, &named, ENSEMBLE, is_kept);
-    through.or_else(|| {
-        let empty = reached_from(&flow, |_, statement, word| {
-            matches!(Scan::word(statement, word), "" | "{}")
-        });
-        called_by(program, &empty, ALONE, |scan, statement| {
-            let expands = statement.command.expand_word.as_ref();
-            expands.is_some_and(|words| words.first() == Some(&true)) && is_kept(scan, statement)
-        })
-    })
+    called_by(program, &named, ENSEMBLE, is_kept)
 }
 
 /// The last name parts of the ensembles that can call `command`.

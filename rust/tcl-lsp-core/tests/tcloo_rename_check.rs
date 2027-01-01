@@ -1229,3 +1229,103 @@ fn a_method_name_put_together_in_the_call() {
         changes(&format!("{class}{call}\n"), "speak", "fresh");
     }
 }
+
+#[test]
+fn a_class_that_a_method_finds_by_its_own_name() {
+    let class = "oo::class create |speak {method hi {} {return hi}}\n";
+    let methods = [
+        "method speak {{a 1}} {[[self method] new] hi}; method go {} {my speak 2}",
+        "method speak {} {[[lindex [info level 0] 1] new] hi}",
+        "method speak {} {}; method f args {set c [lindex [self target] 1]; $c new}; filter f",
+        "method unknown {c args} {[$c new] hi}; method go {} {my speak}",
+        "forward speak mk speak",
+    ];
+    for members in methods {
+        let program = format!("{class}oo::class create C {{{members}}}\n");
+        refused(&program, "fresh", "line 2");
+    }
+    let harmless =
+        "oo::class create C {method speak {} {return [self method]}; method go {} {my speak}}\n";
+    assert!(renamed(&format!("{class}{harmless}"), "fresh").is_ok());
+}
+
+#[test]
+fn a_method_whose_own_name_is_used_as_a_class() {
+    let refusal_of = |body: &str| {
+        let source = format!(
+            "oo::class create speak {{}}\noo::class create C {{\nmethod speak {{}} {{{body}}}\n}}\n"
+        );
+        let documents = [RenamedDocument {
+            uri: "file:///main.tcl",
+            source: &source,
+            dialect: tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
+            analysis: &Analyser::new().analyse(&source, "tcl9.0").clone(),
+            edits: vec![LspRange {
+                start_line: 2,
+                start_character: 7,
+                end_line: 2,
+                end_character: 12,
+            }],
+        }];
+        refusal(&documents, "fresh").map(|refusal| refusal.reason)
+    };
+    for body in ["[self method] new", "set c [self method]; $c new"] {
+        let reason = refusal_of(body).expect(body);
+        assert!(reason.contains("main.tcl, line 3"), "{reason}");
+    }
+    assert_eq!(refusal_of("return [self method]"), None);
+}
+
+#[test]
+fn a_channel_that_a_value_makes() {
+    let class = "oo::class create H {method |initialize {c m} {return {initialize finalize watch write}}; method finalize c {}; method watch {c e} {}; method write {c d} {}}\n";
+    for call in [
+        "set cc {chan create write}; {*}$cc [H new]",
+        "set cc [list chan create write [H new]]; {*}$cc",
+        "interp alias {} mkc {} chan create; mkc write [H new]",
+        "chan $sub write [H new]",
+    ] {
+        refused(&format!("{class}{call}\n"), "fresh", "channel");
+    }
+    for call in ["set cc {list a}; {*}$cc [H new]", "chan close stdin"] {
+        assert!(
+            renamed(&format!("{class}{call}\n"), "fresh").is_ok(),
+            "{call}"
+        );
+    }
+}
+
+#[test]
+fn a_class_that_takes_the_name_of_an_alias_in_a_branch() {
+    let classes = "oo::class create A {method |sum {} {return a}}\noo::class create B {method sum {} {return b}}\ninterp alias {} S {} A\n";
+    for branch in [
+        "if {$x} {rename B S}",
+        "proc swap {} {rename S {}; rename B S}\nif {$x} swap",
+    ] {
+        refused(
+            &format!("{classes}{branch}\n[S new] sum\n"),
+            "fresh",
+            "line 3",
+        );
+    }
+}
+
+#[test]
+fn an_instance_variable_that_a_method_lists_by_a_pattern() {
+    let program = |call: &str| {
+        format!(
+            "oo::class create C {{\n variable |cnt\n constructor {{}} {{set cnt 1}}\n method ls {{}} {{{call}}}\n}}\n"
+        )
+    };
+    for call in [
+        "info vars t*",
+        "info vars c*",
+        "info object vars [self] t*",
+        "namespace eval [self namespace] {info vars t*}",
+    ] {
+        refused(&program(call), "tab", "line 4");
+    }
+    for call in ["info vars q*", "info vars"] {
+        assert!(renamed(&program(call), "tab").is_ok(), "{call}");
+    }
+}

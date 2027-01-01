@@ -300,6 +300,10 @@ pub(super) struct Flow<'p, 'a> {
     /// The procedures and methods that a later definition replaces.
     pub(super) replaced: HashSet<Scope>,
     pub(super) replaced_names: HashSet<&'p str>,
+    /// The first parameters of the handlers for unknown methods.
+    undefined: Vec<Node>,
+    /// What gets the call that made the frame of a method.
+    own_calls: Vec<Node>,
     /// What gets the name of a method or a class from the language.
     told: Vec<Node>,
     /// The same, with the file and the statement that asks for it.
@@ -352,6 +356,8 @@ impl<'p, 'a> Flow<'p, 'a> {
             edges: HashMap::new(),
             replaced: HashSet::new(),
             replaced_names: HashSet::new(),
+            undefined: Vec::new(),
+            own_calls: Vec::new(),
             told: Vec::new(),
             asked: Vec::new(),
             used: HashSet::new(),
@@ -400,7 +406,18 @@ impl<'p, 'a> Flow<'p, 'a> {
         let names: Vec<Node> = names
             .filter_map(|method| self.parameters(method).next())
             .collect();
-        self.told.extend(names);
+        self.told.extend(names.clone());
+        self.undefined = names;
+    }
+
+    /// What gets the name of a method that an object doesn't have.
+    pub(super) fn undefined_methods(&self) -> impl Iterator<Item = Node> {
+        self.undefined.iter().cloned()
+    }
+
+    /// What gets a call of a method with its name: `info level 0`.
+    pub(super) fn calls_of_methods(&self) -> impl Iterator<Item = Node> {
+        self.own_calls.iter().cloned()
     }
 
     /// `$o $m`, where not every value of `o` has the class that is known.
@@ -1497,6 +1514,9 @@ impl<'p, 'a> Flow<'p, 'a> {
                 self.add(Node::AnyVariable, result.clone());
             }
             if gives_a_call {
+                if self.methods.iter().any(|method| method.scope == scope) {
+                    self.own_calls.push(result.clone());
+                }
                 let callables = self.procedures.values().flatten().chain(&self.methods);
                 let is_own = args.get(1) == Some(&"0");
                 let words: Vec<Node> = callables

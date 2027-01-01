@@ -54,13 +54,26 @@ const TRANSFORM_HANDLER_METHODS: &[&str] = &[
 ];
 
 impl crate::CommandRegistry {
+    /// The methods that Tcl calls on the handlers of channels, one set for
+    /// each kind of handler.
+    #[must_use]
+    pub fn handler_method_sets(&self) -> [&'static [&'static str]; 2] {
+        [CHANNEL_HANDLER_METHODS, TRANSFORM_HANDLER_METHODS]
+    }
+
+    /// Whether some subcommand of `name` takes the handler of a channel.
+    #[must_use]
+    pub fn takes_a_handler(&self, name: &str) -> bool {
+        self.get(name).is_some_and(|spec| spec.name == "chan")
+    }
+
     /// The first words that Tcl itself puts behind the command prefix of
     /// `name args…`. An object that is the whole prefix needs them as methods.
     #[must_use]
     pub fn handler_methods(&self, name: &str, args: &[&str]) -> &'static [&'static str] {
         let operation = self
             .get(name)
-            .filter(|spec| spec.name == "chan")
+            .filter(|_| self.takes_a_handler(name))
             .zip(args.first())
             .and_then(|(spec, word)| spec.resolve_subcommand(word));
         match operation.map(|operation| operation.name) {

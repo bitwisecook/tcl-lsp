@@ -38,7 +38,7 @@ use tcl_syntax::naming::key_tail;
 use super::RenamedDocument;
 use super::leftovers::CODE;
 use super::ordinary::Cell;
-use crate::definition::{MethodBucket, byte_offset_at};
+use crate::definition::{MethodBucket, byte_offset_at, is_self_dispatch_keyword};
 use crate::instance_variables::Holder;
 use crate::member_sites::Document;
 
@@ -182,6 +182,24 @@ pub(super) struct Definition {
     /// nothing proves it.
     pub(super) class_q: Option<String>,
     pub(super) side: MethodBucket,
+}
+
+impl Definition {
+    /// Whether the word is an argument that a forwarded method gives to its
+    /// command: `forward m cmd word`, but not the method in `forward m my word`.
+    pub(super) fn passes(&self, command: &SegmentedCommand, word: usize) -> bool {
+        let Some(MemberEffect::Forward { prefix_slot, .. }) =
+            self.member.map(|member| member.effect)
+        else {
+            return false;
+        };
+        let prefix = self.at + 1 + usize::from(prefix_slot);
+        let calls_itself = command
+            .texts
+            .get(prefix)
+            .is_some_and(|head| is_self_dispatch_keyword(head));
+        word > prefix && !(calls_itself && word == prefix + 1)
+    }
 }
 
 /// What a rename changes the name of.

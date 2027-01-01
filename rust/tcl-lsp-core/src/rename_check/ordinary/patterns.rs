@@ -33,7 +33,7 @@ use tcl_registry::patterns::PatternType;
 use tcl_syntax::case_list::{CaseListShape, split_case_list};
 use tcl_syntax::glob::string_match;
 
-pub(super) const PATTERN: &str = "this pattern finds only one of the two names";
+pub(in crate::rename_check) const PATTERN: &str = "this pattern finds only one of the two names";
 
 /// The patterns that `statement` compares a value with, each with the index of
 /// its word.
