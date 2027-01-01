@@ -130,3 +130,5 @@
 3844	Rename breaks a program that calls a procedure through a built name (`cmd_$c`) without a word
 3845	Rename of a method takes seconds in some Tcllib modules, and a loader that can't be read still causes needless refusals
 3846	Rename damages a closed file that changes on disk while the rename runs
+3847	Warnings of a file with an unclosed brace change back and forth at every edit
+3848	The runtime parity test uses up the memory of a machine that grants 200 GB

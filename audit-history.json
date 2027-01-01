@@ -8130,5 +8130,19 @@
     "title": "Rename damages a closed file that changes on disk while the rename runs",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3846",
     "added_after_initial_inventory": true
+  },
+  {
+    "number": 3847,
+    "state": "open",
+    "title": "Warnings of a file with an unclosed brace change back and forth at every edit",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3847",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3848,
+    "state": "open",
+    "title": "The runtime parity test uses up the memory of a machine that grants 200 GB",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3848",
+    "added_after_initial_inventory": true
   }
 ]
