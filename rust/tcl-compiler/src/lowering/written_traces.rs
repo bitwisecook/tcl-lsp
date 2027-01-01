@@ -122,31 +122,8 @@ impl Scan<'_, '_> {
                 } else {
                     continue;
                 };
-                let count = args
-                    .first()
-                    .and_then(|sub| tracer.resolve_subcommand(sub))
-                    .map_or(INSTALLATION_WORDS, |sub| {
-                        INSTALLATION_WORDS.min(usize::from(sub.arity.max) + 1)
-                    });
-                let args: Vec<String> = args
-                    .iter()
-                    .map(String::as_str)
-                    // The words a script adds to a list are not in the source.
-                    .chain(std::iter::repeat(COMPUTED_WORD))
-                    .take(count)
-                    .map(|word| {
-                        if word.contains('\\') {
-                            COMPUTED_WORD
-                        } else {
-                            word
-                        }
-                    })
-                    .map(str::to_owned)
-                    .collect();
-                if trace_transitions(tracer.name, &args, self.registry)
-                    .iter()
-                    .any(|it| matches!(it, TraceTransition::Remove { .. }))
-                {
+                let args = completed(tracer, args);
+                if removes_a_trace(tracer, &args, self.registry) {
                     continue;
                 }
                 populate_execution_trace_facts(tracer.name, &args, self.module, self.registry);
@@ -154,6 +131,43 @@ impl Scan<'_, '_> {
             }
         }
     }
+}
+
+/// The words of a call of `tracer`, with a computed word for each one that the
+/// source leaves out or escapes.
+fn completed(tracer: &CommandSpec, args: &[String]) -> Vec<String> {
+    let count = args
+        .first()
+        .and_then(|sub| tracer.resolve_subcommand(sub))
+        .map_or(INSTALLATION_WORDS, |sub| {
+            INSTALLATION_WORDS.min(usize::from(sub.arity.max) + 1)
+        });
+    args.iter()
+        .map(String::as_str)
+        // The words a script adds to a list are not in the source.
+        .chain(std::iter::repeat(COMPUTED_WORD))
+        .take(count)
+        .map(|word| {
+            if word.contains('\\') {
+                COMPUTED_WORD
+            } else {
+                word
+            }
+        })
+        .map(str::to_owned)
+        .collect()
+}
+
+/// Whether this call of `tracer` ends a trace. An expanded word
+/// (`trace remove variable $n {*}$info`) stands for the words left out.
+pub(super) fn removes_a_trace(
+    tracer: &CommandSpec,
+    args: &[String],
+    registry: &CommandRegistry,
+) -> bool {
+    trace_transitions(tracer.name, &completed(tracer, args), registry)
+        .iter()
+        .any(|it| matches!(it, TraceTransition::Remove { .. }))
 }
 
 /// The few words `sub` takes first (`add variable`), which no other command is
