@@ -1,0 +1,17 @@
+== p10f46
+alone | opened [[('E100', 0, 19)]] published [('E100', 0, 19)]
+   own edit 0 [[('E100', 0, 19)], [('E002', 0, 0), ('E100', 0, 5)]] published [('E002', 0, 0), ('E100', 0, 5)]
+   own edit 1 [[('E100', 0, 19)]] published [('E100', 0, 19)]
+   own edit 2 [[('E100', 0, 19)], [('E002', 0, 0), ('E100', 0, 5)]] published [('E002', 0, 0), ('E100', 0, 5)]
+   own edit 3 [[('E100', 0, 19)]] published [('E100', 0, 19)]
+== v227
+alone | opened [[('E100', 0, 19)]] published [('E100', 0, 19)]
+   own edit 0 [[('E100', 0, 19)], [('E002', 0, 0), ('E100', 0, 5)]] published [('E002', 0, 0), ('E100', 0, 5)]
+   own edit 1 [[('E100', 0, 19)]] published [('E100', 0, 19)]
+   own edit 2 [[('E100', 0, 19)], [('E002', 0, 0), ('E100', 0, 5)]] published [('E002', 0, 0), ('E100', 0, 5)]
+   own edit 3 [[('E100', 0, 19)]] published [('E100', 0, 19)]
+text:
+proc ::n::setup {} {
+    } n.sub] ; # {}
+proc ::n::start {cookie} {
+

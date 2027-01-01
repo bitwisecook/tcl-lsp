@@ -1,0 +1,4 @@
+persist {'root': '/tmp/r/xdg13203/tcl-lsp/index', 'disabled': False, 'databases': [], 'enabled': True, 'lastScan': {'restored': 0, 'analysed': 3, 'viewsRestored': 0, 'viewsAnalysed': 0, 'saved': None, 'elapsedMs': 1332, 'rebuild': False, 'readStatus': 'missing', 'packageDiscoveryRestored': False, 'misses': {'Absent': 3}}, 'limits': {'maxPendingRows': 16384, 'maxBuilds': 3, 'maxWorkspaceDatabases': 64, 'maxWorkspaceMib': 512, 'maxLibraryDatabases': 32, 'maxLibraryMib': 256, 'maxArtifactDatabases': 256, 'maxArtifactMib': 256}}
+start ["noop0 W123 Unknown command 'churnnoop0'. The call widens the variables ", "noop1 W123 Unknown command 'churnnoop1'. The call widens the variables ", "noop2 W123 Unknown command 'churnnoop2'. The call widens the variables "]
+{('new', 'finished'): 5, ('new', 'cancelled, packs reloaded'): 8, ('new', 'reported'): 3} reload takes [0.55, 0.81, 1.04, 0.93, 0.8]
+cancelled 11 finished 5 lasting faults 0

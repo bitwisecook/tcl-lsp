@@ -1,0 +1,99 @@
+users of badcheck ['valtype/ean13.tcl', 'valtype/iban.tcl', 'valtype/isbn.tcl', 'valtype/luhn.tcl', 'valtype/luhn5.tcl', 'valtype/valtype.tcl', 'valtype/verhoeff.tcl']
+first references 151.8 s 8
+rename alone 24.2 s {'luhn5.tcl': 1, 'ean13.tcl': 1, 'iban.tcl': 1, 'isbn.tcl': 2, 'valtype.tcl': 2, 'luhn.tcl': 1, 'verhoeff.tcl': 1}
+again 2.6 s
+0 disk after 0.3 s, answer 2.9 s later: right (9 places in 7 files) 
+1 disk after 2.1 s, answer 0.6 s later: OLD PLACES ['verhoeff.tcl'] (9 places in 7 files) 
+2 disk after 1.9 s, answer 1.3 s later: OLD PLACES ['verhoeff.tcl'] (9 places in 7 files) 
+3 close after 0.6 s, answer 3.6 s later: right (9 places in 7 files) 
+4 place after 1.2 s, answer 0.2 s later: refused -32801 the workspace changed while the rename was computed
+5 user after 1.1 s, answer 4.5 s later: right (9 places in 7 files) 
+6 disk after 1.6 s, answer 1.5 s later: OLD PLACES ['verhoeff.tcl'] (9 places in 7 files) 
+7 disk after 1.9 s, answer 1.4 s later: OLD PLACES ['verhoeff.tcl'] (9 places in 7 files) 
+8 disk after 0.2 s, answer 3.1 s later: right (9 places in 7 files) 
+9 close after 0.1 s, answer 3.6 s later: right (9 places in 7 files) 
+10 place after 2.0 s, answer 1.3 s later: refused -32801 the workspace changed while the rename was computed
+11 user after 1.0 s, answer 4.7 s later: right (9 places in 7 files) 
+12 disk after 1.8 s, answer 1.5 s later: OLD PLACES ['verhoeff.tcl'] (9 places in 7 files) 
+13 disk after 0.0 s, answer 3.6 s later: right (9 places in 7 files) 
+14 disk after 1.1 s, answer 1.5 s later: OLD PLACES ['verhoeff.tcl'] (9 places in 7 files) 
+15 close after 1.7 s, answer 4.2 s later: right (9 places in 7 files) 
+16 place after 0.6 s, answer 0.3 s later: refused -32801 the workspace changed while the rename was computed
+17 user after 2.3 s, answer 3.3 s later: right (9 places in 7 files) 
+18 disk after 2.2 s, answer 1.4 s later: OLD PLACES ['verhoeff.tcl'] (9 places in 7 files) 
+19 disk after 0.1 s, answer 3.5 s later: right (9 places in 7 files) 
+20 disk after 0.1 s, answer 3.9 s later: right (9 places in 7 files) 
+21 close after 1.3 s, answer 4.6 s later: right (9 places in 7 files) 
+22 place after 2.3 s, answer 0.7 s later: refused -32801 the workspace changed while the rename was computed
+23 user after 0.9 s, answer 4.7 s later: right (9 places in 7 files) 
+24 disk after 0.5 s, answer 2.8 s later: right (9 places in 7 files) 
+25 disk after 1.0 s, answer 1.8 s later: OLD PLACES ['verhoeff.tcl'] (9 places in 7 files) 
+26 disk after 0.1 s, answer 3.7 s later: right (9 places in 7 files) 
+27 close after 0.5 s, answer 4.0 s later: right (9 places in 7 files) 
+28 place after 1.1 s, answer 0.4 s later: refused -32801 the workspace changed while the rename was computed
+29 user after 1.2 s, answer 4.4 s later: right (9 places in 7 files) 
+30 disk after 0.6 s, answer 2.7 s later: right (9 places in 7 files) 
+31 disk after 0.6 s, answer 2.7 s later: right (9 places in 7 files) 
+32 disk after 0.5 s, answer 2.8 s later: right (9 places in 7 files) 
+33 close after 1.1 s, answer 4.8 s later: right (9 places in 7 files) 
+34 place after 0.7 s, answer 0.2 s later: refused -32801 the workspace changed while the rename was computed
+35 user after 0.1 s, answer 3.1 s later: right (9 places in 7 files) 
+36 disk after 2.0 s, answer 1.4 s later: OLD PLACES ['verhoeff.tcl'] (9 places in 7 files) 
+37 disk after 1.3 s, answer 1.4 s later: OLD PLACES ['verhoeff.tcl'] (9 places in 7 files) 
+38 disk after 1.6 s, answer 1.5 s later: OLD PLACES ['verhoeff.tcl'] (9 places in 7 files) 
+39 close after 0.5 s, answer 3.9 s later: right (9 places in 7 files) 
+40 place after 2.4 s, answer 0.4 s later: refused -32801 the workspace changed while the rename was computed
+41 user after 2.1 s, answer 3.5 s later: right (9 places in 7 files) 
+42 disk after 0.3 s, answer 3.0 s later: right (9 places in 7 files) 
+43 disk after 0.8 s, answer 1.8 s later: OLD PLACES ['verhoeff.tcl'] (9 places in 7 files) 
+44 disk after 1.7 s, answer 1.1 s later: OLD PLACES ['verhoeff.tcl'] (9 places in 7 files) 
+45 close after 1.7 s, answer 4.2 s later: right (9 places in 7 files) 
+46 place after 2.3 s, answer 0.6 s later: refused -32801 the workspace changed while the rename was computed
+47 user after 1.0 s, answer 4.6 s later: right (9 places in 7 files) 
+48 disk after 2.0 s, answer 1.3 s later: OLD PLACES ['verhoeff.tcl'] (9 places in 7 files) 
+49 disk after 1.6 s, answer 1.4 s later: OLD PLACES ['verhoeff.tcl'] (9 places in 7 files) 
+50 disk after 0.7 s, answer 2.7 s later: right (9 places in 7 files) 
+51 close after 1.4 s, answer 4.5 s later: right (9 places in 7 files) 
+52 place after 2.1 s, answer 0.8 s later: refused -32801 the workspace changed while the rename was computed
+53 user after 2.1 s, answer 3.7 s later: right (9 places in 7 files) 
+54 disk after 1.2 s, answer 1.5 s later: OLD PLACES ['verhoeff.tcl'] (9 places in 7 files) 
+55 disk after 1.4 s, answer 1.5 s later: OLD PLACES ['verhoeff.tcl'] (9 places in 7 files) 
+56 disk after 0.1 s, answer 3.6 s later: right (9 places in 7 files) 
+57 close after 0.6 s, answer 4.0 s later: right (9 places in 7 files) 
+58 place after 1.9 s, answer 1.0 s later: refused -32801 the workspace changed while the rename was computed
+59 user after 1.0 s, answer 4.5 s later: right (9 places in 7 files) 
+60 disk after 0.4 s, answer 2.9 s later: right (9 places in 7 files) 
+61 disk after 1.3 s, answer 1.7 s later: OLD PLACES ['verhoeff.tcl'] (9 places in 7 files) 
+62 disk after 1.7 s, answer 1.3 s later: OLD PLACES ['verhoeff.tcl'] (9 places in 7 files) 
+63 close after 1.6 s, answer 4.6 s later: right (9 places in 7 files) 
+64 place after 0.9 s, answer 0.1 s later: refused -32801 the workspace changed while the rename was computed
+65 user after 1.1 s, answer 4.5 s later: right (9 places in 7 files) 
+66 disk after 1.2 s, answer 1.5 s later: OLD PLACES ['verhoeff.tcl'] (9 places in 7 files) 
+67 disk after 1.9 s, answer 0.9 s later: OLD PLACES ['verhoeff.tcl'] (9 places in 7 files) 
+68 disk after 1.3 s, answer 3.0 s later: right (9 places in 7 files) 
+69 close after 1.0 s, answer 5.2 s later: right (9 places in 7 files) 
+70 place after 1.2 s, answer 0.3 s later: refused -32801 the workspace changed while the rename was computed
+71 user after 0.1 s, answer 3.3 s later: right (9 places in 7 files) 
+72 disk after 0.1 s, answer 3.7 s later: right (9 places in 7 files) 
+73 disk after 1.7 s, answer 1.4 s later: OLD PLACES ['verhoeff.tcl'] (9 places in 7 files) 
+74 disk after 2.4 s, answer 1.1 s later: OLD PLACES ['verhoeff.tcl'] (9 places in 7 files) 
+75 close after 1.4 s, answer 5.3 s later: right (9 places in 7 files) 
+76 place after 1.0 s, answer 0.1 s later: refused -32801 the workspace changed while the rename was computed
+77 user after 0.4 s, answer 4.5 s later: right (9 places in 7 files) 
+78 disk after 1.2 s, answer 1.8 s later: OLD PLACES ['verhoeff.tcl'] (9 places in 7 files) 
+79 disk after 2.4 s, answer 1.1 s later: OLD PLACES ['verhoeff.tcl'] (9 places in 7 files) 
+80 disk after 1.9 s, answer 1.0 s later: OLD PLACES ['verhoeff.tcl'] (9 places in 7 files) 
+81 close after 1.3 s, answer 5.2 s later: right (9 places in 7 files) 
+82 place after 2.1 s, answer 0.9 s later: refused -32801 the workspace changed while the rename was computed
+83 user after 0.6 s, answer 3.5 s later: right (9 places in 7 files) 
+84 disk after 1.2 s, answer 1.6 s later: OLD PLACES ['verhoeff.tcl'] (9 places in 7 files) 
+85 disk after 2.3 s, answer 1.1 s later: OLD PLACES ['verhoeff.tcl'] (9 places in 7 files) 
+86 disk after 1.4 s, answer 1.5 s later: OLD PLACES ['verhoeff.tcl'] (9 places in 7 files) 
+87 close after 1.1 s, answer 4.9 s later: right (9 places in 7 files) 
+88 place after 0.7 s, answer 0.3 s later: refused -32801 the workspace changed while the rename was computed
+89 user after 1.3 s, answer 4.6 s later: right (9 places in 7 files) 
+  15 close right (9 places in 7 files)
+  29 disk OLD PLACES ['verhoeff.tcl'] (9 places in 7 files)
+  16 disk right (9 places in 7 files)
+  15 place refused -32801
+  15 user right (9 places in 7 files)

@@ -1,0 +1,53 @@
+tcl-lsp-server-p10f46 seed 13: 304 steps {'answers': 210, 'errors': 0, 'conf': 10, 'open': 42, 'close': 32, 'edit': 389, 'pack': 17, 'command': 17, 'dropclose': 3, 'disk': 1} open 57
+  probe median/p95/max 0.01 0.18 23.18 | requests 11.82 77.08 105.53
+  panics 0 []  unanswered 0 0
+  at rest after 10 s, fresh one 22 s
+  RESULT 522 asked, different 0 {}
+tcl-lsp-server-p10f46 seed 45: 243 steps {'command': 15, 'open': 40, 'answers': 190, 'errors': 0, 'close': 27, 'dropclose': 4, 'pack': 11, 'conf': 7, 'edit': 167} open 59
+  probe median/p95/max 0.01 0.21 13.17 | requests 14.57 90.08 102.10
+  panics 0 []  unanswered 0 0
+  at rest after 9 s, fresh one 24 s
+  RESULT 534 asked, different 0 {}
+tcl-lsp-server-p10f46 seed 601: 312 steps {'pack': 19, 'open': 35, 'answers': 235, 'errors': 0, 'close': 25, 'edit': 377, 'command': 16, 'conf': 10, 'disk': 2, 'dropclose': 4} open 56
+  probe median/p95/max 0.01 0.96 45.06 | requests 8.94 79.06 84.02
+  panics 0 []  unanswered 0 0
+  at rest after 15 s, fresh one 34 s
+  RESULT 516 asked, different 0 {}
+tcl-lsp-server-p10f46 seed 602: 165 steps {'open': 24, 'close': 13, 'dropclose': 3, 'edit': 164, 'command': 15, 'answers': 106, 'errors': 0, 'conf': 5, 'pack': 6, 'disk': 1} open 58
+  probe median/p95/max 0.01 5.37 27.48 | requests 25.07 67.86 78.16
+  panics 0 []  unanswered 0 0
+  at rest after 8 s, fresh one 27 s
+  RESULT 528 asked, different 0 {}
+tcl-lsp-server-p10f46 seed 603: 322 steps {'edit': 319, 'pack': 18, 'answers': 222, 'errors': 0, 'open': 43, 'command': 17, 'close': 24, 'dropclose': 8, 'conf': 12, 'disk': 2} open 61
+  probe median/p95/max 0.00 0.16 56.27 | requests 8.09 107.41 108.63
+  panics 0 []  unanswered 0 0
+  at rest after 10 s, fresh one 41 s
+  RESULT 546 asked, different 0 {}
+tcl-lsp-server-p10f46 seed 604: 238 steps {'edit': 221, 'open': 37, 'answers': 174, 'errors': 0, 'close': 22, 'command': 17, 'conf': 2, 'disk': 1, 'pack': 12, 'dropclose': 4} open 61
+  probe median/p95/max 0.01 1.42 30.00 | requests 17.12 82.15 90.59
+  panics 0 []  unanswered 0 0
+  at rest after 12 s, fresh one 29 s
+  DIFF published coserv22.tcl len 3670 3424 
+     storm [{"code": "E002", "message": "Too few arguments for 'proc': expected at least 3, got 1 \u2014 usage: proc name args body", "range": {"end": {"character": 16, "line": 73}, " 
+     fresh [{"code": "E100", "message": "Unmatched ']' \u2014 missing opening '['?", "range": {"end": {"character": 17, "line": 73}, "start": {"character": 24, "line": 45}}, "severity
+  DIFF diagnostic coserv22.tcl len 3697 3451 
+     storm {"items": [{"code": "E002", "message": "Too few arguments for 'proc': expected at least 3, got 1 \u2014 usage: proc name args body", "range": {"end": {"character": 16, "line": 73}, " 
+     fresh {"items": [{"code": "E100", "message": "Unmatched ']' \u2014 missing opening '['?", "range": {"end": {"character": 17, "line": 73}, "start": {"character": 24, "line": 45}}, "severity
+  DIFF completion split35.tcl len 577324 577446 
+     storm ortText": "C0_getArgv0"}, {"detail": "0 params (workspace)", "insertText": "::counter::MergeDay", "kind": 3, "label": "MergeDay", "sortText": "C0_MergeDay"}, {"detail": "0 params (workspace)", "insertText": "::counter::names", "kind": 3, "l 
+     fresh ortText": "C0_getArgv0"}, {"detail": "0 params (workspace)", "insertText": "::coserv::setup", "kind": 3, "label": "setup", "sortText": "C0_setup"}, {"detail": "0 params (workspace)", "insertText": "::counter::MergeDay", "kind": 3, "label": 
+  DIFF completion cc_discover4.tcl len 577337 577459 
+     storm ortText": "C0_getArgv0"}, {"detail": "0 params (workspace)", "insertText": "::counter::MergeDay", "kind": 3, "label": "MergeDay", "sortText": "C0_MergeDay"}, {"detail": "0 params (workspace)", "insertText": "::counter::names", "kind": 3, "l 
+     fresh ortText": "C0_getArgv0"}, {"detail": "0 params (workspace)", "insertText": "::coserv::setup", "kind": 3, "label": "setup", "sortText": "C0_setup"}, {"detail": "0 params (workspace)", "insertText": "::counter::MergeDay", "kind": 3, "label": 
+  RESULT 546 asked, different 26 {'published': 1, 'diagnostic': 1, 'completion': 24}
+tcl-lsp-server-p10f46 seed 605: 329 steps {'open': 48, 'command': 13, 'conf': 7, 'edit': 284, 'close': 38, 'answers': 232, 'errors': 0, 'dropclose': 3, 'pack': 23} open 57
+  probe median/p95/max 0.01 0.69 17.65 | requests 11.08 52.46 68.26
+  panics 0 []  unanswered 0 0
+  at rest after 12 s, fresh one 34 s
+  RESULT 522 asked, different 0 {}
+tcl-lsp-server-p10f46 seed 606: 266 steps {'edit': 211, 'close': 24, 'open': 39, 'answers': 216, 'errors': 0, 'pack': 20, 'command': 11, 'dropclose': 6, 'disk': 2, 'conf': 7} open 59
+  probe median/p95/max 0.01 2.33 16.87 | requests 11.66 58.03 71.16
+  panics 0 []  unanswered 0 0
+  at rest after 15 s, fresh one 27 s
+  RESULT 534 asked, different 0 {}
+DONE

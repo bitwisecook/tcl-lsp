@@ -1,0 +1,66 @@
+users of badcheck ['valtype/ean13.tcl', 'valtype/iban.tcl', 'valtype/isbn.tcl', 'valtype/luhn.tcl', 'valtype/luhn5.tcl', 'valtype/valtype.tcl', 'valtype/verhoeff.tcl']
+first references 157.8 s 8
+rename alone 26.2 s {'luhn.tcl': 1, 'verhoeff.tcl': 1, 'isbn.tcl': 2, 'luhn5.tcl': 1, 'iban.tcl': 1, 'ean13.tcl': 1, 'valtype.tcl': 2}
+0 requested after 1.0 s, answer 1.4 s later: refused -32801 the workspace changed while the rename was computed
+1 user after 6.1 s, answer -3.4 s later: RACE (9 places in 7 files) 
+2 unrelated after 5.5 s, answer -2.8 s later: right (9 places in 7 files) 
+3 burst after 1.8 s, answer 3.9 s later: right (9 places in 7 files) 
+4 disk after 5.5 s, answer -2.8 s later: RACE (9 places in 7 files) 
+5 cancel after 0.0 s, answer 0.0 s later: refused -32800 Canceled
+6 close after 3.2 s, answer 3.4 s later: right (9 places in 7 files) 
+7 place after 5.2 s, answer -1.9 s later: RACE (9 places in 7 files) 
+8 requested after 1.6 s, answer 0.8 s later: refused -32801 the workspace changed while the rename was computed
+9 user after 6.8 s, answer -4.0 s later: RACE (9 places in 7 files) 
+10 unrelated after 6.5 s, answer -3.8 s later: right (9 places in 7 files) 
+11 burst after 0.2 s, answer 4.0 s later: right (9 places in 7 files) 
+12 disk after 5.5 s, answer -2.8 s later: RACE (9 places in 7 files) 
+13 cancel after 6.8 s, answer -3.3 s later: right (9 places in 7 files) 
+14 close after 4.0 s, answer -1.3 s later: OLD PLACES ['iban.tcl'] (9 places in 7 files) 
+15 place after 2.5 s, answer 0.4 s later: refused -32801 the workspace changed while the rename was computed
+16 requested after 4.9 s, answer -2.1 s later: RACE (9 places in 7 files) 
+17 user after 5.5 s, answer -2.8 s later: RACE (9 places in 7 files) 
+18 unrelated after 6.9 s, answer -4.2 s later: right (9 places in 7 files) 
+19 burst after 6.7 s, answer -4.6 s later: RACE (9 places in 7 files) 
+20 disk after 7.0 s, answer -2.8 s later: RACE (9 places in 7 files) 
+21 cancel after 3.6 s, answer -0.0 s later: right (9 places in 7 files) 
+22 close after 7.0 s, answer -4.3 s later: OLD PLACES ['iban.tcl'] (9 places in 7 files) 
+23 place after 3.7 s, answer -0.4 s later: RACE (9 places in 7 files) 
+24 requested after 6.6 s, answer -3.8 s later: RACE (9 places in 7 files) 
+25 user after 1.4 s, answer 4.1 s later: right (9 places in 7 files) 
+26 unrelated after 2.0 s, answer 3.4 s later: right (9 places in 7 files) 
+27 burst after 7.0 s, answer -4.9 s later: RACE (9 places in 7 files) 
+28 disk after 2.6 s, answer 1.4 s later: OLD PLACES ['verhoeff.tcl'] (9 places in 7 files) 
+29 cancel after 6.4 s, answer -3.6 s later: right (9 places in 7 files) 
+30 close after 5.6 s, answer -2.9 s later: OLD PLACES ['iban.tcl'] (9 places in 7 files) 
+31 place after 5.3 s, answer -2.0 s later: RACE (9 places in 7 files) 
+32 requested after 0.6 s, answer 0.1 s later: refused -32801 the workspace changed while the rename was computed
+33 user after 4.8 s, answer -2.0 s later: RACE (9 places in 7 files) 
+34 unrelated after 0.8 s, answer 3.2 s later: right (9 places in 7 files) 
+35 burst after 1.2 s, answer 3.6 s later: right (9 places in 7 files) 
+36 disk after 2.8 s, answer -0.2 s later: RACE (9 places in 7 files) 
+37 cancel after 1.2 s, answer 0.0 s later: refused -32800 Canceled
+38 close after 3.6 s, answer -0.5 s later: OLD PLACES ['iban.tcl'] (9 places in 7 files) 
+39 place after 7.1 s, answer -3.8 s later: RACE (9 places in 7 files) 
+40 requested after 5.5 s, answer -2.8 s later: RACE (9 places in 7 files) 
+41 user after 3.9 s, answer -1.2 s later: RACE (9 places in 7 files) 
+42 unrelated after 6.2 s, answer -3.6 s later: right (9 places in 7 files) 
+43 burst after 1.7 s, answer 3.7 s later: right (9 places in 7 files) 
+44 disk after 5.6 s, answer -3.0 s later: RACE (9 places in 7 files) 
+45 cancel after 5.9 s, answer -2.3 s later: right (9 places in 7 files) 
+46 close after 6.4 s, answer -3.8 s later: OLD PLACES ['iban.tcl'] (9 places in 7 files) 
+47 place after 5.3 s, answer -2.1 s later: RACE (9 places in 7 files) 
+  2 burst RACE (9 places in 7 files)
+  4 burst right (9 places in 7 files)
+  2 cancel refused -32800
+  4 cancel right (9 places in 7 files)
+  5 close OLD PLACES ['iban.tcl'] (9 places in 7 files)
+  1 close right (9 places in 7 files)
+  1 disk OLD PLACES ['verhoeff.tcl'] (9 places in 7 files)
+  5 disk RACE (9 places in 7 files)
+  5 place RACE (9 places in 7 files)
+  1 place refused -32801
+  3 requested RACE (9 places in 7 files)
+  3 requested refused -32801
+  6 unrelated right (9 places in 7 files)
+  5 user RACE (9 places in 7 files)
+  1 user right (9 places in 7 files)

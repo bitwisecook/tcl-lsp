@@ -1,0 +1,20 @@
+users of peekr ['pt/pt_rdengine_oo.tcl', 'pt/pt_rdengine_tcl.tcl', 'struct/stack.testsuite', 'struct/stack_oo.tcl', 'struct/stack_tcl.tcl']
+wip/wip.tcl method run_next_while 3 188.5 s 
+httpd/build/core.tcl method html_header 5 121.7 s cannot rename this name to `zzlook`: it is used in too many places to 
+httpd/build/proxy.tcl method ProxyReply 4 28.8 s cannot rename `ProxyReply` to `zzlook`: a method whose name starts wit
+devtools/coserv.tcl proc shutdown 5 3.4 s {'coserv.tcl': 1, 'dialog.tcl': 1}
+practcl/practcl.tcl proc tostring 9 20.3 s cannot rename `tostring` to `zzlook`: the old name stands here as a na
+md4/md4.tcl proc HMACInit 5 4.9 s {'md4.tcl': 3}
+yaml/huddle.tcl proc argument_to_node 3 4.2 s cannot rename `argument_to_node` to `zzlook`: the old name stands in a
+practcl/build/class/dynamic.tcl method include_dir 6 71.0 s cannot rename `include_dir`: a member name computed at run time is dis
+pt/pt_rdengine_tcl.tcl method i_loc_rewind 3 13.4 s cannot rename `i_loc_rewind` to `zzlook`: the old name stands in a tex
+clay/build/metaclass.tcl proc Option_Class 3 6.3 s {'clay.tcl': 1, 'metaclass.tcl': 1, 'practcl.tcl': 1}
+textutil/expander.tcl proc expander 8 7.7 s cannot rename `expander` to `zzlook`: the old name stands here as a na
+transfer/connect.tcl proc Socket 4 3.9 s {'connect.tcl': 3}
+doctools/mpformats/_idx_common.tcl proc fmt_plain_text 8 3.0 s cannot rename this from here: `file:///tmp/r/edren-7322/doctools/api_i
+profiler/profiler.tcl proc Handler 4 5.8 s {'profiler.tcl': 1}
+sha1/sha1.tcl proc SHA1Init 4 7.3 s {'sha1.tcl': 7}
+practcl/practcl.tcl method shared_library 3 12.1 s cannot rename `shared_library`: `shared_library` is dispatched here on
+pt/pt_rdengine_tcl.tcl method i_input_next 5 3.4 s cannot rename `i_input_next`: `i_input_next` is dispatched here on a r
+valtype/valtype.tcl proc badcheck 7 5.0 s {'ean13.tcl': 1, 'valtype.tcl': 2, 'luhn5.tcl': 1, 'luhn.tcl': 1, 'isbn.tcl': 2, 'verhoeff.tcl': 1, 'iban.tcl': 1}
+practcl/practcl.tcl proc NSNormalize 5 5.4 s {'practcl.tcl': 1}
