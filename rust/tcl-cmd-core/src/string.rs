@@ -2094,22 +2094,24 @@ mod tests {
     #[test]
     fn string_repeat_bounds_the_result_before_allocating() {
         // Regression (#2127): `repeat` used to hand `count` straight to
-        // `str::repeat`, so `string repeat ab 100000000000` attempted a 200 GB
-        // allocation. C refuses first — tclsh 9.0.4/9.1b0:
-        //   % string repeat ab 100000000000
-        //   string size overflow: unable to alloc 200000000000 bytes
-        let err = repeat_of("ab", "100000000000").expect_err("bounded");
+        // `str::repeat`, which aborts where the allocator refuses. The count
+        // asks for more than any address space holds, because a host may grant
+        // a smaller one and the test would fill it (#3848). C refuses first —
+        // tclsh 9.0.5/9.1.0:
+        //   % string repeat ab 100000000000000000
+        //   string size overflow: unable to alloc 200000000000000000 bytes
+        let err = repeat_of("ab", "100000000000000000").expect_err("bounded");
         assert_eq!(
             err.message(),
-            "string size overflow: unable to alloc 200000000000 bytes"
+            "string size overflow: unable to alloc 200000000000000000 bytes"
         );
         // The byte count is the *byte* length of the string rep, not the
         // character count: tclsh 9.0.4 reports `string repeat \u00e9
-        // 100000000000` as 200000000000 bytes too.
-        let err = repeat_of("\u{e9}", "100000000000").expect_err("bounded");
+        // 100000000000000000` as 200000000000000000 bytes too.
+        let err = repeat_of("\u{e9}", "100000000000000000").expect_err("bounded");
         assert_eq!(
             err.message(),
-            "string size overflow: unable to alloc 200000000000 bytes"
+            "string size overflow: unable to alloc 200000000000000000 bytes"
         );
         // `count * length` is computed in `Tcl_Size` and wraps, and C reports
         // the wrapped value verbatim — tclsh 9.0.4:
