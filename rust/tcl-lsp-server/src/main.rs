@@ -42,6 +42,8 @@ use tcl_lsp_server::Backend;
 #[cfg(not(target_family = "wasm"))]
 use tcl_lsp_server::exit_watchdog::{EofSignalingReader, ExitSignal};
 #[cfg(not(target_family = "wasm"))]
+use tcl_lsp_server::rt::WORKER_STACK_SIZE;
+#[cfg(not(target_family = "wasm"))]
 use tcl_lsp_server::service::{inject_type_hierarchy_provider, normalise_request_uris};
 #[cfg(not(target_family = "wasm"))]
 use tcl_lsp_server::stdio_pump;
@@ -55,22 +57,6 @@ use tower::ServiceExt as _;
 use tower_lsp_server::jsonrpc::Response;
 #[cfg(not(target_family = "wasm"))]
 use tower_lsp_server::{LspService, Server};
-
-/// Every Tokio worker thread's stack budget.
-///
-/// The analyser's `analyse_body` recursion (`tcl_compiler::analyser`) and
-/// the CFG builder's `lower_script` recursion (`tcl_compiler::cfg_builder`)
-/// each bound their nesting depth at a fixed cap (currently 256), but that
-/// cap only guarantees a *bounded* number of native stack frames — it says
-/// nothing about how much stack those frames need, and that need grows
-/// every time a hot function in the chain gains a local variable. Tokio's
-/// default worker-thread stack is 2 MiB, well under half of what capped
-/// recursion needs even today (measured: a 2 MiB stack overflows around
-/// nesting depth 130-140). Sizing worker threads generously here is the
-/// load-bearing fix for the crash; the depth caps alone were never enough on
-/// this runtime's actual thread stacks.
-#[cfg(not(target_family = "wasm"))]
-const WORKER_STACK_SIZE: usize = 64 * 1024 * 1024;
 
 /// Run tcltest files for an editor's test panel, which has this binary but
 /// not the `tcl` command.

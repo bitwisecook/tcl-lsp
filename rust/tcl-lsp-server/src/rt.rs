@@ -102,8 +102,8 @@
 
 #[cfg(not(target_family = "wasm"))]
 pub use native::{
-    AbortHandle, Instant, JoinError, JoinHandle, JoinSet, available_parallelism, run_apart, sleep,
-    sleep_until, spawn, spawn_blocking, timeout, yield_now,
+    AbortHandle, Instant, JoinError, JoinHandle, JoinSet, available_parallelism, run_apart,
+    run_to_the_end, sleep, sleep_until, spawn, spawn_blocking, timeout, yield_now,
 };
 
 /// Run a future that computes for long, so that it holds nothing up: natively
@@ -112,6 +112,30 @@ pub use native::{
 pub async fn run_apart<F: Future>(future: F) -> F::Output {
     future.await
 }
+
+/// Run `work`, which may block, to its end: natively on a thread of its own,
+/// in WebAssembly in place.
+#[cfg(target_family = "wasm")]
+#[expect(clippy::unused_async, reason = "the native arm awaits its thread")]
+pub async fn run_to_the_end<R>(work: impl FnOnce() -> R) -> R {
+    work()
+}
+
+/// The stack of every thread that runs the server's own code.
+///
+/// The analyser's `analyse_body` recursion (`tcl_compiler::analyser`) and
+/// the CFG builder's `lower_script` recursion (`tcl_compiler::cfg_builder`)
+/// each bound their nesting depth at a fixed cap (currently 256), but that
+/// cap only guarantees a *bounded* number of native stack frames — it says
+/// nothing about how much stack those frames need, and that need grows
+/// every time a hot function in the chain gains a local variable. Tokio's
+/// default worker-thread stack is 2 MiB, well under half of what capped
+/// recursion needs even today (measured: a 2 MiB stack overflows around
+/// nesting depth 130-140). Sizing worker threads generously here is the
+/// load-bearing fix for the crash; the depth caps alone were never enough on
+/// this runtime's actual thread stacks.
+#[cfg(not(target_family = "wasm"))]
+pub const WORKER_STACK_SIZE: usize = 64 * 1024 * 1024;
 
 #[cfg(all(target_family = "wasm", target_os = "unknown"))]
 pub use browser::{
@@ -157,6 +181,45 @@ mod native {
         match output {
             Ok(output) => output.expect("the caller waits until the end"),
             Err(error) => std::panic::resume_unwind(error.into_panic()),
+        }
+    }
+
+    /// Run `work`, which may block, on a thread of its own and to its end,
+    /// also when the caller goes away.
+    ///
+    /// Not on the pool of [`spawn_blocking`]: `work` may wait for jobs that
+    /// run or queue there, so a full pool would never free a thread for it.
+    /// A panic in `work` continues in the caller.
+    pub async fn run_to_the_end<F, R>(work: F) -> R
+    where
+        F: FnOnce() -> R + Send + 'static,
+        R: Send + 'static,
+    {
+        let (output, done) = tokio::sync::oneshot::channel();
+        // Handed over only once the thread exists: a failed start would drop
+        // `work`, and the locks it owns, without running it.
+        let (hand_over, take) = std::sync::mpsc::channel::<F>();
+        let started = std::thread::Builder::new()
+            .name("tcl-lsp-write".to_owned())
+            .stack_size(super::WORKER_STACK_SIZE)
+            .spawn(move || {
+                if let Ok(work) = take.recv() {
+                    // The caller may be gone.
+                    let _ = output.send(work());
+                }
+            });
+        let Ok(thread) = started else {
+            return work();
+        };
+        if let Err(std::sync::mpsc::SendError(work)) = hand_over.send(work) {
+            return work();
+        }
+        match done.await {
+            Ok(output) => output,
+            Err(_) => match thread.join() {
+                Err(panic) => std::panic::resume_unwind(panic),
+                Ok(()) => unreachable!("the thread sends its output before it ends"),
+            },
         }
     }
 

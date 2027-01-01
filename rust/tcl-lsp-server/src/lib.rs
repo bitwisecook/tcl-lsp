@@ -855,9 +855,9 @@ impl<T> Drop for DbSnapshot<T> {
 /// current (or last) holder and the oldest queued waiter instead of merely
 /// reporting that `try_lock` failed.
 struct TrackedMutex<T> {
-    value: Mutex<T>,
+    value: Arc<Mutex<T>>,
     name: &'static str,
-    tracking: std::sync::Mutex<TrackedMutexState>,
+    tracking: Arc<std::sync::Mutex<TrackedMutexState>>,
     snapshots: Arc<SnapshotCensus>,
 }
 
@@ -891,13 +891,15 @@ impl Drop for TrackedMutexWaiter<'_> {
     }
 }
 
-struct TrackedMutexGuard<'a, T> {
-    value: tokio::sync::MutexGuard<'a, T>,
-    tracking: &'a std::sync::Mutex<TrackedMutexState>,
+/// Owns its lock, so that a database write can take it to another thread
+/// ([`TrackedMutex::write`]).
+struct TrackedMutexGuard<T> {
+    value: tokio::sync::OwnedMutexGuard<T>,
+    tracking: Arc<std::sync::Mutex<TrackedMutexState>>,
     holder_id: u64,
 }
 
-impl<T> std::ops::Deref for TrackedMutexGuard<'_, T> {
+impl<T> std::ops::Deref for TrackedMutexGuard<T> {
     type Target = T;
 
     fn deref(&self) -> &Self::Target {
@@ -905,13 +907,13 @@ impl<T> std::ops::Deref for TrackedMutexGuard<'_, T> {
     }
 }
 
-impl<T> std::ops::DerefMut for TrackedMutexGuard<'_, T> {
+impl<T> std::ops::DerefMut for TrackedMutexGuard<T> {
     fn deref_mut(&mut self) -> &mut Self::Target {
         &mut self.value
     }
 }
 
-impl<T> Drop for TrackedMutexGuard<'_, T> {
+impl<T> Drop for TrackedMutexGuard<T> {
     fn drop(&mut self) {
         let mut tracking = self
             .tracking
@@ -929,9 +931,9 @@ impl<T> Drop for TrackedMutexGuard<'_, T> {
 impl<T> TrackedMutex<T> {
     fn new(name: &'static str, value: T) -> Self {
         Self {
-            value: Mutex::new(value),
+            value: Arc::new(Mutex::new(value)),
             name,
-            tracking: std::sync::Mutex::new(TrackedMutexState::default()),
+            tracking: Arc::default(),
             snapshots: Arc::new(SnapshotCensus::default()),
         }
     }
@@ -973,6 +975,30 @@ impl<T> TrackedMutex<T> {
         }
     }
 
+    /// Run `change` on the value `held` guards.
+    ///
+    /// A Salsa setter tells the readers to stop and then blocks its thread
+    /// until the last one has. Most writers run inside a request or
+    /// notification handler, all of which the transport polls on one task, so
+    /// waiting there stops every answer (#2546). While there are readers the
+    /// change therefore runs on a thread of its own, which owns `held` and
+    /// whatever else `change` captures: no new reader can start, nobody sees
+    /// half a change, and it is finished even if the handler goes away.
+    /// Every other lock the change relies on must be captured as well, and
+    /// not merely held by the caller.
+    async fn write<R, F>(&self, mut held: TrackedMutexGuard<T>, change: F) -> R
+    where
+        T: Send + 'static,
+        R: Send + 'static,
+        F: FnOnce(&mut T) -> R + Send + 'static,
+    {
+        // Stable while `held` is, as for a live publication.
+        if self.snapshots.report().outstanding == 0 {
+            return change(&mut held);
+        }
+        crate::rt::run_to_the_end(move || change(&mut held)).await
+    }
+
     /// Register a clone while the caller already holds this mutex, or decline
     /// it when a live publisher is draining the finite pre-existing set.
     fn snapshot_from(&self, value: &T, site: &'static str) -> Option<DbSnapshot<T>>
@@ -991,10 +1017,10 @@ impl<T> TrackedMutex<T> {
     }
 
     #[track_caller]
-    fn lock(&self) -> impl Future<Output = TrackedMutexGuard<'_, T>> {
+    fn lock(&self) -> impl Future<Output = TrackedMutexGuard<T>> {
         let site = std::panic::Location::caller();
         async move {
-            if let Ok(value) = self.value.try_lock() {
+            if let Ok(value) = Arc::clone(&self.value).try_lock_owned() {
                 return self.record_holder(value, site);
             }
             let waiter = {
@@ -1017,25 +1043,25 @@ impl<T> TrackedMutex<T> {
                     id,
                 }
             };
-            let value = self.value.lock().await;
+            let value = Arc::clone(&self.value).lock_owned().await;
             drop(waiter);
             self.record_holder(value, site)
         }
     }
 
     #[track_caller]
-    fn try_lock(&self) -> Result<TrackedMutexGuard<'_, T>, tokio::sync::TryLockError> {
+    fn try_lock(&self) -> Result<TrackedMutexGuard<T>, tokio::sync::TryLockError> {
         let site = std::panic::Location::caller();
-        self.value
-            .try_lock()
+        Arc::clone(&self.value)
+            .try_lock_owned()
             .map(|value| self.record_holder(value, site))
     }
 
-    fn record_holder<'a>(
-        &'a self,
-        value: tokio::sync::MutexGuard<'a, T>,
+    fn record_holder(
+        &self,
+        value: tokio::sync::OwnedMutexGuard<T>,
         site: &'static std::panic::Location<'static>,
-    ) -> TrackedMutexGuard<'a, T> {
+    ) -> TrackedMutexGuard<T> {
         let mut tracking = self
             .tracking
             .lock()
@@ -1049,7 +1075,7 @@ impl<T> TrackedMutex<T> {
         });
         TrackedMutexGuard {
             value,
-            tracking: &self.tracking,
+            tracking: Arc::clone(&self.tracking),
             holder_id: id,
         }
     }
@@ -4353,9 +4379,10 @@ fn with_pack_hooks<R>(work: impl FnOnce() -> R) -> R {
 /// evaluators unchanged writes nothing and invalidates nothing, so the steady
 /// state costs one lock.
 async fn sync_evaluator_epoch(db: &TrackedMutex<tcl_lsp_db::TclDatabase>) {
+    let held = db.lock().await;
     let epoch = tcl_registry::pack_hooks::evaluator_epoch();
-    let mut db = db.lock().await;
-    tcl_lsp_db::set_evaluator_epoch(&mut db, epoch);
+    db.write(held, move |db| tcl_lsp_db::set_evaluator_epoch(db, epoch))
+        .await;
 }
 
 /// Make the registry cache's overlay epoch the salsa input
@@ -4366,9 +4393,10 @@ async fn sync_evaluator_epoch(db: &TrackedMutex<tcl_lsp_db::TclDatabase>) {
 /// moves. Compare-then-set, like [`sync_evaluator_epoch`]: a sync that finds
 /// the overlays unchanged writes nothing.
 async fn sync_overlay_epoch(db: &TrackedMutex<tcl_lsp_db::TclDatabase>) {
+    let held = db.lock().await;
     let epoch = tcl_registry::overlay_epoch();
-    let mut db = db.lock().await;
-    tcl_lsp_db::set_overlay_epoch(&mut db, epoch);
+    db.write(held, move |db| tcl_lsp_db::set_overlay_epoch(db, epoch))
+        .await;
 }
 
 /// The overlay `file` is read with ([`tcl_lsp_db::command_overlay`]), or the
@@ -5555,12 +5583,23 @@ async fn apply_cross_file_evidence_if_current(
     revision: salsa::Revision,
     pending: Vec<CrossFileEvidenceUpdate>,
 ) -> Option<CrossFileEvidenceChanges> {
-    use salsa::Setter as _;
-
-    let mut db = handles.db.lock().await;
+    let db = handles.db.lock().await;
     if tcl_lsp_db::database_revision(&db) != revision {
         return None;
     }
+    let changes = handles
+        .db
+        .write(db, move |db| apply_cross_file_evidence(db, pending))
+        .await;
+    Some(changes)
+}
+
+fn apply_cross_file_evidence(
+    db: &mut tcl_lsp_db::TclDatabase,
+    pending: Vec<CrossFileEvidenceUpdate>,
+) -> CrossFileEvidenceChanges {
+    use salsa::Setter as _;
+
     let mut changes = CrossFileEvidenceChanges {
         changed: Vec::with_capacity(pending.len()),
         requires_self_refresh: HashSet::new(),
@@ -5568,18 +5607,18 @@ async fn apply_cross_file_evidence_if_current(
     for update in pending {
         let file = update.file;
         let calls_changed = !call_site_evidence_matches(
-            file.external_call_sites(&*db).as_ref(),
+            file.external_call_sites(db).as_ref(),
             update.call_sites.as_ref(),
         );
-        let bindings_changed = file.source_binding_snapshot(&*db) != &update.source_bindings;
+        let bindings_changed = file.source_binding_snapshot(db) != &update.source_bindings;
         if !calls_changed && !bindings_changed {
             continue;
         }
         if calls_changed {
-            file.set_external_call_sites(&mut *db).to(update.call_sites);
+            file.set_external_call_sites(db).to(update.call_sites);
         }
         if bindings_changed {
-            file.set_source_binding_snapshot(&mut *db)
+            file.set_source_binding_snapshot(db)
                 .to(update.source_bindings);
         }
         if update.requires_self_refresh || bindings_changed {
@@ -5587,7 +5626,7 @@ async fn apply_cross_file_evidence_if_current(
         }
         changes.changed.push(update.uri);
     }
-    Some(changes)
+    changes
 }
 
 /// How many times [`settle_cross_file_evidence`] reads the project again
@@ -6030,26 +6069,30 @@ async fn apply_class_factory_round_if_current(
     // analysis captures in that same order and holds a generation reader
     // through index publication, so its oracle cannot change underneath the
     // final replace.
-    let mut class_factory_generation = handles.class_factory_generation.write().await;
-    let mut db = handles.db.lock().await;
+    let mut class_factory_generation = Arc::clone(&handles.class_factory_generation)
+        .write_owned()
+        .await;
+    let db = handles.db.lock().await;
     if tcl_lsp_db::database_revision(&db) != revision {
         return ClassFactoryRound::Unfinished(Unfinished::Overtaken);
     }
-    let mut changed = Vec::with_capacity(pending.len());
-    for (uri, file) in pending {
-        if file.workspace_class_factories(&*db).as_deref() == want.as_deref() {
-            continue;
+    let change = move |db: &mut tcl_lsp_db::TclDatabase| {
+        let mut changed = Vec::with_capacity(pending.len());
+        for (uri, file) in pending {
+            if file.workspace_class_factories(db).as_deref() == want.as_deref() {
+                continue;
+            }
+            file.set_workspace_class_factories(db).to(want.clone());
+            changed.push(uri);
         }
-        file.set_workspace_class_factories(&mut *db)
-            .to(want.clone());
-        changed.push(uri);
-    }
-    if changed.is_empty() {
-        ClassFactoryRound::Settled
-    } else {
-        *class_factory_generation = class_factory_generation.saturating_add(1);
-        ClassFactoryRound::Moved(changed)
-    }
+        if changed.is_empty() {
+            ClassFactoryRound::Settled
+        } else {
+            *class_factory_generation = class_factory_generation.saturating_add(1);
+            ClassFactoryRound::Moved(changed)
+        }
+    };
+    handles.db.write(db, change).await
 }
 
 /// Refresh every file's
@@ -6101,33 +6144,36 @@ async fn sync_workspace_subclass_methods(handles: &EvidenceHandles) -> Vec<Uri> 
         }
         (full, classes_by_uri)
     };
-    let mut db = handles.db.lock().await;
+    let db = handles.db.lock().await;
     let db_files = handles.db_files.lock().await;
-    let mut changed = Vec::new();
-    for (uri, &file) in db_files.iter() {
-        let slice: tcl_compiler::analyser::SubclassProvidedMethods = classes_by_uri
-            .get(uri.as_str())
-            .into_iter()
-            .flatten()
-            .filter_map(|qname| {
-                full.get(qname)
-                    .map(|methods| (qname.clone(), methods.clone()))
-            })
-            .collect();
-        let want = (!slice.is_empty()).then(|| Arc::new(slice));
-        let have = file.workspace_subclass_methods(&*db);
-        let matches = match (have.as_ref(), want.as_ref()) {
-            (Some(have), Some(want)) => Arc::ptr_eq(have, want) || **have == **want,
-            (None, None) => true,
-            _ => false,
-        };
-        if matches {
-            continue;
+    let change = move |db: &mut tcl_lsp_db::TclDatabase| {
+        let mut changed = Vec::new();
+        for (uri, &file) in db_files.iter() {
+            let slice: tcl_compiler::analyser::SubclassProvidedMethods = classes_by_uri
+                .get(uri.as_str())
+                .into_iter()
+                .flatten()
+                .filter_map(|qname| {
+                    full.get(qname)
+                        .map(|methods| (qname.clone(), methods.clone()))
+                })
+                .collect();
+            let want = (!slice.is_empty()).then(|| Arc::new(slice));
+            let have = file.workspace_subclass_methods(db);
+            let matches = match (have.as_ref(), want.as_ref()) {
+                (Some(have), Some(want)) => Arc::ptr_eq(have, want) || **have == **want,
+                (None, None) => true,
+                _ => false,
+            };
+            if matches {
+                continue;
+            }
+            file.set_workspace_subclass_methods(db).to(want);
+            changed.push(uri.clone());
         }
-        file.set_workspace_subclass_methods(&mut *db).to(want);
-        changed.push(uri.clone());
-    }
-    changed
+        changed
+    };
+    handles.db.write(db, change).await
 }
 
 /// Publish, per document, the class records **other** documents write that
@@ -6150,24 +6196,27 @@ async fn sync_workspace_class_defs(handles: &EvidenceHandles) -> Vec<Uri> {
             })
             .collect()
     };
-    let mut db = handles.db.lock().await;
+    let db = handles.db.lock().await;
     let db_files = handles.db_files.lock().await;
-    let mut changed = Vec::new();
-    for (uri, &file) in db_files.iter() {
-        let want = wanted.get(uri.as_str()).cloned();
-        let have = file.workspace_class_defs(&*db);
-        let matches = match (have.as_ref(), want.as_ref()) {
-            (Some(have), Some(want)) => Arc::ptr_eq(have, want) || **have == **want,
-            (None, None) => true,
-            _ => false,
-        };
-        if matches {
-            continue;
+    let change = move |db: &mut tcl_lsp_db::TclDatabase| {
+        let mut changed = Vec::new();
+        for (uri, &file) in db_files.iter() {
+            let want = wanted.get(uri.as_str()).cloned();
+            let have = file.workspace_class_defs(db);
+            let matches = match (have.as_ref(), want.as_ref()) {
+                (Some(have), Some(want)) => Arc::ptr_eq(have, want) || **have == **want,
+                (None, None) => true,
+                _ => false,
+            };
+            if matches {
+                continue;
+            }
+            file.set_workspace_class_defs(db).to(want);
+            changed.push(uri.clone());
         }
-        file.set_workspace_class_defs(&mut *db).to(want);
-        changed.push(uri.clone());
-    }
-    changed
+        changed
+    };
+    handles.db.write(db, change).await
 }
 
 /// Publish, per document, the registry commands that the files it loads
@@ -6203,19 +6252,23 @@ async fn sync_loaded_imports_of(
             .ok()
             .map(|generation| Arc::clone(generation.commands()))
     });
-    let mut db = handles.db.lock().await;
+    let db = handles.db.lock().await;
     let db_files = handles.db_files.lock().await;
-    let mut changed = Vec::new();
-    for (uri, &file) in db_files.iter() {
-        let want = wanted.get(uri.as_str()).map_or(&[] as &[_], Vec::as_slice);
-        if file.loaded_imports(&*db).as_slice() != want {
-            file.set_loaded_imports(&mut *db).to(want.to_vec());
-            changed.push(uri.clone());
+    let documents = Arc::clone(&handles.documents);
+    let change = move |db: &mut tcl_lsp_db::TclDatabase| {
+        let mut changed = Vec::new();
+        for (uri, &file) in db_files.iter() {
+            let want = wanted.get(uri.as_str()).map_or(&[] as &[_], Vec::as_slice);
+            if file.loaded_imports(db).as_slice() != want {
+                file.set_loaded_imports(db).to(want.to_vec());
+                changed.push(uri.clone());
+            }
         }
-    }
-    // Before the database is free: who sees the new commands sees this too.
-    lock_stale(&handles.documents.stale_importers).extend(changed.iter().cloned());
-    changed
+        // Before the database is free: who sees the new commands sees this too.
+        lock_stale(&documents.stale_importers).extend(changed.iter().cloned());
+        changed
+    };
+    handles.db.write(db, change).await
 }
 
 fn lock_stale(files: &std::sync::Mutex<HashSet<Uri>>) -> std::sync::MutexGuard<'_, HashSet<Uri>> {
@@ -8322,8 +8375,8 @@ struct PublishedPackSet {
 /// for one lock while retaining another. That makes foreground document sync
 /// the priority path and keeps each final no-`await` commit small.
 struct PublicationLocks<'a> {
-    db: TrackedMutexGuard<'a, tcl_lsp_db::TclDatabase>,
-    files: TrackedMutexGuard<'a, HashMap<Uri, tcl_lsp_db::SourceFile>>,
+    db: TrackedMutexGuard<tcl_lsp_db::TclDatabase>,
+    files: TrackedMutexGuard<HashMap<Uri, tcl_lsp_db::SourceFile>>,
     tombstones: tokio::sync::MutexGuard<'a, HashMap<Uri, tcl_lsp_db::SourceFile>>,
     project_members: tokio::sync::MutexGuard<'a, HashSet<Uri>>,
     project: tokio::sync::MutexGuard<'a, Option<tcl_lsp_db::Project>>,
@@ -8338,8 +8391,8 @@ struct PublicationLocks<'a> {
 /// not read or mutate that map, so retaining its guard would only widen the
 /// foreground contention surface.
 struct LiveSourceLocks<'a> {
-    db: TrackedMutexGuard<'a, tcl_lsp_db::TclDatabase>,
-    files: TrackedMutexGuard<'a, HashMap<Uri, tcl_lsp_db::SourceFile>>,
+    db: TrackedMutexGuard<tcl_lsp_db::TclDatabase>,
+    files: TrackedMutexGuard<HashMap<Uri, tcl_lsp_db::SourceFile>>,
     tombstones: tokio::sync::MutexGuard<'a, HashMap<Uri, tcl_lsp_db::SourceFile>>,
     project_members: tokio::sync::MutexGuard<'a, HashSet<Uri>>,
     project: tokio::sync::MutexGuard<'a, Option<tcl_lsp_db::Project>>,
@@ -9985,6 +10038,124 @@ fn deepest_folder_containing(uri: &Uri, folders: &[Uri]) -> Option<String> {
         .map(|folder| folder.as_str().to_owned())
 }
 
+/// The analyser inputs in effect outside every folder's own settings.
+struct SessionAnalyserInputs {
+    /// Sorted, like every folder's.
+    disabled: Vec<String>,
+    mode: NonAsciiMode,
+    extra: Vec<String>,
+    generic: Option<Vec<String>>,
+    provides: Vec<(String, Vec<String>)>,
+    bigip: Option<String>,
+    targets: Vec<(String, String)>,
+    /// Packs are a workspace fact, never a per-folder one, so every folder
+    /// handle carries the key the global config does.
+    pack_key: u64,
+}
+
+/// Bring the folders' config handles in line with `parsed`.
+fn write_folder_configs(
+    db: &mut tcl_lsp_db::TclDatabase,
+    handles: &mut Vec<(Uri, tcl_lsp_db::AnalyserConfig)>,
+    tombstones: &mut HashMap<Uri, tcl_lsp_db::AnalyserConfig>,
+    parsed: &[(Uri, FolderConfig)],
+    session: &SessionAnalyserInputs,
+) {
+    use salsa::Setter as _;
+
+    // Every live handle starts out claimed-back; whatever is still here
+    // when the loop ends belongs to a folder that no longer needs one and
+    // is retired below.
+    let mut reclaimable: HashMap<Uri, tcl_lsp_db::AnalyserConfig> = handles.drain(..).collect();
+    let mut next: Vec<(Uri, tcl_lsp_db::AnalyserConfig)> = Vec::new();
+    for (folder, fc) in parsed {
+        let mut disabled: Vec<String> = match &fc.disabled_diagnostics {
+            Some(d) => d.iter().cloned().collect(),
+            None => session.disabled.clone(),
+        };
+        disabled.sort();
+        let mode = fc.non_ascii_mode.unwrap_or(session.mode);
+        let extra = fc
+            .extra_commands
+            .clone()
+            .unwrap_or_else(|| session.extra.clone());
+        let generic = match &fc.generic_variable_patterns {
+            FolderGenericPatterns::Inherit => session.generic.clone(),
+            FolderGenericPatterns::BuiltinDefaults => None,
+            FolderGenericPatterns::Replace(list) => Some(list.clone()),
+        };
+        let provides = fc
+            .package_provides
+            .clone()
+            .unwrap_or_else(|| session.provides.clone());
+        let bigip = match &fc.bigip_version {
+            BigipVersionSetting::Present(v) => v.clone(),
+            BigipVersionSetting::Absent => session.bigip.clone(),
+        };
+        let targets = fc
+            .declared_targets
+            .clone()
+            .unwrap_or_else(|| session.targets.clone());
+        // A handle is only needed when a resolved input differs from
+        // the session's: a folder that configures the session's own
+        // values — every configured folder carries its own skip — reads
+        // the session's handle and shares its memo.
+        if disabled == session.disabled
+            && mode == session.mode
+            && extra == session.extra
+            && generic == session.generic
+            && provides == session.provides
+            && bigip == session.bigip
+            && targets == session.targets
+        {
+            continue;
+        }
+        // The folder's own live handle first, then its retired one, and
+        // only then a fresh input.
+        if let Some(handle) = reclaimable
+            .remove(folder)
+            .or_else(|| tombstones.remove(folder))
+        {
+            handle.set_disabled_diagnostics(db).to(disabled);
+            handle.set_non_ascii_mode(db).to(mode);
+            handle.set_extra_commands(db).to(extra);
+            handle.set_generic_variable_patterns(db).to(generic);
+            handle.set_spec_pack_key(db).to(session.pack_key);
+            handle.set_package_provides(db).to(provides);
+            handle.set_bigip_version(db).to(bigip);
+            handle.set_targets(db).to(targets);
+            next.push((folder.clone(), handle));
+        } else {
+            let handle = tcl_lsp_db::AnalyserConfig::new(
+                db,
+                disabled,
+                mode,
+                extra,
+                generic,
+                bigip,
+                session.pack_key,
+                targets,
+                provides,
+            );
+            next.push((folder.clone(), handle));
+        }
+    }
+    for (folder, handle) in reclaimable {
+        // Release the payload before retiring, so a folder that toggles
+        // an override off does not keep its old code lists (and the
+        // memos keyed on them) alive until it is toggled back on.
+        handle.set_disabled_diagnostics(db).to(Vec::new());
+        handle.set_extra_commands(db).to(Vec::new());
+        handle.set_generic_variable_patterns(db).to(None);
+        handle.set_package_provides(db).to(Vec::new());
+        handle.set_targets(db).to(Vec::new());
+        handle.set_bigip_version(db).to(None);
+        handle.set_targets(db).to(Vec::new());
+        tombstones.insert(folder, handle);
+    }
+    *handles = next;
+}
+
 /// Pick the value associated with the **longest** folder URI that `uri` sits
 /// under.
 fn longest_folder_match<'a, T>(entries: &'a [(Uri, T)], uri: &Uri) -> Option<&'a T> {
@@ -10815,15 +10986,18 @@ impl Backend {
     async fn invalidate_sidecar_stubs(&self) {
         use salsa::Setter as _;
         let tracked: Vec<Uri> = {
-            let mut db = self.db.lock().await;
+            let db = self.db.lock().await;
             let files = self.db_files.lock().await;
-            let mut uris = Vec::with_capacity(files.len());
-            for (uri, file) in files.iter() {
-                let next = file.sidecar_stubs_epoch(&*db).wrapping_add(1);
-                file.set_sidecar_stubs_epoch(&mut *db).to(next);
-                uris.push(uri.clone());
-            }
-            uris
+            let change = move |db: &mut tcl_lsp_db::TclDatabase| {
+                let mut uris = Vec::with_capacity(files.len());
+                for (uri, file) in files.iter() {
+                    let next = file.sidecar_stubs_epoch(db).wrapping_add(1);
+                    file.set_sidecar_stubs_epoch(db).to(next);
+                    uris.push(uri.clone());
+                }
+                uris
+            };
+            self.db.write(db, change).await
         };
         let open: Vec<(Uri, String)> = {
             let docs = self.documents.lock("invalidate_sidecar_stubs").await;
@@ -10845,32 +11019,39 @@ impl Backend {
     ) {
         use salsa::Setter as _;
 
-        let mut db = self.db.lock().await;
-        let files = self.db_files.lock().await;
-        for uri in uris {
-            if let Some(&file) = files.get(uri) {
-                let next = file.source_binding_disk_epoch(&*db).wrapping_add(1);
-                file.set_source_binding_disk_epoch(&mut *db).to(next);
+        let db = self.db.lock().await;
+        let changed: Vec<tcl_lsp_db::SourceFile> = {
+            let files = self.db_files.lock().await;
+            uris.into_iter()
+                .filter_map(|uri| files.get(uri).copied())
+                .collect()
+        };
+        let change = move |db: &mut tcl_lsp_db::TclDatabase| {
+            for file in changed {
+                let next = file.source_binding_disk_epoch(db).wrapping_add(1);
+                file.set_source_binding_disk_epoch(db).to(next);
             }
-        }
+        };
+        self.db.write(db, change).await;
     }
 
     /// Retire the salsa `SourceFile` input for `uri` (on `did_close`).  Lock
     /// order is `db` → `db_files` → `db_tombstones` →
     /// `db_project_members` → `db_project`, matching [`Self::db_set_source`].
     async fn db_remove_source(&self, uri: &Uri) {
-        let mut db = self.db.lock().await;
+        let db = self.db.lock().await;
         let mut files = self.db_files.lock().await;
-        let retired = {
-            let mut tombstones = self.db_tombstones.lock().await;
-            Self::retire_db_source(&mut db, &mut files, &mut tombstones, uri)
+        let mut tombstones = Arc::clone(&self.db_tombstones).lock_owned().await;
+        let mut members = Arc::clone(&self.db_project_members).lock_owned().await;
+        let mut project = Arc::clone(&self.db_project).lock_owned().await;
+        let uri = uri.clone();
+        let change = move |db: &mut tcl_lsp_db::TclDatabase| {
+            let retired = Self::retire_db_source(db, &mut files, &mut tombstones, &uri);
+            if members.remove(&uri) || retired {
+                Self::sync_db_project(db, &files, &members, &mut project);
+            }
         };
-        let mut members = self.db_project_members.lock().await;
-        let member_removed = members.remove(uri);
-        if retired || member_removed {
-            let mut project = self.db_project.lock().await;
-            Self::sync_db_project(&mut db, &files, &members, &mut project);
-        }
+        self.db.write(db, change).await;
     }
 
     /// Move `uri`'s live `SourceFile` handle into the tombstone map with its
@@ -12661,22 +12842,26 @@ impl Backend {
             .map(|(_, handle)| *handle)
             .collect();
         let config = *self.db_config.lock().await;
-        let mut db = self.db.lock().await;
-        config.set_disabled_diagnostics(&mut *db).to(disabled);
-        config.set_non_ascii_mode(&mut *db).to(mode);
-        config.set_spec_pack_key(&mut *db).to(pack_key);
-        for handle in folder_handles {
-            handle.set_spec_pack_key(&mut *db).to(pack_key);
-        }
-        config.set_extra_commands(&mut *db).to(extra);
-        config.set_generic_variable_patterns(&mut *db).to(generic);
+        let db = self.db.lock().await;
         let bigip = self.bigip_version.lock().await.clone();
-        config.set_bigip_version(&mut *db).to(bigip);
         let targets = self.declared_targets.lock().await.clone();
-        config.set_targets(&mut *db).to(targets);
         let provides = self.package_provides.lock().await.clone();
-        config.set_package_provides(&mut *db).to(provides);
-        tcl_lsp_db::set_session_source_encoding(&mut db, self.store.source_encoding());
+        let source_encoding = self.store.source_encoding();
+        let change = move |db: &mut tcl_lsp_db::TclDatabase| {
+            config.set_disabled_diagnostics(db).to(disabled);
+            config.set_non_ascii_mode(db).to(mode);
+            config.set_spec_pack_key(db).to(pack_key);
+            for handle in folder_handles {
+                handle.set_spec_pack_key(db).to(pack_key);
+            }
+            config.set_extra_commands(db).to(extra);
+            config.set_generic_variable_patterns(db).to(generic);
+            config.set_bigip_version(db).to(bigip);
+            config.set_targets(db).to(targets);
+            config.set_package_provides(db).to(provides);
+            tcl_lsp_db::set_session_source_encoding(db, source_encoding);
+        };
+        self.db.write(db, change).await;
     }
 
     /// Run the salsa `document_symbols` query for `uri` on a worker thread,
@@ -22511,116 +22696,39 @@ impl Backend {
     /// on every save, which would otherwise allocate a fresh config input per
     /// save for a folder toggling an override.
     async fn apply_folder_configs(&self, parsed: Vec<(Uri, FolderConfig)>) {
-        use salsa::Setter as _;
         let analyser_inputs_guard = self.analyser_inputs_gate.write().await;
-        {
-            let mut global_disabled: Vec<String> = self
+        let parsed = {
+            let mut disabled: Vec<String> = self
                 .disabled_diagnostics
                 .lock()
                 .await
                 .iter()
                 .cloned()
                 .collect();
-            global_disabled.sort();
-            let global_mode = *self.non_ascii_mode.lock().await;
+            disabled.sort();
             // Per-folder `extraCommands` / `genericVariablePatterns` override the
             // process-global value when set; otherwise the folder inherits it.
-            let global_extra = self.extra_commands.lock().await.clone();
-            let global_generic = self.generic_variable_patterns.lock().await.clone();
-            let global_provides = self.package_provides.lock().await.clone();
-            let global_bigip = self.bigip_version.lock().await.clone();
-            let global_targets = self.declared_targets.lock().await.clone();
-            // Packs are a workspace fact, never a per-folder one, so every
-            // folder handle carries the same key the global config does.
-            let pack_key = self.spec_packs().await.key;
-            let mut db = self.db.lock().await;
-            let mut handles = self.folder_db_configs.lock().await;
-            let mut tombstones = self.folder_db_config_tombstones.lock().await;
-            // Every live handle starts out claimed-back; whatever is still here
-            // when the loop ends belongs to a folder that no longer needs one and
-            // is retired below.
-            let mut reclaimable: HashMap<Uri, tcl_lsp_db::AnalyserConfig> =
-                handles.drain(..).collect();
-            let mut next: Vec<(Uri, tcl_lsp_db::AnalyserConfig)> = Vec::new();
-            for (folder, fc) in &parsed {
-                let mut disabled: Vec<String> = match &fc.disabled_diagnostics {
-                    Some(d) => d.iter().cloned().collect(),
-                    None => global_disabled.clone(),
-                };
-                disabled.sort();
-                let mode = fc.non_ascii_mode.unwrap_or(global_mode);
-                let extra = fc
-                    .extra_commands
-                    .clone()
-                    .unwrap_or_else(|| global_extra.clone());
-                let generic = match &fc.generic_variable_patterns {
-                    FolderGenericPatterns::Inherit => global_generic.clone(),
-                    FolderGenericPatterns::BuiltinDefaults => None,
-                    FolderGenericPatterns::Replace(list) => Some(list.clone()),
-                };
-                let provides = fc
-                    .package_provides
-                    .clone()
-                    .unwrap_or_else(|| global_provides.clone());
-                let bigip = match &fc.bigip_version {
-                    BigipVersionSetting::Present(v) => v.clone(),
-                    BigipVersionSetting::Absent => global_bigip.clone(),
-                };
-                let targets = fc
-                    .declared_targets
-                    .clone()
-                    .unwrap_or_else(|| global_targets.clone());
-                // A handle is only needed when a resolved input differs from
-                // the session's: a folder that configures the session's own
-                // values — every configured folder carries its own skip — reads
-                // the session's handle and shares its memo.
-                if disabled == global_disabled
-                    && mode == global_mode
-                    && extra == global_extra
-                    && generic == global_generic
-                    && provides == global_provides
-                    && bigip == global_bigip
-                    && targets == global_targets
-                {
-                    continue;
-                }
-                // The folder's own live handle first, then its retired one, and
-                // only then a fresh input.
-                if let Some(handle) = reclaimable
-                    .remove(folder)
-                    .or_else(|| tombstones.remove(folder))
-                {
-                    handle.set_disabled_diagnostics(&mut *db).to(disabled);
-                    handle.set_non_ascii_mode(&mut *db).to(mode);
-                    handle.set_extra_commands(&mut *db).to(extra);
-                    handle.set_generic_variable_patterns(&mut *db).to(generic);
-                    handle.set_spec_pack_key(&mut *db).to(pack_key);
-                    handle.set_package_provides(&mut *db).to(provides);
-                    handle.set_bigip_version(&mut *db).to(bigip);
-                    handle.set_targets(&mut *db).to(targets);
-                    next.push((folder.clone(), handle));
-                } else {
-                    let handle = tcl_lsp_db::AnalyserConfig::new(
-                        &*db, disabled, mode, extra, generic, bigip, pack_key, targets, provides,
-                    );
-                    next.push((folder.clone(), handle));
-                }
-            }
-            for (folder, handle) in reclaimable {
-                // Release the payload before retiring, so a folder that toggles
-                // an override off does not keep its old code lists (and the
-                // memos keyed on them) alive until it is toggled back on.
-                handle.set_disabled_diagnostics(&mut *db).to(Vec::new());
-                handle.set_extra_commands(&mut *db).to(Vec::new());
-                handle.set_generic_variable_patterns(&mut *db).to(None);
-                handle.set_package_provides(&mut *db).to(Vec::new());
-                handle.set_targets(&mut *db).to(Vec::new());
-                handle.set_bigip_version(&mut *db).to(None);
-                handle.set_targets(&mut *db).to(Vec::new());
-                tombstones.insert(folder, handle);
-            }
-            *handles = next;
-        }
+            let session = SessionAnalyserInputs {
+                disabled,
+                mode: *self.non_ascii_mode.lock().await,
+                extra: self.extra_commands.lock().await.clone(),
+                generic: self.generic_variable_patterns.lock().await.clone(),
+                provides: self.package_provides.lock().await.clone(),
+                bigip: self.bigip_version.lock().await.clone(),
+                targets: self.declared_targets.lock().await.clone(),
+                pack_key: self.spec_packs().await.key,
+            };
+            let db = self.db.lock().await;
+            let mut handles = Arc::clone(&self.folder_db_configs).lock_owned().await;
+            let mut tombstones = Arc::clone(&self.folder_db_config_tombstones)
+                .lock_owned()
+                .await;
+            let change = move |db: &mut tcl_lsp_db::TclDatabase| {
+                write_folder_configs(db, &mut handles, &mut tombstones, &parsed, &session);
+                parsed
+            };
+            self.db.write(db, change).await
+        };
         *self.folder_configs.lock().await = parsed;
         // The folder chain is what every per-URI knob in `diag_inputs` resolves
         // through, so a replaced chain retires the scheduler's cached copies for
@@ -49350,6 +49458,223 @@ proc p {} {
             "a genuine stall must still be reported and recorded",
         );
         drop(queued);
+    }
+
+    /// Wait until a write holds the database and waits for its readers.
+    async fn write_waits_for_readers(backend: &Backend) {
+        crate::rt::timeout(std::time::Duration::from_secs(5), async {
+            while backend.db.try_lock().is_ok() {
+                crate::rt::yield_now().await;
+            }
+        })
+        .await
+        .expect("the write must take the database");
+    }
+
+    async fn set_mode_for_next_write(backend: &Backend) -> tcl_lsp_db::AnalyserConfig {
+        *backend.non_ascii_mode.lock().await = NonAsciiMode::Off;
+        let config = *backend.db_config.lock().await;
+        assert_ne!(
+            config.non_ascii_mode(&*backend.db.lock().await),
+            NonAsciiMode::Off
+        );
+        config
+    }
+
+    /// A request that needs no document is answered while a write waits for
+    /// an analysis, on the one task that runs them all (#2546).
+    #[tokio::test]
+    async fn a_waiting_write_leaves_other_requests_alone_2546() {
+        let backend = test_backend();
+        let config = set_mode_for_next_write(&backend).await;
+        let reader = backend.db.snapshot("held-analysis-2546").await;
+        tokio::join!(backend.sync_db_config(), async {
+            let asked = std::time::Instant::now();
+            for _ in 0..50 {
+                let answer = backend.get_effective_config_command(&[]).await;
+                assert!(answer.unwrap().is_some());
+                crate::rt::yield_now().await;
+            }
+            assert!(backend.db.try_lock().is_err(), "the write is under way");
+            assert!(asked.elapsed() < std::time::Duration::from_secs(1));
+            // The reader is told to stop before the write waits for it, and
+            // no new one starts.
+            crate::rt::timeout(std::time::Duration::from_secs(5), async {
+                while salsa::Cancelled::catch(|| {
+                    salsa::Database::unwind_if_revision_cancelled(&*reader);
+                })
+                .is_ok()
+                {
+                    crate::rt::yield_now().await;
+                }
+            })
+            .await
+            .expect("the write stops the reader");
+            let late = backend.db.snapshot("late-analysis-2546");
+            assert!(
+                crate::rt::timeout(std::time::Duration::from_millis(20), late)
+                    .await
+                    .is_err()
+            );
+            drop(reader);
+        });
+        assert_eq!(
+            config.non_ascii_mode(&*backend.db.lock().await),
+            NonAsciiMode::Off
+        );
+    }
+
+    /// A write that has begun is finished although its handler is dropped.
+    #[tokio::test]
+    async fn a_write_outlives_a_dropped_handler_2546() {
+        let backend = test_backend();
+        let config = set_mode_for_next_write(&backend).await;
+        let reader = backend.db.snapshot("held-analysis-2546").await;
+        let handler = crate::rt::spawn({
+            let backend = backend.clone();
+            async move { backend.sync_db_config().await }
+        });
+        write_waits_for_readers(&backend).await;
+        handler.abort();
+        assert!(handler.await.unwrap_err().is_cancelled());
+        assert!(
+            backend.db.try_lock().is_err(),
+            "the write still owns the database"
+        );
+        drop(reader);
+        let db = crate::rt::timeout(std::time::Duration::from_secs(5), backend.db.lock())
+            .await
+            .expect("the finished write releases the database");
+        assert_eq!(config.non_ascii_mode(&*db), NonAsciiMode::Off);
+    }
+
+    /// A panic inside a write releases its locks and reaches the handler.
+    #[tokio::test]
+    async fn a_panic_in_a_write_releases_the_database_2546() {
+        let backend = test_backend();
+        let reader = backend.db.snapshot("held-analysis-2546").await;
+        let writer = crate::rt::spawn({
+            let backend = backend.clone();
+            async move {
+                let held = backend.db.lock().await;
+                let files = backend.db_files.lock().await;
+                let change = move |_: &mut tcl_lsp_db::TclDatabase| {
+                    let _files = files;
+                    panic!("a write that fails");
+                };
+                backend.db.write(held, change).await
+            }
+        });
+        assert!(writer.await.unwrap_err().is_panic());
+        drop(reader);
+        drop(backend.db.try_lock().expect("the database is free"));
+        drop(backend.db_files.try_lock().expect("the files are free"));
+    }
+
+    /// A write needs no thread of the blocking pool: with the pool full of
+    /// jobs that wait for the database, it still gets to run.
+    #[test]
+    fn a_write_does_not_need_the_blocking_pool_2546() {
+        let runtime = tokio::runtime::Builder::new_multi_thread()
+            .worker_threads(1)
+            .max_blocking_threads(1)
+            .enable_all()
+            .build()
+            .unwrap();
+        runtime.block_on(async {
+            let backend = test_backend();
+            let reader = backend.db.snapshot("held-analysis-2546").await;
+            let writing = crate::rt::spawn({
+                let backend = backend.clone();
+                async move { backend.sync_db_config().await }
+            });
+            write_waits_for_readers(&backend).await;
+            let waits_for_the_write = crate::rt::spawn_blocking({
+                let (backend, runtime) = (backend.clone(), tokio::runtime::Handle::current());
+                move || drop(runtime.block_on(backend.db.lock()))
+            });
+            drop(reader);
+            crate::rt::timeout(std::time::Duration::from_secs(5), async {
+                writing.await.unwrap();
+                waits_for_the_write.await.unwrap();
+            })
+            .await
+            .expect("the write finishes without a free pool thread");
+        });
+    }
+
+    /// An edit that arrives while a write waits for a reader is applied after
+    /// it, and neither is lost.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn an_edit_during_a_waiting_write_is_kept_2546() {
+        let backend = test_backend();
+        let uri = Uri::from_str("file:///edit-2546.tcl").unwrap();
+        backend
+            .did_open(DidOpenTextDocumentParams {
+                text_document: tower_lsp_server::ls_types::TextDocumentItem {
+                    uri: uri.clone(),
+                    language_id: "tcl".to_owned(),
+                    version: 1,
+                    text: "set x 1\n".to_owned(),
+                },
+            })
+            .await;
+        let config = set_mode_for_next_write(&backend).await;
+        let reader = backend.db.snapshot("held-analysis-2546").await;
+        let writing = crate::rt::spawn({
+            let backend = backend.clone();
+            async move { backend.sync_db_config().await }
+        });
+        write_waits_for_readers(&backend).await;
+        let edit = crate::rt::spawn({
+            let (backend, uri) = (backend.clone(), uri.clone());
+            async move {
+                backend
+                    .did_change(DidChangeTextDocumentParams {
+                        text_document:
+                            tower_lsp_server::ls_types::VersionedTextDocumentIdentifier {
+                                uri,
+                                version: 2,
+                            },
+                        content_changes: vec![
+                            tower_lsp_server::ls_types::TextDocumentContentChangeEvent {
+                                range: None,
+                                range_length: None,
+                                text: "set y 2\n".to_owned(),
+                            },
+                        ],
+                    })
+                    .await;
+            }
+        });
+        crate::rt::timeout(std::time::Duration::from_secs(5), async {
+            while &*backend.documents.lock("test").await[&uri].text != "set y 2\n" {
+                crate::rt::yield_now().await;
+            }
+        })
+        .await
+        .expect("the edit reaches the buffer while the write waits");
+        // A request on the edited file waits for its source, so that it never
+        // pairs the new text with the old one.
+        let request = backend.read_local_document(&uri);
+        tokio::pin!(request);
+        assert!(
+            crate::rt::timeout(std::time::Duration::from_millis(50), request.as_mut())
+                .await
+                .is_err()
+        );
+        drop(reader);
+        crate::rt::timeout(std::time::Duration::from_secs(30), async {
+            writing.await.unwrap();
+            edit.await.unwrap();
+        })
+        .await
+        .expect("both writes finish");
+        assert_eq!(&*request.await.unwrap().text, "set y 2\n");
+        let db = backend.db.lock().await;
+        let file = backend.db_files.lock().await[&uri];
+        assert_eq!(file.text(&*db), "set y 2\n");
+        assert_eq!(config.non_ascii_mode(&*db), NonAsciiMode::Off);
     }
 
     /// The two tiers of one run share a task. While the fast tier waits for the
