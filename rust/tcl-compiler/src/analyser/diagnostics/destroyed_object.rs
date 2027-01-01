@@ -92,11 +92,7 @@ impl Analyser {
         }
         if found.is_empty()
             || self.definitions_may_change_unseen()
-            || self
-                .result
-                .all_procs
-                .keys()
-                .any(|name| key_tail(name) == "unknown")
+            || self.result.unknown_proc_info.is_some()
             || self.traces_or_runs_events(registry)
         {
             return;

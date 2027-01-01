@@ -149,7 +149,6 @@ Every other scanned file with an unwaived site, and its count, which is the pin 
 | `rust/tcl-compiler/src/analyser/bounds_checks.rs` | 27 |
 | `rust/tcl-compiler/src/analyser/class_lattice.rs` | 5 |
 | `rust/tcl-compiler/src/analyser/diagnostics/dataflow.rs` | 6 |
-| `rust/tcl-compiler/src/analyser/diagnostics/destroyed_object.rs` | 1 |
 | `rust/tcl-compiler/src/analyser/diagnostics/fp/sh.rs` | 1 |
 | `rust/tcl-compiler/src/analyser/diagnostics/helpers.rs` | 1 |
 | `rust/tcl-compiler/src/analyser/diagnostics/security.rs` | 2 |
