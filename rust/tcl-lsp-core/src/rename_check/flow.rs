@@ -104,12 +104,28 @@ impl Names<'_> {
     }
 }
 
+/// A number for each node that was asked for.
+#[derive(Default)]
+struct Numbers(HashMap<Node, usize>);
+
+impl Numbers {
+    fn of(&mut self, node: &Node) -> usize {
+        if let Some(number) = self.0.get(node) {
+            return *number;
+        }
+        self.0.insert(node.clone(), self.0.len());
+        self.0.len() - 1
+    }
+}
+
 /// The edges of a [`Flow`] backwards.
 struct Sources<'f, 'p> {
     numbers: HashMap<&'f Node, usize>,
     into: Vec<Vec<usize>>,
-    /// The names that each node writes itself, or `None` for any name.
-    names: Vec<Option<Vec<&'p str>>>,
+    /// The names that each node writes itself.
+    names: Vec<Vec<&'p str>>,
+    /// The nodes that any name can reach.
+    unlimited: HashSet<Node>,
     always_named: &'f HashSet<&'p str>,
 }
 
@@ -119,6 +135,7 @@ impl<'f, 'p> Sources<'f, 'p> {
             numbers: HashMap::new(),
             into: Vec::new(),
             names: Vec::new(),
+            unlimited: flow.reached([Node::AnyVariable, Node::AnyCommand]),
             always_named: &flow.always_named,
         };
         for (from, targets) in &flow.edges {
@@ -139,12 +156,11 @@ impl<'f, 'p> Sources<'f, 'p> {
             return *number;
         }
         let names = match node {
-            Node::AnyVariable | Node::AnyCommand => None,
             Node::Word(file, statement, word) => {
                 let command = &program.files[*file].statements[*statement].command;
-                Some(names_in(&command.texts[*word], command.argv[*word].kind).collect())
+                names_in(&command.texts[*word], command.argv[*word].kind).collect()
             }
-            _ => Some(Vec::new()),
+            _ => Vec::new(),
         };
         self.numbers.insert(node, self.names.len());
         self.names.push(names);
@@ -154,6 +170,9 @@ impl<'f, 'p> Sources<'f, 'p> {
 
     /// The names in all texts that can reach the node.
     fn names_reaching(&self, end: &Node) -> Names<'p> {
+        if self.unlimited.contains(end) {
+            return Names::All;
+        }
         let mut names = self.always_named.clone();
         let mut seen = vec![false; self.names.len()];
         let mut open: Vec<usize> = self.numbers.get(end).copied().into_iter().collect();
@@ -161,10 +180,7 @@ impl<'f, 'p> Sources<'f, 'p> {
             seen[*node] = true;
         }
         while let Some(node) = open.pop() {
-            let Some(own) = &self.names[node] else {
-                return Names::All;
-            };
-            names.extend(own);
+            names.extend(&self.names[node]);
             for from in &self.into[node] {
                 if !std::mem::replace(&mut seen[*from], true) {
                     open.push(*from);
@@ -652,12 +668,20 @@ impl<'p, 'a> Flow<'p, 'a> {
     /// on until none comes.
     fn follow_names(&mut self) {
         let sites = std::mem::take(&mut self.sites);
-        let mut known: HashSet<(Node, Node)> = HashSet::new();
+        // A pair of nodes by number: there can be a million of them.
+        let mut numbers = Numbers::default();
+        let mut known: HashSet<(usize, usize)> = HashSet::new();
         loop {
             let mut new = Vec::new();
             {
                 let all = Sources::of(self, &sites);
+                let variables: Vec<(usize, &Node)> = self
+                    .variables
+                    .iter()
+                    .map(|node| (numbers.of(node), node))
+                    .collect();
                 for site in &sites {
+                    let own = numbers.of(&site.node);
                     if known.len() > MOST_PAIRS {
                         self.program.is_too_large.set(true);
                     }
@@ -668,25 +692,22 @@ impl<'p, 'a> Flow<'p, 'a> {
                         Some(name) => Names::Some(HashSet::from([name.as_str()])),
                         None => all.names_reaching(&site.name),
                     };
-                    let mut join = |node: Node| {
-                        if known.insert((site.node.clone(), node.clone())) {
-                            new.push((site.node.clone(), node));
-                        }
-                    };
                     if matches!(site.node, Node::Called(..)) {
                         self.procedures
                             .iter()
                             .filter(|(name, _)| names.has(name))
                             .flat_map(|(_, procedures)| procedures)
                             .flat_map(|procedure| self.parameters(procedure))
-                            .for_each(&mut join);
+                            .filter(|node| known.insert((own, numbers.of(node))))
+                            .for_each(|node| new.push((site.node.clone(), node)));
                     } else {
                         let can_be_named = |node: &&Node| {
                             matches!(node, Node::Variable(scope, name)
                                 if site.reach.has(*scope) && names.has(name))
                         };
-                        let nodes = self.variables.iter().filter(can_be_named);
-                        nodes.cloned().for_each(&mut join);
+                        let nodes = variables.iter().filter(|(_, node)| can_be_named(node));
+                        let nodes = nodes.filter(|(number, _)| known.insert((own, *number)));
+                        new.extend(nodes.map(|(_, node)| (site.node.clone(), (*node).clone())));
                     }
                 }
             }
@@ -731,7 +752,7 @@ impl<'p, 'a> Flow<'p, 'a> {
     fn add(&mut self, from: Node, to: Node) {
         if from != to {
             for node in [&from, &to] {
-                if matches!(node, Node::Variable(..)) {
+                if matches!(node, Node::Variable(..)) && !self.variables.contains(node) {
                     self.variables.insert(node.clone());
                 }
             }

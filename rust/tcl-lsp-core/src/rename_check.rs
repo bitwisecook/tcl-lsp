@@ -342,6 +342,24 @@ mod tests {
     }
 
     #[test]
+    fn a_check_ends_wherever_it_is_stopped() {
+        let stopped_after = |most: usize| {
+            let asked = std::cell::Cell::new(0);
+            let refusal = checked(100, &|| {
+                asked.set(asked.get() + 1);
+                asked.get() < most
+            });
+            assert!(refusal.is_none());
+            asked.get()
+        };
+        let all = stopped_after(usize::MAX);
+        for most in (1..all).step_by(all / 60) {
+            let asked = stopped_after(most);
+            assert!(asked < most + 60, "{most} {asked}");
+        }
+    }
+
+    #[test]
     fn a_check_asks_at_each_statement_of_a_program() {
         let asked = |plain: usize| {
             let asked = std::cell::Cell::new(0);
