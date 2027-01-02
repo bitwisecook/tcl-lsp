@@ -32,7 +32,7 @@ use tcl_registry::definer::{
 
 use crate::analyser::class_hierarchy::ClassHierarchy;
 use crate::analyser::scope::command_resolution_namespace_at;
-use crate::analyser::state::Analyser;
+use crate::analyser::state::{Analyser, DYNAMIC_CLASS_MARKER};
 use crate::naming::{bareword_resolution_candidates, is_dynamic_word};
 use crate::segmenter::segment_commands_with_offset_and_config;
 
@@ -82,6 +82,8 @@ impl Analyser {
             || self.is_made_under_a_computed_name(receivers, &words, hierarchy)
             || self.aliased_definition_adds(receivers, &words, hierarchy)
             || self.computed_definition_adds(receivers, &words, hierarchy)
+            || matches!(receivers, Receivers::Class(class)
+                if self.a_definer_of_its_argument_adds(class, &words, hierarchy))
             || self.other_name_has(receivers, &words, hierarchy)
     }
 
@@ -107,6 +109,114 @@ impl Analyser {
                 self.defines_a_receiver((*side, target, *at), receivers, hierarchy)
             });
             concerns && self.definition_names(statement, grammar, words)
+        })
+    }
+
+    /// Whether `oo::define $c …` or `oo::objdefine $c …` may give the class
+    /// object of `class` one of `words` (#3854).
+    fn a_definer_of_its_argument_adds(
+        &self,
+        class: &str,
+        words: &[&str],
+        hierarchy: &ClassHierarchy,
+    ) -> bool {
+        let answers = |mixin: &String| {
+            let mixin = format!("::{}", mixin.trim_start_matches("::"));
+            self.method_set_unknowable(&mixin, Some(hierarchy), MethodReach::SelfDispatch)
+                || (words.iter()).any(|word| hierarchy.method_target(&mixin, word).is_some())
+        };
+        let named = |names: &[String]| names.iter().any(|name| words.contains(&name.as_str()));
+        let by_class = (self.result.all_classes.iter()).filter(|(name, def)| {
+            crate::naming::key_tail(name).starts_with(DYNAMIC_CLASS_MARKER)
+                && (def.member_set_incomplete
+                    || def.inheritance_unknown
+                    || def.class_object_relations.iter().any(answers)
+                    || !def.class_filters.is_empty()
+                    || named(&def.class_forwards)
+                    || words.iter().any(|word| {
+                        def.class_methods.contains_key(*word) || def.class_exports.contains(*word)
+                    }))
+        });
+        let by_object = (self.result.object_member_state.iter())
+            .flat_map(|(receiver, states)| states.iter().map(move |state| (receiver, state)))
+            .filter(|(_, state)| {
+                state.members_unread && !self.result.known_mixins_lack(state, "", words)
+                    || words.iter().any(|word| {
+                        state.methods.contains_key(*word) || state.exports.contains(*word)
+                    })
+            });
+        by_class
+            .map(|(_, def)| def.name_span.start())
+            .chain(by_object.flat_map(|(_, state)| state.block_offsets.iter().copied()))
+            .any(|target| self.may_hold_the_class(target, class))
+    }
+
+    /// Whether the word at `target` is a variable that may name `class`: a
+    /// parameter only where a call may give that.
+    fn may_hold_the_class(&self, target: u32, class: &str) -> bool {
+        let Some(variable) = (self.source.get(target as usize..))
+            .and_then(|text| text.strip_prefix('$'))
+            .map(|text| text.trim_start_matches('{'))
+        else {
+            return false;
+        };
+        let end = variable
+            .find(|c: char| !(c.is_alphanumeric() || c == '_'))
+            .unwrap_or(variable.len());
+        let variable = &variable[..end];
+        let procedure = (self.result.all_procs.values())
+            .filter(|def| (def.body_span.start()..def.body_span.end()).contains(&target))
+            .min_by_key(|def| def.body_span.end() - def.body_span.start());
+        let Some((procedure, position)) = procedure.and_then(|def| {
+            let position = def.params.iter().position(|param| param.name == variable)?;
+            Some((def, position))
+        }) else {
+            return true;
+        };
+        let name = crate::naming::key_tail(&procedure.qualified_name);
+        let tail = crate::naming::key_tail(class);
+        let is_it = |word: &str| crate::naming::key_tail(word) == name;
+        self.result.command_invocations.iter().any(|call| {
+            let Some(command) = self.command_written_at(call.range.start()) else {
+                return false;
+            };
+            if (command.texts.iter().skip(1)).any(|word| word.split_whitespace().any(is_it)) {
+                // The name is a value here, or this is the definition.
+                return command.texts.get(1).is_none_or(|word| !is_it(word))
+                    || !(procedure.name_span.start() >= command.span.start()
+                        && procedure.name_span.end() <= command.span.end());
+            }
+            is_it(command.name())
+                && (command.expand_word.is_some()
+                    || (command.args().get(position)).is_some_and(|word| {
+                        is_dynamic_word(word) && !self.is_an_object(word)
+                            || crate::naming::key_tail(word) == tail
+                    }))
+        })
+    }
+
+    /// Whether `word` is `[C new …]`, or a variable that holds such an object
+    /// of a class whose objects are no classes.
+    fn is_an_object(&self, word: &str) -> bool {
+        let class = match word.strip_prefix('[') {
+            Some(call) => {
+                let mut words = call.trim_end_matches(']').split_whitespace();
+                words.next().filter(|class| {
+                    let made = words.next().and_then(|method| {
+                        let class = format!("::{}", class.trim_start_matches("::"));
+                        self.class_definer_grammar(&class)?.manufacturer(method)
+                    });
+                    made.is_some()
+                })
+            }
+            None => (self.result.instance_classes)
+                .get(word.trim_matches(|c| matches!(c, '$' | '{' | '}')))
+                .map(String::as_str),
+        };
+        class.is_some_and(|class| {
+            let class = format!("::{}", class.trim_start_matches("::"));
+            self.result.all_classes.contains_key(&class)
+                && !self.instances_are_classes(&class, Some(self.result.class_hierarchy()))
         })
     }
 
