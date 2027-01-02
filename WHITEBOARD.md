@@ -1447,11 +1447,11 @@ All 15 questions were answered on 2026-12-24 on BIG-IP VE 21.1.0.4. [`notes/rele
 
 ## Unassigned pool
 
-The pool is empty: every open issue has an owner. This table is the complete list (2027-01-01T23:46Z, 136 open, 118 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
+The pool is empty: every open issue has an owner. This table is the complete list (2027-01-02T00:00Z, 137 open, 118 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
 
 | Chunk | Blocks 2.2.8 | Other open issues |
 | --- | --- | --- |
-| 01 | #3592 #3794 #3795 #3818 #3826 | — |
+| 01 | #3592 #3794 #3795 #3818 #3826 | #3851 |
 | 02 | #3781 #3743 #3783 #3746 #3677 #3673 #3126 #3843 | — |
 | 03 | #3744 #3785 #3010 #3830 #3848 | — |
 | 04 | #3773 #3771 #3740 #3780 #3688 #3747 #3689 #3812 #3824 | #3841 |
@@ -1515,15 +1515,15 @@ Notes for the successors:
 
 ## Status
 
-Checked 2027-01-01T23:46Z on `rust` `8ba3d42733`. **#3090 is merged (11:31Z); #3231 is closed, its work is in f5-cli#12.** **`rust` is frozen since 16:17Z: only a repair that a replay shows to be needed for the release goes in, with the steward's word.** The column "Blocks 2.2.8" in the table of owners decides what blocks 2.2.8: 118 of 136 open issues. Issues by chunk: [owners table](#unassigned-pool). The work goes through groups of branches that 02 joins in `claude/2.2.8-joined`, then one large pull request and a second one for what comes later. Earlier pull requests: **2 to 5 (#3643 #3661 #3687 #3693), 6 (#3727), 7 (#3732), and 8 with 9 (#3737, #3748, at 04:27Z on 31 December) are merged.**
+Checked 2027-01-02T00:00Z on `rust` `8ba3d42733`. **#3090 is merged (11:31Z); #3231 is closed, its work is in f5-cli#12.** **`rust` is frozen since 16:17Z: only a repair that a replay shows to be needed for the release goes in, with the steward's word.** The column "Blocks 2.2.8" in the table of owners decides what blocks 2.2.8: 118 of 137 open issues. Issues by chunk: [owners table](#unassigned-pool). The work goes through groups of branches that 02 joins in `claude/2.2.8-joined`, then one large pull request and a second one for what comes later. Earlier pull requests: **2 to 5 (#3643 #3661 #3687 #3693), 6 (#3727), 7 (#3732), and 8 with 9 (#3737, #3748, at 04:27Z on 31 December) are merged.**
 
 | Chunk | State | Current work | Pull request and exact-head CI | Next |
 | --- | --- | --- | --- | --- |
 | 00 | active | Reads and tests each group; #3090 checked after its merge except the replay of the external reports | none open | Runs for 02, 05, 14, 03 and the container branch |
 | 01 | active | B: 35dab9f43b (limits) accepted; 02 joins it after 01's full suites | — | — |
-| 02 | active | candidate `claude/2.2.8-candidate` at ae9f4304aa: everything joined, #3844 gets one last commit by 06; then the one pull request | — | Then 05 and 03 |
+| 02 | active | final candidate a4242357a6 on `claude/2.2.8-candidate`; 02 repeats the tests, 00 runs the last checks, then the one pull request | — | Then 05 and 03 |
 | 03 | active | E: 2754968f9a (#3010) is in the head that 02 is testing; #3830 read, `http_version` taken out (ad5aa39899); #3785 for G | — | — |
-| 04 | active | a false T100 on `return [exec $x]`: one commit on ae9f4304aa | — | — |
+| 04 | active | e8ea3d44cd (false T100) joined, 00 checks it | — | — |
 | 05 | active | E is in; cdd09d22ea (#3842) accepted, in the next step | — | — |
 | 06 | active | #3844: c7fc8fefd3 accepted; done for 2.2.8 | — | — |
 | 07 | active | E: b2bbd5cf1f accepted, in the next step | — | — |
