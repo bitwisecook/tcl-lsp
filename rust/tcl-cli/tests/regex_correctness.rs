@@ -386,3 +386,25 @@ fn rewrites_keep_clock_commands() {
         assert!(output.contains(form), "{form}: {output}");
     }
 }
+
+/// The engine took `\W` past a newline with `-line`, and `[[:upper:]]` for
+/// letters alone with `-nocase`, and `opt` wrote both answers.
+#[test]
+fn opt_folds_class_searches_as_tcl_answers_them() {
+    for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
+        for (form, folded) in [
+            (r#"puts [regexp -line -- {\W} "a\nb"]"#, "puts 0"),
+            (r#"puts [regexp -linestop -- {a\D} "a\nb"]"#, "puts 0"),
+            (r#"puts [regexp -- {(?n)a\D} "a\nb"]"#, "puts 0"),
+            (r#"puts [regexp -- {a\D} "a\nb"]"#, "puts 1"),
+            (
+                "puts [regsub -all -nocase -- {[[:upper:]]+} ba1-x X]",
+                "puts X-X",
+            ),
+            ("puts [regsub -all -- {[[:lower:]]+} ba1-x X]", "puts X1-X"),
+        ] {
+            let output = rewritten(&["opt", "--profile", "full", "--dialect", dialect], form);
+            assert!(output.contains(folded), "{dialect} {form}: {output}");
+        }
+    }
+}

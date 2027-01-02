@@ -1,0 +1,3130 @@
+==== 8.4 file ====
+-- {\W} 7 aXbX1_XZXXXXc
+-- {\W+} 4 aXbX1_XZXc
+-- {\D+} 2 X1X
+-- {\S+} 6 {X
+X X	X
+
+X X}
+-- {\w+} 5 {X
+X X	X
+
+. X}
+-- {\d} 1 {a
+b X_	Z
+
+. c}
+-- {\s+} 5 aXbX1_XZX.Xc
+-- {[^a]+} 1 aX
+-- {[\w]+} 5 {X
+X X	X
+
+. X}
+-- .+ 1 X
+-- {(?n)\W+} 3 {a
+bX1_XZ
+
+Xc}
+-- {(?p)\D+} 4 {X
+X1X
+
+X}
+-- {(?w)\W+} 4 aXbX1_XZXc
+-- {(?s)\W+} 4 aXbX1_XZXc
+-- {\ma\W} 1 {Xb 1_	Z
+
+. c}
+-- {\y\W+\y} 4 aXbX1_XZXc
+-- {(?=\W).} 7 aXbX1_XZXXXXc
+-- {(?!\D).} 1 {a
+b X_	Z
+
+. c}
+-- {\W{2,}} 1 {a
+b 1_	ZXc}
+-line {\W} 4 {a
+bX1_XZ
+
+XXc}
+-line {\W+} 3 {a
+bX1_XZ
+
+Xc}
+-line {\D+} 4 {X
+X1X
+
+X}
+-line {\S+} 6 {X
+X X	X
+
+X X}
+-line {\w+} 5 {X
+X X	X
+
+. X}
+-line {\d} 1 {a
+b X_	Z
+
+. c}
+-line {\s+} 5 aXbX1_XZX.Xc
+-line {[^a]+} 2 {a
+X
+
+X}
+-line {[\w]+} 5 {X
+X X	X
+
+. X}
+-line .+ 3 {X
+X
+
+X}
+-line {(?n)\W+} 3 {a
+bX1_XZ
+
+Xc}
+-line {(?p)\D+} 4 {X
+X1X
+
+X}
+-line {(?w)\W+} 4 aXbX1_XZXc
+-line {(?s)\W+} 4 aXbX1_XZXc
+-line {\ma\W} 0 {a
+b 1_	Z
+
+. c}
+-line {\y\W+\y} 2 {a
+bX1_XZ
+
+. c}
+-line {(?=\W).} 4 {a
+bX1_XZ
+
+XXc}
+-line {(?!\D).} 1 {a
+b X_	Z
+
+. c}
+-line {\W{2,}} 1 {a
+b 1_	Z
+
+Xc}
+-linestop {\W} 4 {a
+bX1_XZ
+
+XXc}
+-linestop {\W+} 3 {a
+bX1_XZ
+
+Xc}
+-linestop {\D+} 4 {X
+X1X
+
+X}
+-linestop {\S+} 6 {X
+X X	X
+
+X X}
+-linestop {\w+} 5 {X
+X X	X
+
+. X}
+-linestop {\d} 1 {a
+b X_	Z
+
+. c}
+-linestop {\s+} 5 aXbX1_XZX.Xc
+-linestop {[^a]+} 2 {a
+X
+
+X}
+-linestop {[\w]+} 5 {X
+X X	X
+
+. X}
+-linestop .+ 3 {X
+X
+
+X}
+-linestop {(?n)\W+} 3 {a
+bX1_XZ
+
+Xc}
+-linestop {(?p)\D+} 4 {X
+X1X
+
+X}
+-linestop {(?w)\W+} 4 aXbX1_XZXc
+-linestop {(?s)\W+} 4 aXbX1_XZXc
+-linestop {\ma\W} 0 {a
+b 1_	Z
+
+. c}
+-linestop {\y\W+\y} 2 {a
+bX1_XZ
+
+. c}
+-linestop {(?=\W).} 4 {a
+bX1_XZ
+
+XXc}
+-linestop {(?!\D).} 1 {a
+b X_	Z
+
+. c}
+-linestop {\W{2,}} 1 {a
+b 1_	Z
+
+Xc}
+-lineanchor {\W} 7 aXbX1_XZXXXXc
+-lineanchor {\W+} 4 aXbX1_XZXc
+-lineanchor {\D+} 2 X1X
+-lineanchor {\S+} 6 {X
+X X	X
+
+X X}
+-lineanchor {\w+} 5 {X
+X X	X
+
+. X}
+-lineanchor {\d} 1 {a
+b X_	Z
+
+. c}
+-lineanchor {\s+} 5 aXbX1_XZX.Xc
+-lineanchor {[^a]+} 1 aX
+-lineanchor {[\w]+} 5 {X
+X X	X
+
+. X}
+-lineanchor .+ 1 X
+-lineanchor {(?n)\W+} 3 {a
+bX1_XZ
+
+Xc}
+-lineanchor {(?p)\D+} 4 {X
+X1X
+
+X}
+-lineanchor {(?w)\W+} 4 aXbX1_XZXc
+-lineanchor {(?s)\W+} 4 aXbX1_XZXc
+-lineanchor {\ma\W} 1 {Xb 1_	Z
+
+. c}
+-lineanchor {\y\W+\y} 4 aXbX1_XZXc
+-lineanchor {(?=\W).} 7 aXbX1_XZXXXXc
+-lineanchor {(?!\D).} 1 {a
+b X_	Z
+
+. c}
+-lineanchor {\W{2,}} 1 {a
+b 1_	ZXc}
+-- {[[:upper:]]+} 1 {a
+b 1_	X
+
+. c}
+-- {[[:lower:]]+} 3 {X
+X 1_	Z
+
+. X}
+-- {[^[:upper:]]+} 2 XZX
+-- {[^[:lower:]]+} 2 aXbXc
+-- {(?i)[[:upper:]]} 5 {X
+X X_	X
+
+. X}
+-- {[[:upper:]_]+} 2 {a
+b 1X	X
+
+. c}
+-- {[[:alpha:]]+} 4 {X
+X 1_	X
+
+. X}
+-- {[[:alnum:]]+} 5 {X
+X X_	X
+
+. X}
+-- {[[:digit:]]+} 1 {a
+b X_	Z
+
+. c}
+-- {[[:xdigit:]]+} 4 {X
+X X_	Z
+
+. X}
+-- {[[:punct:]]+} 2 {a
+b 1X	Z
+
+X c}
+-- {(?in)[^[:lower:]]+} 3 {a
+bX1XZ
+
+Xc}
+-- {(?c)[[:upper:]]+} 1 {a
+b 1_	X
+
+. c}
+-nocase {[[:upper:]]+} 5 {X
+X X_	X
+
+. X}
+-nocase {[[:lower:]]+} 5 {X
+X X_	X
+
+. X}
+-nocase {[^[:upper:]]+} 4 aXbX1XZXc
+-nocase {[^[:lower:]]+} 4 aXbX1XZXc
+-nocase {(?i)[[:upper:]]} 5 {X
+X X_	X
+
+. X}
+-nocase {[[:upper:]_]+} 5 {X
+X X	X
+
+. X}
+-nocase {[[:alpha:]]+} 4 {X
+X 1_	X
+
+. X}
+-nocase {[[:alnum:]]+} 5 {X
+X X_	X
+
+. X}
+-nocase {[[:digit:]]+} 1 {a
+b X_	Z
+
+. c}
+-nocase {[[:xdigit:]]+} 4 {X
+X X_	Z
+
+. X}
+-nocase {[[:punct:]]+} 2 {a
+b 1X	Z
+
+X c}
+-nocase {(?in)[^[:lower:]]+} 3 {a
+bX1XZ
+
+Xc}
+-nocase {(?c)[[:upper:]]+} 1 {a
+b 1_	X
+
+. c}
+==== 8.4 stdin ====
+-- {\W} 7 aXbX1_XZXXXXc
+-- {\W+} 4 aXbX1_XZXc
+-- {\D+} 2 X1X
+-- {\S+} 6 {X
+X X	X
+
+X X}
+-- {\w+} 5 {X
+X X	X
+
+. X}
+-- {\d} 1 {a
+b X_	Z
+
+. c}
+-- {\s+} 5 aXbX1_XZX.Xc
+-- {[^a]+} 1 aX
+-- {[\w]+} 5 {X
+X X	X
+
+. X}
+-- .+ 1 X
+-- {(?n)\W+} 3 {a
+bX1_XZ
+
+Xc}
+-- {(?p)\D+} 4 {X
+X1X
+
+X}
+-- {(?w)\W+} 4 aXbX1_XZXc
+-- {(?s)\W+} 4 aXbX1_XZXc
+-- {\ma\W} 1 {Xb 1_	Z
+
+. c}
+-- {\y\W+\y} 4 aXbX1_XZXc
+-- {(?=\W).} 7 aXbX1_XZXXXXc
+-- {(?!\D).} 1 {a
+b X_	Z
+
+. c}
+-- {\W{2,}} 1 {a
+b 1_	ZXc}
+-line {\W} 4 {a
+bX1_XZ
+
+XXc}
+-line {\W+} 3 {a
+bX1_XZ
+
+Xc}
+-line {\D+} 4 {X
+X1X
+
+X}
+-line {\S+} 6 {X
+X X	X
+
+X X}
+-line {\w+} 5 {X
+X X	X
+
+. X}
+-line {\d} 1 {a
+b X_	Z
+
+. c}
+-line {\s+} 5 aXbX1_XZX.Xc
+-line {[^a]+} 2 {a
+X
+
+X}
+-line {[\w]+} 5 {X
+X X	X
+
+. X}
+-line .+ 3 {X
+X
+
+X}
+-line {(?n)\W+} 3 {a
+bX1_XZ
+
+Xc}
+-line {(?p)\D+} 4 {X
+X1X
+
+X}
+-line {(?w)\W+} 4 aXbX1_XZXc
+-line {(?s)\W+} 4 aXbX1_XZXc
+-line {\ma\W} 0 {a
+b 1_	Z
+
+. c}
+-line {\y\W+\y} 2 {a
+bX1_XZ
+
+. c}
+-line {(?=\W).} 4 {a
+bX1_XZ
+
+XXc}
+-line {(?!\D).} 1 {a
+b X_	Z
+
+. c}
+-line {\W{2,}} 1 {a
+b 1_	Z
+
+Xc}
+-linestop {\W} 4 {a
+bX1_XZ
+
+XXc}
+-linestop {\W+} 3 {a
+bX1_XZ
+
+Xc}
+-linestop {\D+} 4 {X
+X1X
+
+X}
+-linestop {\S+} 6 {X
+X X	X
+
+X X}
+-linestop {\w+} 5 {X
+X X	X
+
+. X}
+-linestop {\d} 1 {a
+b X_	Z
+
+. c}
+-linestop {\s+} 5 aXbX1_XZX.Xc
+-linestop {[^a]+} 2 {a
+X
+
+X}
+-linestop {[\w]+} 5 {X
+X X	X
+
+. X}
+-linestop .+ 3 {X
+X
+
+X}
+-linestop {(?n)\W+} 3 {a
+bX1_XZ
+
+Xc}
+-linestop {(?p)\D+} 4 {X
+X1X
+
+X}
+-linestop {(?w)\W+} 4 aXbX1_XZXc
+-linestop {(?s)\W+} 4 aXbX1_XZXc
+-linestop {\ma\W} 0 {a
+b 1_	Z
+
+. c}
+-linestop {\y\W+\y} 2 {a
+bX1_XZ
+
+. c}
+-linestop {(?=\W).} 4 {a
+bX1_XZ
+
+XXc}
+-linestop {(?!\D).} 1 {a
+b X_	Z
+
+. c}
+-linestop {\W{2,}} 1 {a
+b 1_	Z
+
+Xc}
+-lineanchor {\W} 7 aXbX1_XZXXXXc
+-lineanchor {\W+} 4 aXbX1_XZXc
+-lineanchor {\D+} 2 X1X
+-lineanchor {\S+} 6 {X
+X X	X
+
+X X}
+-lineanchor {\w+} 5 {X
+X X	X
+
+. X}
+-lineanchor {\d} 1 {a
+b X_	Z
+
+. c}
+-lineanchor {\s+} 5 aXbX1_XZX.Xc
+-lineanchor {[^a]+} 1 aX
+-lineanchor {[\w]+} 5 {X
+X X	X
+
+. X}
+-lineanchor .+ 1 X
+-lineanchor {(?n)\W+} 3 {a
+bX1_XZ
+
+Xc}
+-lineanchor {(?p)\D+} 4 {X
+X1X
+
+X}
+-lineanchor {(?w)\W+} 4 aXbX1_XZXc
+-lineanchor {(?s)\W+} 4 aXbX1_XZXc
+-lineanchor {\ma\W} 1 {Xb 1_	Z
+
+. c}
+-lineanchor {\y\W+\y} 4 aXbX1_XZXc
+-lineanchor {(?=\W).} 7 aXbX1_XZXXXXc
+-lineanchor {(?!\D).} 1 {a
+b X_	Z
+
+. c}
+-lineanchor {\W{2,}} 1 {a
+b 1_	ZXc}
+-- {[[:upper:]]+} 1 {a
+b 1_	X
+
+. c}
+-- {[[:lower:]]+} 3 {X
+X 1_	Z
+
+. X}
+-- {[^[:upper:]]+} 2 XZX
+-- {[^[:lower:]]+} 2 aXbXc
+-- {(?i)[[:upper:]]} 5 {X
+X X_	X
+
+. X}
+-- {[[:upper:]_]+} 2 {a
+b 1X	X
+
+. c}
+-- {[[:alpha:]]+} 4 {X
+X 1_	X
+
+. X}
+-- {[[:alnum:]]+} 5 {X
+X X_	X
+
+. X}
+-- {[[:digit:]]+} 1 {a
+b X_	Z
+
+. c}
+-- {[[:xdigit:]]+} 4 {X
+X X_	Z
+
+. X}
+-- {[[:punct:]]+} 2 {a
+b 1X	Z
+
+X c}
+-- {(?in)[^[:lower:]]+} 3 {a
+bX1XZ
+
+Xc}
+-- {(?c)[[:upper:]]+} 1 {a
+b 1_	X
+
+. c}
+-nocase {[[:upper:]]+} 5 {X
+X X_	X
+
+. X}
+-nocase {[[:lower:]]+} 5 {X
+X X_	X
+
+. X}
+-nocase {[^[:upper:]]+} 4 aXbX1XZXc
+-nocase {[^[:lower:]]+} 4 aXbX1XZXc
+-nocase {(?i)[[:upper:]]} 5 {X
+X X_	X
+
+. X}
+-nocase {[[:upper:]_]+} 5 {X
+X X	X
+
+. X}
+-nocase {[[:alpha:]]+} 4 {X
+X 1_	X
+
+. X}
+-nocase {[[:alnum:]]+} 5 {X
+X X_	X
+
+. X}
+-nocase {[[:digit:]]+} 1 {a
+b X_	Z
+
+. c}
+-nocase {[[:xdigit:]]+} 4 {X
+X X_	Z
+
+. X}
+-nocase {[[:punct:]]+} 2 {a
+b 1X	Z
+
+X c}
+-nocase {(?in)[^[:lower:]]+} 3 {a
+bX1XZ
+
+Xc}
+-nocase {(?c)[[:upper:]]+} 1 {a
+b 1_	X
+
+. c}
+==== 8.5 file ====
+-- {\W} 7 aXbX1_XZXXXXc
+-- {\W+} 4 aXbX1_XZXc
+-- {\D+} 2 X1X
+-- {\S+} 6 {X
+X X	X
+
+X X}
+-- {\w+} 5 {X
+X X	X
+
+. X}
+-- {\d} 1 {a
+b X_	Z
+
+. c}
+-- {\s+} 5 aXbX1_XZX.Xc
+-- {[^a]+} 1 aX
+-- {[\w]+} 5 {X
+X X	X
+
+. X}
+-- .+ 1 X
+-- {(?n)\W+} 3 {a
+bX1_XZ
+
+Xc}
+-- {(?p)\D+} 4 {X
+X1X
+
+X}
+-- {(?w)\W+} 4 aXbX1_XZXc
+-- {(?s)\W+} 4 aXbX1_XZXc
+-- {\ma\W} 1 {Xb 1_	Z
+
+. c}
+-- {\y\W+\y} 4 aXbX1_XZXc
+-- {(?=\W).} 7 aXbX1_XZXXXXc
+-- {(?!\D).} 1 {a
+b X_	Z
+
+. c}
+-- {\W{2,}} 1 {a
+b 1_	ZXc}
+-line {\W} 4 {a
+bX1_XZ
+
+XXc}
+-line {\W+} 3 {a
+bX1_XZ
+
+Xc}
+-line {\D+} 4 {X
+X1X
+
+X}
+-line {\S+} 6 {X
+X X	X
+
+X X}
+-line {\w+} 5 {X
+X X	X
+
+. X}
+-line {\d} 1 {a
+b X_	Z
+
+. c}
+-line {\s+} 5 aXbX1_XZX.Xc
+-line {[^a]+} 2 {a
+X
+
+X}
+-line {[\w]+} 5 {X
+X X	X
+
+. X}
+-line .+ 3 {X
+X
+
+X}
+-line {(?n)\W+} 3 {a
+bX1_XZ
+
+Xc}
+-line {(?p)\D+} 4 {X
+X1X
+
+X}
+-line {(?w)\W+} 4 aXbX1_XZXc
+-line {(?s)\W+} 4 aXbX1_XZXc
+-line {\ma\W} 0 {a
+b 1_	Z
+
+. c}
+-line {\y\W+\y} 2 {a
+bX1_XZ
+
+. c}
+-line {(?=\W).} 4 {a
+bX1_XZ
+
+XXc}
+-line {(?!\D).} 1 {a
+b X_	Z
+
+. c}
+-line {\W{2,}} 1 {a
+b 1_	Z
+
+Xc}
+-linestop {\W} 4 {a
+bX1_XZ
+
+XXc}
+-linestop {\W+} 3 {a
+bX1_XZ
+
+Xc}
+-linestop {\D+} 4 {X
+X1X
+
+X}
+-linestop {\S+} 6 {X
+X X	X
+
+X X}
+-linestop {\w+} 5 {X
+X X	X
+
+. X}
+-linestop {\d} 1 {a
+b X_	Z
+
+. c}
+-linestop {\s+} 5 aXbX1_XZX.Xc
+-linestop {[^a]+} 2 {a
+X
+
+X}
+-linestop {[\w]+} 5 {X
+X X	X
+
+. X}
+-linestop .+ 3 {X
+X
+
+X}
+-linestop {(?n)\W+} 3 {a
+bX1_XZ
+
+Xc}
+-linestop {(?p)\D+} 4 {X
+X1X
+
+X}
+-linestop {(?w)\W+} 4 aXbX1_XZXc
+-linestop {(?s)\W+} 4 aXbX1_XZXc
+-linestop {\ma\W} 0 {a
+b 1_	Z
+
+. c}
+-linestop {\y\W+\y} 2 {a
+bX1_XZ
+
+. c}
+-linestop {(?=\W).} 4 {a
+bX1_XZ
+
+XXc}
+-linestop {(?!\D).} 1 {a
+b X_	Z
+
+. c}
+-linestop {\W{2,}} 1 {a
+b 1_	Z
+
+Xc}
+-lineanchor {\W} 7 aXbX1_XZXXXXc
+-lineanchor {\W+} 4 aXbX1_XZXc
+-lineanchor {\D+} 2 X1X
+-lineanchor {\S+} 6 {X
+X X	X
+
+X X}
+-lineanchor {\w+} 5 {X
+X X	X
+
+. X}
+-lineanchor {\d} 1 {a
+b X_	Z
+
+. c}
+-lineanchor {\s+} 5 aXbX1_XZX.Xc
+-lineanchor {[^a]+} 1 aX
+-lineanchor {[\w]+} 5 {X
+X X	X
+
+. X}
+-lineanchor .+ 1 X
+-lineanchor {(?n)\W+} 3 {a
+bX1_XZ
+
+Xc}
+-lineanchor {(?p)\D+} 4 {X
+X1X
+
+X}
+-lineanchor {(?w)\W+} 4 aXbX1_XZXc
+-lineanchor {(?s)\W+} 4 aXbX1_XZXc
+-lineanchor {\ma\W} 1 {Xb 1_	Z
+
+. c}
+-lineanchor {\y\W+\y} 4 aXbX1_XZXc
+-lineanchor {(?=\W).} 7 aXbX1_XZXXXXc
+-lineanchor {(?!\D).} 1 {a
+b X_	Z
+
+. c}
+-lineanchor {\W{2,}} 1 {a
+b 1_	ZXc}
+-- {[[:upper:]]+} 1 {a
+b 1_	X
+
+. c}
+-- {[[:lower:]]+} 3 {X
+X 1_	Z
+
+. X}
+-- {[^[:upper:]]+} 2 XZX
+-- {[^[:lower:]]+} 2 aXbXc
+-- {(?i)[[:upper:]]} 5 {X
+X X_	X
+
+. X}
+-- {[[:upper:]_]+} 2 {a
+b 1X	X
+
+. c}
+-- {[[:alpha:]]+} 4 {X
+X 1_	X
+
+. X}
+-- {[[:alnum:]]+} 5 {X
+X X_	X
+
+. X}
+-- {[[:digit:]]+} 1 {a
+b X_	Z
+
+. c}
+-- {[[:xdigit:]]+} 4 {X
+X X_	Z
+
+. X}
+-- {[[:punct:]]+} 2 {a
+b 1X	Z
+
+X c}
+-- {(?in)[^[:lower:]]+} 3 {a
+bX1XZ
+
+Xc}
+-- {(?c)[[:upper:]]+} 1 {a
+b 1_	X
+
+. c}
+-nocase {[[:upper:]]+} 5 {X
+X X_	X
+
+. X}
+-nocase {[[:lower:]]+} 5 {X
+X X_	X
+
+. X}
+-nocase {[^[:upper:]]+} 4 aXbX1XZXc
+-nocase {[^[:lower:]]+} 4 aXbX1XZXc
+-nocase {(?i)[[:upper:]]} 5 {X
+X X_	X
+
+. X}
+-nocase {[[:upper:]_]+} 5 {X
+X X	X
+
+. X}
+-nocase {[[:alpha:]]+} 4 {X
+X 1_	X
+
+. X}
+-nocase {[[:alnum:]]+} 5 {X
+X X_	X
+
+. X}
+-nocase {[[:digit:]]+} 1 {a
+b X_	Z
+
+. c}
+-nocase {[[:xdigit:]]+} 4 {X
+X X_	Z
+
+. X}
+-nocase {[[:punct:]]+} 2 {a
+b 1X	Z
+
+X c}
+-nocase {(?in)[^[:lower:]]+} 3 {a
+bX1XZ
+
+Xc}
+-nocase {(?c)[[:upper:]]+} 1 {a
+b 1_	X
+
+. c}
+==== 8.5 stdin ====
+-- {\W} 7 aXbX1_XZXXXXc
+-- {\W+} 4 aXbX1_XZXc
+-- {\D+} 2 X1X
+-- {\S+} 6 {X
+X X	X
+
+X X}
+-- {\w+} 5 {X
+X X	X
+
+. X}
+-- {\d} 1 {a
+b X_	Z
+
+. c}
+-- {\s+} 5 aXbX1_XZX.Xc
+-- {[^a]+} 1 aX
+-- {[\w]+} 5 {X
+X X	X
+
+. X}
+-- .+ 1 X
+-- {(?n)\W+} 3 {a
+bX1_XZ
+
+Xc}
+-- {(?p)\D+} 4 {X
+X1X
+
+X}
+-- {(?w)\W+} 4 aXbX1_XZXc
+-- {(?s)\W+} 4 aXbX1_XZXc
+-- {\ma\W} 1 {Xb 1_	Z
+
+. c}
+-- {\y\W+\y} 4 aXbX1_XZXc
+-- {(?=\W).} 7 aXbX1_XZXXXXc
+-- {(?!\D).} 1 {a
+b X_	Z
+
+. c}
+-- {\W{2,}} 1 {a
+b 1_	ZXc}
+-line {\W} 4 {a
+bX1_XZ
+
+XXc}
+-line {\W+} 3 {a
+bX1_XZ
+
+Xc}
+-line {\D+} 4 {X
+X1X
+
+X}
+-line {\S+} 6 {X
+X X	X
+
+X X}
+-line {\w+} 5 {X
+X X	X
+
+. X}
+-line {\d} 1 {a
+b X_	Z
+
+. c}
+-line {\s+} 5 aXbX1_XZX.Xc
+-line {[^a]+} 2 {a
+X
+
+X}
+-line {[\w]+} 5 {X
+X X	X
+
+. X}
+-line .+ 3 {X
+X
+
+X}
+-line {(?n)\W+} 3 {a
+bX1_XZ
+
+Xc}
+-line {(?p)\D+} 4 {X
+X1X
+
+X}
+-line {(?w)\W+} 4 aXbX1_XZXc
+-line {(?s)\W+} 4 aXbX1_XZXc
+-line {\ma\W} 0 {a
+b 1_	Z
+
+. c}
+-line {\y\W+\y} 2 {a
+bX1_XZ
+
+. c}
+-line {(?=\W).} 4 {a
+bX1_XZ
+
+XXc}
+-line {(?!\D).} 1 {a
+b X_	Z
+
+. c}
+-line {\W{2,}} 1 {a
+b 1_	Z
+
+Xc}
+-linestop {\W} 4 {a
+bX1_XZ
+
+XXc}
+-linestop {\W+} 3 {a
+bX1_XZ
+
+Xc}
+-linestop {\D+} 4 {X
+X1X
+
+X}
+-linestop {\S+} 6 {X
+X X	X
+
+X X}
+-linestop {\w+} 5 {X
+X X	X
+
+. X}
+-linestop {\d} 1 {a
+b X_	Z
+
+. c}
+-linestop {\s+} 5 aXbX1_XZX.Xc
+-linestop {[^a]+} 2 {a
+X
+
+X}
+-linestop {[\w]+} 5 {X
+X X	X
+
+. X}
+-linestop .+ 3 {X
+X
+
+X}
+-linestop {(?n)\W+} 3 {a
+bX1_XZ
+
+Xc}
+-linestop {(?p)\D+} 4 {X
+X1X
+
+X}
+-linestop {(?w)\W+} 4 aXbX1_XZXc
+-linestop {(?s)\W+} 4 aXbX1_XZXc
+-linestop {\ma\W} 0 {a
+b 1_	Z
+
+. c}
+-linestop {\y\W+\y} 2 {a
+bX1_XZ
+
+. c}
+-linestop {(?=\W).} 4 {a
+bX1_XZ
+
+XXc}
+-linestop {(?!\D).} 1 {a
+b X_	Z
+
+. c}
+-linestop {\W{2,}} 1 {a
+b 1_	Z
+
+Xc}
+-lineanchor {\W} 7 aXbX1_XZXXXXc
+-lineanchor {\W+} 4 aXbX1_XZXc
+-lineanchor {\D+} 2 X1X
+-lineanchor {\S+} 6 {X
+X X	X
+
+X X}
+-lineanchor {\w+} 5 {X
+X X	X
+
+. X}
+-lineanchor {\d} 1 {a
+b X_	Z
+
+. c}
+-lineanchor {\s+} 5 aXbX1_XZX.Xc
+-lineanchor {[^a]+} 1 aX
+-lineanchor {[\w]+} 5 {X
+X X	X
+
+. X}
+-lineanchor .+ 1 X
+-lineanchor {(?n)\W+} 3 {a
+bX1_XZ
+
+Xc}
+-lineanchor {(?p)\D+} 4 {X
+X1X
+
+X}
+-lineanchor {(?w)\W+} 4 aXbX1_XZXc
+-lineanchor {(?s)\W+} 4 aXbX1_XZXc
+-lineanchor {\ma\W} 1 {Xb 1_	Z
+
+. c}
+-lineanchor {\y\W+\y} 4 aXbX1_XZXc
+-lineanchor {(?=\W).} 7 aXbX1_XZXXXXc
+-lineanchor {(?!\D).} 1 {a
+b X_	Z
+
+. c}
+-lineanchor {\W{2,}} 1 {a
+b 1_	ZXc}
+-- {[[:upper:]]+} 1 {a
+b 1_	X
+
+. c}
+-- {[[:lower:]]+} 3 {X
+X 1_	Z
+
+. X}
+-- {[^[:upper:]]+} 2 XZX
+-- {[^[:lower:]]+} 2 aXbXc
+-- {(?i)[[:upper:]]} 5 {X
+X X_	X
+
+. X}
+-- {[[:upper:]_]+} 2 {a
+b 1X	X
+
+. c}
+-- {[[:alpha:]]+} 4 {X
+X 1_	X
+
+. X}
+-- {[[:alnum:]]+} 5 {X
+X X_	X
+
+. X}
+-- {[[:digit:]]+} 1 {a
+b X_	Z
+
+. c}
+-- {[[:xdigit:]]+} 4 {X
+X X_	Z
+
+. X}
+-- {[[:punct:]]+} 2 {a
+b 1X	Z
+
+X c}
+-- {(?in)[^[:lower:]]+} 3 {a
+bX1XZ
+
+Xc}
+-- {(?c)[[:upper:]]+} 1 {a
+b 1_	X
+
+. c}
+-nocase {[[:upper:]]+} 5 {X
+X X_	X
+
+. X}
+-nocase {[[:lower:]]+} 5 {X
+X X_	X
+
+. X}
+-nocase {[^[:upper:]]+} 4 aXbX1XZXc
+-nocase {[^[:lower:]]+} 4 aXbX1XZXc
+-nocase {(?i)[[:upper:]]} 5 {X
+X X_	X
+
+. X}
+-nocase {[[:upper:]_]+} 5 {X
+X X	X
+
+. X}
+-nocase {[[:alpha:]]+} 4 {X
+X 1_	X
+
+. X}
+-nocase {[[:alnum:]]+} 5 {X
+X X_	X
+
+. X}
+-nocase {[[:digit:]]+} 1 {a
+b X_	Z
+
+. c}
+-nocase {[[:xdigit:]]+} 4 {X
+X X_	Z
+
+. X}
+-nocase {[[:punct:]]+} 2 {a
+b 1X	Z
+
+X c}
+-nocase {(?in)[^[:lower:]]+} 3 {a
+bX1XZ
+
+Xc}
+-nocase {(?c)[[:upper:]]+} 1 {a
+b 1_	X
+
+. c}
+==== 8.6 file ====
+-- {\W} 7 aXbX1_XZXXXXc
+-- {\W+} 4 aXbX1_XZXc
+-- {\D+} 2 X1X
+-- {\S+} 6 {X
+X X	X
+
+X X}
+-- {\w+} 5 {X
+X X	X
+
+. X}
+-- {\d} 1 {a
+b X_	Z
+
+. c}
+-- {\s+} 5 aXbX1_XZX.Xc
+-- {[^a]+} 1 aX
+-- {[\w]+} 5 {X
+X X	X
+
+. X}
+-- .+ 1 X
+-- {(?n)\W+} 3 {a
+bX1_XZ
+
+Xc}
+-- {(?p)\D+} 4 {X
+X1X
+
+X}
+-- {(?w)\W+} 4 aXbX1_XZXc
+-- {(?s)\W+} 4 aXbX1_XZXc
+-- {\ma\W} 1 {Xb 1_	Z
+
+. c}
+-- {\y\W+\y} 4 aXbX1_XZXc
+-- {(?=\W).} 7 aXbX1_XZXXXXc
+-- {(?!\D).} 1 {a
+b X_	Z
+
+. c}
+-- {\W{2,}} 1 {a
+b 1_	ZXc}
+-line {\W} 4 {a
+bX1_XZ
+
+XXc}
+-line {\W+} 3 {a
+bX1_XZ
+
+Xc}
+-line {\D+} 4 {X
+X1X
+
+X}
+-line {\S+} 6 {X
+X X	X
+
+X X}
+-line {\w+} 5 {X
+X X	X
+
+. X}
+-line {\d} 1 {a
+b X_	Z
+
+. c}
+-line {\s+} 5 aXbX1_XZX.Xc
+-line {[^a]+} 2 {a
+X
+
+X}
+-line {[\w]+} 5 {X
+X X	X
+
+. X}
+-line .+ 3 {X
+X
+
+X}
+-line {(?n)\W+} 3 {a
+bX1_XZ
+
+Xc}
+-line {(?p)\D+} 4 {X
+X1X
+
+X}
+-line {(?w)\W+} 4 aXbX1_XZXc
+-line {(?s)\W+} 4 aXbX1_XZXc
+-line {\ma\W} 0 {a
+b 1_	Z
+
+. c}
+-line {\y\W+\y} 2 {a
+bX1_XZ
+
+. c}
+-line {(?=\W).} 4 {a
+bX1_XZ
+
+XXc}
+-line {(?!\D).} 1 {a
+b X_	Z
+
+. c}
+-line {\W{2,}} 1 {a
+b 1_	Z
+
+Xc}
+-linestop {\W} 4 {a
+bX1_XZ
+
+XXc}
+-linestop {\W+} 3 {a
+bX1_XZ
+
+Xc}
+-linestop {\D+} 4 {X
+X1X
+
+X}
+-linestop {\S+} 6 {X
+X X	X
+
+X X}
+-linestop {\w+} 5 {X
+X X	X
+
+. X}
+-linestop {\d} 1 {a
+b X_	Z
+
+. c}
+-linestop {\s+} 5 aXbX1_XZX.Xc
+-linestop {[^a]+} 2 {a
+X
+
+X}
+-linestop {[\w]+} 5 {X
+X X	X
+
+. X}
+-linestop .+ 3 {X
+X
+
+X}
+-linestop {(?n)\W+} 3 {a
+bX1_XZ
+
+Xc}
+-linestop {(?p)\D+} 4 {X
+X1X
+
+X}
+-linestop {(?w)\W+} 4 aXbX1_XZXc
+-linestop {(?s)\W+} 4 aXbX1_XZXc
+-linestop {\ma\W} 0 {a
+b 1_	Z
+
+. c}
+-linestop {\y\W+\y} 2 {a
+bX1_XZ
+
+. c}
+-linestop {(?=\W).} 4 {a
+bX1_XZ
+
+XXc}
+-linestop {(?!\D).} 1 {a
+b X_	Z
+
+. c}
+-linestop {\W{2,}} 1 {a
+b 1_	Z
+
+Xc}
+-lineanchor {\W} 7 aXbX1_XZXXXXc
+-lineanchor {\W+} 4 aXbX1_XZXc
+-lineanchor {\D+} 2 X1X
+-lineanchor {\S+} 6 {X
+X X	X
+
+X X}
+-lineanchor {\w+} 5 {X
+X X	X
+
+. X}
+-lineanchor {\d} 1 {a
+b X_	Z
+
+. c}
+-lineanchor {\s+} 5 aXbX1_XZX.Xc
+-lineanchor {[^a]+} 1 aX
+-lineanchor {[\w]+} 5 {X
+X X	X
+
+. X}
+-lineanchor .+ 1 X
+-lineanchor {(?n)\W+} 3 {a
+bX1_XZ
+
+Xc}
+-lineanchor {(?p)\D+} 4 {X
+X1X
+
+X}
+-lineanchor {(?w)\W+} 4 aXbX1_XZXc
+-lineanchor {(?s)\W+} 4 aXbX1_XZXc
+-lineanchor {\ma\W} 1 {Xb 1_	Z
+
+. c}
+-lineanchor {\y\W+\y} 4 aXbX1_XZXc
+-lineanchor {(?=\W).} 7 aXbX1_XZXXXXc
+-lineanchor {(?!\D).} 1 {a
+b X_	Z
+
+. c}
+-lineanchor {\W{2,}} 1 {a
+b 1_	ZXc}
+-- {[[:upper:]]+} 1 {a
+b 1_	X
+
+. c}
+-- {[[:lower:]]+} 3 {X
+X 1_	Z
+
+. X}
+-- {[^[:upper:]]+} 2 XZX
+-- {[^[:lower:]]+} 2 aXbXc
+-- {(?i)[[:upper:]]} 5 {X
+X X_	X
+
+. X}
+-- {[[:upper:]_]+} 2 {a
+b 1X	X
+
+. c}
+-- {[[:alpha:]]+} 4 {X
+X 1_	X
+
+. X}
+-- {[[:alnum:]]+} 5 {X
+X X_	X
+
+. X}
+-- {[[:digit:]]+} 1 {a
+b X_	Z
+
+. c}
+-- {[[:xdigit:]]+} 4 {X
+X X_	Z
+
+. X}
+-- {[[:punct:]]+} 2 {a
+b 1X	Z
+
+X c}
+-- {(?in)[^[:lower:]]+} 3 {a
+bX1XZ
+
+Xc}
+-- {(?c)[[:upper:]]+} 1 {a
+b 1_	X
+
+. c}
+-nocase {[[:upper:]]+} 5 {X
+X X_	X
+
+. X}
+-nocase {[[:lower:]]+} 5 {X
+X X_	X
+
+. X}
+-nocase {[^[:upper:]]+} 4 aXbX1XZXc
+-nocase {[^[:lower:]]+} 4 aXbX1XZXc
+-nocase {(?i)[[:upper:]]} 5 {X
+X X_	X
+
+. X}
+-nocase {[[:upper:]_]+} 5 {X
+X X	X
+
+. X}
+-nocase {[[:alpha:]]+} 4 {X
+X 1_	X
+
+. X}
+-nocase {[[:alnum:]]+} 5 {X
+X X_	X
+
+. X}
+-nocase {[[:digit:]]+} 1 {a
+b X_	Z
+
+. c}
+-nocase {[[:xdigit:]]+} 4 {X
+X X_	Z
+
+. X}
+-nocase {[[:punct:]]+} 2 {a
+b 1X	Z
+
+X c}
+-nocase {(?in)[^[:lower:]]+} 3 {a
+bX1XZ
+
+Xc}
+-nocase {(?c)[[:upper:]]+} 1 {a
+b 1_	X
+
+. c}
+==== 8.6 stdin ====
+-- {\W} 7 aXbX1_XZXXXXc
+-- {\W+} 4 aXbX1_XZXc
+-- {\D+} 2 X1X
+-- {\S+} 6 {X
+X X	X
+
+X X}
+-- {\w+} 5 {X
+X X	X
+
+. X}
+-- {\d} 1 {a
+b X_	Z
+
+. c}
+-- {\s+} 5 aXbX1_XZX.Xc
+-- {[^a]+} 1 aX
+-- {[\w]+} 5 {X
+X X	X
+
+. X}
+-- .+ 1 X
+-- {(?n)\W+} 3 {a
+bX1_XZ
+
+Xc}
+-- {(?p)\D+} 4 {X
+X1X
+
+X}
+-- {(?w)\W+} 4 aXbX1_XZXc
+-- {(?s)\W+} 4 aXbX1_XZXc
+-- {\ma\W} 1 {Xb 1_	Z
+
+. c}
+-- {\y\W+\y} 4 aXbX1_XZXc
+-- {(?=\W).} 7 aXbX1_XZXXXXc
+-- {(?!\D).} 1 {a
+b X_	Z
+
+. c}
+-- {\W{2,}} 1 {a
+b 1_	ZXc}
+-line {\W} 4 {a
+bX1_XZ
+
+XXc}
+-line {\W+} 3 {a
+bX1_XZ
+
+Xc}
+-line {\D+} 4 {X
+X1X
+
+X}
+-line {\S+} 6 {X
+X X	X
+
+X X}
+-line {\w+} 5 {X
+X X	X
+
+. X}
+-line {\d} 1 {a
+b X_	Z
+
+. c}
+-line {\s+} 5 aXbX1_XZX.Xc
+-line {[^a]+} 2 {a
+X
+
+X}
+-line {[\w]+} 5 {X
+X X	X
+
+. X}
+-line .+ 3 {X
+X
+
+X}
+-line {(?n)\W+} 3 {a
+bX1_XZ
+
+Xc}
+-line {(?p)\D+} 4 {X
+X1X
+
+X}
+-line {(?w)\W+} 4 aXbX1_XZXc
+-line {(?s)\W+} 4 aXbX1_XZXc
+-line {\ma\W} 0 {a
+b 1_	Z
+
+. c}
+-line {\y\W+\y} 2 {a
+bX1_XZ
+
+. c}
+-line {(?=\W).} 4 {a
+bX1_XZ
+
+XXc}
+-line {(?!\D).} 1 {a
+b X_	Z
+
+. c}
+-line {\W{2,}} 1 {a
+b 1_	Z
+
+Xc}
+-linestop {\W} 4 {a
+bX1_XZ
+
+XXc}
+-linestop {\W+} 3 {a
+bX1_XZ
+
+Xc}
+-linestop {\D+} 4 {X
+X1X
+
+X}
+-linestop {\S+} 6 {X
+X X	X
+
+X X}
+-linestop {\w+} 5 {X
+X X	X
+
+. X}
+-linestop {\d} 1 {a
+b X_	Z
+
+. c}
+-linestop {\s+} 5 aXbX1_XZX.Xc
+-linestop {[^a]+} 2 {a
+X
+
+X}
+-linestop {[\w]+} 5 {X
+X X	X
+
+. X}
+-linestop .+ 3 {X
+X
+
+X}
+-linestop {(?n)\W+} 3 {a
+bX1_XZ
+
+Xc}
+-linestop {(?p)\D+} 4 {X
+X1X
+
+X}
+-linestop {(?w)\W+} 4 aXbX1_XZXc
+-linestop {(?s)\W+} 4 aXbX1_XZXc
+-linestop {\ma\W} 0 {a
+b 1_	Z
+
+. c}
+-linestop {\y\W+\y} 2 {a
+bX1_XZ
+
+. c}
+-linestop {(?=\W).} 4 {a
+bX1_XZ
+
+XXc}
+-linestop {(?!\D).} 1 {a
+b X_	Z
+
+. c}
+-linestop {\W{2,}} 1 {a
+b 1_	Z
+
+Xc}
+-lineanchor {\W} 7 aXbX1_XZXXXXc
+-lineanchor {\W+} 4 aXbX1_XZXc
+-lineanchor {\D+} 2 X1X
+-lineanchor {\S+} 6 {X
+X X	X
+
+X X}
+-lineanchor {\w+} 5 {X
+X X	X
+
+. X}
+-lineanchor {\d} 1 {a
+b X_	Z
+
+. c}
+-lineanchor {\s+} 5 aXbX1_XZX.Xc
+-lineanchor {[^a]+} 1 aX
+-lineanchor {[\w]+} 5 {X
+X X	X
+
+. X}
+-lineanchor .+ 1 X
+-lineanchor {(?n)\W+} 3 {a
+bX1_XZ
+
+Xc}
+-lineanchor {(?p)\D+} 4 {X
+X1X
+
+X}
+-lineanchor {(?w)\W+} 4 aXbX1_XZXc
+-lineanchor {(?s)\W+} 4 aXbX1_XZXc
+-lineanchor {\ma\W} 1 {Xb 1_	Z
+
+. c}
+-lineanchor {\y\W+\y} 4 aXbX1_XZXc
+-lineanchor {(?=\W).} 7 aXbX1_XZXXXXc
+-lineanchor {(?!\D).} 1 {a
+b X_	Z
+
+. c}
+-lineanchor {\W{2,}} 1 {a
+b 1_	ZXc}
+-- {[[:upper:]]+} 1 {a
+b 1_	X
+
+. c}
+-- {[[:lower:]]+} 3 {X
+X 1_	Z
+
+. X}
+-- {[^[:upper:]]+} 2 XZX
+-- {[^[:lower:]]+} 2 aXbXc
+-- {(?i)[[:upper:]]} 5 {X
+X X_	X
+
+. X}
+-- {[[:upper:]_]+} 2 {a
+b 1X	X
+
+. c}
+-- {[[:alpha:]]+} 4 {X
+X 1_	X
+
+. X}
+-- {[[:alnum:]]+} 5 {X
+X X_	X
+
+. X}
+-- {[[:digit:]]+} 1 {a
+b X_	Z
+
+. c}
+-- {[[:xdigit:]]+} 4 {X
+X X_	Z
+
+. X}
+-- {[[:punct:]]+} 2 {a
+b 1X	Z
+
+X c}
+-- {(?in)[^[:lower:]]+} 3 {a
+bX1XZ
+
+Xc}
+-- {(?c)[[:upper:]]+} 1 {a
+b 1_	X
+
+. c}
+-nocase {[[:upper:]]+} 5 {X
+X X_	X
+
+. X}
+-nocase {[[:lower:]]+} 5 {X
+X X_	X
+
+. X}
+-nocase {[^[:upper:]]+} 4 aXbX1XZXc
+-nocase {[^[:lower:]]+} 4 aXbX1XZXc
+-nocase {(?i)[[:upper:]]} 5 {X
+X X_	X
+
+. X}
+-nocase {[[:upper:]_]+} 5 {X
+X X	X
+
+. X}
+-nocase {[[:alpha:]]+} 4 {X
+X 1_	X
+
+. X}
+-nocase {[[:alnum:]]+} 5 {X
+X X_	X
+
+. X}
+-nocase {[[:digit:]]+} 1 {a
+b X_	Z
+
+. c}
+-nocase {[[:xdigit:]]+} 4 {X
+X X_	Z
+
+. X}
+-nocase {[[:punct:]]+} 2 {a
+b 1X	Z
+
+X c}
+-nocase {(?in)[^[:lower:]]+} 3 {a
+bX1XZ
+
+Xc}
+-nocase {(?c)[[:upper:]]+} 1 {a
+b 1_	X
+
+. c}
+==== 9.0 file ====
+-- {\W} 7 aXbX1_XZXXXXc
+-- {\W+} 4 aXbX1_XZXc
+-- {\D+} 2 X1X
+-- {\S+} 6 {X
+X X	X
+
+X X}
+-- {\w+} 5 {X
+X X	X
+
+. X}
+-- {\d} 1 {a
+b X_	Z
+
+. c}
+-- {\s+} 5 aXbX1_XZX.Xc
+-- {[^a]+} 1 aX
+-- {[\w]+} 5 {X
+X X	X
+
+. X}
+-- .+ 1 X
+-- {(?n)\W+} 3 {a
+bX1_XZ
+
+Xc}
+-- {(?p)\D+} 4 {X
+X1X
+
+X}
+-- {(?w)\W+} 4 aXbX1_XZXc
+-- {(?s)\W+} 4 aXbX1_XZXc
+-- {\ma\W} 1 {Xb 1_	Z
+
+. c}
+-- {\y\W+\y} 4 aXbX1_XZXc
+-- {(?=\W).} 7 aXbX1_XZXXXXc
+-- {(?!\D).} 1 {a
+b X_	Z
+
+. c}
+-- {\W{2,}} 1 {a
+b 1_	ZXc}
+-line {\W} 4 {a
+bX1_XZ
+
+XXc}
+-line {\W+} 3 {a
+bX1_XZ
+
+Xc}
+-line {\D+} 4 {X
+X1X
+
+X}
+-line {\S+} 6 {X
+X X	X
+
+X X}
+-line {\w+} 5 {X
+X X	X
+
+. X}
+-line {\d} 1 {a
+b X_	Z
+
+. c}
+-line {\s+} 5 aXbX1_XZX.Xc
+-line {[^a]+} 2 {a
+X
+
+X}
+-line {[\w]+} 5 {X
+X X	X
+
+. X}
+-line .+ 3 {X
+X
+
+X}
+-line {(?n)\W+} 3 {a
+bX1_XZ
+
+Xc}
+-line {(?p)\D+} 4 {X
+X1X
+
+X}
+-line {(?w)\W+} 4 aXbX1_XZXc
+-line {(?s)\W+} 4 aXbX1_XZXc
+-line {\ma\W} 0 {a
+b 1_	Z
+
+. c}
+-line {\y\W+\y} 2 {a
+bX1_XZ
+
+. c}
+-line {(?=\W).} 4 {a
+bX1_XZ
+
+XXc}
+-line {(?!\D).} 1 {a
+b X_	Z
+
+. c}
+-line {\W{2,}} 1 {a
+b 1_	Z
+
+Xc}
+-linestop {\W} 4 {a
+bX1_XZ
+
+XXc}
+-linestop {\W+} 3 {a
+bX1_XZ
+
+Xc}
+-linestop {\D+} 4 {X
+X1X
+
+X}
+-linestop {\S+} 6 {X
+X X	X
+
+X X}
+-linestop {\w+} 5 {X
+X X	X
+
+. X}
+-linestop {\d} 1 {a
+b X_	Z
+
+. c}
+-linestop {\s+} 5 aXbX1_XZX.Xc
+-linestop {[^a]+} 2 {a
+X
+
+X}
+-linestop {[\w]+} 5 {X
+X X	X
+
+. X}
+-linestop .+ 3 {X
+X
+
+X}
+-linestop {(?n)\W+} 3 {a
+bX1_XZ
+
+Xc}
+-linestop {(?p)\D+} 4 {X
+X1X
+
+X}
+-linestop {(?w)\W+} 4 aXbX1_XZXc
+-linestop {(?s)\W+} 4 aXbX1_XZXc
+-linestop {\ma\W} 0 {a
+b 1_	Z
+
+. c}
+-linestop {\y\W+\y} 2 {a
+bX1_XZ
+
+. c}
+-linestop {(?=\W).} 4 {a
+bX1_XZ
+
+XXc}
+-linestop {(?!\D).} 1 {a
+b X_	Z
+
+. c}
+-linestop {\W{2,}} 1 {a
+b 1_	Z
+
+Xc}
+-lineanchor {\W} 7 aXbX1_XZXXXXc
+-lineanchor {\W+} 4 aXbX1_XZXc
+-lineanchor {\D+} 2 X1X
+-lineanchor {\S+} 6 {X
+X X	X
+
+X X}
+-lineanchor {\w+} 5 {X
+X X	X
+
+. X}
+-lineanchor {\d} 1 {a
+b X_	Z
+
+. c}
+-lineanchor {\s+} 5 aXbX1_XZX.Xc
+-lineanchor {[^a]+} 1 aX
+-lineanchor {[\w]+} 5 {X
+X X	X
+
+. X}
+-lineanchor .+ 1 X
+-lineanchor {(?n)\W+} 3 {a
+bX1_XZ
+
+Xc}
+-lineanchor {(?p)\D+} 4 {X
+X1X
+
+X}
+-lineanchor {(?w)\W+} 4 aXbX1_XZXc
+-lineanchor {(?s)\W+} 4 aXbX1_XZXc
+-lineanchor {\ma\W} 1 {Xb 1_	Z
+
+. c}
+-lineanchor {\y\W+\y} 4 aXbX1_XZXc
+-lineanchor {(?=\W).} 7 aXbX1_XZXXXXc
+-lineanchor {(?!\D).} 1 {a
+b X_	Z
+
+. c}
+-lineanchor {\W{2,}} 1 {a
+b 1_	ZXc}
+-- {[[:upper:]]+} 1 {a
+b 1_	X
+
+. c}
+-- {[[:lower:]]+} 3 {X
+X 1_	Z
+
+. X}
+-- {[^[:upper:]]+} 2 XZX
+-- {[^[:lower:]]+} 2 aXbXc
+-- {(?i)[[:upper:]]} 5 {X
+X X_	X
+
+. X}
+-- {[[:upper:]_]+} 2 {a
+b 1X	X
+
+. c}
+-- {[[:alpha:]]+} 4 {X
+X 1_	X
+
+. X}
+-- {[[:alnum:]]+} 5 {X
+X X_	X
+
+. X}
+-- {[[:digit:]]+} 1 {a
+b X_	Z
+
+. c}
+-- {[[:xdigit:]]+} 4 {X
+X X_	Z
+
+. X}
+-- {[[:punct:]]+} 2 {a
+b 1X	Z
+
+X c}
+-- {(?in)[^[:lower:]]+} 3 {a
+bX1XZ
+
+Xc}
+-- {(?c)[[:upper:]]+} 1 {a
+b 1_	X
+
+. c}
+-nocase {[[:upper:]]+} 5 {X
+X X_	X
+
+. X}
+-nocase {[[:lower:]]+} 5 {X
+X X_	X
+
+. X}
+-nocase {[^[:upper:]]+} 4 aXbX1XZXc
+-nocase {[^[:lower:]]+} 4 aXbX1XZXc
+-nocase {(?i)[[:upper:]]} 5 {X
+X X_	X
+
+. X}
+-nocase {[[:upper:]_]+} 5 {X
+X X	X
+
+. X}
+-nocase {[[:alpha:]]+} 4 {X
+X 1_	X
+
+. X}
+-nocase {[[:alnum:]]+} 5 {X
+X X_	X
+
+. X}
+-nocase {[[:digit:]]+} 1 {a
+b X_	Z
+
+. c}
+-nocase {[[:xdigit:]]+} 4 {X
+X X_	Z
+
+. X}
+-nocase {[[:punct:]]+} 2 {a
+b 1X	Z
+
+X c}
+-nocase {(?in)[^[:lower:]]+} 3 {a
+bX1XZ
+
+Xc}
+-nocase {(?c)[[:upper:]]+} 1 {a
+b 1_	X
+
+. c}
+==== 9.0 stdin ====
+-- {\W} 7 aXbX1_XZXXXXc
+-- {\W+} 4 aXbX1_XZXc
+-- {\D+} 2 X1X
+-- {\S+} 6 {X
+X X	X
+
+X X}
+-- {\w+} 5 {X
+X X	X
+
+. X}
+-- {\d} 1 {a
+b X_	Z
+
+. c}
+-- {\s+} 5 aXbX1_XZX.Xc
+-- {[^a]+} 1 aX
+-- {[\w]+} 5 {X
+X X	X
+
+. X}
+-- .+ 1 X
+-- {(?n)\W+} 3 {a
+bX1_XZ
+
+Xc}
+-- {(?p)\D+} 4 {X
+X1X
+
+X}
+-- {(?w)\W+} 4 aXbX1_XZXc
+-- {(?s)\W+} 4 aXbX1_XZXc
+-- {\ma\W} 1 {Xb 1_	Z
+
+. c}
+-- {\y\W+\y} 4 aXbX1_XZXc
+-- {(?=\W).} 7 aXbX1_XZXXXXc
+-- {(?!\D).} 1 {a
+b X_	Z
+
+. c}
+-- {\W{2,}} 1 {a
+b 1_	ZXc}
+-line {\W} 4 {a
+bX1_XZ
+
+XXc}
+-line {\W+} 3 {a
+bX1_XZ
+
+Xc}
+-line {\D+} 4 {X
+X1X
+
+X}
+-line {\S+} 6 {X
+X X	X
+
+X X}
+-line {\w+} 5 {X
+X X	X
+
+. X}
+-line {\d} 1 {a
+b X_	Z
+
+. c}
+-line {\s+} 5 aXbX1_XZX.Xc
+-line {[^a]+} 2 {a
+X
+
+X}
+-line {[\w]+} 5 {X
+X X	X
+
+. X}
+-line .+ 3 {X
+X
+
+X}
+-line {(?n)\W+} 3 {a
+bX1_XZ
+
+Xc}
+-line {(?p)\D+} 4 {X
+X1X
+
+X}
+-line {(?w)\W+} 4 aXbX1_XZXc
+-line {(?s)\W+} 4 aXbX1_XZXc
+-line {\ma\W} 0 {a
+b 1_	Z
+
+. c}
+-line {\y\W+\y} 2 {a
+bX1_XZ
+
+. c}
+-line {(?=\W).} 4 {a
+bX1_XZ
+
+XXc}
+-line {(?!\D).} 1 {a
+b X_	Z
+
+. c}
+-line {\W{2,}} 1 {a
+b 1_	Z
+
+Xc}
+-linestop {\W} 4 {a
+bX1_XZ
+
+XXc}
+-linestop {\W+} 3 {a
+bX1_XZ
+
+Xc}
+-linestop {\D+} 4 {X
+X1X
+
+X}
+-linestop {\S+} 6 {X
+X X	X
+
+X X}
+-linestop {\w+} 5 {X
+X X	X
+
+. X}
+-linestop {\d} 1 {a
+b X_	Z
+
+. c}
+-linestop {\s+} 5 aXbX1_XZX.Xc
+-linestop {[^a]+} 2 {a
+X
+
+X}
+-linestop {[\w]+} 5 {X
+X X	X
+
+. X}
+-linestop .+ 3 {X
+X
+
+X}
+-linestop {(?n)\W+} 3 {a
+bX1_XZ
+
+Xc}
+-linestop {(?p)\D+} 4 {X
+X1X
+
+X}
+-linestop {(?w)\W+} 4 aXbX1_XZXc
+-linestop {(?s)\W+} 4 aXbX1_XZXc
+-linestop {\ma\W} 0 {a
+b 1_	Z
+
+. c}
+-linestop {\y\W+\y} 2 {a
+bX1_XZ
+
+. c}
+-linestop {(?=\W).} 4 {a
+bX1_XZ
+
+XXc}
+-linestop {(?!\D).} 1 {a
+b X_	Z
+
+. c}
+-linestop {\W{2,}} 1 {a
+b 1_	Z
+
+Xc}
+-lineanchor {\W} 7 aXbX1_XZXXXXc
+-lineanchor {\W+} 4 aXbX1_XZXc
+-lineanchor {\D+} 2 X1X
+-lineanchor {\S+} 6 {X
+X X	X
+
+X X}
+-lineanchor {\w+} 5 {X
+X X	X
+
+. X}
+-lineanchor {\d} 1 {a
+b X_	Z
+
+. c}
+-lineanchor {\s+} 5 aXbX1_XZX.Xc
+-lineanchor {[^a]+} 1 aX
+-lineanchor {[\w]+} 5 {X
+X X	X
+
+. X}
+-lineanchor .+ 1 X
+-lineanchor {(?n)\W+} 3 {a
+bX1_XZ
+
+Xc}
+-lineanchor {(?p)\D+} 4 {X
+X1X
+
+X}
+-lineanchor {(?w)\W+} 4 aXbX1_XZXc
+-lineanchor {(?s)\W+} 4 aXbX1_XZXc
+-lineanchor {\ma\W} 1 {Xb 1_	Z
+
+. c}
+-lineanchor {\y\W+\y} 4 aXbX1_XZXc
+-lineanchor {(?=\W).} 7 aXbX1_XZXXXXc
+-lineanchor {(?!\D).} 1 {a
+b X_	Z
+
+. c}
+-lineanchor {\W{2,}} 1 {a
+b 1_	ZXc}
+-- {[[:upper:]]+} 1 {a
+b 1_	X
+
+. c}
+-- {[[:lower:]]+} 3 {X
+X 1_	Z
+
+. X}
+-- {[^[:upper:]]+} 2 XZX
+-- {[^[:lower:]]+} 2 aXbXc
+-- {(?i)[[:upper:]]} 5 {X
+X X_	X
+
+. X}
+-- {[[:upper:]_]+} 2 {a
+b 1X	X
+
+. c}
+-- {[[:alpha:]]+} 4 {X
+X 1_	X
+
+. X}
+-- {[[:alnum:]]+} 5 {X
+X X_	X
+
+. X}
+-- {[[:digit:]]+} 1 {a
+b X_	Z
+
+. c}
+-- {[[:xdigit:]]+} 4 {X
+X X_	Z
+
+. X}
+-- {[[:punct:]]+} 2 {a
+b 1X	Z
+
+X c}
+-- {(?in)[^[:lower:]]+} 3 {a
+bX1XZ
+
+Xc}
+-- {(?c)[[:upper:]]+} 1 {a
+b 1_	X
+
+. c}
+-nocase {[[:upper:]]+} 5 {X
+X X_	X
+
+. X}
+-nocase {[[:lower:]]+} 5 {X
+X X_	X
+
+. X}
+-nocase {[^[:upper:]]+} 4 aXbX1XZXc
+-nocase {[^[:lower:]]+} 4 aXbX1XZXc
+-nocase {(?i)[[:upper:]]} 5 {X
+X X_	X
+
+. X}
+-nocase {[[:upper:]_]+} 5 {X
+X X	X
+
+. X}
+-nocase {[[:alpha:]]+} 4 {X
+X 1_	X
+
+. X}
+-nocase {[[:alnum:]]+} 5 {X
+X X_	X
+
+. X}
+-nocase {[[:digit:]]+} 1 {a
+b X_	Z
+
+. c}
+-nocase {[[:xdigit:]]+} 4 {X
+X X_	Z
+
+. X}
+-nocase {[[:punct:]]+} 2 {a
+b 1X	Z
+
+X c}
+-nocase {(?in)[^[:lower:]]+} 3 {a
+bX1XZ
+
+Xc}
+-nocase {(?c)[[:upper:]]+} 1 {a
+b 1_	X
+
+. c}
+==== 9.1 file ====
+-- {\W} 7 aXbX1_XZXXXXc
+-- {\W+} 4 aXbX1_XZXc
+-- {\D+} 2 X1X
+-- {\S+} 6 {X
+X X	X
+
+X X}
+-- {\w+} 5 {X
+X X	X
+
+. X}
+-- {\d} 1 {a
+b X_	Z
+
+. c}
+-- {\s+} 5 aXbX1_XZX.Xc
+-- {[^a]+} 1 aX
+-- {[\w]+} 5 {X
+X X	X
+
+. X}
+-- .+ 1 X
+-- {(?n)\W+} 3 {a
+bX1_XZ
+
+Xc}
+-- {(?p)\D+} 4 {X
+X1X
+
+X}
+-- {(?w)\W+} 4 aXbX1_XZXc
+-- {(?s)\W+} 4 aXbX1_XZXc
+-- {\ma\W} 1 {Xb 1_	Z
+
+. c}
+-- {\y\W+\y} 4 aXbX1_XZXc
+-- {(?=\W).} 7 aXbX1_XZXXXXc
+-- {(?!\D).} 1 {a
+b X_	Z
+
+. c}
+-- {\W{2,}} 1 {a
+b 1_	ZXc}
+-line {\W} 4 {a
+bX1_XZ
+
+XXc}
+-line {\W+} 3 {a
+bX1_XZ
+
+Xc}
+-line {\D+} 4 {X
+X1X
+
+X}
+-line {\S+} 6 {X
+X X	X
+
+X X}
+-line {\w+} 5 {X
+X X	X
+
+. X}
+-line {\d} 1 {a
+b X_	Z
+
+. c}
+-line {\s+} 5 aXbX1_XZX.Xc
+-line {[^a]+} 2 {a
+X
+
+X}
+-line {[\w]+} 5 {X
+X X	X
+
+. X}
+-line .+ 3 {X
+X
+
+X}
+-line {(?n)\W+} 3 {a
+bX1_XZ
+
+Xc}
+-line {(?p)\D+} 4 {X
+X1X
+
+X}
+-line {(?w)\W+} 4 aXbX1_XZXc
+-line {(?s)\W+} 4 aXbX1_XZXc
+-line {\ma\W} 0 {a
+b 1_	Z
+
+. c}
+-line {\y\W+\y} 2 {a
+bX1_XZ
+
+. c}
+-line {(?=\W).} 4 {a
+bX1_XZ
+
+XXc}
+-line {(?!\D).} 1 {a
+b X_	Z
+
+. c}
+-line {\W{2,}} 1 {a
+b 1_	Z
+
+Xc}
+-linestop {\W} 4 {a
+bX1_XZ
+
+XXc}
+-linestop {\W+} 3 {a
+bX1_XZ
+
+Xc}
+-linestop {\D+} 4 {X
+X1X
+
+X}
+-linestop {\S+} 6 {X
+X X	X
+
+X X}
+-linestop {\w+} 5 {X
+X X	X
+
+. X}
+-linestop {\d} 1 {a
+b X_	Z
+
+. c}
+-linestop {\s+} 5 aXbX1_XZX.Xc
+-linestop {[^a]+} 2 {a
+X
+
+X}
+-linestop {[\w]+} 5 {X
+X X	X
+
+. X}
+-linestop .+ 3 {X
+X
+
+X}
+-linestop {(?n)\W+} 3 {a
+bX1_XZ
+
+Xc}
+-linestop {(?p)\D+} 4 {X
+X1X
+
+X}
+-linestop {(?w)\W+} 4 aXbX1_XZXc
+-linestop {(?s)\W+} 4 aXbX1_XZXc
+-linestop {\ma\W} 0 {a
+b 1_	Z
+
+. c}
+-linestop {\y\W+\y} 2 {a
+bX1_XZ
+
+. c}
+-linestop {(?=\W).} 4 {a
+bX1_XZ
+
+XXc}
+-linestop {(?!\D).} 1 {a
+b X_	Z
+
+. c}
+-linestop {\W{2,}} 1 {a
+b 1_	Z
+
+Xc}
+-lineanchor {\W} 7 aXbX1_XZXXXXc
+-lineanchor {\W+} 4 aXbX1_XZXc
+-lineanchor {\D+} 2 X1X
+-lineanchor {\S+} 6 {X
+X X	X
+
+X X}
+-lineanchor {\w+} 5 {X
+X X	X
+
+. X}
+-lineanchor {\d} 1 {a
+b X_	Z
+
+. c}
+-lineanchor {\s+} 5 aXbX1_XZX.Xc
+-lineanchor {[^a]+} 1 aX
+-lineanchor {[\w]+} 5 {X
+X X	X
+
+. X}
+-lineanchor .+ 1 X
+-lineanchor {(?n)\W+} 3 {a
+bX1_XZ
+
+Xc}
+-lineanchor {(?p)\D+} 4 {X
+X1X
+
+X}
+-lineanchor {(?w)\W+} 4 aXbX1_XZXc
+-lineanchor {(?s)\W+} 4 aXbX1_XZXc
+-lineanchor {\ma\W} 1 {Xb 1_	Z
+
+. c}
+-lineanchor {\y\W+\y} 4 aXbX1_XZXc
+-lineanchor {(?=\W).} 7 aXbX1_XZXXXXc
+-lineanchor {(?!\D).} 1 {a
+b X_	Z
+
+. c}
+-lineanchor {\W{2,}} 1 {a
+b 1_	ZXc}
+-- {[[:upper:]]+} 1 {a
+b 1_	X
+
+. c}
+-- {[[:lower:]]+} 3 {X
+X 1_	Z
+
+. X}
+-- {[^[:upper:]]+} 2 XZX
+-- {[^[:lower:]]+} 2 aXbXc
+-- {(?i)[[:upper:]]} 5 {X
+X X_	X
+
+. X}
+-- {[[:upper:]_]+} 2 {a
+b 1X	X
+
+. c}
+-- {[[:alpha:]]+} 4 {X
+X 1_	X
+
+. X}
+-- {[[:alnum:]]+} 5 {X
+X X_	X
+
+. X}
+-- {[[:digit:]]+} 1 {a
+b X_	Z
+
+. c}
+-- {[[:xdigit:]]+} 4 {X
+X X_	Z
+
+. X}
+-- {[[:punct:]]+} 2 {a
+b 1X	Z
+
+X c}
+-- {(?in)[^[:lower:]]+} 3 {a
+bX1XZ
+
+Xc}
+-- {(?c)[[:upper:]]+} 1 {a
+b 1_	X
+
+. c}
+-nocase {[[:upper:]]+} 5 {X
+X X_	X
+
+. X}
+-nocase {[[:lower:]]+} 5 {X
+X X_	X
+
+. X}
+-nocase {[^[:upper:]]+} 4 aXbX1XZXc
+-nocase {[^[:lower:]]+} 4 aXbX1XZXc
+-nocase {(?i)[[:upper:]]} 5 {X
+X X_	X
+
+. X}
+-nocase {[[:upper:]_]+} 5 {X
+X X	X
+
+. X}
+-nocase {[[:alpha:]]+} 4 {X
+X 1_	X
+
+. X}
+-nocase {[[:alnum:]]+} 5 {X
+X X_	X
+
+. X}
+-nocase {[[:digit:]]+} 1 {a
+b X_	Z
+
+. c}
+-nocase {[[:xdigit:]]+} 4 {X
+X X_	Z
+
+. X}
+-nocase {[[:punct:]]+} 2 {a
+b 1X	Z
+
+X c}
+-nocase {(?in)[^[:lower:]]+} 3 {a
+bX1XZ
+
+Xc}
+-nocase {(?c)[[:upper:]]+} 1 {a
+b 1_	X
+
+. c}
+==== 9.1 stdin ====
+-- {\W} 7 aXbX1_XZXXXXc
+-- {\W+} 4 aXbX1_XZXc
+-- {\D+} 2 X1X
+-- {\S+} 6 {X
+X X	X
+
+X X}
+-- {\w+} 5 {X
+X X	X
+
+. X}
+-- {\d} 1 {a
+b X_	Z
+
+. c}
+-- {\s+} 5 aXbX1_XZX.Xc
+-- {[^a]+} 1 aX
+-- {[\w]+} 5 {X
+X X	X
+
+. X}
+-- .+ 1 X
+-- {(?n)\W+} 3 {a
+bX1_XZ
+
+Xc}
+-- {(?p)\D+} 4 {X
+X1X
+
+X}
+-- {(?w)\W+} 4 aXbX1_XZXc
+-- {(?s)\W+} 4 aXbX1_XZXc
+-- {\ma\W} 1 {Xb 1_	Z
+
+. c}
+-- {\y\W+\y} 4 aXbX1_XZXc
+-- {(?=\W).} 7 aXbX1_XZXXXXc
+-- {(?!\D).} 1 {a
+b X_	Z
+
+. c}
+-- {\W{2,}} 1 {a
+b 1_	ZXc}
+-line {\W} 4 {a
+bX1_XZ
+
+XXc}
+-line {\W+} 3 {a
+bX1_XZ
+
+Xc}
+-line {\D+} 4 {X
+X1X
+
+X}
+-line {\S+} 6 {X
+X X	X
+
+X X}
+-line {\w+} 5 {X
+X X	X
+
+. X}
+-line {\d} 1 {a
+b X_	Z
+
+. c}
+-line {\s+} 5 aXbX1_XZX.Xc
+-line {[^a]+} 2 {a
+X
+
+X}
+-line {[\w]+} 5 {X
+X X	X
+
+. X}
+-line .+ 3 {X
+X
+
+X}
+-line {(?n)\W+} 3 {a
+bX1_XZ
+
+Xc}
+-line {(?p)\D+} 4 {X
+X1X
+
+X}
+-line {(?w)\W+} 4 aXbX1_XZXc
+-line {(?s)\W+} 4 aXbX1_XZXc
+-line {\ma\W} 0 {a
+b 1_	Z
+
+. c}
+-line {\y\W+\y} 2 {a
+bX1_XZ
+
+. c}
+-line {(?=\W).} 4 {a
+bX1_XZ
+
+XXc}
+-line {(?!\D).} 1 {a
+b X_	Z
+
+. c}
+-line {\W{2,}} 1 {a
+b 1_	Z
+
+Xc}
+-linestop {\W} 4 {a
+bX1_XZ
+
+XXc}
+-linestop {\W+} 3 {a
+bX1_XZ
+
+Xc}
+-linestop {\D+} 4 {X
+X1X
+
+X}
+-linestop {\S+} 6 {X
+X X	X
+
+X X}
+-linestop {\w+} 5 {X
+X X	X
+
+. X}
+-linestop {\d} 1 {a
+b X_	Z
+
+. c}
+-linestop {\s+} 5 aXbX1_XZX.Xc
+-linestop {[^a]+} 2 {a
+X
+
+X}
+-linestop {[\w]+} 5 {X
+X X	X
+
+. X}
+-linestop .+ 3 {X
+X
+
+X}
+-linestop {(?n)\W+} 3 {a
+bX1_XZ
+
+Xc}
+-linestop {(?p)\D+} 4 {X
+X1X
+
+X}
+-linestop {(?w)\W+} 4 aXbX1_XZXc
+-linestop {(?s)\W+} 4 aXbX1_XZXc
+-linestop {\ma\W} 0 {a
+b 1_	Z
+
+. c}
+-linestop {\y\W+\y} 2 {a
+bX1_XZ
+
+. c}
+-linestop {(?=\W).} 4 {a
+bX1_XZ
+
+XXc}
+-linestop {(?!\D).} 1 {a
+b X_	Z
+
+. c}
+-linestop {\W{2,}} 1 {a
+b 1_	Z
+
+Xc}
+-lineanchor {\W} 7 aXbX1_XZXXXXc
+-lineanchor {\W+} 4 aXbX1_XZXc
+-lineanchor {\D+} 2 X1X
+-lineanchor {\S+} 6 {X
+X X	X
+
+X X}
+-lineanchor {\w+} 5 {X
+X X	X
+
+. X}
+-lineanchor {\d} 1 {a
+b X_	Z
+
+. c}
+-lineanchor {\s+} 5 aXbX1_XZX.Xc
+-lineanchor {[^a]+} 1 aX
+-lineanchor {[\w]+} 5 {X
+X X	X
+
+. X}
+-lineanchor .+ 1 X
+-lineanchor {(?n)\W+} 3 {a
+bX1_XZ
+
+Xc}
+-lineanchor {(?p)\D+} 4 {X
+X1X
+
+X}
+-lineanchor {(?w)\W+} 4 aXbX1_XZXc
+-lineanchor {(?s)\W+} 4 aXbX1_XZXc
+-lineanchor {\ma\W} 1 {Xb 1_	Z
+
+. c}
+-lineanchor {\y\W+\y} 4 aXbX1_XZXc
+-lineanchor {(?=\W).} 7 aXbX1_XZXXXXc
+-lineanchor {(?!\D).} 1 {a
+b X_	Z
+
+. c}
+-lineanchor {\W{2,}} 1 {a
+b 1_	ZXc}
+-- {[[:upper:]]+} 1 {a
+b 1_	X
+
+. c}
+-- {[[:lower:]]+} 3 {X
+X 1_	Z
+
+. X}
+-- {[^[:upper:]]+} 2 XZX
+-- {[^[:lower:]]+} 2 aXbXc
+-- {(?i)[[:upper:]]} 5 {X
+X X_	X
+
+. X}
+-- {[[:upper:]_]+} 2 {a
+b 1X	X
+
+. c}
+-- {[[:alpha:]]+} 4 {X
+X 1_	X
+
+. X}
+-- {[[:alnum:]]+} 5 {X
+X X_	X
+
+. X}
+-- {[[:digit:]]+} 1 {a
+b X_	Z
+
+. c}
+-- {[[:xdigit:]]+} 4 {X
+X X_	Z
+
+. X}
+-- {[[:punct:]]+} 2 {a
+b 1X	Z
+
+X c}
+-- {(?in)[^[:lower:]]+} 3 {a
+bX1XZ
+
+Xc}
+-- {(?c)[[:upper:]]+} 1 {a
+b 1_	X
+
+. c}
+-nocase {[[:upper:]]+} 5 {X
+X X_	X
+
+. X}
+-nocase {[[:lower:]]+} 5 {X
+X X_	X
+
+. X}
+-nocase {[^[:upper:]]+} 4 aXbX1XZXc
+-nocase {[^[:lower:]]+} 4 aXbX1XZXc
+-nocase {(?i)[[:upper:]]} 5 {X
+X X_	X
+
+. X}
+-nocase {[[:upper:]_]+} 5 {X
+X X	X
+
+. X}
+-nocase {[[:alpha:]]+} 4 {X
+X 1_	X
+
+. X}
+-nocase {[[:alnum:]]+} 5 {X
+X X_	X
+
+. X}
+-nocase {[[:digit:]]+} 1 {a
+b X_	Z
+
+. c}
+-nocase {[[:xdigit:]]+} 4 {X
+X X_	Z
+
+. X}
+-nocase {[[:punct:]]+} 2 {a
+b 1X	Z
+
+X c}
+-nocase {(?in)[^[:lower:]]+} 3 {a
+bX1XZ
+
+Xc}
+-nocase {(?c)[[:upper:]]+} 1 {a
+b 1_	X
+
+. c}

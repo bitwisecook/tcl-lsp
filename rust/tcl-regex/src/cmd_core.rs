@@ -199,7 +199,7 @@ impl RegexEngine for AreEngine {
     /// Bumped with any change to what a pattern compiles to or matches.
     const IDENTITY: EngineIdentity = EngineIdentity {
         name: "tcl-regex ARE",
-        revision: 2,
+        revision: 3,
     };
 
     fn retained_bytes(re: &Regex) -> usize {
