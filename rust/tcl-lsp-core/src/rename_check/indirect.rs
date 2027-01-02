@@ -37,7 +37,7 @@ use super::Finding;
 use super::callers::{
     ALONE, ENSEMBLE, HANDLER, ensembles_of, first, gives_a_new_text, has_methods,
 };
-use super::flow::{LazyFlow, Node};
+use super::flow::{LazyFlow, Node, variables_in};
 use super::leftovers::{Scan, arguments, is_object_word};
 use super::ordinary::{Cell, PATTERN, traits_of};
 use super::program::{File, Kind, Program, Statement};
@@ -47,6 +47,8 @@ use crate::member_sites::contains;
 const TOLD: &str = "the program uses the name of a method as a command here, and a method and a \
                     command have the renamed name";
 const BUILT: &str = "the program puts a command name together here, and it can be the old name";
+const VARIABLE: &str =
+    "the program puts the name of a variable together here, and it can be the old name";
 const JOINED: &str = "these parts make the old name";
 
 /// A class or procedure with the name of a method, where the program runs a
@@ -272,30 +274,8 @@ pub(super) fn listed_by_a_pattern(program: &Program<'_>, new_name: &str) -> Opti
     };
     first(program, PATTERN, |scan, statement| {
         let file = scan.file;
-        let offset = statement.command.span.start();
-        let traits = traits_of(file, statement);
-        // `info object vars $o w*`
-        let names_an_object = || {
-            let spec = file.document.registry.get(statement.command.name());
-            let part = spec.and_then(|spec| spec.resolve_subcommand(Scan::word(statement, 1)));
-            part.is_some_and(|part| !part.sub_subcommands.is_empty())
-        };
-        let lists_names = traits.contains(Traits::INTROSPECTS_BY_NAME)
-            && !traits.contains(Traits::REFLECTS_COMMAND_NAMES);
-        let is_seen = match &program.target.kind {
-            Kind::Cell(cell @ Cell::Local { .. }) => lists_names && scan.can_see(cell, offset),
-            Kind::Variable(variable) => {
-                let class = enclosing_class_at(file.document.analysis, offset);
-                let is_inside = || {
-                    class.is_some_and(|class| program.is_related(class, &variable.classes))
-                        || !variable.of_object.is_empty()
-                };
-                lists_names && is_inside() || names_an_object()
-            }
-            _ => false,
-        };
         let word = statement.command.argv.len().checked_sub(1)?;
-        if !is_seen || word < 2 {
+        if word < 2 || !lists_the_variable(scan, statement) {
             return None;
         }
         let pattern = Scan::word(statement, word);
@@ -312,6 +292,33 @@ pub(super) fn listed_by_a_pattern(program: &Program<'_>, new_name: &str) -> Opti
         };
         finds_one.then_some(word)
     })
+}
+
+/// Whether the command lists variables, and the renamed local or instance
+/// variable can be among them.
+pub(super) fn lists_the_variable(scan: &Scan<'_, '_>, statement: &Statement) -> bool {
+    let file = scan.file;
+    let offset = statement.command.span.start();
+    let traits = traits_of(file, statement);
+    // `info object vars $o w*`
+    let lists_members = || {
+        let registry = file.document.registry;
+        registry.lists_member_names(statement.command.name(), &arguments(statement))
+    };
+    let lists_names = traits.contains(Traits::INTROSPECTS_BY_NAME)
+        && !traits.contains(Traits::REFLECTS_COMMAND_NAMES);
+    match &scan.program.target.kind {
+        Kind::Cell(cell @ Cell::Local { .. }) => lists_names && scan.can_see(cell, offset),
+        Kind::Variable(variable) => {
+            let class = enclosing_class_at(file.document.analysis, offset);
+            let is_inside = || {
+                class.is_some_and(|class| scan.program.is_related(class, &variable.classes))
+                    || !variable.of_object.is_empty()
+            };
+            lists_names && is_inside() || lists_members()
+        }
+        _ => false,
+    }
 }
 
 /// Parts that one or more commands join to the old name: `append w da ta`.
@@ -364,6 +371,43 @@ pub(super) fn called_by_a_built_name(program: &Program<'_>) -> Option<Finding> {
         words.into_iter().find(|word| {
             let fragments = statement.command.word_fragments.get(*word);
             fragments.is_some_and(|fragments| can_make(fragments, name))
+        })
+    })
+}
+
+/// A name of a variable that begins with the value of another one: `set w da;
+/// set $w[string tolower TA] 9`.
+pub(super) fn begins_with_a_value(flow: &LazyFlow<'_, '_>) -> Option<Finding> {
+    let program = flow.program;
+    if !matches!(program.target.kind, Kind::Cell(_)) {
+        return None;
+    }
+    let name = program.target.name.as_str();
+    let roles = [ArgRole::VarWrite, ArgRole::VarRead, ArgRole::VarCell];
+    first(program, VARIABLE, |scan, statement| {
+        (1..statement.command.argv.len()).find(|word| {
+            let Some([start, rest @ ..]) = statement
+                .command
+                .word_fragments
+                .get(*word)
+                .map(Vec::as_slice)
+            else {
+                return false;
+            };
+            start.token.kind == TokenType::Var
+                && rest.iter().any(|part| part.token.kind != TokenType::Esc)
+                && scan.has_role(statement, *word, &roles)
+                && scan.can_see_the_cell(statement)
+                && variables_in(&start.text).iter().any(|variable| {
+                    let writes = flow.get().writes.get(key_tail(variable));
+                    writes.into_iter().flatten().any(|write| {
+                        let statement = &program.files[write.file].statements[write.statement];
+                        let value = write.value.and_then(|value| written(statement, value));
+                        value.is_some_and(|value| {
+                            !value.is_empty() && value.len() < name.len() && name.starts_with(value)
+                        })
+                    })
+                })
         })
     })
 }

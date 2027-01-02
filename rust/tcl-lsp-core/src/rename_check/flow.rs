@@ -23,7 +23,7 @@
 //! some code links it to another frame. Where the code doesn't say it, the
 //! answer errs towards "it can reach it".
 
-use std::cell::OnceCell;
+use std::cell::{OnceCell, RefCell};
 use std::collections::{HashMap, HashSet};
 
 use tcl_compiler::alias::moved_command;
@@ -39,6 +39,7 @@ use tcl_registry::value_transfer::completion::ReturnDecoding;
 use tcl_registry::{ArgRole, CommandRegistry, Traits};
 use tcl_syntax::naming::key_tail;
 
+use super::glued::lists_the_name;
 use super::leftovers::{Scan, is_object_word};
 use super::ordinary::{PathEnd, UsedFrame};
 use super::program::{Kind, Program, Statement};
@@ -86,101 +87,161 @@ pub(super) enum Node {
     AnyCommand,
     /// What the statement compares: file, statement.
     Compared(usize, usize),
+    /// Gets the value of each of these variables. A name that can be any name
+    /// goes through one such node, so that the graph stays small.
+    FromEach(Group),
+    /// Gives its value to each of these variables.
+    ToEach(Group),
+    /// Gives its value to each parameter of each procedure.
+    ToEachParameter,
     /// Nothing gets it.
     Nowhere,
 }
 
-enum Names<'p> {
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+pub(super) enum Group {
+    /// The variables that every frame can use.
+    Shared,
     All,
-    Some(HashSet<&'p str>),
 }
 
-impl Names<'_> {
-    fn has(&self, name: &str) -> bool {
+impl Group {
+    const EVERY: [Self; 2] = [Self::Shared, Self::All];
+
+    fn has(self, scope: Option<Scope>) -> bool {
+        self == Self::All || scope.is_none_or(|scope| scope == TOP)
+    }
+}
+
+/// Which of the numbered names a text can hold.
+enum Names {
+    All,
+    Some(Vec<bool>),
+}
+
+impl Names {
+    fn has(&self, name: usize) -> bool {
         match self {
             Self::All => true,
-            Self::Some(names) => names.contains(name),
+            Self::Some(names) => names[name],
         }
     }
 }
 
-/// A number for each node that was asked for.
-#[derive(Default)]
-struct Numbers(HashMap<Node, usize>);
-
-impl Numbers {
-    fn of(&mut self, node: &Node) -> usize {
-        if let Some(number) = self.0.get(node) {
-            return *number;
-        }
-        self.0.insert(node.clone(), self.0.len());
-        self.0.len() - 1
-    }
-}
-
-/// The edges of a [`Flow`] backwards.
-struct Sources<'f, 'p> {
+/// The edges of a [`Flow`] both ways, by the numbers of their nodes.
+struct Sources<'f> {
+    /// The names of the variables and procedures. No other name matters.
+    known: HashMap<&'f str, usize>,
     numbers: HashMap<&'f Node, usize>,
+    nodes: Vec<&'f Node>,
     into: Vec<Vec<usize>>,
+    out_of: Vec<Vec<usize>>,
     /// The names that each node writes itself.
-    names: Vec<Vec<&'p str>>,
+    names: Vec<Vec<usize>>,
     /// The nodes that any name can reach.
-    unlimited: HashSet<Node>,
-    always_named: &'f HashSet<&'p str>,
+    unlimited: Vec<bool>,
+    always_named: Vec<bool>,
+    /// The edges that the flow doesn't have yet.
+    new: Vec<(usize, usize)>,
 }
 
-impl<'f, 'p> Sources<'f, 'p> {
-    fn of(flow: &'f Flow<'p, '_>, sites: &'f [Site]) -> Self {
+impl<'f> Sources<'f> {
+    fn of(flow: &'f Flow<'_, '_>, sites: &'f [Site]) -> Self {
+        let mut known = HashMap::new();
+        for name in flow.named() {
+            let next = known.len();
+            known.entry(name).or_insert(next);
+        }
+        let mut always_named = vec![false; known.len()];
+        for (name, number) in &known {
+            always_named[*number] = flow.always_named.contains(name);
+        }
         let mut all = Self {
+            known,
             numbers: HashMap::new(),
+            nodes: Vec::new(),
             into: Vec::new(),
+            out_of: Vec::new(),
             names: Vec::new(),
-            unlimited: flow.reached([Node::AnyVariable, Node::AnyCommand]),
-            always_named: &flow.always_named,
+            unlimited: Vec::new(),
+            always_named,
+            new: Vec::new(),
         };
         for (from, targets) in &flow.edges {
             let from = all.number(flow.program, from);
             for to in targets {
                 let to = all.number(flow.program, to);
                 all.into[to].push(from);
+                all.out_of[from].push(to);
             }
         }
         for site in sites {
             all.number(flow.program, &site.name);
+            all.number(flow.program, &site.node);
+        }
+        for any in [Node::AnyVariable, Node::AnyCommand] {
+            if let Some(any) = all.numbers.get(&any) {
+                all.can_be_any_name(*any);
+            }
         }
         all
     }
 
-    fn number(&mut self, program: &'p Program<'_>, node: &'f Node) -> usize {
+    fn number(&mut self, program: &Program<'_>, node: &'f Node) -> usize {
         if let Some(number) = self.numbers.get(node) {
             return *number;
         }
         let names = match node {
             Node::Word(file, statement, word) => {
                 let command = &program.files[*file].statements[*statement].command;
-                names_in(&command.texts[*word], command.argv[*word].kind).collect()
+                names_in(&command.texts[*word], command.argv[*word].kind)
+                    .filter_map(|name| self.known.get(name).copied())
+                    .collect()
             }
             _ => Vec::new(),
         };
-        self.numbers.insert(node, self.names.len());
+        let number = self.nodes.len();
+        self.numbers.insert(node, number);
+        self.nodes.push(node);
         self.names.push(names);
         self.into.push(Vec::new());
-        self.names.len() - 1
+        self.out_of.push(Vec::new());
+        self.unlimited.push(false);
+        number
+    }
+
+    fn can_be_any_name(&mut self, start: usize) {
+        let mut open = vec![start];
+        while let Some(node) = open.pop() {
+            if !std::mem::replace(&mut self.unlimited[node], true) {
+                open.extend(&self.out_of[node]);
+            }
+        }
+    }
+
+    fn link(&mut self, from: usize, to: usize) {
+        self.new.push((from, to));
+        self.into[to].push(from);
+        self.out_of[from].push(to);
+        if self.unlimited[from] {
+            self.can_be_any_name(to);
+        }
     }
 
     /// The names in all texts that can reach the node.
-    fn names_reaching(&self, end: &Node) -> Names<'p> {
-        if self.unlimited.contains(end) {
+    fn names_reaching(&self, end: &Node) -> Names {
+        let end = self.numbers[end];
+        if self.unlimited[end] {
             return Names::All;
         }
         let mut names = self.always_named.clone();
-        let mut seen = vec![false; self.names.len()];
-        let mut open: Vec<usize> = self.numbers.get(end).copied().into_iter().collect();
-        for node in &open {
-            seen[*node] = true;
-        }
+        let mut seen = vec![false; self.nodes.len()];
+        seen[end] = true;
+        let mut open = vec![end];
         while let Some(node) = open.pop() {
-            names.extend(&self.names[node]);
+            for name in &self.names[node] {
+                names[*name] = true;
+            }
             for from in &self.into[node] {
                 if !std::mem::replace(&mut seen[*from], true) {
                     open.push(*from);
@@ -188,6 +249,25 @@ impl<'f, 'p> Sources<'f, 'p> {
             }
         }
         Names::Some(names)
+    }
+
+    fn only(&self, name: &str) -> Names {
+        let mut names = vec![false; self.known.len()];
+        if let Some(number) = self.known.get(name) {
+            names[*number] = true;
+        }
+        Names::Some(names)
+    }
+
+    /// Joins the site with the node, or the node with the site, or both.
+    fn join(&mut self, site: &Site, node: usize, (gets, gives): (bool, bool)) {
+        let own = self.numbers[&site.node];
+        if gets {
+            self.link(node, own);
+        }
+        if gives {
+            self.link(own, node);
+        }
     }
 }
 
@@ -245,6 +325,14 @@ impl Reach {
             (Self::Shared, Some(scope)) => scope == TOP,
         }
     }
+
+    /// The largest group that is a part of it.
+    fn group(&self) -> Group {
+        match self {
+            Self::Callers => Group::All,
+            Self::Shared | Self::Of(_) => Group::Shared,
+        }
+    }
 }
 
 /// The words that name or run something in the frame of a renamed variable.
@@ -278,6 +366,34 @@ struct Step {
     /// Another procedure gave it to a parameter, so it is a name in the frame
     /// of that one.
     is_foreign: bool,
+}
+
+/// Which variables get the value of another one from a statement.
+enum Passage {
+    All,
+    None,
+    Alias {
+        alias: Alias,
+        from_a_local: bool,
+        from_a_caller: bool,
+    },
+}
+
+/// What `upvar` joins.
+struct Alias {
+    own: Scope,
+    /// The other variable is one of the calling frame.
+    is_next: bool,
+    /// Without one that is computed.
+    locals: Option<Vec<String>>,
+}
+
+impl Alias {
+    fn is_local(&self, node: &Node) -> bool {
+        matches!(node, Node::Variable(scope, name)
+            if scope.is_none_or(|scope| scope == self.own)
+                && (self.locals.as_ref()).is_none_or(|locals| locals.contains(name)))
+    }
 }
 
 struct PathEnds {
@@ -344,6 +460,8 @@ pub(super) struct Flow<'p, 'a> {
     /// The words that the frame of the renamed local variable runs or takes as
     /// names, or passes to something that does so in its caller.
     frame_uses: OnceCell<FrameUses>,
+    /// The places from which no text comes into the frame.
+    elsewhere: RefCell<HashSet<Step>>,
     calls: OnceCell<Calls<'p>>,
     /// The variables whose keys become variables of the renamed one's frame.
     filled_from: HashSet<Node>,
@@ -406,6 +524,7 @@ impl<'p, 'a> Flow<'p, 'a> {
             is_own_again: false,
             uses: false,
             frame_uses: OnceCell::new(),
+            elsewhere: RefCell::default(),
             calls: OnceCell::new(),
             filled_from: HashSet::new(),
             path_ends: OnceCell::new(),
@@ -663,64 +782,113 @@ impl<'p, 'a> Flow<'p, 'a> {
         self.follow_names();
     }
 
+    /// The names of all variables and procedures.
+    fn named(&self) -> impl Iterator<Item = &str> {
+        let variables = self.variables.iter().filter_map(|node| match node {
+            Node::Variable(_, name) => Some(name.as_str()),
+            _ => None,
+        });
+        variables.chain(self.procedures.keys().copied())
+    }
+
     /// Joins each computed name with the variables or procedures whose names
-    /// can reach it. A new way for a value can bring more names, so this goes
-    /// on until none comes.
+    /// can reach it.
     fn follow_names(&mut self) {
         let sites = std::mem::take(&mut self.sites);
+        let procedures = self.procedures.values().flatten();
+        let parameters: Vec<Node> = procedures
+            .flat_map(|known| self.parameters(known))
+            .collect();
+        for parameter in parameters {
+            self.add(Node::ToEachParameter, parameter);
+        }
+        for variable in Vec::from_iter(self.variables.iter().cloned()) {
+            let Node::Variable(scope, _) = &variable else {
+                continue;
+            };
+            for group in Group::EVERY.into_iter().filter(|group| group.has(*scope)) {
+                self.add(Node::ToEach(group), variable.clone());
+                self.add(variable.clone(), Node::FromEach(group));
+            }
+        }
+        for (from, to) in self.links_of_names(&sites) {
+            self.add(from, to);
+        }
+    }
+
+    /// A new way for a value can bring more names, so this goes on until none
+    /// comes.
+    fn links_of_names(&self, sites: &[Site]) -> Vec<(Node, Node)> {
+        let mut all = Sources::of(self, sites);
+        let variables: Vec<_> = (self.variables.iter())
+            .filter_map(|node| match node {
+                Node::Variable(scope, name) => {
+                    Some((all.numbers[node], *scope, all.known[name.as_str()]))
+                }
+                _ => None,
+            })
+            .collect();
+        let parameters: Vec<(usize, Vec<usize>)> = (self.procedures.iter())
+            .map(|(name, procedures)| {
+                let nodes = procedures.iter().flat_map(|known| self.parameters(known));
+                let nodes = nodes.map(|node| all.numbers[&node]);
+                (all.known[*name], nodes.collect())
+            })
+            .collect();
         // A pair of nodes by number: there can be a million of them.
-        let mut numbers = Numbers::default();
         let mut known: HashSet<(usize, usize)> = HashSet::new();
         loop {
-            let mut new = Vec::new();
-            {
-                let all = Sources::of(self, &sites);
-                let variables: Vec<(usize, &Node)> = self
-                    .variables
-                    .iter()
-                    .map(|node| (numbers.of(node), node))
-                    .collect();
-                for site in &sites {
-                    let own = numbers.of(&site.node);
-                    if known.len() > MOST_PAIRS {
-                        self.program.is_too_large.set(true);
-                    }
-                    if !self.program.goes_on() {
-                        return;
-                    }
-                    let names = match &site.last_part {
-                        Some(name) => Names::Some(HashSet::from([name.as_str()])),
-                        None => all.names_reaching(&site.name),
-                    };
-                    if matches!(site.node, Node::Called(..)) {
-                        self.procedures
-                            .iter()
-                            .filter(|(name, _)| names.has(name))
-                            .flat_map(|(_, procedures)| procedures)
-                            .flat_map(|procedure| self.parameters(procedure))
-                            .filter(|node| known.insert((own, numbers.of(node))))
-                            .for_each(|node| new.push((site.node.clone(), node)));
+            let before = all.new.len();
+            for site in sites {
+                if known.len() > MOST_PAIRS {
+                    self.program.is_too_large.set(true);
+                }
+                if !self.program.goes_on() {
+                    return Vec::new();
+                }
+                let own = all.numbers[&site.node];
+                let names = match &site.last_part {
+                    Some(name) => all.only(name),
+                    None => all.names_reaching(&site.name),
+                };
+                let is_any = matches!(names, Names::All);
+                if matches!(site.node, Node::Called(..)) {
+                    let every = all.numbers.get(&Node::ToEachParameter).copied();
+                    let nodes: Vec<usize> = if is_any {
+                        every.into_iter().collect()
                     } else {
-                        let can_be_named = |node: &&Node| {
-                            matches!(node, Node::Variable(scope, name)
-                                if site.reach.has(*scope) && names.has(name))
-                        };
-                        let nodes = variables.iter().filter(|(_, node)| can_be_named(node));
-                        let nodes = nodes.filter(|(number, _)| known.insert((own, *number)));
-                        new.extend(nodes.map(|(_, node)| (site.node.clone(), (*node).clone())));
+                        (parameters.iter())
+                            .filter(|(name, _)| names.has(*name))
+                            .flat_map(|(_, nodes)| nodes.iter().copied())
+                            .collect()
+                    };
+                    for node in nodes.into_iter().filter(|node| known.insert((own, *node))) {
+                        all.join(site, node, (false, true));
                     }
+                    continue;
+                }
+                let writes = !matches!(site.node, Node::Read(..));
+                let group = is_any.then(|| site.reach.group());
+                if let Some(group) = group
+                    && let Some(from) = all.numbers.get(&Node::FromEach(group)).copied()
+                    && known.insert((own, from))
+                {
+                    all.join(site, from, (true, false));
+                    all.join(site, all.numbers[&Node::ToEach(group)], (false, writes));
+                }
+                let nodes = (variables.iter())
+                    .filter(|(_, scope, name)| site.reach.has(*scope) && names.has(*name))
+                    .filter(|(_, scope, _)| !group.is_some_and(|group| group.has(*scope)))
+                    .filter(|(number, ..)| known.insert((own, *number)));
+                for (number, ..) in nodes {
+                    all.join(site, *number, (true, writes));
                 }
             }
-            if new.is_empty() {
-                return;
-            }
-            for (site, node) in new {
-                if !matches!(site, Node::Called(..)) {
-                    self.add(node.clone(), site.clone());
-                }
-                if !matches!(site, Node::Read(..)) {
-                    self.add(site, node);
-                }
+            if all.new.len() == before {
+                let node = |number: usize| all.nodes[number].clone();
+                return (all.new.iter())
+                    .map(|(from, to)| (node(*from), node(*to)))
+                    .collect();
             }
         }
     }
@@ -741,7 +909,7 @@ impl<'p, 'a> Flow<'p, 'a> {
             .map_or(TOP, |body| (file, body.start()))
     }
 
-    fn variable(&self, scope: Scope, name: &str) -> Node {
+    pub(super) fn variable(&self, scope: Scope, name: &str) -> Node {
         let plain = plain_name(name);
         let is_shared = name.contains("::")
             || self.shared.contains(name)
@@ -945,28 +1113,46 @@ impl<'p, 'a> Flow<'p, 'a> {
             from: None,
             is_foreign: false,
         };
+        let mut elsewhere = self.elsewhere.borrow_mut();
         let mut open = vec![start.clone()];
         let mut seen = HashSet::from([start]);
         while let Some(step) = open.pop() {
+            if elsewhere.contains(&step) {
+                continue;
+            }
             if uses.own.contains(&step.node) || !step.is_foreign && uses.near.contains(&step.node) {
                 return true;
             }
-            for next in self.edges.get(&step.node).into_iter().flatten() {
-                if let Some(next) = self.step(&step, next)
+            let passage = self.passage(step.from.as_ref(), &step.node);
+            for next in self.after(&step.node) {
+                if let Some(next) = self.step(&step, next, &passage)
                     && seen.insert(next.clone())
                 {
                     open.push(next);
                 }
             }
         }
+        elsewhere.extend(seen);
         false
     }
 
-    fn step(&self, step: &Step, next: &Node) -> Option<Step> {
+    /// The nodes after this one, with those of a group in the group's place.
+    fn after(&self, node: &Node) -> impl Iterator<Item = &Node> {
+        let after = |node: &Node| self.edges.get(node).into_iter().flatten();
+        after(node).flat_map(move |next| {
+            let is_group = matches!(
+                next,
+                Node::FromEach(_) | Node::ToEach(_) | Node::ToEachParameter
+            );
+            let group = is_group.then(|| after(next)).into_iter().flatten();
+            group.chain((!is_group).then_some(next))
+        })
+    }
+
+    fn step(&self, step: &Step, next: &Node, passage: &Passage) -> Option<Step> {
         let from = match (&step.node, next) {
             (Node::Written(..), Node::Variable(..)) => {
-                let from = step.from.as_ref();
-                if from.is_some_and(|from| !self.passes_through(from, &step.node, next)) {
+                if !self.passes(passage, next) {
                     return None;
                 }
                 Some(step.node.clone())
@@ -1006,48 +1192,66 @@ impl<'p, 'a> Flow<'p, 'a> {
         })
     }
 
-    /// Whether a statement that computes a variable's name can give the value
-    /// of `from` to `to`.
-    fn passes_through(&self, from: &Node, site: &Node, to: &Node) -> bool {
-        let (Node::Variable(..), Node::Written(file, index), Node::Variable(..)) = (from, site, to)
-        else {
-            return true;
+    /// To which variables a statement that computes a variable's name can give
+    /// the value of `from`.
+    fn passage(&self, from: Option<&Node>, site: &Node) -> Passage {
+        let (Some(from @ Node::Variable(..)), Node::Written(file, index)) = (from, site) else {
+            return Passage::All;
         };
-        let file = *file;
         let scan = Scan {
             program: self.program,
-            file: &self.program.files[file],
+            file: &self.program.files[*file],
         };
         let statement = &scan.file.statements[*index];
-        let words = 1..statement.command.argv.len();
-        let links =
-            super::ordinary::traits_of(scan.file, statement).contains(Traits::ALIASES_CALLER_FRAME);
-        if links {
+        if !super::ordinary::traits_of(scan.file, statement).contains(Traits::ALIASES_CALLER_FRAME)
+        {
+            let words = 1..statement.command.argv.len();
+            let written = words.filter(|word| scan.has_role(statement, *word, &WRITTEN));
+            return if written.count() != 1 || self.by_key.contains(site) {
+                Passage::All
+            } else {
+                Passage::None
+            };
+        }
+        let texts = &statement.command.texts;
+        let locals: Vec<&str> = Scan::local_names(statement)
+            .map(|word| texts[word].as_str())
+            .collect();
+        let alias = Alias {
+            own: self.scope_at(*file, statement.command.span.start()),
+            is_next: matches!(super::ordinary::level(statement), None | Some("1")),
+            locals: (!locals
+                .iter()
+                .any(|name| tcl_compiler::naming::is_dynamic_word(name)))
+            .then(|| locals.into_iter().map(plain_name).collect()),
+        };
+        Passage::Alias {
+            from_a_local: alias.is_local(from),
+            from_a_caller: self.is_of_a_caller(&alias, from),
+            alias,
+        }
+    }
+
+    fn passes(&self, passage: &Passage, to: &Node) -> bool {
+        match passage {
+            Passage::All => true,
+            Passage::None => false,
             // From a variable of the caller to its local names, not to another
             // variable of a caller.
-            let own = self.scope_at(file, statement.command.span.start());
-            let level = super::ordinary::level(statement);
-            let texts = &statement.command.texts;
-            let locals: Vec<&String> = Scan::local_names(statement)
-                .map(|word| &texts[word])
-                .collect();
-            let is_dynamic = |name: &&String| tcl_compiler::naming::is_dynamic_word(name);
-            let any_local = locals.iter().any(is_dynamic);
-            let is_local = |node: &Node| {
-                matches!(node, Node::Variable(scope, name)
-                    if scope.is_none_or(|scope| scope == own)
-                        && (any_local || locals.iter().any(|local| plain_name(local) == *name)))
-            };
-            let is_next = matches!(level, None | Some("1"));
-            let is_of_a_caller = |node: &Node| {
-                matches!(node, Node::Variable(scope, _)
-                    if scope.is_none_or(|scope| !is_next || self.may_call(scope, own)))
-            };
-            return is_local(from) && (is_local(to) || is_of_a_caller(to))
-                || is_of_a_caller(from) && is_local(to);
+            Passage::Alias {
+                alias,
+                from_a_local,
+                from_a_caller,
+            } => {
+                (*from_a_local || *from_a_caller) && alias.is_local(to)
+                    || *from_a_local && self.is_of_a_caller(alias, to)
+            }
         }
-        let is_written = |word: &usize| scan.has_role(statement, *word, &WRITTEN);
-        words.filter(is_written).count() != 1 || self.by_key.contains(site)
+    }
+
+    fn is_of_a_caller(&self, alias: &Alias, node: &Node) -> bool {
+        matches!(node, Node::Variable(scope, _)
+            if scope.is_none_or(|scope| !alias.is_next || self.may_call(scope, alias.own)))
     }
 
     fn find_frame_uses(&self) -> FrameUses {
@@ -1330,13 +1534,15 @@ impl<'p, 'a> Flow<'p, 'a> {
                     ResultOf::Unknown => Node::Script,
                 }
             });
-            if scan.tells_a_name(&statements[index]) {
-                self.told.push(result.clone());
+            let tells = scan.tells_a_name(&statements[index]);
+            if tells || lists_the_name(&scan, &statements[index]) {
                 let in_word = outer.map(|(outer, word)| Node::Word(file, outer, word));
-                for node in std::iter::once(result.clone()).chain(in_word.clone()) {
+                for node in std::iter::once(result.clone()).chain(in_word) {
+                    if tells {
+                        self.told.push(node.clone());
+                    }
                     self.asked.push((file, index, node));
                 }
-                self.told.extend(in_word);
             }
             if statements[index].definition.is_none() {
                 self.add_statement(&scan, (file, index), &result);

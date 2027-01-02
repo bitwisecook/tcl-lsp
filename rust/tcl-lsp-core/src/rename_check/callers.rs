@@ -27,12 +27,13 @@ use tcl_lexer::TokenType;
 use tcl_registry::Traits;
 use tcl_registry::hooks::LoweringHookId;
 use tcl_registry::types::TclType;
+use tcl_syntax::backslash::decode_bytes;
 use tcl_syntax::naming::{key_tail, qualify};
 
-use super::Finding;
 use super::flow::{Flow, LazyFlow, Node};
 use super::leftovers::{Scan, arguments, is_object_word};
 use super::program::{Family, File, Kind, Program, Statement};
+use super::{Finding, has_word};
 use crate::definition::MethodBucket;
 use crate::member_sites::contains;
 
@@ -100,21 +101,40 @@ pub(super) fn has_methods(program: &Program<'_>, family: &Family, names: &[&str]
 
 /// The old name in a form that no search for it finds: `na\x6de`.
 pub(super) fn written_with_a_backslash(program: &Program<'_>) -> Option<Finding> {
-    let Kind::Method(_) = program.target.kind else {
-        return None;
-    };
-    let name = program.target.name.as_bytes();
+    let name = program.target.name.as_str();
+    let is_method = matches!(program.target.kind, Kind::Method(_));
     first(program, ESCAPED, |scan, statement| {
-        let words = statement.command.argv.iter().enumerate();
-        let mut plain = words.filter(|(_, word)| word.kind != TokenType::Str);
-        plain
-            .find(|(_, word)| {
-                let text = scan.file.text(word.span).trim_matches('"');
-                text.contains('\\')
-                    && *tcl_syntax::backslash::decode_bytes(text.as_bytes()) == *name
-            })
-            .map(|(index, _)| index)
+        statement.command.argv.iter().position(|word| {
+            let text = scan.file.text(word.span).trim_matches('"');
+            if !text.contains('\\') {
+                return false;
+            }
+            let is_plain = word.kind != TokenType::Str;
+            is_method && is_plain && decode_bytes(text.as_bytes()) == name.as_bytes()
+                || is_code_for(text, is_plain, name)
+        })
     })
+}
+
+/// Whether `subst` or `eval` can read `name` in the word where it is written
+/// with the numbers of characters. Tcl has replaced `\\` in a plain word then.
+fn is_code_for(text: &str, is_plain: bool, name: &str) -> bool {
+    let has_a_number = |text: &str| {
+        text.match_indices('\\').any(|(at, _)| {
+            text[at + 1..].starts_with(|c: char| matches!(c, 'x' | 'u' | 'U' | '0'..='7'))
+        })
+    };
+    let text = if is_plain {
+        text.replace("\\\\", "\\")
+    } else {
+        text.to_owned()
+    };
+    has_a_number(&text)
+        && !has_word(&text, name)
+        && has_word(
+            &String::from_utf8_lossy(&decode_bytes(text.as_bytes())),
+            name,
+        )
 }
 
 /// A call on a value that can be an object of the class or an ensemble of the

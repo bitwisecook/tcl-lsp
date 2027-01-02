@@ -19,6 +19,8 @@
 //! Names in a script or a call that runs somewhere else: in a namespace that
 //! only the running program knows, or behind the words of another command.
 
+use std::collections::HashMap;
+
 use super::commands::defines;
 use super::{
     Cell, FRAME, VARIABLE_ROLES, cell_of, find_in_scopes, holder, level, overlap, scope_at,
@@ -215,7 +217,18 @@ impl Scan<'_, '_> {
 
     fn call_of_an_alias(&self, statement: &Statement) -> Option<PassedCall> {
         let command = &statement.command;
-        let mut files = self.program.files.iter();
+        let files = &self.program.files;
+        let aliases = self.program.answers.aliases.get_or_init(|| {
+            let all = files
+                .iter()
+                .map(|file| &file.document.analysis.command_aliases);
+            let names = all.flat_map(HashMap::keys);
+            names.map(|name| key_tail(name).to_owned()).collect()
+        });
+        if !aliases.contains(key_tail(command.name())) {
+            return None;
+        }
+        let mut files = files.iter();
         let alias = files.find_map(|file| {
             let aliases = &file.document.analysis.command_aliases;
             let start = command.span.start();

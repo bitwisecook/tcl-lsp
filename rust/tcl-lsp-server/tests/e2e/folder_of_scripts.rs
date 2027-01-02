@@ -214,3 +214,23 @@ fn a_computed_path_to_the_helper_links_it() {
         rename(&[PROCEDURE, helper]).expect("nothing links the two");
     }
 }
+
+/// A library that is put together from parts holds their code a second time.
+/// Whichever file is loaded last replaces every procedure with the variable.
+#[test]
+fn a_whole_copy_of_the_code_does_not_stop_a_rename() {
+    let add = "proc n::add {} {variable @total; incr total}\n";
+    let get = "proc n::get {} {variable total; return $total}\n";
+    let library = format!("namespace eval n {{}}\n{add}{get}");
+    let both = "source FIRST\nsource SECOND\n";
+    let renamed = rename(&[&library, &library, both]).expect("the copy is whole");
+    assert_eq!(renamed.len(), 1, "{renamed:?}");
+    for part in [
+        add.to_owned(),
+        format!("namespace eval n {{variable total 1}}\n{add}{get}"),
+        format!("{add}if {{$argc}} {{{get}}}\n"),
+        format!("{add}{get}proc n::reset {{}} {{set n::total 0}}\n"),
+    ] {
+        rename(&[&library, &part, both]).expect_err(&part);
+    }
+}

@@ -1090,6 +1090,60 @@ fn a_local_that_the_procedure_lists_by_a_pattern() {
 }
 
 #[test]
+fn a_listed_name_that_the_program_joins_with_another_text() {
+    for program in [
+        "proc go {} {set |tab 1; info vars t*}\nputs [go][pwd]\n",
+        "proc go {} {set |tab 1; foreach v [info locals] {set r x$v}; return $r}\n",
+        "proc go {} {set p t*; set |tab 1; set v [info vars $p]; return ${v}2}\n",
+        "proc |tab {} {}\nforeach p [info procs t*] {puts ${p}_old}\n",
+        "proc |tab {} {[lindex [info level 0] 0]2}\nproc tab2 {} {}\n",
+        "proc who {} {return x[lindex [info level -1] 0]}\nproc |tab {} {who}\n",
+    ] {
+        refused(program, "tzz", "another text");
+    }
+    for program in [
+        "proc go {} {set |tab 1; info vars t*}\nputs \"vars: [go], [pwd]\"\n",
+        "proc go {} {set |tab 1; foreach v [info vars t*] {lappend r $v}}\nputs x[pwd]\n",
+        "proc |tab {} {}\nproc go n {if {[info commands ::$n] eq {}} {puts a$n}}\n",
+        "proc who {} {return x[lindex [info level -1] 0]}\nproc |tab {} {}\n",
+        "proc |tab {} {}\nproc go {} {return x[lindex [info level 0] 0]}\n",
+    ] {
+        assert!(renamed(program, "tzz").is_ok(), "{program}");
+    }
+}
+
+#[test]
+fn a_variable_name_that_begins_with_a_value() {
+    let program =
+        |body: &str| format!("proc tmp {{}} {{set |data 1; {body}; return $data}}\ntmp\n");
+    for body in [
+        "set w da; set $w[string tolower TA] 9",
+        "set w da; incr $w$x",
+    ] {
+        refused(&program(body), "fresh", "put");
+    }
+    for body in [
+        "set w do; set $w[string tolower TA] 9",
+        "set w da; puts $w$x",
+    ] {
+        assert!(renamed(&program(body), "fresh").is_ok(), "{body}");
+    }
+}
+
+#[test]
+fn a_name_in_the_numbers_of_its_characters() {
+    let program = |text: &str| {
+        format!("proc go {{x6e}} {{set z [subst {text}]; set |n 1; set $z 7; return $n}}\n")
+    };
+    for text in [r#""\\x6e""#, r"{\x6e}", r"{\u006e}", r"{\156}"] {
+        refused(&program(text), "fresh", "backslash");
+    }
+    for text in [r"{\x6f}", r"{\t}", r#""\\d""#] {
+        assert!(renamed(&program(text), "fresh").is_ok(), "{text}");
+    }
+}
+
+#[test]
 fn a_procedure_that_a_method_calls_by_its_own_name() {
     for class in [
         "oo::class create C {method speak {} {[self method]}}",

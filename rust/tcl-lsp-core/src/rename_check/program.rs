@@ -18,7 +18,7 @@
 
 //! The program a rename works on, and what it renames.
 
-use std::cell::OnceCell;
+use std::cell::{LazyCell, OnceCell};
 use std::collections::{HashMap, HashSet};
 
 use tcl_compiler::analyser::class_hierarchy::{ClassHierarchy, build_class_hierarchy};
@@ -66,6 +66,8 @@ pub(super) struct Elsewhere {
 pub(super) struct Answers {
     /// The commands that make interpreters.
     pub(super) makers: OnceCell<Vec<String>>,
+    /// The last parts of the names of all aliases.
+    pub(super) aliases: OnceCell<HashSet<String>>,
     pub(super) asks_for_the_parameter: OnceCell<bool>,
     pub(super) runs_a_value_elsewhere: OnceCell<bool>,
 }
@@ -120,16 +122,17 @@ fn name_imported_commands(files: &mut [File<'_>]) {
             {
                 continue;
             }
-            let here = crate::definition::namespace_context_at(
-                &analysis.global_scope,
-                command.span.start(),
-                &analysis.namespace_overrides,
-            );
-            let known = imports
-                .iter()
-                .filter(|(namespace, _)| namespace == "::" || *namespace == here)
-                .filter_map(|(_, pattern)| {
-                    tcl_cmd_core::namespace::imported_command_candidate(pattern, head)
+            let here = LazyCell::new(|| {
+                crate::definition::namespace_context_at(
+                    &analysis.global_scope,
+                    command.span.start(),
+                    &analysis.namespace_overrides,
+                )
+            });
+            let known = (imports.iter())
+                .filter_map(|(namespace, pattern)| {
+                    let name = tcl_cmd_core::namespace::imported_command_candidate(pattern, head)?;
+                    (namespace == "::" || *namespace == *here).then_some(name)
                 })
                 .map(|name| name.trim_start_matches("::").to_owned())
                 .find(|name| registry.get(name).is_some());
