@@ -46,6 +46,11 @@ Tcl, also on Windows.
   `ghcr.io/bitwisecook/tcl-lsp-cli:2.2.8` has only `tcl`, and
   `ghcr.io/bitwisecook/tcl-lsp-dev:2.2.8` a shell, Tcl 8.6 and 9.0, Tcllib and
   the three programs. (#2723)
+- **Nix**: the repository is a flake for x86-64 and arm64 Linux and arm64 macOS;
+  only x86-64 Linux has been built so far. `nix profile add
+  github:bitwisecook/tcl-lsp` builds `tcl`, `tcl-lsp-server` and `tcl-mcp` from
+  source, and `vscode-extension` is the VS Code extension for NixOS and Home
+  Manager. (#3203)
 - `interp cancel`, `array startsearch` and its companions, background error
   handlers, `timerate`, `foreachLine`, `readFile`, `writeFile` and ten more
   `file` subcommands in the bytecode VM, and `classmethod` and `initialise` of
@@ -88,7 +93,8 @@ editors, `tcl` and the MCP server as before. (#3090)
   `source` or `package require`, also in files that aren't open. It sees files
   that are loaded by a loop, `glob`, a loader procedure or `pkgIndex.tcl`, and
   leaves a separate script with the same name alone. (#3755) The editor stays
-  usable while a long rename is being checked.
+  usable while a long rename is being checked, and repeated renames in large
+  projects can take half the time or less. (#3845)
 - **Formatter**: a comment after `;` at the end of a line stays on that line.
   Formatting a file twice gives the same text: a line longer than the limit
   loses the extra blanks between its words before it is split, so some split
@@ -105,7 +111,13 @@ editors, `tcl` and the MCP server as before. (#3090)
   In a folder with hundreds of files, such as all of Tcllib, hover and
   completion answer within a second or two while you type, instead of half a
   minute, and requests stay fast while many open files are read again, for
-  example after a spec pack changes. (#2546)
+  example after a spec pack changes. (#2546) Several slow requests at once, such
+  as an outline or a hover in a large file, no longer hold up every other request.
+  (#3859)
+- **Tcl 8.6 now means 8.6.19**: both runtimes follow its changes to `clock` (dates
+  before the year 1, time zone rules), traces on aliased array elements,
+  execution traces, `upvar`, `exec`, `regexp` and `env`, and its Unicode 18
+  character tables. (#3839)
 - The bytecode VM loads the packages of the library that `TCL_LIBRARY` names,
   so `package require tcltest` and Tcl's own test files run in it.
 - 169 argument counts of Tcllib commands follow the real procedures.
@@ -131,24 +143,37 @@ editors, `tcl` and the MCP server as before. (#3090)
   names that `minify --compact` and `--aggressive` shortened in one place only.
   An assignment stays in front of a `switch` without `--` whose string may be an
   option. (#3744) A variable that `{*}{set b 1}` uses keeps its name. (#3801)
+  `tcl opt`, `tcl minify` and the quick fix leave a command as it is when releases
+  of Tcl 8.6 or 9.0 give different values for it. (#3839)
 - **Replaced commands**: `tcl opt` and `tcl minify` no longer treat a command
   such as `if` as Tcl's own when the program replaces it in a branch or an arm of
   `switch`, through a procedure that runs by `uplevel`, `apply`, `after`, a
   trace, `coroutine`, `subst` or a variable, or under a computed name such as
-  `rename $name old_$name` whose value the program shows. That also holds in
-  very long and deeply nested programs. (#3592, #3794, #3795, #3818, #3826)
+  `rename $name old_$name` whose value the program shows. The name and the
+  definition are also followed through variables, lists, arrays and scripts that
+  the program builds, such as `uplevel #0 [list proc $name $args $body]`. That also
+  holds in very long and deeply nested programs. (#3592, #3794, #3795, #3818,
+  #3826)
 - **Formatter**: quotation marks after `{*}`, blanks after a backslash, long
   strings and conditions, and Format Selection inside a command keep the
   program. `enforceBracedExpr` no longer braces a word that may hold an operator
-  or a whole expression; a lone `$c` or `[…]` stays unbraced. (#3722)
+  or a whole expression; a lone `$c` or `[…]` stays unbraced. (#3722) A stray
+  quotation mark after a word's closing quote, as in `"a"b"`, stays where it is.
+  (#3835, by `willowquant`)
 - **Rename** is refused for more of the rare forms that silently changed a
   program, such as calls through an ensemble or object held in a variable,
   methods that Tcl calls on a channel handler, subcommands of an ensemble whose
   procedure was renamed, and a procedure such as `cmd_work` that the program
-  calls as `cmd_$c`. (#3745, #3834, #3844) Renaming a method no longer changes
+  calls as `cmd_$c`. (#3745, #3834, #3844) So is a variable that the program reads
+  with `subst $$x` or `expr $$x`, or whose name from `info vars` it joins with other
+  text. A full copy of the code in the project, as in Tcllib's `build` folders, no
+  longer stops a rename. (#3845) Renaming a method no longer changes
   `export`, `filter` and similar words of a method with the same name on the
   other side of the class, and follows `self export` and `self forward … my` into
-  the classes that a class makes. (#3787, #3828) A closed file that another
+  the classes that a class makes. It is refused when a class made by a class of
+  classes still uses the old name where the rename can't change it: in its own
+  methods, through `next`, in a class made with `new`, or in another file. (#3787,
+  #3828, #3865) A closed file that another
   program changes is read again first. (#3763, #3846)
 - **Navigation**: find references and go to definition stay on the right place
   while you type, and work on `deletemethod`, on `renamemethod` in another file
@@ -165,21 +190,33 @@ editors, `tcl` and the MCP server as before. (#3090)
     variable, computed names, scripts built by `list` and `linsert`, and a
     script that reads a variable of the procedure it is passed to; on a name that
     another file's command sets in `while {[command]}`, or that is always set
-    together with the one that `info exists` tests. (#3743, #3746, #3783, #3800,
-    #3814, #3820) W214 counts a read by such a script as a use of the parameter.
+    together with the one that `info exists` tests; and on the parameters of a
+    procedure, method or lambda that is defined in a script passed to another
+    command. (#3743, #3746, #3783, #3800, #3814, #3820, #3855) W214 counts a read by
+    such a script as a use of the parameter.
   - W123 and W308 for commands and classes made by a factory, for a built-in
     command that `namespace path` makes available, for a package's command in
     the package's own namespace when another file requires the package, and for a
-    method that another file, a computed command or an alias of `oo::define`
-    adds. W123 on `test` without an import no longer depends on an installed Tcl.
-    (#3749, #3754, #3789, #3825, #3836)
+    method that another file, a computed command, an alias of `oo::define` or a
+    procedure that is given the class adds. W123 on `test` without an import no
+    longer depends on an installed Tcl. (#3749, #3754, #3789, #3825, #3836, #3854)
+  - W123 on a class that is created under a computed name, such as
+    `oo::class create $k`, when the file shows the value of the name. (#3866)
+  - W123 and E003 in a definition through an alias, rename or import of
+    `oo::define` or `oo::objdefine`, which is now read like the original. (#3856)
   - E002 and E003 after `rename`, with `{*}`, across unrelated files, and for a
     call of a namespace's own `close` that another file defines. (#3788, #3821)
+  - In a file with an unclosed brace, the warnings no longer change with every
+    edit. (#3847, by `willowquant`)
   - T100 to T102 on a socket's name, on a value that a test has shown to be a
     number, on files from tcltest's `makeFile`, and on a variable that a
     `checkbutton`, `radiobutton` or `scale` is linked to with `-variable`, because
-    nobody types text there. A tainted array element is reported once. (#3688,
-    #3740, #3771, #3780, #3824)
+    nobody types text there; on a global in which a procedure that returns input
+    only stores a constant, through `uplevel`, `time`, a loop or a computed name;
+    and T102 on text after a `regexp` pattern that every caller starts with
+    something other than `-`. A tainted array element is reported once, and one in a
+    command in a condition is judged by itself. (#3688, #3740, #3771, #3780, #3824,
+    #3852)
   - W100, W120, W127, W138, W140 and W230.
 - **Missed warnings**:
   - W210 for reads of an unset variable near nested scripts, after `dict with`
@@ -187,12 +224,19 @@ editors, `tcl` and the MCP server as before. (#3090)
     `break`, before an `upvar`, `global` or `variable` link, after the linked
     variable or a write trace unset it, after `if {[catch {open $f; set x 1}]}
     {…}` whose error branch goes on, and in a script passed to a procedure that
-    runs it in its own frame. (#2551, #3093, #3126, #3673, #3677, #3801, #3819)
+    runs it in its own frame. Loops over a short literal list are followed pass by
+    pass, and so are the error code that a `trap` names and an `unset` in
+    `dict with`, `uplevel #0` or `namespace eval`. (#2551, #3093, #3126, #3673,
+    #3677, #3801, #3819)
   - Tainted data passed by name, through arrays, through `regexp`, `regsub` and
     `scan`, into scripts inside other commands' words, in variables, in loops and
-    in other interpreters, through a trace on a linked variable, and from text
-    that a user types into a Tk widget or a key binding. (#3689, #3747, #3812,
-    #3824)
+    in other interpreters, through a trace on a linked variable, also one that
+    `interp alias` sets, and from text that a user types into a Tk widget, also
+    one that a binding passes with `%W`, or a key binding. Input that another
+    procedure reads into a shared interpreter is followed. Input used inside
+    `catch` or `time` gives the same T100 to T105 as outside it, also in a condition
+    or a `return`; checks of numbers such as `catch {expr {wide($n)}}` stay silent.
+    (#3689, #3747, #3812, #3824, #3841)
   - W140 for `interp eval` of a deleted child in `switch`, `finally` and a
     substituted `catch` (#3608), an invalid direction such as `close $f
     sideways`, and dead stores in files with computed procedure names.
@@ -208,7 +252,10 @@ editors, `tcl` and the MCP server as before. (#3090)
   `break`, `continue`, `return` and `yield` in nested scripts, error messages
   and codes, 8.4 number rules, encodings, `binary format`, `regexp` escapes,
   `clock` with the 8.5 library and links to array elements follow each
-  release. So do:
+  release. `\W`, `\D` and `\S` no longer match a newline with `-line` or
+  `-linestop`, and `[[:upper:]]` and `[[:lower:]]` with `-nocase` match digits too,
+  as in Tcl; `tcl opt` no longer writes the wrong results into programs. (#3839)
+  So do:
   - the lines that `info frame` and `errorInfo` give, among others after a
     backslash-newline, in a lambda, `try`, `switch`, `after` and `eval`, and the
     `errorInfo` of loops, `try` and `subst`. (#3008, #3659, #3786, #3796, #3804,
@@ -234,7 +281,7 @@ editors, `tcl` and the MCP server as before. (#3090)
   `--transport ssh` instead; `pull` still works over REST.
   ([f5-cli#12](https://github.com/bitwisecook/f5-cli/issues/12))
 - `tcl opt` and `tcl minify` can still miss a command that a program replaces in
-  a hidden way. (#3826)
+  a hidden way, such as under a name that it reads from a file. (#3826)
 - In a very large file, such as Tcllib's `practcl.tcl`, a hover waits until you
   stop typing and some seconds more, as in 2.2.7. (#3850)
 - In a folder with hundreds of files, a rename usually takes a few seconds and
@@ -259,11 +306,10 @@ editors, `tcl` and the MCP server as before. (#3090)
 - Tcltest files can show more taint warnings (T100 to T104), because the bodies
   of the tests are analysed now, and a single T100 to T102 can still be false.
 - Outside input isn't followed from a Tk widget used directly inside an
-  expression (#3812), or through a trace on a variable linked by `interp alias`
-  (#3824).
+  expression (#3812), or from one that a binding passes on through `after` (#3824).
 - W210 doesn't report reads after a `switch` or a loop whose body is built by a
-  command, nor some after `continue`, `break` or `catch` in a loop over a literal
-  list. (#3819)
+  command, nor some after `continue`, `break` or `catch` in a loop with a long body
+  or over a literal list of more than eight values. (#3819)
 - W210 now covers the bodies of tcltest tests too, by the same rule as for a
   procedure: a variable that is set only under an `if` is reported.
 

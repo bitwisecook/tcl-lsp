@@ -15,7 +15,8 @@ extension on NixOS, or with Nix on another system?
 ## Before you start
 
 - Nix with the `nix-command` and `flakes` features enabled.
-- x86-64 or arm64 Linux, or a Mac with Apple silicon.
+- x86-64 or arm64 Linux, or a Mac with Apple silicon. Only x86-64 Linux has been
+  built so far; the other two are set up in the flake but untested.
 - Time for the first build. There is no binary cache, so Nix compiles the
   programs on your machine.
 - More than 16 GB of memory. With less, add `--max-jobs 1` to the commands below,

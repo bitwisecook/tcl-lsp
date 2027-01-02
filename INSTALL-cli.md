@@ -87,7 +87,8 @@ See [how to lint in a container](docs/kcs/kcs-howto-lint-in-a-container.md).
 
 ## Nix
 
-The repository is a Nix flake for x86-64 and arm64 Linux and arm64 macOS:
+The repository is a Nix flake for x86-64 and arm64 Linux and arm64 macOS. Only
+x86-64 Linux has been built so far:
 
 ```sh
 nix profile add github:bitwisecook/tcl-lsp
