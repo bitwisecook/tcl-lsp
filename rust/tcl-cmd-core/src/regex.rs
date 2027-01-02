@@ -2343,14 +2343,15 @@ mod tests {
             (count, differed)
         };
         let empty: &[&[u8]] = &[b"-all", b"", b"abc"];
-        let (v8_6, v9_0) = (TclVersion::V8_6, TclVersion::V9_0);
-        for (target, version, differs) in [
-            (Some(v8_6), v8_6, true),
-            (Some(v9_0), v9_0, false),
-            (Some(v8_6), v9_0, true),
-            (None, v9_0, true),
+        let (v8_6, v9_0, v9_1) = (TclVersion::V8_6, TclVersion::V9_0, TclVersion::V9_1);
+        for (target, version, answer) in [
+            (Some(v8_6), v8_6, (4, true)),
+            (Some(v9_0), v9_0, (4, true)),
+            (Some(v9_1), v9_1, (3, false)),
+            (Some(v9_1), v9_0, (4, true)),
+            (None, v9_0, (4, true)),
         ] {
-            assert_eq!(run(target, version, empty), (4, differs), "{target:?}");
+            assert_eq!(run(target, version, empty), answer, "{target:?}");
             let plain: &[&[u8]] = &[b"-all", b"a", b"aba"];
             assert_eq!(run(target, version, plain), (2, false), "{target:?}");
             assert_eq!(run(target, version, &empty[1..]), (1, false), "{target:?}");

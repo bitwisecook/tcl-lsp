@@ -2079,28 +2079,32 @@ fn no_quick_fix_for_a_finding_a_noqa_silences() {
     );
 }
 
-/// 8.6.18 and 8.6.19 count `regexp -all {\Aa} aaa` differently, so on 8.6 the
-/// editor offers no value for it (#3839).
+/// 8.6.18 and 8.6.19 count `regexp -all {\Aa} aaa` differently, as 9.0.4 and
+/// 9.0.5 do, so there the editor offers no value for it (#3839).
 #[test]
 fn replace_by_value_is_not_offered_where_patch_releases_differ() {
     let mut lsp = Lsp::with_config(json!({ "optimiser": { "profile": "standard" } }));
-    let uri = unique_uri("tcl");
-    let source = "# tcl-dialect: tcl8.6\n\
-                  puts [regexp -all {\\Aa} aaa]\n\
-                  puts [regsub -all {\\ma} aaa X]\n\
-                  puts [regexp -all a banana]\n";
-    let diags = lsp.open_ready(&uri, source);
-    let folds = with_code(&diags, "O129");
-    let lines: Vec<_> = folds
-        .iter()
-        .map(|fold| fold["range"]["start"]["line"].as_u64())
-        .collect();
-    assert_eq!(lines, [Some(3)], "{folds:?}");
+    for dialect in ["tcl8.6", "tcl9.0"] {
+        let uri = unique_uri("tcl");
+        let source = format!(
+            "# tcl-dialect: {dialect}\n\
+             puts [regexp -all {{\\Aa}} aaa]\n\
+             puts [regsub -all {{\\ma}} aaa X]\n\
+             puts [regexp -all a banana]\n"
+        );
+        let diags = lsp.open_ready(&uri, &source);
+        let folds = with_code(&diags, "O129");
+        let lines: Vec<_> = folds
+            .iter()
+            .map(|fold| fold["range"]["start"]["line"].as_u64())
+            .collect();
+        assert_eq!(lines, [Some(3)], "{folds:?}");
 
-    let actions = lsp.code_actions(&uri, range((1, 0), (3, 27)), json!(folds));
-    let texts = new_texts(&actions);
-    assert!(texts.iter().any(|text| text == "3"), "{texts:?}");
-    for value in ["1", "Xaa", "XXX"] {
-        assert!(texts.iter().all(|text| text != value), "{texts:?}");
+        let actions = lsp.code_actions(&uri, range((1, 0), (3, 27)), json!(folds));
+        let texts = new_texts(&actions);
+        assert!(texts.iter().any(|text| text == "3"), "{texts:?}");
+        for value in ["1", "Xaa", "XXX"] {
+            assert!(texts.iter().all(|text| text != value), "{texts:?}");
+        }
     }
 }

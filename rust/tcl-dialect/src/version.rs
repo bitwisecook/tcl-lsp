@@ -692,10 +692,10 @@ impl TclVersion {
     /// Whether `-all` resumes alike in every patch release of this version,
     /// so that a rewrite may rest on
     /// [`regex_keeps_initial_subject`](Self::regex_keeps_initial_subject).
-    /// 8.6.18 and older start a new subject.
+    /// 8.6.18, 9.0.4 and older start a new subject.
     #[must_use]
     pub const fn patch_releases_resume_alike(self) -> bool {
-        !matches!(self, Self::V8_6)
+        !matches!(self, Self::V8_6 | Self::V9_0)
     }
 
     /// Whether compiled `regexp` checks a pattern that starts with a dash for

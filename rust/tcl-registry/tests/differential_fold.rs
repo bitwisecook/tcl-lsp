@@ -1254,7 +1254,8 @@ fn storage_oracle(
 
 /// The regexp owner's witnesses, each measured identical on tclsh 8.4.20,
 /// 8.5.19, 8.6.18, 9.0.4 and 9.1b0 except where noted; every release
-/// answers the first five, though 8.6.18 and 8.6.19 count the third apart.
+/// answers the first five, though 8.6.19 and 9.0.5 count the third
+/// differently.
 const REGEX_WITNESSES: &[RegexWitness] = &[
     (
         "regexp",
@@ -1336,7 +1337,7 @@ const REGEX_WITNESSES: &[RegexWitness] = &[
 /// route must decline; a decline where `tclsh` answers is allowed (`-start
 /// 010` is 8 up to 8.6 and 10 from 9.0, the `-command` callback form), but
 /// the first five witnesses answer under every release, but for the third on
-/// 8.6, whose patch releases count it differently.
+/// 8.6 and 9.0, whose patch releases count it differently.
 #[test]
 fn regexp_witnesses_match_every_release_on_path() {
     // The first five witnesses, which every release answers.

@@ -53,15 +53,13 @@ fn rewritten(args: &[&str], source: &str) -> String {
     String::from_utf8(result.stdout).expect("rewritten Tcl")
 }
 
-/// Each search of `-all` starts a new subject where it resumes, except in
-/// 9.0.5, which keeps the first one (#3500).
+/// Each search of `-all` starts a new subject where it resumes (#3500).
 #[test]
 fn opt_folds_resumed_searches_with_the_release_subject_start() {
     let source = "puts [regexp -all {\\Aa} aaa]\nputs [regsub -all {\\ma} aaa X]";
     for (dialect, count, text) in [
         ("tcl8.4", "puts 3", "puts XXX"),
         ("tcl8.5", "puts 3", "puts XXX"),
-        ("tcl9.0", "puts 1", "puts Xaa"),
         ("tcl9.1", "puts 3", "puts XXX"),
     ] {
         let output = rewritten(&["opt", "--profile", "full", "--dialect", dialect], source);
@@ -70,9 +68,9 @@ fn opt_folds_resumed_searches_with_the_release_subject_start() {
     }
 }
 
-/// 8.6.18 starts a new subject and 8.6.19 keeps the first one and tries an
-/// empty match at the end, so no rewrite for 8.6, or for no one release, may
-/// hold either answer (#3839).
+/// 8.6.18 and 9.0.4 start a new subject; 8.6.19 and 9.0.5 keep the first one
+/// and try an empty match at the end. So no rewrite for 8.6, 9.0 or no one
+/// release may hold either answer (#3839).
 #[test]
 fn rewrites_keep_searches_that_patch_releases_answer_differently() {
     let forms = [
@@ -87,7 +85,7 @@ fn rewrites_keep_searches_that_patch_releases_answer_differently() {
         "puts [regsub -all {\\ma} aaa X]",
         "if {[regexp -all {\\Aa} aaa] == 1} {puts one} else {puts more}",
     ];
-    for dialect in ["tcl8.6", "tk", "tcl"] {
+    for dialect in ["tcl8.6", "tk", "tcl9.0", "tcl"] {
         for form in forms {
             for command in [
                 &["opt", "--profile", "full"][..],
@@ -115,8 +113,10 @@ fn opt_folds_searches_that_patch_releases_answer_alike() {
         ("puts [regsub -all {$} abc X]", "puts abcX"),
         ("puts [regsub -all {} abc X]", "puts XaXbXc"),
     ] {
-        let output = rewritten(&["opt", "--profile", "full", "--dialect", "tcl8.6"], form);
-        assert!(output.contains(folded), "{form}: {output}");
+        for dialect in ["tcl8.6", "tcl9.0"] {
+            let output = rewritten(&["opt", "--profile", "full", "--dialect", dialect], form);
+            assert!(output.contains(folded), "{dialect} {form}: {output}");
+        }
     }
 }
 
