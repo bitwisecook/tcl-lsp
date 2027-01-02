@@ -85,6 +85,17 @@ docker run --rm -v "$PWD:/work:ro" ghcr.io/bitwisecook/tcl-lsp-cli:2.2.8 lint sr
 
 See [how to lint in a container](docs/kcs/kcs-howto-lint-in-a-container.md).
 
+## Nix
+
+The repository is a Nix flake for x86-64 and arm64 Linux and arm64 macOS:
+
+```sh
+nix profile add github:bitwisecook/tcl-lsp
+```
+
+This compiles `tcl`, `tcl-mcp`, and `tcl-lsp-server` on your machine. See
+[how to install with Nix](docs/kcs/kcs-howto-install-with-nix.md).
+
 ## No prebuilt binary for your platform?
 
 The `tcl` and `tcl-mcp` CLIs are native-only — build them from

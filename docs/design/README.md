@@ -191,8 +191,8 @@ fails.
   build/CI/publish model, the marketplace-tokens-only-as-approval-gated-
   Environment-secrets invariant, and the release flow.
 - [release-inputs.md](contracts/release-inputs.md) — the pinned compiler and
-  build images of the native binaries, the repeat-build check, and what the
-  container images hold.
+  build images of the native binaries, the repeat-build check, what the
+  container images hold, and how the Nix packages follow the pins.
 - [runtime-variable-frame-model.md](contracts/runtime-variable-frame-model.md)
   — the cell/frame/namespace resolution algorithm behind `upvar`, `global`,
   `variable`, arrays, and traces, and why locals are not slots.

@@ -247,6 +247,8 @@ symptom with several possible causes worth telling apart. See rule 13 in
 - [kcs-howto-lint-in-a-container.md](kcs-howto-lint-in-a-container.md)
   — run `tcl lint` and `tcl format` in CI from the published container
   images, without installing anything.
+- [kcs-howto-install-with-nix.md](kcs-howto-install-with-nix.md)
+  — install the programs and the VS Code extension from the Nix flake.
 - [kcs-howto-run-tcltest-bundles.md](kcs-howto-run-tcltest-bundles.md)
   — run the Tcl 9 tcltest files through the bytecode VM, compare against
   reference `tclsh`, and read the parity scoreboard.

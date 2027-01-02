@@ -65,6 +65,7 @@ Outside the Cargo workspace:
 | `samples/` | Sample Tcl, iRules, and BIG-IP configs. |
 | `docs/` | Design docs, KCS notes, references, perf reports. |
 | `packaging/container/` | The recipe of the published container images ([release-inputs.md](release-inputs.md)). |
+| `flake.nix`, `packaging/nix/` | The Nix packages ([release-inputs.md](release-inputs.md)). |
 | `scripts/` | Build, release, capture, and dev automation (shell). |
 
 ## Decision rules / contracts

@@ -1,0 +1,30 @@
+{
+  "bigip-archive-rs": {
+    "rev": "7627262ba509692bb49e7eefa4dc66d2a23102a07f602d983763387dcc4ff3a2",
+    "hash": "sha256-44hPMpmcHWTXGCiGDnn/CZ7GvS/RxNrxtRr6kAO7D8w="
+  },
+  "bigip-conf-rs": {
+    "rev": "e38c767febaa29995b55d8970a83fb06682464a41cfddb6b2398315e886887d3",
+    "hash": "sha256-7835t9lCZQU0TyEAN+nqqMPjj2Zn88iKpPCfOW08ous="
+  },
+  "bigip-conf-tree-rs": {
+    "rev": "eeaa4c7762ac358ca5ec2ad4f01ead94c807f7822a81ce6e32b425072a8ad39f",
+    "hash": "sha256-tDDdM4NAW9VnklueoVs/HDIxqgZy4P9t63egFjMWOEw="
+  },
+  "bigip-control-rs": {
+    "rev": "7e7a4b2c5a64d0539e2bf4203ed7b07472d3e4194b04e6798290dc8af4ad1a29",
+    "hash": "sha256-xZ0uHilIWD0YQLtB0R3dvPqVR3aVSop/NXvmXj/DHSQ="
+  },
+  "bigip-irule-testing": {
+    "rev": "9f3abebb3f14323e96cf86cb9fbc951f601d8d10d0a40ecb2375a3fabf2ef536",
+    "hash": "sha256-Y16+ho9AsySU619114SXCsy5rh3FUqwaG0uYylU/tPY="
+  },
+  "f5-xc-rs": {
+    "rev": "82fc1df0ad0fbc5bd87cd2ee23e09fdcc3121ad94df5900dfa6491494c2105b5",
+    "hash": "sha256-hYOTZgBHLO+jBjQdVQyFoSpk2cCE3ZlOM7MztMgCYUw="
+  },
+  "f5q-rs": {
+    "rev": "bab9ed9d962670f0bdcca2d6f9f20a5b11da5c489851cf4cf80a712136cc7cb4",
+    "hash": "sha256-uZv3I9pr4lZhoamtMyuSQeCpL484QZ7Hb/XFd4RfxmU="
+  }
+}
