@@ -1387,7 +1387,10 @@ file; this call falls through to the 'unknown' handler."
         let mut first = std::collections::HashMap::new();
         let mut replays = ordered_scripts::collect(self, fu, frame, &state.links, &mut first);
         state.replayed = std::mem::take(&mut replays.replayed);
-        for chain in fu.def_use.chains.values() {
+        // One order at each run, as the reads share `JointPaths`' limit of steps.
+        let mut chains: Vec<_> = fu.def_use.chains.values().collect();
+        chains.sort_unstable_by(|one, other| one.key.cmp(&other.key));
+        for chain in chains {
             for site in &chain.uses {
                 let Some(read) = chain_read(fu, chain, site) else {
                     continue;
@@ -1416,6 +1419,11 @@ file; this call falls through to the 'unknown' handler."
                         let at = self
                             .narrow_to_read_var(read.span, read.name)
                             .unwrap_or(read.span);
+                        if (state.settled(self, fu, frame))
+                            .is_some_and(|reads| reads.has(read.name, read.span))
+                        {
+                            continue;
+                        }
                         first
                             .entry(read.name.to_owned())
                             .and_modify(|span| {
@@ -1431,7 +1439,74 @@ file; this call falls through to the 'unknown' handler."
         }
         self.first_return_reads(fu, frame, &mut state, &replays, &mut first);
         self.first_other_frame_reads(fu, frame, &mut state, &mut first);
+        if self.unsets_in_a_script(fu, frame)
+            && let Some(reads) = state.settled(self, fu, frame)
+        {
+            for (name, span) in reads.gone() {
+                first.entry(name.to_owned()).or_insert(span);
+            }
+        }
         first
+    }
+
+    /// Whether a script of another frame, or of a dictionary's variables, that
+    /// `fu` runs holds an `unset`, which the blocks of `fu` do not show.
+    fn unsets_in_a_script(
+        &self,
+        fu: &crate::compilation_unit::FunctionUnit,
+        frame: &ReadFrame<'_>,
+    ) -> bool {
+        use crate::ir::{Script, Statement};
+        use tcl_registry::{ArgRole, BodyKind, InvocationWord, InvocationWords, Traits};
+
+        let Some(registry) = self.registry.as_deref() else {
+            return false;
+        };
+        let config = self.lexer_config();
+        let text_unsets = |script: &str| {
+            crate::segmenter::segment_commands_with_offset_and_config(script, 0, config)
+                .iter()
+                .any(|command| destroys_variable(Some(registry), command.name()))
+        };
+        let script_unsets = |script: &Script| {
+            script.statements.iter().any(|statement| {
+                matches!(statement, Statement::Call { command, .. }
+                    if destroys_variable(Some(registry), command))
+            })
+        };
+        let runs_elsewhere = |command: &str, words: &[&str]| {
+            // Tests are replayed on their own.
+            if (registry.get(command)).is_some_and(|spec| spec.test_call.is_some()) {
+                return false;
+            }
+            let values: Vec<_> = words.iter().copied().map(InvocationWord::Literal).collect();
+            let words = InvocationWords::structured(InvocationWord::Literal(command), &values);
+            let resolution =
+                registry.resolve_structured_invocation(words, registry.own_surface_query());
+            resolution.resolved().is_some_and(|call| {
+                let deferred = Traits::DEFINES_PROCEDURE | Traits::DEFERS_BODY;
+                call.semantics.body_kind != BodyKind::Plain
+                    && !call.semantics.traits.intersects(deferred)
+            })
+        };
+        let binds_keys = |command: &str, args: &[String]| {
+            crate::value_transfer::dict_body_operand(registry, command, args).is_some()
+        };
+        let mut statements = (frame.considered.iter())
+            .filter_map(|block| fu.cfg.blocks.get(block))
+            .flat_map(|block| &block.statements);
+        statements.any(|statement| match statement {
+            Statement::UpFrame { body, .. } | Statement::Block { body, .. } => script_unsets(body),
+            Statement::Barrier { command, args, .. } | Statement::Call { command, args, .. }
+                if registry.may_have_arg_role(command, ArgRole::Body) =>
+            {
+                let words: Vec<&str> = args.iter().map(String::as_str).collect();
+                let bodies = registry.arg_indices_for_role(command, &words, ArgRole::Body);
+                bodies.into_iter().any(|index| text_unsets(words[index]))
+                    && (runs_elsewhere(command, &words) || binds_keys(command, args))
+            }
+            _ => false,
+        })
     }
 
     /// The first `return` read of each name the verdict reports and the
@@ -1525,7 +1600,9 @@ file; this call falls through to the 'unknown' handler."
                     class,
                     chain: None,
                 };
-                if let Verdict::ReadBeforeSet(_) = self.read_verdict(fu, frame, state, &read) {
+                if let Verdict::ReadBeforeSet(_) = self.read_verdict(fu, frame, state, &read)
+                    && !(state.settled(self, fu, frame)).is_some_and(|reads| reads.has(&name, span))
+                {
                     first.insert(name, span);
                 }
             }

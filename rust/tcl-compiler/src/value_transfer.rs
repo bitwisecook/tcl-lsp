@@ -8988,14 +8988,14 @@ pub(crate) fn literal_selection_with_list(
     registry: &CommandRegistry,
     head: &str,
     words: &[(&str, WordForm)],
-    list_index: usize,
-    elements: &[&str],
+    subject: Option<&str>,
+    (list_index, elements): (usize, &[&str]),
 ) -> Option<LiteralSelection> {
     literal_selection_over(
         registry,
         head,
         words,
-        None,
+        subject,
         Some((OperandId(list_index), elements)),
     )
 }

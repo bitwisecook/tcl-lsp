@@ -350,7 +350,8 @@ impl<'a> ComputedScripts<'a> {
             .iter()
             .map(|(text, form)| (text.as_str(), *form))
             .collect();
-        let selection = literal_selection_with_list(self.registry, head, &proven, index, &elements);
+        let selection =
+            literal_selection_with_list(self.registry, head, &proven, None, (index, &elements));
         let body = |arm: usize| elements.get(2 * arm + 1).map(|&body| body.to_owned());
         Some(match selection {
             Some(selection) => selection

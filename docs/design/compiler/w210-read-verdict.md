@@ -135,6 +135,12 @@ A `break` is taken to end a later pass than the first in the same way, unless a
 literal list gives the loop one pass or the first pass may reach the `break`:
 the values of a literal list say so (`FirstPass`), or the condition asks
 only what nothing in the program decides, such as `[clock seconds]` (`is_steady`).
+A loop over literal lists that give it two to eight passes is then read again,
+one pass after the other, with what its variables hold on each
+(`Reads::each_pass`). That reading reports nothing. It settles the places that
+it leaves bound or unset and the first one left in doubt, as in
+`foreach x {1 2} {if {$x == 1} continue; set v 1}`. Long bodies are left out
+(`MOST_PASS_TEXT`, `MOST_PASS_PLACES`), and loops inside share what the outer one may read.
 A condition the literals set before it make false gets no such reading, nor
 does a loop that is a command substitution's own command (`[while {$c} {…}]`).
 An isolated top-level script can omit the normal successor of a direct
@@ -173,11 +179,14 @@ calls counts if it writes the global, not a local of the same name, or if it may
 write its caller's variables. One that reaches those only by names its caller
 gives (`upvar 1 $n q`) counts for these alone.
 
-Two forms stay silent, though Tcl raises. An `unset` in another frame does not
-undo a write before it (`set a 1`, then `uplevel #0 {unset a}`). A `while` whose
-test the solver cannot decide counts as run in such a script
+The blocks of a function do not show an `unset` in another frame
+(`set ::a 1`, then `uplevel #0 {unset a}`) or in the body of `dict with`. Where
+a function has one, its code is read in order (`SettledReads`), and a read of
+what that `unset` removed warns. An `unset` by a bare name in the script of a
+namespace is left out: it reaches a global in Tcl 8 only. A `while` whose test
+the solver cannot decide counts as run in such a script
 (`uplevel #0 {while {[llength $argv]} {set a 1}}`), as `for` and `foreach` do
-anywhere.
+anywhere, and stays silent though Tcl raises.
 
 A link gives no value (`uplevel #0 {upvar 0 b a}`). It answers for `a` only
 where something ahead of the read may write `a`, `b` or another name the
@@ -210,9 +219,15 @@ full name or a link is unproven afterwards (`Guards::written_by_command`), and
 so is what a stored script (`after 0 {set x 1}`) sets, as any later command may
 enter the event loop. `vwait x` leaves `x` unproven.
 
+Outside tests the solver decides, and it knows neither the passes of a loop nor
+the code a `trap` takes. Before the first warning of a function its code is read
+in order once, as a test's is (`ReadState::settled`). A read is silent where that
+finds the variable bound and only a loop read pass by pass, or a `trap`, showed
+it (`ReadOrder::settled`). Nothing else of that reading counts.
+
 An error stops a script where the analysis knows it is raised, and carries its
-`-errorcode` where the words of `error` or a division by zero give it, so a
-`trap` that names it takes it for certain. A command the document doesn't
+`-errorcode` where the words of `error` or `throw` or a division by zero give it,
+so a `trap` that names it takes it for certain. A command the document doesn't
 define may fail too, but a cleanup reads what the setup and the body set as if
 it had not, and a variable whose bare name it is given is unproven after it.
 

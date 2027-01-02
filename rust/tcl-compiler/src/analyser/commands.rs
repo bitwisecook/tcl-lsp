@@ -8648,7 +8648,7 @@ fn case_list_selection(
         .iter()
         .flat_map(|((pattern, _), (body, _))| [pattern.as_str(), body.as_str()])
         .collect();
-    literal_selection_with_list(registry, name, &words, list_index, &elements)
+    literal_selection_with_list(registry, name, &words, None, (list_index, &elements))
 }
 
 fn collect_nested_script(

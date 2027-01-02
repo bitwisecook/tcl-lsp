@@ -99,6 +99,7 @@ pub fn spec() -> CommandSpec {
             examples: "# Raise an error identical to what expr produces for division by zero\nthrow {ARITH DIVZERO {divide by zero}} {divide by zero}\n\n# Catch it and inspect the machine-readable type alongside errorCode\nif {[catch {throw {MYAPP NOTFOUND} \"widget not found\"} msg]} {\n    puts \"error: $msg ($::errorCode)\"\n}",
             return_value: "Never returns to the caller: unconditionally completes with a TCL_ERROR whose result is message and whose -errorcode is type, catchable by an enclosing catch or try.",
         }),
+        semantics: SemanticsDeclaration::Declared(&crate::value_transfer::completion::THROW),
         forms: FORMS,
         ..CommandSpec::DEFAULT
     }

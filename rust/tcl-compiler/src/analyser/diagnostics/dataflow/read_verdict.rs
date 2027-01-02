@@ -33,13 +33,14 @@
 use std::collections::HashSet;
 
 use rustc_hash::FxHashMap;
+use tcl_lexer::Span;
 use tcl_registry::value_transfer::{BindingKind, DomainFact, Existence, FactView};
 
 use super::super::helpers::{
     PhiUndefCtx, PhiUndefMemo, UndefSuppression, phi_can_undef, version_read_in,
 };
 use super::ordered_guards::Guards;
-use super::ordered_scripts::Replayed;
+use super::ordered_scripts::{Replayed, SettledReads};
 use super::same_frame_links;
 use super::{
     ArrayDefaults, array_base_may_be_defined, barrier_body_locally_sets,
@@ -152,6 +153,21 @@ pub(in crate::analyser::diagnostics) struct ReadState<'a> {
     names: FxHashMap<(String, Version, Version, bool), Option<NameFacts>>,
     /// What the replayed scripts leave.
     pub(super) replayed: Replayed,
+    /// The reads of the function in order, read at the first that would warn.
+    settled: std::cell::OnceCell<Option<SettledReads>>,
+}
+
+impl ReadState<'_> {
+    /// The function's reads in order, where its text is at hand.
+    pub(super) fn settled(
+        &self,
+        analyser: &Analyser,
+        fu: &FunctionUnit,
+        frame: &ReadFrame<'_>,
+    ) -> Option<&SettledReads> {
+        let read = || SettledReads::of(analyser, fu, frame, analyser.text_of(fu, frame)?);
+        self.settled.get_or_init(read).as_ref()
+    }
 }
 
 /// The facts of one name, by the version a read names and the one it reaches
@@ -431,6 +447,21 @@ impl Analyser {
         false
     }
 
+    /// Where the code of `fu` stands in the document: all of it, or the body of
+    /// a procedure.
+    fn text_of(&self, fu: &FunctionUnit, frame: &ReadFrame<'_>) -> Option<Span> {
+        if frame.initial_global {
+            return Some(Span::new(0, u32::try_from(self.source.len()).ok()?));
+        }
+        let body = self.result.all_procs.get(&fu.name)?.body_span;
+        let blocks = fu.cfg.blocks.values();
+        let mut statements = blocks.flat_map(|block| &block.statements);
+        let first = statements.find(|statement| !statement.span().is_empty())?;
+        let first = fu.abs_span(first.span());
+        let inside = body.start() <= first.start() && first.end() <= body.end();
+        inside.then(|| self.script_of(body))
+    }
+
     /// The per-function state for [`Self::read_verdict`].
     pub(in crate::analyser::diagnostics) fn read_state<'a>(
         &self,
@@ -453,6 +484,7 @@ impl Analyser {
             memo: PhiUndefMemo::default(),
             names: FxHashMap::default(),
             replayed: Replayed::default(),
+            settled: std::cell::OnceCell::new(),
         }
     }
 
