@@ -43,6 +43,9 @@ language server — nothing is installed on the machine and no binary runs.
 Kate, Kakoune, Notepad++, Geany, Lite XL, micro, CudaText,
 JupyterLab) point a generic LSP client at the `tcl-lsp-server` binary.
 
+On Nix, [the flake](docs/kcs/kcs-howto-install-with-nix.md) has both the server
+and the VS Code extension.
+
 ## The server binary
 
 Skip this section for VS Code, VS Code-compatible editors, JetBrains,

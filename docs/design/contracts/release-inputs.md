@@ -23,6 +23,8 @@ the pins, the single Cargo call per program, and the gate on publishing images.
 | Ubuntu 22.04 image (riscv64) | `build-inputs.env` | digest |
 | Ubuntu packages (riscv64 build, developer image) | `build-inputs.env` | archive snapshot date |
 | Container base images | `packaging/container/Dockerfile` | digest |
+| Nix packages and their Rust toolchain index | `flake.lock` | commit and content hash |
+| BIG-IP sources in the Nix build | `rust/*.rev`, `packaging/nix/sources.json` | commit and content hash |
 | UBI 8 C toolchain packages | the live EL8 repositories | **no**, recorded in the build log |
 | Xcode and macOS SDK, MSVC | the hosted runner | **no** |
 
@@ -109,8 +111,42 @@ the repository variable `PUBLISH_CONTAINER_IMAGES` to `true`. In that order:
 GitHub creates a missing Environment without any protection. After the first
 push, set both packages to public in their settings.
 
+## Nix packages
+
+`flake.nix` builds `tcl`, `tcl-lsp-server`, `tcl-mcp`, and the VS Code
+extension from source for x86-64 and arm64 Linux and arm64 macOS. The recipes
+are in `packaging/nix/`. They repeat no pin that the repository already has:
+
+- The compiler release and the path setting come from `build-inputs.env`.
+- Crates and npm packages come from the lockfiles, `wasm-bindgen` at the
+  version in the WASM crates' `Cargo.lock`, and Mermaid from the `Makefile`.
+- The BIG-IP sources come from `rust/*.rev`. Nix also needs a content hash for
+  each, kept in `packaging/nix/sources.json`. Nix's own git fetchers can't
+  take these pins, because the repositories use SHA-256 commits.
+- The extension is packaged by the `Makefile`'s own VSIX rule.
+
+The C toolchain and glibc are Nix's, so these programs are not byte for byte
+the published ones, and they run only where their Nix store paths exist.
+
+When a pin moves:
+
+| Change | Also run |
+|---|---|
+| A `rust/*.rev` file | `make update-nix-sources` (no Nix needed); `make xtask-check` fails without it |
+| `RUSTUP_TOOLCHAIN` | `nix flake update rust-overlay` |
+| `wasm-bindgen` in a lockfile | `nix flake update nixpkgs`, if `nix build .#vscode-extension` doesn't know the version |
+
+Nix can't see tags, so the version is the one in `editors/zed/extension.toml`,
+which each release sets before its tag, followed by the commit. A build of a
+later commit therefore shows the last release's number with its own commit.
+
+CI doesn't build the flake, so after such a change also run
+`nix build .#default .#vscode-extension`. On four cores it takes over an hour;
+with 16 GB of memory or less add `--max-jobs 1`.
+
 ## Related
 
 - [release-and-publish.md](release-and-publish.md) — the release flow and its
   gates.
 - [How to lint in a container](../../kcs/kcs-howto-lint-in-a-container.md)
+- [How to install with Nix](../../kcs/kcs-howto-install-with-nix.md)
