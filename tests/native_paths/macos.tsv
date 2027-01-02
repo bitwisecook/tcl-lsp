@@ -1,0 +1,134 @@
+tcl_platform(platform)	unix
+tcl_platform(os)	Darwin
+tcl_platform(byteOrder)	littleEndian
+tcl_platform(wordSize)	8
+tcl_platform(pointerSize)	8
+tcl_platform(pathSeparator)	:
+os-version	1
+machine	1
+shared-library	.dylib
+encodings	utf-8 utf-8
+disk-ignores-case	1
+cd-case	BASE/Dir
+cd-none	error: couldn't change working directory to "nodir": no such file or directory
+cd-file	error: couldn't change working directory to "Dir/File.Txt": not a directory
+normalize-case	BASE/Dir/File.Txt
+normalize-case-directory	BASE/Dir/Sub
+normalize-case-none	BASE/Dir/none/X
+normalize-exact	BASE/Dir/File.Txt
+normalize-parent	BASE/Dir/File.Txt
+normalize-dot	BASE/Dir/.dot
+normalize-root	/
+normalize-root-parent	/a
+normalize-tmp	/tmp
+normalize-tmp-below	/private/tmp/none/x
+normalize-var	/private/var/none
+normalize-etc	/private/etc/hosts
+normalize-slashes	BASE/Dir/Sub
+normalize-users	/Users
+normalize-library	/Library/none
+normalize-empty	
+link-make	Dead L LF LL Loop
+normalize-link-L	BASE/L
+normalize-link-L/	BASE/L
+normalize-link-L/File.Txt	BASE/Dir/File.Txt
+normalize-link-L/file.txt	BASE/Dir/File.Txt
+normalize-link-LL/Sub	BASE/Dir/Sub
+normalize-link-LL	BASE/LL
+normalize-link-LF	BASE/LF
+normalize-link-l	BASE/L
+normalize-link-l/sub	BASE/Dir/Sub
+normalize-link-L/..	BASE
+normalize-link-L/../x.d	BASE/x.d
+normalize-link-L/Sub/..	BASE/L
+normalize-link-L/Sub/../..	BASE
+normalize-link-LL/../a~	BASE/a~
+normalize-link-L/none	BASE/Dir/none
+normalize-link-L/none/..	BASE/L
+normalize-link-L/./Sub	BASE/Dir/Sub
+normalize-link-Loop	BASE/Loop
+normalize-link-Loop/x	BASE/Loop/x
+normalize-link-Dead	BASE/Dead
+normalize-link-Dead/x	BASE/Dead/x
+link-type	link link file L Dir/File.Txt
+link-stat	directory link
+link-cd	BASE/Dir/Sub BASE/Dir
+link-glob	{L/File.Txt L/Sub L/b.TXT} {File.Txt Sub b.TXT}
+link-copy	link
+link-delete	0 1
+identity-inode	1
+identity-tail	FILE.txt 1 1
+rename-case	error: error renaming "Dir/b.TXT" to "Dir/B.txt": file exists
+rename-directory-case	error: error renaming "Re" to "re/Re": trying to rename a volume or move a directory into itself
+copy-onto-itself	error: error copying "Dir/File.Txt" to "Dir/file.txt": file exists
+copy-onto-itself-force	1
+rename-into-itself	error: error renaming "Dir" to "dir/Sub/Dir": trying to rename a volume or move a directory into itself
+mkdir-case	Deep New f
+delete-case	0
+glob-wild	Dir/File.Txt Dir/b.TXT
+glob-wild-case	dir/File.Txt dir/b.TXT
+glob-literal	DIR/file.txt
+glob-literal-dir	Dir/FILE.TXT
+glob-wild-dir	Dir/File.Txt
+glob-wild-dir-case	Dir/Sub
+glob-braces	dir/File.Txt dir/Sub dir/b.TXT
+glob-range	Dead Dir
+glob-range-two	dir/File.Txt dir/b.TXT
+glob-hidden	dir/. dir/.. dir/.dot
+glob-path	dir/File.Txt
+glob-path-case	DIR/File.Txt
+glob-types	Dir L LL Re {With Space} x.d
+glob-types-d-case	Dir
+glob-types-f	dir/File.Txt
+glob-join	dir/Sub
+glob-none	
+glob-dots	..
+glob-parent	../w/Dead ../w/Dir
+glob-tails	File.Txt
+glob-tails-path	File.Txt
+glob-question	dir/File.Txt
+glob-escaped	Dead Dir
+glob-root	/Library
+glob-root-wild	/Library
+glob-root-case	/library
+unicode-write	1 1
+unicode-glob	1
+unicode-glob-literal	1 1
+unicode-normalize	1 0
+unicode-decomposed	1
+attributes-names	-creator -group -hidden -owner -permissions -readonly -rsrclength -type
+attributes-permissions	0o640
+attributes-readonly	1 0
+attributes-hidden	1 {. .. .dot Hid}
+attributes-type	ABCD TEXT
+attributes-directory	{-group -hidden -owner -permissions -readonly} 0
+attributes-directory-type	error: invalid attribute: is a directory
+attributes-directory-hidden	1 {. .. HidDir} HidDir
+attributes-hidden-off	0 {. .. .dot}
+attributes-type-short	{} ˇ† {}
+attributes-type-long	error: expected Macintosh OS type but got "LONGER": 
+attributes-type-copy	TEXT
+attributes-type-link	TEXT 0
+attributes-rsrclength	0 5 1 {setting nonzero rsrclength not supported} 0
+attributes-value	error: expected boolean value but got "maybe"
+attributes-none	error: could not read "Dir/none": no such file or directory
+glob-finder-type	File.Txt File.Txt {}
+glob-finder-wrong	error: expected Macintosh OS type but got "LONGER": 
+glob-immutable	Fixed 1 {error deleting "Fixed": operation not permitted}
+system	native
+volumes	//zipfs:/ /
+home	1 1
+temporary	1
+source	S.TCL
+exec-words	{a b} {} c\"d e\ é
+exec-search	hello
+exec-none	error: couldn't execute "nosuchprogram": no such file or directory
+exec-status	CHILDSTATUS PID 3
+exec-pipe	a\nb\n
+execok-ls	/bin/ls
+execok-sh	/bin/sh
+execok-nope	
+execok-Dir	
+execok-./none	
+execok-	
+delete	0

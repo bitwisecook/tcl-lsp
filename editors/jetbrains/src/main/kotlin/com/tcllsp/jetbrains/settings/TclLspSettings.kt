@@ -125,6 +125,16 @@ class TclLspSettings : PersistentStateComponent<TclLspSettings> {
     var formattingMaxConsecutiveBlankLines: Int = 2
     var formattingLineEnding: String = "auto"
     var formattingEnsureFinalNewline: Boolean = true
+    var formattingAlignment: String = "collapse"
+    var formattingAlignmentMinRows: Int = 2
+    var formattingAlignmentMajority: Int = 50
+    var formattingAlignmentMaxGap: Int = 4
+    var formattingAlignmentMaxWiden: Int = 20
+    var formattingAlignmentNumberRows: Int = 4
+    var formattingAlignmentNumbers: String = "auto"
+    var formattingAlignmentHeadings: Boolean = true
+    var formattingAlignmentComments: Boolean = true
+    var formattingAlignmentContinuations: Boolean = true
     var formattingDocstringStyle: String = "none"
     var formattingDocstringTagStyle: String = "doxygen"
     var formattingDocstringDecoration: Boolean = false
@@ -189,6 +199,8 @@ class TclLspSettings : PersistentStateComponent<TclLspSettings> {
     var diagnosticW153: Boolean = true
     var diagnosticW159: Boolean = true
     var diagnosticW160: Boolean = true
+    var diagnosticW161: Boolean = true
+    var diagnosticW162: Boolean = true
     var diagnosticW200: Boolean = true
     var diagnosticW201: Boolean = true
     var diagnosticW202: Boolean = true
@@ -196,6 +208,7 @@ class TclLspSettings : PersistentStateComponent<TclLspSettings> {
     var diagnosticW231: Boolean = true
     var diagnosticW232: Boolean = true
     var diagnosticW233: Boolean = true
+    var diagnosticW234: Boolean = true
     var diagnosticW240: Boolean = true
     var diagnosticW241: Boolean = true
     var diagnosticW250: Boolean = true
@@ -482,6 +495,16 @@ class TclLspSettings : PersistentStateComponent<TclLspSettings> {
                 "maxConsecutiveBlankLines" to formattingMaxConsecutiveBlankLines,
                 "lineEnding" to formattingLineEnding,
                 "ensureFinalNewline" to formattingEnsureFinalNewline,
+                "alignment" to formattingAlignment,
+                "alignmentMinRows" to formattingAlignmentMinRows,
+                "alignmentMajority" to formattingAlignmentMajority,
+                "alignmentMaxGap" to formattingAlignmentMaxGap,
+                "alignmentMaxWiden" to formattingAlignmentMaxWiden,
+                "alignmentNumberRows" to formattingAlignmentNumberRows,
+                "alignmentNumbers" to formattingAlignmentNumbers,
+                "alignmentHeadings" to formattingAlignmentHeadings,
+                "alignmentComments" to formattingAlignmentComments,
+                "alignmentContinuations" to formattingAlignmentContinuations,
                 "docstringStyle" to formattingDocstringStyle,
                 "docstringTagStyle" to formattingDocstringTagStyle,
                 "docstringDecoration" to formattingDocstringDecoration,
@@ -547,6 +570,8 @@ class TclLspSettings : PersistentStateComponent<TclLspSettings> {
                 "W153" to diagnosticW153,
                 "W159" to diagnosticW159,
                 "W160" to diagnosticW160,
+                "W161" to diagnosticW161,
+                "W162" to diagnosticW162,
                 "W200" to diagnosticW200,
                 "W201" to diagnosticW201,
                 "W202" to diagnosticW202,
@@ -554,6 +579,7 @@ class TclLspSettings : PersistentStateComponent<TclLspSettings> {
                 "W231" to diagnosticW231,
                 "W232" to diagnosticW232,
                 "W233" to diagnosticW233,
+                "W234" to diagnosticW234,
                 "W240" to diagnosticW240,
                 "W241" to diagnosticW241,
                 "W250" to diagnosticW250,

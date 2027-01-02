@@ -4300,6 +4300,9 @@ fn w210_a_script_built_by_list_counts_where_its_command_may_set_a_variable() {
                  proc runner {{script}} {{uplevel 1 $script}}\n\
                  proc q {{c}} {{\n    {host}\n    puts $b\n}}\n"
             );
+            // The body of an `if` is read, and may not run.
+            let skipped = host == "if {$c ne {}} [list set b 1]";
+            let expected = if skipped { 1 } else { expected };
             let found = diagnostics_at(&source, "tcl8.6", &["W210"]);
             let count = found.iter().filter(|(_, _, code)| code == "W210").count();
             assert_eq!(count, expected, "{source}");

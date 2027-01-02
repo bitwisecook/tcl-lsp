@@ -453,6 +453,39 @@ type Leaves = Option<ExactInvocationCompletion>;
 /// of them is.
 type ScriptsAt<T> = FxHashMap<(u32, Option<u32>), FxHashMap<Box<str>, T>>;
 
+/// The variables that commands defined in the scripts of tests may write, or
+/// `None` for any: many names at each of many calls take too long to follow.
+#[derive(Clone)]
+pub(super) struct ScriptWrites(pub(super) Option<FxHashSet<String>>);
+
+impl Default for ScriptWrites {
+    fn default() -> Self {
+        Self(Some(FxHashSet::default()))
+    }
+}
+
+impl ScriptWrites {
+    /// The most names, and the most commands that run each other.
+    const MOST: usize = 64;
+
+    pub(super) fn add(&mut self, names: &FxHashSet<String>) {
+        if let Some(written) = &mut self.0 {
+            written.extend(names.iter().cloned());
+            if written.len() > Self::MOST {
+                self.0 = None;
+            }
+        }
+    }
+}
+
+/// A command that the script of a test defines.
+#[derive(Default)]
+struct ScriptDefinition {
+    written: FxHashSet<String>,
+    /// The commands it runs, by the tail of the name.
+    calls: FxHashSet<String>,
+}
+
 /// What is known of one document's guards, whichever of its functions asks.
 #[derive(Default)]
 pub(in crate::analyser::diagnostics) struct GuardCache {
@@ -480,6 +513,8 @@ pub(in crate::analyser::diagnostics) struct GuardCache {
     placed: Cell<bool>,
     /// Where the document may have caught an error, and which procedures do.
     caught: OnceCell<caught_errors::CaughtErrors>,
+    /// The commands that the scripts of tests define, by the tail of the name.
+    defined_in_scripts: RefCell<FxHashMap<String, ScriptDefinition>>,
     catching: RefCell<caught_errors::Catching>,
 }
 
@@ -2766,6 +2801,74 @@ impl<'a> Guards<'a> {
         uses.commands
             .insert((self.namespace_at(at), head.to_owned()));
         self.written_with_calls(&uses)
+    }
+
+    /// Record `command`, in a script that the index leaves out, as one that
+    /// defines `name`, and give what the new command may write. It replaces the
+    /// command of an earlier test, and joins one of the same (`again`).
+    pub(super) fn define_in_script(
+        &self,
+        (name, again): (&str, bool),
+        command: Span,
+    ) -> FxHashSet<String> {
+        let own = self.namespace_at(command.start());
+        let uses = self.span_uses(command, Skip::Defined, true, &own);
+        let written = uses.written.iter().chain(&uses.linked).chain(&uses.names);
+        let calls = uses.commands.iter().map(|(_, head)| head.as_str());
+        self.record_in_script((name, again), written.cloned().collect(), calls)
+    }
+
+    /// As [`Self::define_in_script`], for an alias of `words`.
+    pub(super) fn alias_in_script(
+        &self,
+        (name, again): (&str, bool),
+        words: InvocationArguments<'_>,
+    ) -> FxHashSet<String> {
+        let words: Vec<_> = (0..words.len())
+            .filter_map(|index| words.literal_at(index))
+            .filter(|word| tcl_syntax::naming::is_bare_var_name(word))
+            .collect();
+        let written = words.iter().map(|&word| word.to_owned()).collect();
+        self.record_in_script((name, again), written, words.into_iter())
+    }
+
+    fn record_in_script<'n>(
+        &self,
+        (name, again): (&str, bool),
+        written: FxHashSet<String>,
+        calls: impl Iterator<Item = &'n str>,
+    ) -> FxHashSet<String> {
+        let tail = |name: &str| key_holder_and_tail(name).1.to_owned();
+        let mut defined = self.cache.defined_in_scripts.borrow_mut();
+        let definition = defined.entry(tail(name)).or_default();
+        if !again {
+            *definition = ScriptDefinition::default();
+        }
+        definition.written.extend(written.iter().cloned());
+        definition.calls.extend(calls.map(tail));
+        written
+    }
+
+    /// What `head` may write, itself or through others that the scripts of
+    /// tests define, where one of them defines it.
+    pub(super) fn written_by_script_definition(&self, head: &str) -> Option<ScriptWrites> {
+        let defined = self.cache.defined_in_scripts.borrow();
+        let (first, _) = defined.get_key_value(key_holder_and_tail(head).1)?;
+        let mut seen = FxHashSet::from_iter([first]);
+        let mut pending = vec![first];
+        let mut writes = ScriptWrites::default();
+        while let Some(definition) = pending.pop().and_then(|name| defined.get(name)) {
+            writes.add(&definition.written);
+            if seen.len() > ScriptWrites::MOST {
+                writes = ScriptWrites(None);
+            }
+            if writes.0.is_none() {
+                break;
+            }
+            let calls = definition.calls.iter();
+            pending.extend(calls.filter(|&name| defined.contains_key(name) && seen.insert(name)));
+        }
+        Some(writes)
     }
 
     /// The variables that the procedure `head`, called at `at`, is certain to

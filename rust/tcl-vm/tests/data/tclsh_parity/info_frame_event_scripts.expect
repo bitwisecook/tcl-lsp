@@ -1,0 +1,92 @@
+==== 8.4 file ====
+no info frame
+==== 8.4 stdin ====
+no info frame
+==== 8.5 file ====
+eval 4 ::wait {info frame 0}
+eval 3 ::wait {info frame 0}
+0
+4
+eval 2 ::wait {info frame 0}
+eval 3 ::wait {info frame 0}
+eval 3 ::wait {info frame 0}
+source 40 ::q {info frame 0}
+eval 1 ::z {info frame 0}
+eval 2 {info frame 0}
+==== 8.5 stdin ====
+eval 4 ::wait {info frame 0}
+eval 3 ::wait {info frame 0}
+0
+4
+eval 2 ::wait {info frame 0}
+eval 3 ::wait {info frame 0}
+eval 3 ::wait {info frame 0}
+proc 5 ::q {info frame 0}
+eval 1 ::z {info frame 0}
+eval 2 {info frame 0}
+==== 8.6 file ====
+eval 4 ::wait {info frame 0}
+eval 3 ::wait {info frame 0}
+0
+4
+eval 2 ::wait {info frame 0}
+eval 3 ::wait {info frame 0}
+eval 3 ::wait {info frame 0}
+source 40 ::q {info frame 0}
+eval 1 ::z {info frame 0}
+eval 2 {info frame 0}
+==== 8.6 stdin ====
+eval 4 ::wait {info frame 0}
+eval 3 ::wait {info frame 0}
+0
+4
+eval 2 ::wait {info frame 0}
+eval 3 ::wait {info frame 0}
+eval 3 ::wait {info frame 0}
+proc 5 ::q {info frame 0}
+eval 1 ::z {info frame 0}
+eval 2 {info frame 0}
+==== 9.0 file ====
+eval 4 ::wait {info frame 0}
+eval 3 ::wait {info frame 0}
+0
+4
+eval 2 ::wait {info frame 0}
+eval 3 ::wait {info frame 0}
+eval 3 ::wait {info frame 0}
+source 40 ::q {info frame 0}
+eval 1 ::z {info frame 0}
+eval 2 {info frame 0}
+==== 9.0 stdin ====
+eval 4 ::wait {info frame 0}
+eval 3 ::wait {info frame 0}
+0
+4
+eval 2 ::wait {info frame 0}
+eval 3 ::wait {info frame 0}
+eval 3 ::wait {info frame 0}
+proc 5 ::q {info frame 0}
+eval 1 ::z {info frame 0}
+eval 2 {info frame 0}
+==== 9.1 file ====
+eval 4 ::wait {info frame 0}
+eval 3 ::wait {info frame 0}
+0
+4
+eval 2 ::wait {info frame 0}
+eval 3 ::wait {info frame 0}
+eval 3 ::wait {info frame 0}
+source 40 ::q {info frame 0}
+eval 1 ::z {info frame 0}
+eval 2 {info frame 0}
+==== 9.1 stdin ====
+eval 4 ::wait {info frame 0}
+eval 3 ::wait {info frame 0}
+0
+4
+eval 2 ::wait {info frame 0}
+eval 3 ::wait {info frame 0}
+eval 3 ::wait {info frame 0}
+proc 5 ::q {info frame 0}
+eval 1 ::z {info frame 0}
+eval 2 {info frame 0}

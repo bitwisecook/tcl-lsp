@@ -2405,6 +2405,7 @@ checksum = "379ed44bd4e16d3926160e2b3a78b79ca0952ef5c037f124f554842ba272ef92"
 dependencies = [
  "jiff-core",
  "jiff-static",
+ "jiff-tzdb",
  "jiff-tzdb-platform",
  "js-sys",
  "log",
@@ -4732,6 +4733,7 @@ dependencies = [
  "tcl-bytecode",
  "tcl-compiler",
  "tcl-dialect",
+ "tcl-host-native",
  "tcl-lexer",
  "tcl-registry",
  "tcl-vm",
@@ -4822,7 +4824,11 @@ name = "tcl-host-native"
 version = "0.1.0"
 dependencies = [
  "nix 0.32.0",
+ "rustix",
+ "signal-hook",
  "tcl-platform",
+ "windows-registry",
+ "windows-version",
 ]
 
 [[package]]
@@ -4889,6 +4895,7 @@ dependencies = [
  "tcl-sslictcl",
  "tcl-syntax",
  "tcl-test-support",
+ "unicode-width",
  "xxhash-rust",
 ]
 
@@ -4932,6 +4939,7 @@ dependencies = [
  "tcl-lsp-db",
  "tcl-registry",
  "tcl-spectcl",
+ "tcl-syntax",
  "tcl-test-runner",
  "tcl-test-support",
  "tcl-version",
@@ -5236,6 +5244,7 @@ dependencies = [
  "tcl-cshim",
  "tcl-dialect",
  "tcl-engine-tclvm",
+ "tcl-host-native",
  "tcl-lexer",
  "tcl-registry",
  "tcl-runtime-api",
@@ -6309,8 +6318,8 @@ dependencies = [
  "windows-implement",
  "windows-interface",
  "windows-link 0.2.1",
- "windows-result",
- "windows-strings",
+ "windows-result 0.4.1",
+ "windows-strings 0.5.1",
 ]
 
 [[package]]
@@ -6369,6 +6378,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "windows-registry"
+version = "0.101.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "12fbe4d85e19fcacc2735a3585205c4fb144b6a434db14d4c17919f2caca2ae7"
+dependencies = [
+ "windows-link 0.101.0",
+ "windows-result 0.101.0",
+ "windows-strings 0.101.0",
+]
+
+[[package]]
 name = "windows-result"
 version = "0.4.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6378,12 +6398,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "windows-result"
+version = "0.101.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a02baed928b12dbc90e3a37d1504af179d275e13427510f6bcded0607c9251a7"
+dependencies = [
+ "windows-link 0.101.0",
+]
+
+[[package]]
 name = "windows-strings"
 version = "0.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7837d08f69c77cf6b07689544538e017c1bfcf57e34b4c0ff58e6c2cd3b37091"
 dependencies = [
  "windows-link 0.2.1",
+]
+
+[[package]]
+name = "windows-strings"
+version = "0.101.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3301e29c2a308301e0e84fe4242684b1310864f3e15aba65b4ae41f1a44f7f95"
+dependencies = [
+ "windows-link 0.101.0",
 ]
 
 [[package]]
@@ -6436,6 +6474,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3949bd5b99cafdf1c7ca86b43ca564028dfe27d66958f2470940f73d86d75b37"
 dependencies = [
  "windows-link 0.2.1",
+]
+
+[[package]]
+name = "windows-version"
+version = "0.101.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c8d861d7568bdca5d67bd1ab90c74ab2ebd8165a0353e25608b2b0b05e180762"
+dependencies = [
+ "windows-link 0.101.0",
 ]
 
 [[package]]

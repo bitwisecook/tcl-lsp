@@ -39,7 +39,7 @@ use crate::channel::{ChannelDirection, EncodingProfile};
 use crate::encoding::{Encoding, convert_from, resolve_encoding};
 use crate::error::CmdError;
 use crate::files::{force_option, posix_error};
-use crate::path::translate;
+use crate::path::{PathReading, translate};
 use crate::prefix::OptionTable;
 
 // `Tcl_ExecObjCmd`'s `options[]`, matched with `TCL_EXACT`: `-ignorestderr`
@@ -440,7 +440,11 @@ pub fn delete_paths<W: AsRef<str>>(
     for path in paths {
         let path = path.as_ref();
         let native = translate(path.as_bytes(), release, host.env())?;
-        match remove(fs, &String::from_utf8_lossy(&native), force) {
+        let native = String::from_utf8_lossy(&native);
+        if cfg!(windows) && force {
+            leave_directory(host, fs, &native, release)?;
+        }
+        match remove(fs, &native, force) {
             Ok(()) | Err(HostError::NotFound) => {}
             Err(error) => {
                 let (_, reason) = posix_error(&error, release);
@@ -461,6 +465,31 @@ pub fn delete_paths<W: AsRef<str>>(
                 });
             }
         }
+    }
+    Ok(())
+}
+
+/// `Tcl_FSRemoveDirectory`: Windows removes no directory that holds the
+/// working directory, so that one moves up first.
+fn leave_directory(
+    host: &dyn Host,
+    fs: &dyn Filesystem,
+    path: &str,
+    release: TclVersion,
+) -> Result<(), CmdError> {
+    let env = host.env();
+    if !fs.metadata(path).is_ok_and(|meta| meta.is_dir) {
+        return Ok(());
+    }
+    let normalized = |name: &str| crate::path::normalize(name.as_bytes(), release, env, Some(fs));
+    let directory = normalized(path)?;
+    let current = normalized(&env.cwd()?)?;
+    if current
+        .strip_prefix(directory.as_slice())
+        .is_some_and(|rest| rest.is_empty() || rest.starts_with(b"/"))
+    {
+        let parent = crate::path::dirname(&directory, PathReading::of_release(release));
+        let _ = env.chdir(&String::from_utf8_lossy(&parent));
     }
     Ok(())
 }

@@ -159,6 +159,9 @@ tasks {
     // ``prisma-language-server`` binaries.  ``make build-editor-jetbrains``
     // stages the whole ``server/`` tree here.
     prepareSandbox {
+        from(files("../../LICENSE", "../../THIRD-PARTY-NOTICES.txt")) {
+            into(pluginName)
+        }
         from(layout.projectDirectory.dir("server")) {
             into(pluginName.map { "$it/server" })
         }

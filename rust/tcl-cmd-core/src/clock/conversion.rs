@@ -23,68 +23,25 @@
 
 use tcl_dialect::TclVersion;
 
+use super::catalog::Catalog;
 use super::zone::{Reading, format_offset};
-use super::{
-    HEBREW_MONTHS, HEBREW_SHORT_MONTHS, HEBREW_SHORT_WEEKDAYS, HEBREW_WEEKDAYS, MONTHS, WEEKDAYS,
-    civil_from_days, days_from_civil, hour12, is_leap,
-};
+use super::{civil_from_days, days_from_civil, hour12, is_leap};
 use crate::error::CmdError;
 
 pub(super) const DAY: i64 = 86_400;
 /// The Julian Day Number of 1970-01-01.
 pub(super) const EPOCH_JDN: i64 = 2_440_588;
+/// The day Rome changed to the Gregorian calendar.
+pub(super) const ROMAN_CHANGE: i64 = 2_299_161;
 /// The year stardates count from.
 pub(super) const RODDENBERRY: i64 = 1946;
 
-/// The locale of a call, as far as the message catalogues are built in.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum Locale {
-    Root,
-    English,
-    Hebrew,
-}
-
-impl Locale {
-    pub fn named(name: Option<&str>) -> Self {
-        let language = name.and_then(|name| name.split('_').next()).unwrap_or("");
-        if language.eq_ignore_ascii_case("he") {
-            Self::Hebrew
-        } else if language.eq_ignore_ascii_case("en") {
-            Self::English
-        } else {
-            Self::Root
-        }
-    }
-
-    pub fn weekdays(self) -> [(&'static str, &'static str); 7] {
-        std::array::from_fn(|i| match self {
-            Self::Hebrew => (HEBREW_WEEKDAYS[i], HEBREW_SHORT_WEEKDAYS[i]),
-            _ => (WEEKDAYS[i], &WEEKDAYS[i][..3]),
-        })
-    }
-
-    pub fn months(self) -> [(&'static str, &'static str); 12] {
-        std::array::from_fn(|i| match self {
-            Self::Hebrew => (HEBREW_MONTHS[i], HEBREW_SHORT_MONTHS[i]),
-            _ => (MONTHS[i], &MONTHS[i][..3]),
-        })
-    }
-
-    /// The words before and in the common era.
-    pub fn eras(self) -> [&'static str; 2] {
-        match self {
-            Self::Hebrew => ["לפסה\"נ", "לסה\"נ"],
-            _ => ["B.C.E.", "C.E."],
-        }
-    }
-}
-
 /// Which calendar dates are read in: the Julian Day on which the Gregorian one
 /// starts. C's `strftime` never leaves it, 9.x always changes in 1752.
-pub(super) fn changeover(locale: Locale, release: TclVersion) -> i64 {
-    match (release, locale) {
-        (TclVersion::V8_4, _) => i64::MIN,
-        (TclVersion::V8_5 | TclVersion::V8_6, Locale::Root | Locale::Hebrew) => 2_299_161,
+pub(super) fn changeover(catalog: &Catalog, release: TclVersion) -> i64 {
+    match release {
+        TclVersion::V8_4 => i64::MIN,
+        TclVersion::V8_5 | TclVersion::V8_6 => catalog.change_date().unwrap_or(ROMAN_CHANGE),
         _ => 2_361_222,
     }
 }
@@ -140,28 +97,40 @@ pub(super) struct Instant {
 impl Instant {
     pub fn at(local: i64, changeover: i64) -> Self {
         let julian_day = local.div_euclid(DAY) + EPOCH_JDN;
+        Self::on(julian_day, local.rem_euclid(DAY), changeover)
+    }
+
+    pub fn on(julian_day: i64, second_of_day: i64, changeover: i64) -> Self {
         let (year, month, day, year_day, leap) = calendar(julian_day, changeover);
-        let mut iso_year = calendar(julian_day - 3, changeover).0 + 1;
+        let near = calendar(julian_day - 3, changeover).0;
+        let mut iso_year = near + 1;
         let mut start = julian_day_of_week(iso_year, 1, 1, changeover);
         if julian_day < start {
             iso_year -= 1;
             start = julian_day_of_week(iso_year, 1, 1, changeover);
         }
         // `strftime` counts years through zero.
-        let bce = year <= 0 && changeover != i64::MIN;
+        let bce = |year| year <= 0 && changeover != i64::MIN;
+        // C counts the week's year in the era of three days before.
+        let iso_year = if bce(near) { 1 - iso_year } else { iso_year };
+        let bce = bce(year);
         Self {
             julian_day,
-            second_of_day: local.rem_euclid(DAY),
+            second_of_day,
             bce,
             year: if bce { 1 - year } else { year },
             month,
             day,
             year_day,
             leap,
-            iso_year: if bce { 1 - iso_year } else { iso_year },
+            iso_year,
             iso_week: (julian_day - start) / 7 + 1,
             weekday: julian_day.rem_euclid(7) + 1,
         }
+    }
+
+    fn local_seconds(&self) -> i64 {
+        (self.julian_day - EPOCH_JDN) * DAY + self.second_of_day
     }
 
     fn hour(&self) -> i64 {
@@ -227,27 +196,16 @@ pub(super) fn is_known(modifier: Option<char>, letter: char) -> bool {
         .any(|release| is_rendered(modifier, letter, release))
 }
 
-/// The conversions a locale-dependent group stands for.
-pub(super) fn group(
-    modifier: Option<char>,
-    letter: char,
-    locale: Locale,
-    release: TclVersion,
-) -> Option<&'static str> {
-    let old = release == TclVersion::V8_4;
-    let hebrew = locale == Locale::Hebrew;
-    Some(match (modifier, letter) {
-        (None, 'c') if hebrew => "%d/%m/%Y %H:%M:%S %z",
-        (None, 'x') if hebrew => "%d/%m/%Y",
-        (None | Some('E'), 'c') => "%a %b %e %H:%M:%S %Y",
-        (None | Some('E'), 'x') | (_, 'D') if old => "%m/%d/%y",
-        (None | Some('E'), 'x') | (None, 'D') => "%m/%d/%Y",
-        (_, 'F') if old => "%Y-%m-%d",
-        (None | Some('E'), 'X') | (_, 'T') => "%H:%M:%S",
-        (_, 'R') => "%H:%M",
-        (_, 'r') if old => "%I:%M:%S %p",
-        (_, 'r') => "%I:%M:%S %P",
-        (None, '+') => "%a %b %e %H:%M:%S %Z %Y",
+/// What 8.4's `strftime` writes for a group that stands for others. Later
+/// releases take them from the catalogue.
+fn strftime_group(letter: char) -> Option<&'static str> {
+    Some(match letter {
+        'c' => "%a %b %e %H:%M:%S %Y",
+        'x' | 'D' => "%m/%d/%y",
+        'F' => "%Y-%m-%d",
+        'X' | 'T' => "%H:%M:%S",
+        'R' => "%H:%M",
+        'r' => "%I:%M:%S %p",
         _ => return None,
     })
 }
@@ -257,7 +215,7 @@ pub(super) struct Rendering<'a> {
     pub zone: &'a Reading,
     /// The clock value.
     pub seconds: i64,
-    pub locale: Locale,
+    pub catalog: &'a Catalog,
     pub release: TclVersion,
 }
 
@@ -268,7 +226,12 @@ pub(super) fn render(
     rendering: &Rendering<'_>,
 ) -> Result<String, CmdError> {
     let mut out = String::with_capacity(format.len() + 16);
-    render_into(&mut out, instant, format, rendering)?;
+    if rendering.release == TclVersion::V8_4 {
+        render_into(&mut out, instant, format, rendering)?;
+    } else {
+        let format = rendering.catalog.localize(format);
+        render_into(&mut out, instant, &format, rendering)?;
+    }
     Ok(out)
 }
 
@@ -291,8 +254,10 @@ fn render_into(
             break;
         };
         let mut modifier = None;
+        let mut rest = "";
         if matches!(letter, 'E' | 'O') {
             modifier = Some(letter);
+            rest = chars.as_str();
             letter = match chars.next() {
                 Some(letter) => letter,
                 // The procedure 8.5 and 8.6 build drops an unfinished group.
@@ -318,8 +283,16 @@ fn render_into(
             }
             out.push('%');
             out.extend(modifier);
-            out.push(letter);
-        } else if let Some(expanded) = group(modifier, letter, rendering.locale, release) {
+            // Only 9.x still reads the group that starts here.
+            if release >= TclVersion::V9_0 && letter == '%' {
+                chars = rest.chars();
+            } else {
+                out.push(letter);
+            }
+        } else if let Some(expanded) = (release == TclVersion::V8_4)
+            .then(|| strftime_group(letter))
+            .flatten()
+        {
             render_into(out, instant, expanded, rendering)?;
         } else {
             out.push_str(&field(instant, modifier, letter, rendering));
@@ -330,42 +303,62 @@ fn render_into(
 
 fn field(t: &Instant, modifier: Option<char>, letter: char, rendering: &Rendering<'_>) -> String {
     let release = rendering.release;
+    let catalog = rendering.catalog;
     let old = release == TclVersion::V8_4;
-    // Every numeral of the locale has two digits.
-    let numerals = modifier == Some('O') && !old;
-    let (weekday, short_weekday) = rendering.locale.weekdays()[(t.weekday % 7) as usize];
-    let (month, short_month) = rendering.locale.months()[(t.month - 1) as usize];
     let afternoon = t.hour() >= 12;
+    let half_day = || catalog.text(if afternoon { "PM" } else { "AM" });
     let two = |value: i64| format!("{value:02}");
+    let numeral = |value: i64| catalog.entry("LOCALE_NUMERALS", value);
     let year_of = |year: i64| match release {
         TclVersion::V8_4 => year.to_string(),
         _ => format!("{year:04}"),
     };
     match (modifier, letter) {
-        (Some('E'), 'E') => rendering.locale.eras()[usize::from(!t.bce)].to_owned(),
+        (Some('E'), 'E') => catalog.text(if t.bce { "BCE" } else { "CE" }).to_owned(),
         (Some('E'), 'j') => julian_date(t, DAY / 2),
         (Some('E'), 'J') => julian_date(t, 0),
-        (Some('E'), 's') if !old => {
-            ((t.julian_day - EPOCH_JDN) * DAY + t.second_of_day).to_string()
-        }
-        (Some('E'), 'Y') if !old => format!("{:02}{:02}", t.year / 100, t.year % 100),
-        (_, 'a') => short_weekday.to_owned(),
-        (_, 'A') => weekday.to_owned(),
-        (_, 'b' | 'h') => short_month.to_owned(),
-        (_, 'B') => month.to_owned(),
+        (Some('E'), 's') if !old => t.local_seconds().to_string(),
+        (Some('E'), 'C') if !old => match catalog.era(t.local_seconds()) {
+            Some((name, _)) => name,
+            None => two(t.year / 100),
+        },
+        (Some('E'), 'y') if !old => match catalog.era(t.local_seconds()) {
+            Some((_, before)) => {
+                let year = t.year - before;
+                if (0..100).contains(&year) {
+                    numeral(year)
+                } else if release >= TclVersion::V9_0 {
+                    two(year)
+                } else {
+                    year.to_string()
+                }
+            }
+            None if release >= TclVersion::V9_0 => two(t.year % 100),
+            None => numeral(t.year % 100),
+        },
+        (Some('O'), 'd' | 'e') if !old => numeral(t.day),
+        (Some('O'), 'H' | 'k') if !old => numeral(t.hour()),
+        (Some('O'), 'I' | 'l') if !old => numeral(hour12(t.hour())),
+        (Some('O'), 'm') if !old => numeral(t.month),
+        (Some('O'), 'M') if !old => numeral(t.second_of_day / 60 % 60),
+        (Some('O'), 'S') if !old => numeral(t.second_of_day % 60),
+        (Some('O'), 'u') if !old => numeral(t.weekday),
+        (Some('O'), 'w') if !old => numeral(t.weekday % 7),
+        (Some('O'), 'y') if !old => numeral(t.year % 100),
+        (_, 'a') => catalog.entry("DAYS_OF_WEEK_ABBREV", t.weekday % 7),
+        (_, 'A') => catalog.entry("DAYS_OF_WEEK_FULL", t.weekday % 7),
+        (_, 'b' | 'h') => catalog.entry("MONTHS_ABBREV", t.month - 1),
+        (_, 'B') => catalog.entry("MONTHS_FULL", t.month - 1),
         (_, 'C') => two(t.year.div_euclid(100)),
         (_, 'd') => two(t.day),
-        (_, 'e') if numerals => two(t.day),
         (_, 'e') => format!("{:2}", t.day),
         (_, 'g') => two(t.iso_year.rem_euclid(100)),
         (_, 'G') if release >= TclVersion::V9_0 => format!("{:04}", t.iso_year),
         (_, 'G') if !old => two(t.iso_year),
         (_, 'G') => t.iso_year.to_string(),
         (_, 'H') => two(t.hour()),
-        (_, 'k') if numerals => two(t.hour()),
         (_, 'k') => format!("{:2}", t.hour()),
         (_, 'I') => two(hour12(t.hour())),
-        (_, 'l') if numerals => two(hour12(t.hour())),
         (_, 'l') => format!("{:2}", hour12(t.hour())),
         (_, 'j') => format!("{:03}", t.year_day),
         (_, 'J') => format!("{:07}", t.julian_day),
@@ -373,8 +366,8 @@ fn field(t: &Instant, modifier: Option<char>, letter: char, rendering: &Renderin
         (_, 'N') => format!("{:2}", t.month),
         (_, 'M') => two(t.second_of_day / 60 % 60),
         (_, 'n') => "\n".to_owned(),
-        (_, 'p') => if afternoon { "PM" } else { "AM" }.to_owned(),
-        (_, 'P') => if afternoon { "pm" } else { "am" }.to_owned(),
+        (_, 'p') => half_day().to_uppercase(),
+        (_, 'P') => half_day().to_owned(),
         (_, 'Q') => format!(
             "Stardate {:02}{:03}.{}",
             t.year - RODDENBERRY,
@@ -384,15 +377,15 @@ fn field(t: &Instant, modifier: Option<char>, letter: char, rendering: &Renderin
         (_, 's') => rendering.seconds.to_string(),
         (_, 'S') => two(t.second_of_day % 60),
         (_, 't') => "\t".to_owned(),
-        (_, 'u') if numerals => two(t.weekday),
         (_, 'u') => t.weekday.to_string(),
-        (_, 'w') if numerals => two(t.weekday % 7),
         (_, 'w') => (t.weekday % 7).to_string(),
         (_, 'U') => two(t.week(0)),
         (_, 'W') => two(t.week(1)),
         (_, 'V') => two(t.iso_week),
         (_, 'y') => two(t.year.rem_euclid(100)),
         (_, 'Y') => year_of(t.year),
+        // C's `strftime` has no seconds here.
+        (_, 'z') if old => format_offset(rendering.zone.offset / 60 * 60),
         (_, 'z') => format_offset(rendering.zone.offset),
         (_, 'Z') => rendering.zone.abbreviation.clone(),
         _ => "%".to_owned(),

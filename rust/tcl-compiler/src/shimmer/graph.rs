@@ -41,7 +41,7 @@ use crate::cfg::{BlockId, Function as CfgFunction, Terminator};
 /// with a walk per block.
 #[must_use]
 pub fn loop_body_blocks(cfg: &CfgFunction) -> HashSet<String> {
-    cycle_block_ids(cfg)
+    cycle_block_ids(&successor_ids(cfg))
         .into_iter()
         .map(|id| cfg.block_name(id).to_owned())
         .collect()
@@ -132,13 +132,12 @@ impl TarjanState {
     }
 }
 
-/// Every block on a cycle, in one O(V+E) Tarjan strongly-connected-components
+/// Every block on a cycle of `succs`, in one O(V+E) Tarjan strongly-connected-components
 /// pass.  Iterative (an explicit `(node, next edge)` stack) so a long CFG
 /// chain cannot blow the native stack.
-fn cycle_block_ids(cfg: &CfgFunction) -> FxHashSet<BlockId> {
-    let succs = successor_ids(cfg);
+pub(crate) fn cycle_block_ids(succs: &FxHashMap<BlockId, Vec<BlockId>>) -> FxHashSet<BlockId> {
     let mut state = TarjanState::default();
-    for &root in cfg.blocks.keys() {
+    for &root in succs.keys() {
         if state.index.contains_key(&root) {
             continue;
         }

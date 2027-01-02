@@ -71,7 +71,7 @@ const COMM_SUBS: &[SubCommand] = &[
     SubCommand {
         name: "send",
         arity: Arity::at_least(2),
-        detail: "This invokes the given command in the interpreter named by id.",
+        detail: "Runs a script in another interpreter.",
         synopsis: "comm::comm send -async -command id cmd",
         options: COMM_SEND_OPTIONS,
         ..SubCommand::DEFAULT
@@ -79,35 +79,35 @@ const COMM_SUBS: &[SubCommand] = &[
     SubCommand {
         name: "self",
         arity: Arity::exact(0),
-        detail: "Returns the id for this channel.",
+        detail: "This channel's own id.",
         synopsis: "comm::comm self",
         ..SubCommand::DEFAULT
     },
     SubCommand {
         name: "interps",
         arity: Arity::exact(0),
-        detail: "Returns a list of all the remote id's to which this channel is connected.",
+        detail: "The ids of the connected peers.",
         synopsis: "comm::comm interps",
         ..SubCommand::DEFAULT
     },
     SubCommand {
         name: "connect",
         arity: Arity::at_least(0),
-        detail: "Whereas ::comm::comm send will automatically connect to the given id, this forces a connection to a remote id witho",
+        detail: "Connects to a peer before anything is sent to it.",
         synopsis: "comm::comm connect",
         ..SubCommand::DEFAULT
     },
     SubCommand {
         name: "new",
         arity: Arity::at_least(1),
-        detail: "This creates a new channel and Tcl command with the given channel name.",
+        detail: "Opens another channel, with a command of that name.",
         synopsis: "comm::comm new chan",
         ..SubCommand::DEFAULT
     },
     SubCommand {
         name: "channels",
         arity: Arity::exact(0),
-        detail: "This lists all the channels allocated in this Tcl interpreter.",
+        detail: "The names of all channels here.",
         synopsis: "comm::comm channels",
         ..SubCommand::DEFAULT
     },
@@ -121,42 +121,42 @@ const COMM_SUBS: &[SubCommand] = &[
     SubCommand {
         name: "shutdown",
         arity: Arity::exact(1),
-        detail: "This closes the connection to id, aborting all outstanding commands in progress.",
+        detail: "Disconnects one peer. Commands that still run fail.",
         synopsis: "comm::comm shutdown id",
         ..SubCommand::DEFAULT
     },
     SubCommand {
         name: "abort",
         arity: Arity::exact(0),
-        detail: "This invokes shutdown on all open connections in this comm channel.",
+        detail: "Disconnects every peer.",
         synopsis: "comm::comm abort",
         ..SubCommand::DEFAULT
     },
     SubCommand {
         name: "destroy",
         arity: Arity::exact(0),
-        detail: "This aborts all connections and then destroys the this comm channel itself, including closing the listening socket.",
+        detail: "Disconnects every peer and removes the channel with its command.",
         synopsis: "comm::comm destroy",
         ..SubCommand::DEFAULT
     },
     SubCommand {
         name: "hook",
         arity: Arity::at_least(1),
-        detail: "This uses a syntax similar to Tk's bind command.",
+        detail: "Sets or reads the script that runs for an event.",
         synopsis: "comm::comm hook event",
         ..SubCommand::DEFAULT
     },
     SubCommand {
         name: "remoteid",
         arity: Arity::exact(0),
-        detail: "Returns the id of the sender of the last remote command executed on this channel.",
+        detail: "The peer whose command ran last.",
         synopsis: "comm::comm remoteid",
         ..SubCommand::DEFAULT
     },
     SubCommand {
         name: "return_async",
         arity: Arity::exact(0),
-        detail: "This command is used by a remotely invoked script to notify the comm channel which invoked it that the result to se",
+        detail: "Lets a script from a peer give its result later.",
         synopsis: "comm::comm return_async",
         ..SubCommand::DEFAULT
     },

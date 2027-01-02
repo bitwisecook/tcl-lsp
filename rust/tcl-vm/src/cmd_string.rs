@@ -91,6 +91,21 @@ fn resolve_string_sub<'a>(
     tcl_cmd_core::string::select_subcommand(subs, input.as_bytes(), release).map(|i| subs[i])
 }
 
+/// The result of a `string trim` of `value`: the value itself where the release
+/// compiled the command and nothing is trimmed (`INST_STR_TRIM`).
+fn kept_by_trim(vm: &Vm, value: &Value, trimmed: Value) -> Value {
+    let compiled = vm.runtime_version() >= tcl_dialect::TclVersion::V8_6
+        && vm
+            .command_frame
+            .as_ref()
+            .is_some_and(|frame| frame.runs_compiled_command());
+    if compiled && trimmed.to_text() == value.to_text() {
+        value.clone()
+    } else {
+        trimmed
+    }
+}
+
 fn cmd_string(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let release = vm.runtime_version();
     let Some((sub, rest)) = args.split_first() else {
@@ -114,6 +129,7 @@ fn cmd_string(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     // `Completion`. Subcommands not yet in the core fall through to the legacy arms.
     if let Some(result) = tcl_cmd_core::string::dispatch_canon_in(vm, canon, rest, release) {
         return match result {
+            Ok(trimmed) if canon.starts_with("trim") => ok(kept_by_trim(vm, &rest[0], trimmed)),
             Ok(v) => ok(v),
             Err(e) => vm.cmd_error(e),
         };
@@ -352,15 +368,40 @@ fn cmd_append(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             Ok(None) => vm.read_miss(&n),
         };
     }
+    if vm.var_trace_may_fire(&n) {
+        return append_traced(vm, &n, vals);
+    }
     // The byte-exact concatenation is shared with the WASM runtime via
-    // `tcl_cmd_core::var::append_bytes`; the single store fires the write trace
-    // once. The VM's value model never grows in place, so the core rebuilds.
+    // `tcl_cmd_core::var::append_bytes`. Text that the variable alone holds grows in place.
+    if let Some(stored) = vm.extend_held_text(&n, None, vals) {
+        return ok(stored);
+    }
     let cur = vm.var_get(&n);
     let result = tcl_cmd_core::var::append_bytes(vm, cur, vals);
     match vm.store_var_result(&n, result) {
         Ok(stored) => ok(stored),
         Err(e) => e,
     }
+}
+
+/// `append` where a trace may run: a store for each value, as C makes. A trace
+/// that leaves the variable without a value ends an `append` of several with an
+/// error that has no message. C ends one of a single value so only where it
+/// doesn't compile it, which is rare.
+fn append_traced(vm: &mut Vm, name: &str, values: &[Value]) -> Completion<Value> {
+    let mut stored = Value::empty();
+    for value in values {
+        let current = vm.var_get(name);
+        let grown = tcl_cmd_core::var::append_bytes(vm, current, std::slice::from_ref(value));
+        stored = match vm.store_var_result(name, grown) {
+            Ok(stored) => stored,
+            Err(e) => return e,
+        };
+        if values.len() > 1 && vm.var_get(name).is_none() {
+            return err("");
+        }
+    }
+    ok(stored)
 }
 
 #[cfg(test)]

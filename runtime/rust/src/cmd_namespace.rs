@@ -701,7 +701,8 @@ fn ns_inscope(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         return missing_namespace(interp, "inscope", &name);
     }
     let script = inscope_script(argv[3], &argv[4..]);
-    interp.ns_inscope(&name, &script, argv)
+    let sole = argv[4..].is_empty().then_some(argv[3]);
+    interp.ns_inscope(&name, &script, sole, argv)
 }
 
 /// Build the script `ns_inscope` evaluates: `Tcl_ConcatObj(script, list(tail))`.
@@ -893,7 +894,9 @@ fn ens_create(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             command = qualify_in_ns(&ns_fqn, &obj_bytes(pair[1]));
             continue;
         };
-        if let Err(e) = apply_ensemble_option(&mut cfg, shared, &obj_bytes(pair[1]), &ns_fqn) {
+        let value = obj_bytes(pair[1]);
+        let release = interp.runtime_version();
+        if let Err(e) = apply_ensemble_option(&mut cfg, shared, &value, &ns_fqn, release) {
             return interp.report_cmd_error(e);
         }
     }
@@ -917,6 +920,7 @@ fn apply_ensemble_option(
     opt: tcl_cmd_core::ensemble::SharedOption,
     val: &[u8],
     map_ns: &[u8],
+    release: tcl_dialect::TclVersion,
 ) -> Result<(), tcl_cmd_core::CmdError> {
     use tcl_cmd_core::ensemble::SharedOption;
     match opt {
@@ -926,7 +930,7 @@ fn apply_ensemble_option(
         }
         SharedOption::Map => {
             // An empty `-map` clears it (C: a zero-length dict ⇒ no map).
-            let m = parse_map(val, map_ns)?;
+            let m = parse_map(val, map_ns, release)?;
             cfg.map = if m.is_empty() { None } else { Some(m) };
         }
         SharedOption::Parameters => cfg.parameters = split_option_list(val)?,
@@ -1021,7 +1025,9 @@ fn ens_configure(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             return interp
                 .error_with_code(b"option -namespace is read-only", b"TCL ENSEMBLE READ_ONLY");
         };
-        if let Err(e) = apply_ensemble_option(&mut cfg, shared, &obj_bytes(pair[1]), &map_ns) {
+        let value = obj_bytes(pair[1]);
+        let release = interp.runtime_version();
+        if let Err(e) = apply_ensemble_option(&mut cfg, shared, &value, &map_ns, release) {
             return interp.report_cmd_error(e);
         }
     }
@@ -1097,10 +1103,14 @@ fn ens_exists(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 }
 
 /// Parse a `-map` dict (`sub {target prefix} …`) into (subcommand, prefix-words).
-fn parse_map(bytes: &[u8], map_ns: &[u8]) -> Result<EnsembleMap, tcl_cmd_core::CmdError> {
+fn parse_map(
+    bytes: &[u8],
+    map_ns: &[u8],
+    release: tcl_dialect::TclVersion,
+) -> Result<EnsembleMap, tcl_cmd_core::CmdError> {
     let kvs = crate::dict::scan_dict_pairs(bytes).map_err(|error| {
         tcl_cmd_core::CmdError::with_error_code(
-            error.message(),
+            error.message(release),
             String::from_utf8_lossy(error.error_code()),
         )
     })?;

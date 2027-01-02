@@ -186,14 +186,16 @@ The published Linux targets remain the standard GNU triples:
 newest general-purpose runner:
 
 - x86_64 and aarch64 build natively inside the architecture-matched UBI 8
-  image and may reference no symbol newer than `GLIBC_2.28`;
+  image, pinned by digest ([release-inputs.md](release-inputs.md)), and may
+  reference no symbol newer than `GLIBC_2.28`;
 - RISC-V cross-builds on Ubuntu 22.04 with its packaged glibc 2.35 sysroot and
   may reference no symbol newer than `GLIBC_2.35`. EL8 had no RISC-V release,
   so imposing its x86/aarch64 floor there would add a custom sysroot without
   serving a supported distribution.
 
-All three use the current Rust toolchain and ordinary GCC/binutils. There is no
-Zig toolchain or bundled libc. At runtime the binaries use the host's maintained
+All three use the Rust release pinned in `scripts/release/build-inputs.env`
+and ordinary GCC/binutils. There is no Zig toolchain or bundled libc. At
+runtime the binaries use the host's maintained
 glibc, so distro security updates apply without a tcl-lsp rebuild. Alpine and
 other non-glibc systems are not native-binary targets; their packagers can build
 from source, and the separately published WASI server remains available to
@@ -227,6 +229,44 @@ no `SHA256SUMS` or its cosign bundle.  `install.sh` aborts on a missing
 that did attach (`TCL_LSP_NO_VERIFY=1` is the documented escape hatch, and is not one
 to recommend).  Fix forward and re-run the failed jobs on the same tag; the
 assets that already uploaded are overwritten in place.
+
+## Third-party notices go with every program
+
+[`THIRD-PARTY-NOTICES.txt`](../../../THIRD-PARTY-NOTICES.txt) has the copyright
+notices and licence terms of all that we bundle: parts of Tcl and Tcllib, the
+Rust crates, the npm packages, Mermaid, and the trust-store data. Their licences
+ask that the texts go with every copy, so:
+
+- each VSIX, the JetBrains plugin, the Zed extension and the skills archive have
+  the file in their top directory, the container images in
+  `/usr/share/doc/tcl-lsp/`, and the web pages beside their `.wasm` files;
+- `tcl licences`, `tcl-mcp --licences` and `tcl-lsp-server --licences` print
+  it, because those programs are also released without a package.
+
+`scripts/release/third_party_notices.py` generates the file. Run it after you
+change a dependency or one of the parts:
+
+| Part | Where its text comes from | What to do for a new one |
+|---|---|---|
+| Tcl, Tcllib | every `vendor/tcl_*` directory, and the sources in `DERIVED` | put a `license.terms` in the directory, or add the source to `DERIVED` |
+| Crates | the sources of the crates in the lock files | nothing; for a new program, add it to `SHIPPED_CRATES` |
+| npm packages, Mermaid | `licences/web-packages.json` | run the script with `--web`, which needs `npm`; for a new direct one, add it to `SHIPPED_WEB` first |
+| Data, and parts whose package has no licence text | the files in `KEPT` | put the text of its repository into `licences/`, with its address, and add it to `KEPT` |
+
+The file names no versions, so most updates of a dependency don't change it.
+`make xtask-third-party-notices` fails for a stale file, a part without a text,
+and a licence file in the repository that no list names.
+
+The packaging targets run the same script with `--packages`. It looks for
+compiled code and Tcl's data in the finished file, and fails if there is some
+but not the notices.
+
+We ship Mermaid's small build, `@mermaid-js/tiny`, because the full one contains
+ELK, which is under EPL-2.0 or GPL-3.0-or-later. Both checks fail for a package
+in `REFUSED`, so a return to the full build doesn't go unnoticed. The small
+build has no mindmaps, architecture diagrams or KaTeX formulas, and its layout
+without ELK is the one we set, `layered`; its default, `dagre`, turns a lone
+subgraph of a `TD` flowchart to the side.
 
 ## The pre-release sequence is a program, not a procedure
 
@@ -330,6 +370,7 @@ no token.  The laptop publish targets remain as fallbacks.
 | JetBrains Marketplace | CI job `publish-jetbrains-marketplace` | `secrets.JETBRAINS_TOKEN` (Environment secret on `marketplace-jetbrains`) | `make publish-jetbrains` (token via Keychain / `jetbrains_token.sh`) |
 | Package Control (Sublime) | the tagged CI run — `build-sublime` attaches `LSP-Tcl.sublime-package` to the Release, which the SublimeLSP repository entry resolves | none | — |
 | Zed Extensions | `make publish-zed` (laptop) | none — opens a local PR branch | — |
+| Container images (ghcr.io) | CI job `publish-container-images` | the job's own `github.token`, behind the `container-registry` Environment | `scripts/release/container_images.sh push` |
 
 Zed validates an accepted license at the extension path named by the central
 registry entry. Accordingly, `editors/zed/LICENSE` licenses only the Zed
@@ -390,6 +431,11 @@ the secret is reachable by no other job.
   checksum-verified artefact.  Open VSX accepts the same seven VSIX
   packages `vsce` publishes, so `publish-vsix-openvsx` reuses them
   unchanged — no separate build.
+* Push the container images to ghcr.io, from the protected
+  `container-registry` Environment only, and only while the repository
+  variable `PUBLISH_CONTAINER_IMAGES` is `true`.  The images hold the
+  Release's checksum-verified Linux binaries, not a rebuild; what goes in them
+  is in [release-inputs.md](release-inputs.md).
 
 ## What CI may NOT do
 

@@ -34,7 +34,7 @@
 use std::cell::RefCell;
 
 use tcl_dialect::{ByteStringEncoding, TclVersion};
-use tcl_platform::SystemEncoding;
+use tcl_platform::{Host, SystemEncoding};
 use tcl_syntax::text::TclText;
 use tcl_syntax::value::ValueOps;
 
@@ -333,6 +333,27 @@ pub fn resolve_encoding(version: TclVersion, name: &str) -> Result<Encoding, Cmd
                 )
             }),
     }
+}
+
+/// The system encoding an interpreter of `version` starts with: before 9.0
+/// the code page on Windows, and otherwise that of the host.
+#[must_use]
+pub fn initial_system_encoding(version: TclVersion, host: &dyn Host) -> Encoding {
+    if version < TclVersion::V9_0 {
+        user_encoding(version, host)
+    } else {
+        host.system_encoding().into()
+    }
+}
+
+/// `encoding user`: what other programs of the user write.
+#[must_use]
+pub fn user_encoding(version: TclVersion, host: &dyn Host) -> Encoding {
+    const UTF8_CODE_PAGE: u32 = 65001;
+    host.code_page()
+        .filter(|&page| page != UTF8_CODE_PAGE)
+        .and_then(|page| resolve_encoding(version, &format!("cp{page}")).ok())
+        .unwrap_or_else(|| host.system_encoding().into())
 }
 
 /// A character outside the byte domain of a Tcl 9 string read as bytes.

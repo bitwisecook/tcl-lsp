@@ -1,0 +1,1023 @@
+==== 8.4 file ====
+x
+    while executing
+"error x"
+    ("a" arm line 2)
+    invoked from within
+"switch a {a - b {
+        error x
+    }}"
+    ("eval" body line 2)
+    invoked from within
+"eval {
+    switch a {a - b {
+        error x
+    }}
+}"
+x
+    while executing
+"error x"
+    ("a" arm line 2)
+    invoked from within
+"switch a {a - b {
+        error x
+    }}"
+    (procedure "p" line 2)
+    invoked from within
+"p"
+x
+    while executing
+"error x"
+    ("a" arm line 4)
+    invoked from within
+"switch a {
+      c {} 
+      a - b {
+        set x 1
+
+        error x
+    }}"
+    (procedure "p" line 4)
+    invoked from within
+"p"
+x
+    while executing
+"error x"
+    ("a" arm line 3)
+    invoked from within
+"switch a c {} a - b {
+        set x 1
+        error x
+    }"
+    (procedure "q" line 3)
+    invoked from within
+"q"
+x
+    while executing
+"error x"
+    ("foreach" body line 3)
+    invoked from within
+"foreach a 1 {
+
+             error x}"
+    ("a" arm line 4)
+    invoked from within
+"switch a {c {} a - b {
+        set x 1
+        if {$x} {
+           foreach a 1 {
+
+             error x}}}
+    }"
+    (procedure "r" line 3)
+    invoked from within
+"r"
+x
+    while executing
+"error x"
+    ("a" arm line 2)
+    invoked from within
+"switch -exact a {c {} a - b {
+        error x
+        break
+    } default {}}"
+    (procedure "s" line 3)
+    invoked from within
+"s"
+deep
+    while executing
+"error deep"
+    ("y" arm line 3)
+    invoked from within
+"switch y {y - z {
+
+           error deep}}"
+    ("x" arm line 3)
+    invoked from within
+"switch x {
+      c {}
+      x - b {
+        # two
+        switch y {y - z {
+
+           error deep}}
+    }}"
+    (procedure "t" line 3)
+    invoked from within
+"t"
+deep
+    while executing
+"error deep"
+    ("x" arm line 4)
+    invoked from within
+"switch x $p {} x - b {
+        set y [
+
+        error deep]
+    }"
+    (procedure "u" line 3)
+    invoked from within
+"u"
+x
+    while executing
+"error x"
+    ("a" arm line 3)
+    invoked from within
+"switch a $l"
+    (procedure "v" line 5)
+    invoked from within
+"v"
+x
+    while executing
+"error x"
+y
+    while executing
+"error y"
+    ("a" arm line 4)
+    invoked from within
+"switch a {a - b {
+       catch {error x}
+       puts $errorInfo
+       error y
+    }}"
+    invoked from within
+"if 1 {
+    switch a {a - b {
+       catch {error x}
+       puts $errorInfo
+       error y
+    }}
+}"
+    (file "parity.tcl" line 89)
+==== 8.4 stdin ====
+x
+    while executing
+"error x"
+    ("a" arm line 2)
+    invoked from within
+"switch a {a - b {
+        error x
+    }}"
+    ("eval" body line 2)
+    invoked from within
+"eval {
+    switch a {a - b {
+        error x
+    }}
+}"
+x
+    while executing
+"error x"
+    ("a" arm line 2)
+    invoked from within
+"switch a {a - b {
+        error x
+    }}"
+    (procedure "p" line 2)
+    invoked from within
+"p"
+x
+    while executing
+"error x"
+    ("a" arm line 4)
+    invoked from within
+"switch a {
+      c {} 
+      a - b {
+        set x 1
+
+        error x
+    }}"
+    (procedure "p" line 4)
+    invoked from within
+"p"
+x
+    while executing
+"error x"
+    ("a" arm line 3)
+    invoked from within
+"switch a c {} a - b {
+        set x 1
+        error x
+    }"
+    (procedure "q" line 3)
+    invoked from within
+"q"
+x
+    while executing
+"error x"
+    ("foreach" body line 3)
+    invoked from within
+"foreach a 1 {
+
+             error x}"
+    ("a" arm line 4)
+    invoked from within
+"switch a {c {} a - b {
+        set x 1
+        if {$x} {
+           foreach a 1 {
+
+             error x}}}
+    }"
+    (procedure "r" line 3)
+    invoked from within
+"r"
+x
+    while executing
+"error x"
+    ("a" arm line 2)
+    invoked from within
+"switch -exact a {c {} a - b {
+        error x
+        break
+    } default {}}"
+    (procedure "s" line 3)
+    invoked from within
+"s"
+deep
+    while executing
+"error deep"
+    ("y" arm line 3)
+    invoked from within
+"switch y {y - z {
+
+           error deep}}"
+    ("x" arm line 3)
+    invoked from within
+"switch x {
+      c {}
+      x - b {
+        # two
+        switch y {y - z {
+
+           error deep}}
+    }}"
+    (procedure "t" line 3)
+    invoked from within
+"t"
+deep
+    while executing
+"error deep"
+    ("x" arm line 4)
+    invoked from within
+"switch x $p {} x - b {
+        set y [
+
+        error deep]
+    }"
+    (procedure "u" line 3)
+    invoked from within
+"u"
+x
+    while executing
+"error x"
+    ("a" arm line 3)
+    invoked from within
+"switch a $l"
+    (procedure "v" line 5)
+    invoked from within
+"v"
+x
+    while executing
+"error x"
+--- stderr
+y
+==== 8.5 file ====
+x
+    while executing
+"error x"
+    ("a" arm line 2)
+    invoked from within
+"switch a {a - b {
+        error x
+    }}"
+    ("eval" body line 2)
+    invoked from within
+"eval {
+    switch a {a - b {
+        error x
+    }}
+}"
+x
+    while executing
+"error x"
+    (procedure "p" line 3)
+    invoked from within
+"p"
+x
+    while executing
+"error x"
+    (procedure "p" line 9)
+    invoked from within
+"p"
+x
+    while executing
+"error x"
+    ("a" arm line 3)
+    invoked from within
+"switch a c {} a - b {
+        set x 1
+        error x
+    }"
+    (procedure "q" line 3)
+    invoked from within
+"q"
+x
+    while executing
+"error x"
+    (procedure "r" line 8)
+    invoked from within
+"r"
+x
+    while executing
+"error x"
+    ("a" arm line 2)
+    invoked from within
+"switch -exact a {c {} a - b {
+        error x
+        break
+    } default {}}"
+    (procedure "s" line 3)
+    invoked from within
+"s"
+deep
+    while executing
+"error deep"
+    (procedure "t" line 9)
+    invoked from within
+"t"
+deep
+    while executing
+"error deep"
+    ("x" arm line 4)
+    invoked from within
+"switch x $p {} x - b {
+        set y [
+
+        error deep]
+    }"
+    (procedure "u" line 3)
+    invoked from within
+"u"
+x
+    while executing
+"error x"
+    ("a" arm line 3)
+    invoked from within
+"switch a $l"
+    (procedure "v" line 5)
+    invoked from within
+"v"
+x
+    while executing
+"error x"
+y
+    while executing
+"error y"
+    invoked from within
+"if 1 {
+    switch a {a - b {
+       catch {error x}
+       puts $errorInfo
+       error y
+    }}
+}"
+    (file "parity.tcl" line 89)
+==== 8.5 stdin ====
+x
+    while executing
+"error x"
+    ("a" arm line 2)
+    invoked from within
+"switch a {a - b {
+        error x
+    }}"
+    ("eval" body line 2)
+    invoked from within
+"eval {
+    switch a {a - b {
+        error x
+    }}
+}"
+x
+    while executing
+"error x"
+    (procedure "p" line 3)
+    invoked from within
+"p"
+x
+    while executing
+"error x"
+    (procedure "p" line 9)
+    invoked from within
+"p"
+x
+    while executing
+"error x"
+    ("a" arm line 3)
+    invoked from within
+"switch a c {} a - b {
+        set x 1
+        error x
+    }"
+    (procedure "q" line 3)
+    invoked from within
+"q"
+x
+    while executing
+"error x"
+    (procedure "r" line 8)
+    invoked from within
+"r"
+x
+    while executing
+"error x"
+    ("a" arm line 2)
+    invoked from within
+"switch -exact a {c {} a - b {
+        error x
+        break
+    } default {}}"
+    (procedure "s" line 3)
+    invoked from within
+"s"
+deep
+    while executing
+"error deep"
+    (procedure "t" line 9)
+    invoked from within
+"t"
+deep
+    while executing
+"error deep"
+    ("x" arm line 4)
+    invoked from within
+"switch x $p {} x - b {
+        set y [
+
+        error deep]
+    }"
+    (procedure "u" line 3)
+    invoked from within
+"u"
+x
+    while executing
+"error x"
+    ("a" arm line 3)
+    invoked from within
+"switch a $l"
+    (procedure "v" line 5)
+    invoked from within
+"v"
+x
+    while executing
+"error x"
+--- stderr
+y
+==== 8.6 file ====
+x
+    while executing
+"error x"
+    ("eval" body line 3)
+    invoked from within
+"eval {
+    switch a {a - b {
+        error x
+    }}
+}"
+x
+    while executing
+"error x"
+    (procedure "p" line 3)
+    invoked from within
+"p"
+x
+    while executing
+"error x"
+    (procedure "p" line 9)
+    invoked from within
+"p"
+x
+    while executing
+"error x"
+    ("a" arm line 3)
+    invoked from within
+"switch a c {} a - b {
+        set x 1
+        error x
+    }"
+    (procedure "q" line 3)
+    invoked from within
+"q"
+x
+    while executing
+"error x"
+    (procedure "r" line 8)
+    invoked from within
+"r"
+x
+    while executing
+"error x"
+    ("a" arm line 2)
+    invoked from within
+"switch -exact a {c {} a - b {
+        error x
+        break
+    } default {}}"
+    (procedure "s" line 3)
+    invoked from within
+"s"
+deep
+    while executing
+"error deep"
+    (procedure "t" line 9)
+    invoked from within
+"t"
+deep
+    while executing
+"error deep"
+    ("x" arm line 4)
+    invoked from within
+"switch x $p {} x - b {
+        set y [
+
+        error deep]
+    }"
+    (procedure "u" line 3)
+    invoked from within
+"u"
+x
+    while executing
+"error x"
+    ("a" arm line 3)
+    invoked from within
+"switch a $l"
+    (procedure "v" line 5)
+    invoked from within
+"v"
+x
+    while executing
+"error x"
+y
+    while executing
+"error y"
+    invoked from within
+"if 1 {
+    switch a {a - b {
+       catch {error x}
+       puts $errorInfo
+       error y
+    }}
+}"
+    (file "parity.tcl" line 89)
+==== 8.6 stdin ====
+x
+    while executing
+"error x"
+    ("eval" body line 3)
+    invoked from within
+"eval {
+    switch a {a - b {
+        error x
+    }}
+}"
+x
+    while executing
+"error x"
+    (procedure "p" line 3)
+    invoked from within
+"p"
+x
+    while executing
+"error x"
+    (procedure "p" line 9)
+    invoked from within
+"p"
+x
+    while executing
+"error x"
+    ("a" arm line 3)
+    invoked from within
+"switch a c {} a - b {
+        set x 1
+        error x
+    }"
+    (procedure "q" line 3)
+    invoked from within
+"q"
+x
+    while executing
+"error x"
+    (procedure "r" line 8)
+    invoked from within
+"r"
+x
+    while executing
+"error x"
+    ("a" arm line 2)
+    invoked from within
+"switch -exact a {c {} a - b {
+        error x
+        break
+    } default {}}"
+    (procedure "s" line 3)
+    invoked from within
+"s"
+deep
+    while executing
+"error deep"
+    (procedure "t" line 9)
+    invoked from within
+"t"
+deep
+    while executing
+"error deep"
+    ("x" arm line 4)
+    invoked from within
+"switch x $p {} x - b {
+        set y [
+
+        error deep]
+    }"
+    (procedure "u" line 3)
+    invoked from within
+"u"
+x
+    while executing
+"error x"
+    ("a" arm line 3)
+    invoked from within
+"switch a $l"
+    (procedure "v" line 5)
+    invoked from within
+"v"
+x
+    while executing
+"error x"
+--- stderr
+y
+==== 9.0 file ====
+x
+    while executing
+"error x"
+    ("eval" body line 3)
+    invoked from within
+"eval {
+    switch a {a - b {
+        error x
+    }}
+}"
+x
+    while executing
+"error x"
+    (procedure "p" line 3)
+    invoked from within
+"p"
+x
+    while executing
+"error x"
+    (procedure "p" line 9)
+    invoked from within
+"p"
+x
+    while executing
+"error x"
+    ("a" arm line 3)
+    invoked from within
+"switch a c {} a - b {
+        set x 1
+        error x
+    }"
+    (procedure "q" line 3)
+    invoked from within
+"q"
+x
+    while executing
+"error x"
+    (procedure "r" line 8)
+    invoked from within
+"r"
+x
+    while executing
+"error x"
+    ("a" arm line 2)
+    invoked from within
+"switch -exact a {c {} a - b {
+        error x
+        break
+    } default {}}"
+    (procedure "s" line 3)
+    invoked from within
+"s"
+deep
+    while executing
+"error deep"
+    (procedure "t" line 9)
+    invoked from within
+"t"
+deep
+    while executing
+"error deep"
+    ("x" arm line 4)
+    invoked from within
+"switch x $p {} x - b {
+        set y [
+
+        error deep]
+    }"
+    (procedure "u" line 3)
+    invoked from within
+"u"
+x
+    while executing
+"error x"
+    ("a" arm line 3)
+    invoked from within
+"switch a $l"
+    (procedure "v" line 5)
+    invoked from within
+"v"
+x
+    while executing
+"error x"
+y
+    while executing
+"error y"
+    invoked from within
+"if 1 {
+    switch a {a - b {
+       catch {error x}
+       puts $errorInfo
+       error y
+    }}
+}"
+    (file "parity.tcl" line 89)
+==== 9.0 stdin ====
+x
+    while executing
+"error x"
+    ("eval" body line 3)
+    invoked from within
+"eval {
+    switch a {a - b {
+        error x
+    }}
+}"
+x
+    while executing
+"error x"
+    (procedure "p" line 3)
+    invoked from within
+"p"
+x
+    while executing
+"error x"
+    (procedure "p" line 9)
+    invoked from within
+"p"
+x
+    while executing
+"error x"
+    ("a" arm line 3)
+    invoked from within
+"switch a c {} a - b {
+        set x 1
+        error x
+    }"
+    (procedure "q" line 3)
+    invoked from within
+"q"
+x
+    while executing
+"error x"
+    (procedure "r" line 8)
+    invoked from within
+"r"
+x
+    while executing
+"error x"
+    ("a" arm line 2)
+    invoked from within
+"switch -exact a {c {} a - b {
+        error x
+        break
+    } default {}}"
+    (procedure "s" line 3)
+    invoked from within
+"s"
+deep
+    while executing
+"error deep"
+    (procedure "t" line 9)
+    invoked from within
+"t"
+deep
+    while executing
+"error deep"
+    ("x" arm line 4)
+    invoked from within
+"switch x $p {} x - b {
+        set y [
+
+        error deep]
+    }"
+    (procedure "u" line 3)
+    invoked from within
+"u"
+x
+    while executing
+"error x"
+    ("a" arm line 3)
+    invoked from within
+"switch a $l"
+    (procedure "v" line 5)
+    invoked from within
+"v"
+x
+    while executing
+"error x"
+--- stderr
+y
+==== 9.1 file ====
+x
+    while executing
+"error x"
+    ("eval" body line 3)
+    invoked from within
+"eval {
+    switch a {a - b {
+        error x
+    }}
+}"
+x
+    while executing
+"error x"
+    (procedure "p" line 3)
+    invoked from within
+"p"
+x
+    while executing
+"error x"
+    (procedure "p" line 9)
+    invoked from within
+"p"
+x
+    while executing
+"error x"
+    ("a" arm line 3)
+    invoked from within
+"switch a c {} a - b {
+        set x 1
+        error x
+    }"
+    (procedure "q" line 3)
+    invoked from within
+"q"
+x
+    while executing
+"error x"
+    (procedure "r" line 8)
+    invoked from within
+"r"
+x
+    while executing
+"error x"
+    ("a" arm line 2)
+    invoked from within
+"switch -exact a {c {} a - b {
+        error x
+        break
+    } default {}}"
+    (procedure "s" line 3)
+    invoked from within
+"s"
+deep
+    while executing
+"error deep"
+    (procedure "t" line 9)
+    invoked from within
+"t"
+deep
+    while executing
+"error deep"
+    ("x" arm line 4)
+    invoked from within
+"switch x $p {} x - b {
+        set y [
+
+        error deep]
+    }"
+    (procedure "u" line 3)
+    invoked from within
+"u"
+x
+    while executing
+"error x"
+    ("a" arm line 3)
+    invoked from within
+"switch a $l"
+    (procedure "v" line 5)
+    invoked from within
+"v"
+x
+    while executing
+"error x"
+y
+    while executing
+"error y"
+    invoked from within
+"if 1 {
+    switch a {a - b {
+       catch {error x}
+       puts $errorInfo
+       error y
+    }}
+}"
+    (file "parity.tcl" line 89)
+==== 9.1 stdin ====
+x
+    while executing
+"error x"
+    ("eval" body line 3)
+    invoked from within
+"eval {
+    switch a {a - b {
+        error x
+    }}
+}"
+x
+    while executing
+"error x"
+    (procedure "p" line 3)
+    invoked from within
+"p"
+x
+    while executing
+"error x"
+    (procedure "p" line 9)
+    invoked from within
+"p"
+x
+    while executing
+"error x"
+    ("a" arm line 3)
+    invoked from within
+"switch a c {} a - b {
+        set x 1
+        error x
+    }"
+    (procedure "q" line 3)
+    invoked from within
+"q"
+x
+    while executing
+"error x"
+    (procedure "r" line 8)
+    invoked from within
+"r"
+x
+    while executing
+"error x"
+    ("a" arm line 2)
+    invoked from within
+"switch -exact a {c {} a - b {
+        error x
+        break
+    } default {}}"
+    (procedure "s" line 3)
+    invoked from within
+"s"
+deep
+    while executing
+"error deep"
+    (procedure "t" line 9)
+    invoked from within
+"t"
+deep
+    while executing
+"error deep"
+    ("x" arm line 4)
+    invoked from within
+"switch x $p {} x - b {
+        set y [
+
+        error deep]
+    }"
+    (procedure "u" line 3)
+    invoked from within
+"u"
+x
+    while executing
+"error x"
+    ("a" arm line 3)
+    invoked from within
+"switch a $l"
+    (procedure "v" line 5)
+    invoked from within
+"v"
+x
+    while executing
+"error x"
+--- stderr
+y

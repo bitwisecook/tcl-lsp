@@ -3121,7 +3121,7 @@ impl Analyser {
         // splits *commands*, not *list elements*).
         let base = lambda_tok.span.start() + u32::from(lambda_tok.content_offset);
         let segmented = crate::segmenter::segment_commands_with_offset_and_config(
-            &args[0],
+            self.text_in_region(&args[0], lambda_tok),
             base,
             self.lexer_config(),
         );

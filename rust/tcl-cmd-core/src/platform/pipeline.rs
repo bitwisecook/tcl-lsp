@@ -30,7 +30,7 @@ use super::{ChildChannels, ExecContext, with_reason};
 use crate::channel::{ChannelDirection, EncodingProfile};
 use crate::encoding::convert_to;
 use crate::error::CmdError;
-use crate::path::translate;
+use crate::path::{native_name, translate};
 
 const PIPE_SYNTAX: &str = "TCL OPERATION EXEC PIPESYNTAX";
 const SYNTAX: &str = "TCL OPERATION EXEC SYNTAX";
@@ -139,7 +139,7 @@ fn commands(
         let [program, arguments @ ..] = command else {
             return Err(misused_bar());
         };
-        let program = translate(program.as_bytes(), context.release, context.host.env())?;
+        let program = native_name(program.as_bytes(), context.release, context.host.env())?;
         let program = String::from_utf8_lossy(&program).into_owned();
         commands.push(PipelineCommand {
             words: std::iter::once(program.as_str())
@@ -166,8 +166,12 @@ fn write_mode(spec: &str) -> (&str, RedirectMode) {
 }
 
 impl ExecContext<'_> {
-    /// `text` in the system encoding, which 9.0 refuses to approximate.
+    /// `text` in the system encoding, which 9.0 refuses to approximate. On
+    /// Windows a program takes its words as characters.
     fn external(self, text: &str) -> Result<Vec<u8>, CmdError> {
+        if cfg!(windows) {
+            return Ok(text.as_bytes().to_vec());
+        }
         let profile = if self.release >= TclVersion::V9_0 {
             EncodingProfile::Strict
         } else {

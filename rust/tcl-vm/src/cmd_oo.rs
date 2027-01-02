@@ -2689,9 +2689,11 @@ fn method_location(vm: &Vm, body: &Value, argc: usize) -> Option<crate::cmd_fram
         let argc = define::inline_command(vm)
             .filter(|(original, _)| Rc::ptr_eq(original, frame))
             .map_or(argc, |(_, argc)| *argc);
-        return frame.literal_argument_at_index(vm.lexer_config(), 3, argc);
+        return frame
+            .literal_argument_at_index(vm.lexer_config(), 3, argc)
+            .map(crate::cmd_frames::FrameOrigin::of_definition);
     }
-    vm.literal_body_location(body)
+    vm.definition_location(body)
 }
 
 /// A list of names as a Tcl list value.
@@ -3198,6 +3200,7 @@ fn class_constructor(vm: &mut Vm, class_id: OoId, body: Option<&Value>) -> Compl
     let location = vm
         .command_frame
         .as_ref()
-        .and_then(|frame| frame.literal_argument_at_index(vm.lexer_config(), 2, 4));
+        .and_then(|frame| frame.literal_argument_at_index(vm.lexer_config(), 2, 4))
+        .map(|name| vm.located_by(name, body));
     define::define_new_class(vm, class_id, body, location)
 }

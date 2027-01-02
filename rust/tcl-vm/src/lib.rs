@@ -65,6 +65,7 @@ mod cmd_oo;
 mod cmd_package;
 mod cmd_prefix;
 mod cmd_regexp;
+mod cmd_registry;
 mod cmd_string;
 mod cmd_string_is;
 mod cmd_switch;
@@ -90,11 +91,12 @@ pub use debug::{DebugAction, DebugFrame, DebugHook, DebugSnapshot, DebugVar};
 pub use embed::FunctionHandle;
 pub use error::TclError;
 pub use interp::{LimitKind, Vm};
+pub use tcl_cmd_core::channel::source::InputSource;
 pub use value::Value;
 
 pub use tcl_runtime_api::{
-    Code, CompileError, CompileService, Completion, ProcedureCompileTarget, ProcedureDispatch,
-    ScriptCompileTarget,
+    Code, CompileError, CompileService, Completion, ProcedureCompilation, ProcedureCompileTarget,
+    ProcedureDispatch, ScriptCompileTarget,
 };
 // The Family-B role traits the VM satisfies, re-exported so a consumer can call
 // the impls (a trait must be in scope to use its methods). More land as the VM

@@ -31,7 +31,7 @@ use tcl_lexer::{LexerConfig, SourceMap, Span, Token};
 use tcl_registry::definer::{CallableRole, MemberReceiver};
 /// A [`TryHandler`]'s selection vocabulary, the registry's clause-row fact.
 pub use tcl_registry::value_transfer::HandlerMatch;
-pub use tcl_runtime_api::CommandEvaluation;
+pub use tcl_runtime_api::{CommandEvaluation, ProcedureCompilation};
 
 use crate::expr_ast::ExprNode;
 use crate::segmenter::SegmentedCommand;
@@ -2106,13 +2106,29 @@ pub struct StatedVariableTraces {
     pub names: std::collections::BTreeSet<String>,
     /// A command traces a name computed at run time.
     pub any: bool,
+    /// One does so in the frame of a caller (`uplevel 1 {trace …}`).
+    pub any_frame: bool,
+    /// The procedures with locals that no computed name of another function
+    /// reaches, each with the names that it shares.
+    pub shared: std::collections::BTreeMap<String, std::collections::BTreeSet<String>>,
+    /// The names that a function hands to a procedure which links them and sets
+    /// a trace on the link.
+    pub linked: std::collections::BTreeMap<String, std::collections::BTreeSet<String>>,
 }
 
 impl StatedVariableTraces {
-    /// Whether one of these traces may watch `name`.
+    /// Whether one of these traces may watch the variable `name` of `function`.
     #[must_use]
-    pub fn may_watch(&self, name: &str) -> bool {
-        self.any || self.names.contains(name)
+    pub fn may_watch(&self, function: &str, name: &str) -> bool {
+        let is_private = || {
+            let shared = self.shared.get(function);
+            let array = name.split('(').next().unwrap_or(name);
+            !name.contains("::") && shared.is_some_and(|shared| !shared.contains(array))
+        };
+        let linked = self.linked.get(function);
+        self.names.contains(name)
+            || (self.any && !is_private())
+            || linked.is_some_and(|linked| linked.contains(name))
     }
 }
 
@@ -2135,6 +2151,22 @@ pub enum ComputedDefinitions {
     /// It has a name of its own, as reports take it to have. Text a callee
     /// evaluates changes nothing for a report either (#3667).
     HaveNewNames,
+}
+
+/// Whether the document gives the name of a command lowered as control flow,
+/// such as `if`, to another command.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+pub enum StructureNames {
+    /// It rebinds none.
+    #[default]
+    Builtin,
+    /// It rebinds one. A report still reads the bodies of procedures as control
+    /// flow, because the new command is mostly a wrapper. A rewrite may not
+    /// (#3592).
+    Rebound,
+    /// It may, under a name that is computed or nested too deeply to read.
+    /// Only the walk for rewrites reads what shows which (#3826).
+    Computed,
 }
 
 /// A top-level module: procedures + top-level script.
@@ -2169,9 +2201,15 @@ pub struct Module {
     pub plain_command_dispatch: bool,
     /// What a definition whose name is computed (`proc $name …`) defines.
     pub computed_definitions: ComputedDefinitions,
+    /// Whether the names of control flow stay the builtins' own.
+    pub structure_names: StructureNames,
     /// How the emulated release evaluates the commands of [`Self::top_level`]
     /// itself; the bodies those commands evaluate it compiles all the same.
     pub top_level_evaluation: CommandEvaluation,
+    /// [`ProcedureCompilation::AtFirstCall`] where the compile left a procedure
+    /// body unread. The module then holds no procedure, and a call may run any
+    /// code.
+    pub procedure_compilation: ProcedureCompilation,
     /// What [`Self::top_level`] actually is.
     ///
     /// The runtime compiles a `proc` or `TclOO` method body as its own module

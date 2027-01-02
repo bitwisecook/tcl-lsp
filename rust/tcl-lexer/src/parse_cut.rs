@@ -164,6 +164,47 @@ pub fn first_parse_cut(src: &str, config: LexerConfig) -> Option<ParseCut> {
     first_parse_cut_in(&commands, &tokens, src, config)
 }
 
+/// A script split where it stops parsing.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FaultySplit<'s> {
+    /// The commands before the fault.
+    pub runs: &'s str,
+    /// The command with the fault and everything after it.
+    pub rest: &'s str,
+    /// The command's own parse error, or `None` where it only lacks the `]`
+    /// that ends the script.
+    pub fault: Option<&'static str>,
+}
+
+/// Split `inner`, the text after the `[` of a template, at the command Tcl
+/// cannot parse: `subst` runs the ones before it, then raises the fault.
+/// Without a fault in a command, the one that meets the end of the text lacks
+/// its `]`.
+#[must_use]
+pub fn split_at_fault(inner: &str, config: LexerConfig) -> FaultySplit<'_> {
+    let Some((tokens, commands)) = lex_and_group(inner, config) else {
+        return FaultySplit {
+            runs: "",
+            rest: inner,
+            fault: None,
+        };
+    };
+    let cut = first_parse_cut_in(&commands, &tokens, inner, config);
+    let failing = match &cut {
+        Some(cut) => commands.get(cut.command),
+        None => commands.last().filter(|last| {
+            last.terminator
+                .is_none_or(|at| tokens[at].span.start() as usize >= inner.len())
+        }),
+    };
+    let at = failing.map_or(inner.len(), |command| command.span.start() as usize);
+    FaultySplit {
+        runs: &inner[..at],
+        rest: &inner[at..],
+        fault: cut.map(|cut| cut.message),
+    }
+}
+
 /// [`first_parse_cut`] over a token stream and grouping the caller already
 /// has.
 ///
@@ -634,9 +675,27 @@ fn offset_of(at: usize) -> u32 {
 
 #[cfg(test)]
 mod tests {
-    use super::{EXTRA_AFTER_CLOSE_QUOTE, ParseCut, first_parse_cut};
+    use super::{EXTRA_AFTER_CLOSE_QUOTE, ParseCut, first_parse_cut, split_at_fault};
     use crate::LexerConfig;
     use tcl_dialect::TclVersion;
+
+    #[test]
+    fn the_commands_before_the_fault_of_an_unclosed_bracket() {
+        let brace = Some("extra characters after close-brace");
+        for (inner, runs, fault) in [
+            ("set a; set \"b]", "set a; ", Some("missing \"")),
+            ("set a; set b", "set a; ", None),
+            ("set a;", "set a;", None),
+            ("set a; # c", "set a; # c", None),
+            ("set a; set {b}c] [set d", "set a; ", brace),
+            ("set \"b]", "", Some("missing \"")),
+            ("", "", None),
+        ] {
+            let found = split_at_fault(inner, LexerConfig::default());
+            assert_eq!((found.runs, found.fault), (runs, fault), "{inner}");
+            assert_eq!([found.runs, found.rest].concat(), inner);
+        }
+    }
 
     #[test]
     fn a_nested_fault_ends_the_frame_at_the_release_selected_byte() {

@@ -170,10 +170,12 @@ pub fn spec() -> CommandSpec {
     CommandSpec {
         name: "socket",
         surface: Some(SpecSurface::ALL_TCL),
+        // NEVER_NUMERIC: a channel name such as `sock5`.
         traits: Traits::BYTE_COMPILED
             | Traits::OPENS_CHANNEL
             | Traits::TAINT_SOURCE
-            | Traits::SAFE_INTERP_HIDDEN,
+            | Traits::SAFE_INTERP_HIDDEN
+            | Traits::NEVER_NUMERIC,
         arity: Arity::at_least(2),
         command_forms: INVOCATION_FORMS,
         return_type: Some(TclType::Channel),

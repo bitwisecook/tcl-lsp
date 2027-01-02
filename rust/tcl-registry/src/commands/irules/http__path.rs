@@ -35,10 +35,12 @@ const SETTER_CONSTRAINTS: &[SetterConstraint] = &[SetterConstraint {
 pub const fn spec() -> CommandSpec {
     CommandSpec {
         name: "HTTP::path",
+        // NEVER_NUMERIC: a path, which starts with `/`.
         traits: Traits::PURE
             .union(Traits::CSE_CANDIDATE)
             .union(Traits::DIAGRAM_ACTION)
-            .union(Traits::UNNORMALISED_HTTP_GETTER),
+            .union(Traits::UNNORMALISED_HTTP_GETTER)
+            .union(Traits::NEVER_NUMERIC),
         surface: Some(SpecSurface::IRULES),
         arity: Arity::at_least(0),
         options: const {

@@ -70,17 +70,16 @@ fn cmd_pwd(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
 }
 
 fn cmd_cd(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
-    let env = vm.host().env();
-    let dir = match args {
-        [] => env.get("HOME").unwrap_or_else(|| "/".to_string()),
-        [d] => d.to_str().to_string(),
+    let name = match args {
+        [] => None,
+        [name] => Some(name.to_str()),
         _ => return err("wrong # args: should be \"cd ?dirName?\""),
     };
-    match env.chdir(&dir) {
+    let host = vm.host_rc();
+    let name = name.as_deref().map(str::as_bytes);
+    match path::change_directory(name, vm.runtime_version(), host.env(), host.filesystem()) {
         Ok(()) => ok(Value::empty()),
-        Err(e) => err(format!(
-            "couldn't change working directory to \"{dir}\": {e}"
-        )),
+        Err(error) => vm.cmd_error(error),
     }
 }
 
@@ -176,11 +175,11 @@ fn file_path_op(vm: &mut Vm, canon: &str, rest: &[Value]) -> Option<Completion<V
             _ => err(format!("wrong # args: should be \"file {canon} name\"")),
         },
         "extension" => match rest {
-            [p] => path_str(path::extension(p.to_str().as_bytes())),
+            [p] => path_str(path::extension(p.to_str().as_bytes(), reading)),
             _ => err("wrong # args: should be \"file extension name\""),
         },
         "rootname" => match rest {
-            [p] => path_str(path::rootname(p.to_str().as_bytes())),
+            [p] => path_str(path::rootname(p.to_str().as_bytes(), reading)),
             _ => err("wrong # args: should be \"file rootname name\""),
         },
         "split" => match rest {
@@ -199,7 +198,7 @@ fn file_path_op(vm: &mut Vm, canon: &str, rest: &[Value]) -> Option<Completion<V
                 let built = if canon == "normalize" {
                     path::normalize(name.as_bytes(), release, host.env(), host.filesystem())
                 } else {
-                    path::translate(name.as_bytes(), release, host.env()).map(Cow::into_owned)
+                    path::native_name(name.as_bytes(), release, host.env())
                 };
                 match built {
                     Ok(built) => path_str(&built),
@@ -233,7 +232,7 @@ fn file_path_op(vm: &mut Vm, canon: &str, rest: &[Value]) -> Option<Completion<V
                 Err(error) => vm.cmd_error(error),
             }
         }
-        "separator" => ok(Value::string("/")),
+        "separator" => ok(Value::string(reading.separator())),
         _ => return None,
     })
 }

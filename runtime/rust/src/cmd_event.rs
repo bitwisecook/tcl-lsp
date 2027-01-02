@@ -33,6 +33,7 @@ use std::time::Duration;
 
 use tcl_cmd_core::event::{self, EventInfo, TimerResult};
 
+use crate::cmd_trace::VariableWatch;
 use crate::interp::{obj_bytes, Code, Interp};
 use crate::obj::TclObj;
 
@@ -127,6 +128,9 @@ fn after_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                 );
             }
             let script = join_args(&argv[2..]);
+            if let &[_, _, word] = argv {
+                interp.keep_folded_lines(word);
+            }
             let id = interp.events_mut().schedule_after(owner, None, script);
             set_after_id(interp, id);
             Code::Ok
@@ -166,6 +170,9 @@ fn after_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                 return delay(interp, ms);
             }
             let script = join_args(&argv[2..]);
+            if let &[_, _, word] = argv {
+                interp.keep_folded_lines(word);
+            }
             let id = interp.events_mut().schedule_after(owner, Some(ms), script);
             set_after_id(interp, id);
             Code::Ok
@@ -177,7 +184,7 @@ fn word(obj: &*mut TclObj) -> String {
     String::from_utf8_lossy(&obj_bytes(*obj)).into_owned()
 }
 
-fn timer_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+pub(crate) fn timer_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     let result = event::timer(
         &mut interp.events_mut(),
         interp.event_owner(),
@@ -236,23 +243,26 @@ fn report_event_info(
     Code::Ok
 }
 
-/// `vwait varName` — run the event loop until `varName` is written (set/unset),
-/// returning when its value changes. Returns immediately (after draining) if no
-/// events remain and the variable never changes (C reports nothing to wait on).
+/// `vwait varName` — run the event loop until the global `varName` is written or
+/// unset. Returns (after draining) if no events remain and the variable was not
+/// touched (C reports nothing to wait on).
 fn vwait_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() != 2 {
         return err(interp, b"wrong # args: should be \"vwait name\"");
     }
-    let var = obj_bytes(argv[1]);
-    let before = read_var_snapshot(interp, &var);
-    loop {
-        // Stop as soon as the watched variable has changed.
-        let now = read_var_snapshot(interp, &var);
-        if now != before {
-            break;
-        }
+    let watch = match interp.watch_variable(&obj_bytes(argv[1])) {
+        Ok(watch) => watch,
+        Err(code) => return code,
+    };
+    let code = wait_for_change(interp, &watch);
+    interp.unwatch_variable(&watch);
+    code
+}
+
+fn wait_for_change(interp: &mut Interp, watch: &VariableWatch) -> Code {
+    while !watch.changed() {
         if interp.ready_event_queue().is_empty() && interp.time_until_limit().is_none() {
-            // Nothing left to service and the variable hasn't changed: C would
+            // Nothing left to service and the variable is untouched: C would
             // report "can't wait … would wait forever"; we return so a missing
             // event source doesn't hang the test runner.
             break;
@@ -290,49 +300,45 @@ fn update_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             return err(interp, &m);
         }
     }
-    // Drain everything ready *now* (does not wait for future timers); for
-    // `idletasks`, only idle handlers.
-    loop {
-        let script = if idletasks {
-            interp.ready_event_queue().pop_idle()
-        } else {
-            interp
-                .ready_event_queue()
-                .pop_ready(interp.host().clock().now_micros())
-        };
-        let Some(script) = script else { break };
-        run_event(interp, script);
-    }
+    while run_round(interp, idletasks) {}
     interp.set_result_bytes(b"");
     Code::Ok
 }
 
-/// Process exactly one event, sleeping until the earliest timer is due if no
-/// event is ready yet. Returns `Ok` even when nothing ran.
+/// Run the callbacks one `Tcl_DoOneEvent` does, sleeping until the earliest
+/// timer is due if none is ready yet. Returns `Ok` even when nothing ran.
 fn process_one(interp: &mut Interp) -> Code {
-    let host = interp.host();
-    let script = interp
-        .ready_event_queue()
-        .pop_ready(host.clock().now_micros());
-    if let Some(script) = script {
-        run_event(interp, script);
+    if run_round(interp, false) {
         return Code::Ok;
     }
-    let wait = interp
-        .ready_event_queue()
-        .next_wait(host.clock().now_micros());
+    let now = interp.host().clock().now_micros();
+    let wait = interp.ready_event_queue().next_wait(now);
     if let Some(wait) = wait.into_iter().chain(interp.time_until_limit()).min() {
         if let Err(error) = event::wait(wait) {
             return interp.report_cmd_error(error);
         }
-        let script = interp
-            .ready_event_queue()
-            .pop_ready(host.clock().now_micros());
-        if let Some(script) = script {
-            run_event(interp, script);
-        }
+        run_round(interp, false);
     }
     Code::Ok
+}
+
+/// Run one round of the callbacks that are ready now, only idle ones if
+/// `idletasks`, and tell whether there was one.
+fn run_round(interp: &mut Interp, idletasks: bool) -> bool {
+    let mut round = if idletasks {
+        EventQueue::idle_round()
+    } else {
+        let now = interp.host().clock().now_micros();
+        interp.ready_event_queue().round(now)
+    };
+    let mut ran = false;
+    loop {
+        let now = interp.host().clock().now_micros();
+        let script = interp.ready_event_queue().next(&mut round, now);
+        let Some(script) = script else { return ran };
+        run_event(interp, script);
+        ran = true;
+    }
 }
 
 fn run_event(
@@ -406,12 +412,6 @@ fn join_args(args: &[*mut TclObj]) -> Vec<u8> {
 /// Set the result to the `after#<id>` token C returns for a scheduled event.
 fn set_after_id(interp: &mut Interp, id: u64) {
     interp.set_result_bytes(event::after_id(id).as_bytes());
-}
-
-/// Read a variable's current `(exists, value)` snapshot for `vwait` change
-/// detection (a missing variable and an empty one are distinguished).
-fn read_var_snapshot(interp: &mut Interp, name: &[u8]) -> Option<Vec<u8>> {
-    interp.var_get(name).map(obj_bytes)
 }
 
 #[cfg(test)]

@@ -64,6 +64,7 @@ Outside the Cargo workspace:
 | `rust/*-wasm`, `rust/tcl-lsp-server-wasi`, `rust/zed-query-check` | Crates named in `[workspace] exclude` — the wasm32 cdylib facades (`tcl-explorer-wasm`, `tcl-spec-studio-wasm`, `tcl-lsp-server-wasm`, `tcl-vm-wasm`), the WASI LSP transport, the tree-sitter grammar gate.  Their generated glue needs `unsafe`, which the workspace `unsafe_code = "forbid"` lint bans; each has its own `make` target. |
 | `samples/` | Sample Tcl, iRules, and BIG-IP configs. |
 | `docs/` | Design docs, KCS notes, references, perf reports. |
+| `packaging/container/` | The recipe of the published container images ([release-inputs.md](release-inputs.md)). |
 | `scripts/` | Build, release, capture, and dev automation (shell). |
 
 ## Decision rules / contracts

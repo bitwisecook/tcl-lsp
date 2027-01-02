@@ -2246,6 +2246,10 @@ mod compiler {
             profile: &'static DialectProfile,
         ) -> Result<Self::Module, CompileError> {
             let src = target.source;
+            let target = ScriptCompileTarget {
+                procedures: tcl_vm::ProcedureCompilation::WithScript,
+                ..target
+            };
             self.inner
                 .compile_script_for_profile(target, profile)
                 .map(|module| self.inject(src, module))

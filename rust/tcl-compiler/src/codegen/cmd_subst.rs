@@ -794,6 +794,18 @@ impl CodegenCtx<'_> {
         site: Option<Span>,
         source: Option<&WordExpr>,
     ) {
+        let place = self.enter_word(arg, braced);
+        self.emit_cmd_subst_arg_there(arg, braced, site, source);
+        self.leave_word(place);
+    }
+
+    fn emit_cmd_subst_arg_there(
+        &mut self,
+        arg: &str,
+        braced: bool,
+        site: Option<Span>,
+        source: Option<&WordExpr>,
+    ) {
         // `parse_cmd_parts` has already removed a braced word's grouping
         // braces, leaving its exact value here. Keep that value on the
         // compiler-owned verbatim literal path: an ordinary PUSH asks the VM
@@ -1037,10 +1049,15 @@ impl CodegenCtx<'_> {
 
     /// Emit one word of a generic command invocation (the command name or an
     /// argument): inline command substitutions, load `$`-variables (scalar,
-    /// `${name}`, `$=`-braced scalar, or `$arr(idx)` array element), keep braced
-    /// words that still hold substitutions wrapped for runtime handling, and
+    /// `${name}`, `$=`-braced scalar, or `$arr(idx)` array element), and
     /// otherwise push the literal (backslash-decoded).
     pub(crate) fn emit_cmd_word(&mut self, word: &str, braced: bool) {
+        let place = self.enter_word(word, braced);
+        self.emit_cmd_word_there(word, braced);
+        self.leave_word(place);
+    }
+
+    fn emit_cmd_word_there(&mut self, word: &str, braced: bool) {
         if !braced && word.contains('\\') && !self.has_unescaped_subst(word) {
             // Decoded here, so the result is this word's value: substituted
             // again, a decoded `\{\}` would lose its braces.
@@ -1073,8 +1090,6 @@ impl CodegenCtx<'_> {
                     self.emit_value(word, true);
                 }
             }
-        } else if braced && (word.contains('$') || word.contains('[')) {
-            self.push_lit(&format!("{{{word}}}"));
         } else if !braced && (word.contains('$') || word.contains('[')) {
             // Interpolated word with an *embedded* (non-leading) substitution
             // — e.g. an array-element reference `be(a:$a)` used as a command

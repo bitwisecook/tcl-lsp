@@ -24,7 +24,7 @@
 //! committed golden/snapshot fixtures.
 
 use std::path::PathBuf;
-use std::process::{Command, Output};
+use std::process::{Command, Output, Stdio};
 
 fn fixtures_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures")
@@ -80,6 +80,82 @@ fn run_tcl_in(current_dir: &std::path::Path, args: &[&str]) -> Output {
         .args(args)
         .output()
         .expect("failed to spawn tcl binary")
+}
+
+#[test]
+fn licences_prints_the_third_party_notices() {
+    let expected = include_bytes!("../../../THIRD-PARTY-NOTICES.txt");
+    assert_eq!(run_tcl(&["licences"]), expected);
+    assert_eq!(run_tcl(&["licenses"]), expected);
+}
+
+#[test]
+fn licences_ends_quietly_when_its_reader_has_enough() {
+    let mut child = tcl()
+        .arg("licences")
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    drop(child.stdout.take());
+    let output = child.wait_with_output().unwrap();
+    assert!(output.status.success(), "{output:?}");
+    assert!(output.stderr.is_empty(), "{output:?}");
+}
+
+#[test]
+fn format_takes_every_option_and_a_comment_outranks_it() {
+    let source = "proc p {} {\nfconfigure stdout -blocking yes\n}\n";
+    let run = |source: &str, options: &[&str]| {
+        let args = [&["format", "--no-colour", "--source", source], options].concat();
+        String::from_utf8(run_tcl(&args)).expect("utf-8")
+    };
+    assert_eq!(
+        run(
+            source,
+            &[
+                "--option",
+                "indentSize=2",
+                "--option",
+                "boolean_form=on/off"
+            ]
+        ),
+        "proc p {} {\n  fconfigure stdout -blocking on\n}\n"
+    );
+    assert_eq!(
+        run(
+            &format!("# tcl-lsp: format indentSize=3\n{source}"),
+            &["--option", "indentSize=2"]
+        ),
+        "# tcl-lsp: format indentSize=3\nproc p {} {\n   fconfigure stdout -blocking true\n}\n"
+    );
+    let refused = tcl()
+        .args(["format", "--source", source, "--option", "indentSize=0"])
+        .output()
+        .expect("failed to spawn tcl binary");
+    assert!(!refused.status.success());
+    assert!(String::from_utf8_lossy(&refused.stderr).contains("a number from 1 to 16"));
+}
+
+#[test]
+fn a_formatting_comment_counts_for_its_own_document() {
+    let first = "# tcl-lsp: format indentSize=2\nproc p {} {\nputs 1\n}\n";
+    let second = "proc q {} {\nputs 2\n}\n";
+    let third = "# tcl-lsp: format indentSize=3\nproc r {} {\nputs 3\n}\n";
+    let out = run_tcl(&[
+        "format",
+        "--no-colour",
+        "--source",
+        first,
+        "--source",
+        second,
+        "--source",
+        third,
+    ]);
+    let out = String::from_utf8(out).expect("utf-8");
+    assert!(out.contains("\n  puts 1\n"), "{out}");
+    assert!(out.contains("\n    puts 2\n"), "{out}");
+    assert!(out.contains("\n   puts 3\n"), "{out}");
 }
 
 #[test]

@@ -32,7 +32,9 @@ use tcl_platform::{
     PipelineCommand, PipelineError, Process, RedirectMode, Stream,
 };
 
-use crate::{NativeEnv, map_io};
+#[cfg(windows)]
+use crate::windows_command;
+use crate::{NativeEnv, map_io, open_file};
 
 /// Runs subprocesses in the host's environment: the process's own, with the
 /// [`NativeEnv`] overrides applied.
@@ -50,7 +52,7 @@ impl Process for NativeProcess {
             RedirectMode::Write => options.write(true).create(true).truncate(true),
             RedirectMode::Append => options.append(true).create(true),
         };
-        options.open(path).map_err(|e| map_io(&e))
+        open_file(&options, path).map_err(|e| map_io(&e))
     }
 
     fn run(&self, pipeline: Pipeline) -> Result<ExecOutput, PipelineError> {
@@ -202,6 +204,10 @@ impl NativeProcess {
             } else {
                 error(stdout, &output)
             };
+            #[cfg(windows)]
+            let command = &self
+                .resolved(command)
+                .ok_or(PipelineError::Command(index, HostError::NotFound))?;
             let child = self
                 .command(command)
                 .stdin(std::mem::replace(&mut input, next))
@@ -214,10 +220,39 @@ impl NativeProcess {
         Ok(reader)
     }
 
+    /// `command` with the file it runs for its name.
+    #[cfg(windows)]
+    fn resolved(&self, command: &PipelineCommand) -> Option<PipelineCommand> {
+        let mut command = command.clone();
+        let name = command.words.first_mut()?;
+        let file = windows_command::program(
+            &native_word(name),
+            self.env.value(OsStr::new("PATH")).as_deref(),
+            self.env.value(OsStr::new("SystemRoot")).as_deref(),
+            self.env
+                .value(OsStr::new("NoDefaultCurrentDirectoryInExePath"))
+                .is_none(),
+        )?;
+        *name = file.to_string_lossy().into_owned().into_bytes();
+        Some(command)
+    }
+
     fn command(&self, command: &PipelineCommand) -> Command {
         let mut words = command.words.iter().map(|word| native_word(word));
         let mut process = Command::new(words.next().unwrap_or_default());
+        #[cfg(not(windows))]
         process.args(words);
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt as _;
+
+            let words: Vec<String> = words
+                .map(|word| word.to_string_lossy().into_owned())
+                .collect();
+            for word in windows_command::quoted(words.iter().map(String::as_str)) {
+                process.raw_arg(word);
+            }
+        }
         for (key, value) in self.env.overrides.borrow().iter() {
             // A NUL cannot reach a child's environment: C's `environ` cuts
             // there, and `Command` would refuse to spawn at all.
@@ -356,7 +391,12 @@ fn child_exit(status: std::process::ExitStatus) -> ChildExit {
     }
 }
 
-#[cfg(not(unix))]
+#[cfg(windows)]
+fn child_exit(status: std::process::ExitStatus) -> ChildExit {
+    windows_command::child_exit(status.code().unwrap_or(-1))
+}
+
+#[cfg(not(any(unix, windows)))]
 fn child_exit(status: std::process::ExitStatus) -> ChildExit {
     ChildExit::Exited(status.code().unwrap_or(-1))
 }

@@ -35,7 +35,7 @@ available to authenticated clients over Streamable HTTP.
 | `diagram` | Control flow diagram data | `source`*, `dialect` |
 | `detect_dialect` | Detect the dialect from source and an optional file name | `source`*, `filename` |
 | `event_order` | Events in firing order | `source`* |
-| `format_source` | Format source code | `source`*, `dialect`, `indent_size`, `indent_style`, `max_line_length` |
+| `format_source` | Format source code | `source`*, `dialect`, `indent_size`, `indent_style`, `max_line_length`, `options` |
 | `optimize` | Optimisation suggestions and rewritten source | `source`*, `dialect`, `profile`, `disable`, `enable` |
 | `compile_wasm` | Compile source to a WebAssembly module | `source`*, `dialect` |
 | `inline_variable` | Inline a single-use variable | `source`*, `line`*, `character`*, `dialect` |

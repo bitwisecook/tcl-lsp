@@ -76,6 +76,21 @@ once the class's mixin slot has been rewritten (`mixin N` replaces the
 generated mixin and `mixin -clear` removes it). `mixin -append` adds after the
 generated mixin, so the check stays on for that class.
 
+## A command of your own with the name of a built-in
+
+A namespace may have its own command, such as `::ws::close`, that takes other
+values. The check leaves it alone where the same file or another file of the
+workspace defines it. On the command line, give `tcl diag` the other file as
+well (`tcl diag main.tcl ws.tcl`), or mark the command with a stub:
+
+```tcl
+# tcl-lsp: stubs-begin
+# tcl-lsp: stub close {sock code}
+# tcl-lsp: stubs-end
+```
+
+The declaration itself then draws W116, once, because it shadows the built-in.
+
 ## How to suppress
 
 Add `# noqa: W127` on the line **above** the offending command.

@@ -167,6 +167,8 @@ cp "$web/dist/assets/monaco-host.js" "$web/dist/assets/monaco-host.css" \
    "$web/dist/assets/native-editor-host.js" "$web/dist/assets/tcl.tmLanguage.json" \
    "$web/dist/assets/onig.wasm" "$dist/assets/"
 
+cp "$here/../../THIRD-PARTY-NOTICES.txt" "$dist/"
+
 echo "==> assembling dist/index.html"
 python3 - \
     "$web/studio.html" "$web/src/studio.css" "$web/dist/studio.js" \

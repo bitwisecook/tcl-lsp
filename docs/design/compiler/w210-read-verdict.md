@@ -132,7 +132,9 @@ the skipped-entry route. Reachable breaks carry their own existence facts.
 A loop that is not proven to run is taken to, as rule 5 takes a CFG loop: a
 place every pass binds is unproven, not missing, on the route that skips it.
 A `break` is taken to end a later pass than the first in the same way, unless a
-literal list gives the loop one pass.
+literal list gives the loop one pass or the first pass may reach the `break`:
+the values of a literal list say so (`FirstPass`), or the condition asks
+only what nothing in the program decides, such as `[clock seconds]` (`is_steady`).
 A condition the literals set before it make false gets no such reading, nor
 does a loop that is a command substitution's own command (`[while {$c} {…}]`).
 An isolated top-level script can omit the normal successor of a direct
@@ -289,6 +291,16 @@ it: `if {$c} {set ::x 1}` leaves `$x` to what `x` itself says.
 Rules 1–7 only silence and 8 decides W213, so their relative order matters
 only at 8: every silencing rule above it also silences W213.
 
+## Two variables that are set together
+
+Before a read reports, `joint_existence.rs` follows the variable together with
+each one that an `info exists` in the function tests: which of the two can
+exist, as a set of four cases per block (#3814). A store or an `unset` moves the
+cases, a guard's edge keeps those with its variable, and a failing command leads
+to all four. The read is silent where its variable exists in every case. It
+reports as before where a link, a computed `unset` or a script may change either
+variable unseen.
+
 ## Reads after a same-frame alias write
 
 The replay of a call's words (`ordered_scripts`) follows the variable links
@@ -303,6 +315,10 @@ or the module may trace a command or a linked variable, its calls are not replay
 straight-line start of a procedure, a constant `if` included, the link facts of `same_frame_links` give
 the state of a linked name before the call. Elsewhere a name an earlier
 statement may have written through a link is `Pending`, and silent.
+
+Those facts also cover the reads before a link (`puts $w; set v 1; upvar 0 v w`)
+and a link to a namespace variable (`upvar #0 g w; unset ::g`, `global`, `variable`), where the module has no
+trace. What holds of a global ends at any call that may run other code (#3677).
 
 ## Errors a script caught
 
@@ -335,6 +351,16 @@ replaces the first one for the globals those scripts write, and for nothing else
 A name is left out where a frame command that cannot be written in place
 mentions it, or where a `namespace eval` script spells it without `::`.
 
+Where the condition is the answer of a `catch` itself and a command that may fail
+stands ahead of the write, `dataflow/failed_catch.rs` gives the name the value
+from before the condition on the branch taken after an error. Only a read that
+either answer leads to sees it, and a write in a loop, of a procedure, or one a
+success may skip too, still counts as made (#3673).
+
+The first write after `trace add variable x write` counts as an `unset` where the
+trace's command surely unsets `x` and only builtins stand between the two
+(`dataflow/write_traces.rs`, #3126).
+
 The control flow takes the writes in the `catch` of a condition to happen. Where
 the command that holds that `catch` does nothing that matters to a read
 (`if {[catch {…}]} {puts bad}`, `Guards::idle_host`), the read that was reported
@@ -353,6 +379,11 @@ reads that need the same commands reduced (`PlainForm::bare_texts`): the number
 of analyses does not grow with the number of scripts. A `regexp` on unknown text
 counts as a write only in the plain script, so names that only such commands
 write are asked of the command as written, too.
+
+In a test, the walk runs the body of `dict with` or `dict update` itself where it
+knows the dictionary (`dictionary_body`): the keys are bound, and a variable that
+`dict update` names for a missing key is unset. A stub with `-frame none` writes
+only the variables it is given (`declared_command`).
 
 ## Bodies that always run
 
@@ -448,6 +479,18 @@ although the script may not set `b`, or may not run; `while` and `foreach` with
 such a body are too. So is `puts $b` in a loop before `if {$i == 2} $s; unset b`,
 and after `if {$n} {catch {unset b}}` with the script behind it. A read that no
 such script can precede keeps its warning: `puts $b; if {$c} $s`.
+
+## Scripts passed to a procedure
+
+`proc t s {eval $s}` runs its argument in its own frame, so `set x 1; t {puts
+$x}` fails (#2551). `script_argument_reads` notes each variable of the call
+that such a braced script reads before it may set it.
+`emit_script_argument_reads` then asks, in the procedure's own read frame,
+whether anything may have set the name where the script runs. Other scripts and
+computed names of the procedure count as they do for its own reads; the runs of
+the argument itself do not. Silent are a name that the procedure's text uses
+other than to read it, a script with a command that may set a name it does not
+spell, and one that calls a procedure which reaches another frame.
 
 ## Inputs the verdict does not compute
 

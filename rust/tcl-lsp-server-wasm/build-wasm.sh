@@ -83,7 +83,7 @@ else
     echo "    note: node not found — skipping wasm growability check"
 fi
 
-cp "$here/worker.js" "$dist/worker.js"
+cp "$here/worker.js" "$here/../../THIRD-PARTY-NOTICES.txt" "$dist/"
 
 echo "==> done:"
 ls -lh "$dist"

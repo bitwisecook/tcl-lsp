@@ -70,11 +70,11 @@ const KNOWN_UNBACKED: &[(&str, &str)] = &[
     ),
     (
         "tcl::zipfs",
-        "ZIP virtual filesystem — no runtime implementation yet; pre-existing gap, unrelated to issue #923",
+        "ZIP virtual filesystem — no runtime implementation yet (#3792)",
     ),
     (
         "zipfs",
-        "ZIP virtual filesystem — no runtime implementation yet; pre-existing gap, unrelated to issue #923",
+        "ZIP virtual filesystem — no runtime implementation yet (#3792)",
     ),
 ];
 

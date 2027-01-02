@@ -42,9 +42,10 @@ authors.workspace = true
 description = "Host-capability seam (Filesystem/Clock/Env/StdIo/Sockets/Process traits + Host aggregate) for Tcl runtimes"
 
 [dependencies]
-# `Clock::local_time_zone`/`time_zone`. Default features: the system zoneinfo
-# on Unix, and the bundled tzdb on Windows and wasm, which have none.
-jiff = "1"
+# `Clock::local_time_zone`/`time_zone`: the system zoneinfo first, and the
+# bundled tzdb for what the system hasn't. Slim images have no zoneinfo at all,
+# and Ubuntu 24.04 leaves out old names like `NZ`.
+jiff = { version = "1", features = ["tzdb-bundle-always"] }
 
 [lints]
 workspace = true

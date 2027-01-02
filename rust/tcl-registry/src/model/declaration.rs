@@ -546,6 +546,26 @@ impl<'a> DocumentCommandSurface<'a> {
             .filter_map(|(name, command)| Some((name, command.plain_call_frame_effect()?)))
     }
 
+    /// The words that name the variables which a call of the declared command
+    /// `name` with `supplied` words writes, when it states that it does nothing
+    /// else to the frame it is called in.
+    #[must_use]
+    pub fn named_writes(&self, name: &str, supplied: usize) -> Option<Vec<usize>> {
+        let declared = self.declaration(name)?;
+        let data = |role: ArgRole| {
+            DeclaredCommand::DATA_ROLES.contains(&role)
+                || matches!(role, ArgRole::VarWrite | ArgRole::VarRead)
+        };
+        (declared.frame_effect == DeclaredFrameEffect::Stated(None)
+            && declared
+                .arguments
+                .iter()
+                .all(|argument| data(argument.role))
+            && DeclaredCommand::INERT_TRAITS.contains(declared.traits)
+            && declared.side_effects.is_empty())
+        .then(|| declared.arg_indices_for_role(ArgRole::VarWrite, supplied))
+    }
+
     /// The document's own declaration of `name`, when it has one — the row
     /// every nearest-wins answer below reads first.
     fn declaration(&self, name: &str) -> Option<&'a DeclaredCommand> {

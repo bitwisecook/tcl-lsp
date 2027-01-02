@@ -25,6 +25,7 @@ use tcl_registry::{
     CallerFrameSelection, CommandRegistry, StateTransition, Traits, VariableAliasTarget,
 };
 
+use super::read_verdict::{ReadFrame, TraceEvidence};
 use crate::cfg::{BlockId, Terminator};
 use crate::compilation_unit::{ExistencePoint, FunctionUnit};
 use crate::expr_ast::expr_text;
@@ -41,8 +42,7 @@ impl ReadFacts {
     pub(super) fn build(
         unit: &FunctionUnit,
         registry: Option<&CommandRegistry>,
-        params: &HashSet<&str>,
-        opaque: &HashSet<String>,
+        frame: &ReadFrame<'_>,
         realm: &crate::realm::CommandBindingRealm,
     ) -> Self {
         let Some(registry) = registry else {
@@ -54,10 +54,27 @@ impl ReadFacts {
         {
             return Self::default();
         }
-        // A straight-line prefix has one sequence of links and stores.
-        // Facts after an opaque operation or where control merges are left
-        // to the ordinary reaching-definition and existence checks.
-        let mut cell_state = Cells::new(params, registry, opaque);
+        let prefix = |observed| Self::of_prefix(unit, registry, frame, realm, observed);
+        // The reads before a link are known once the link is.
+        let linked = prefix(HashSet::new());
+        if linked.names.is_empty() {
+            return linked;
+        }
+        prefix(linked.names)
+    }
+
+    /// A straight-line prefix has one sequence of links and stores. Facts after
+    /// an opaque operation or where control merges are left to the ordinary
+    /// reaching-definition and existence checks.
+    fn of_prefix(
+        unit: &FunctionUnit,
+        registry: &CommandRegistry,
+        frame: &ReadFrame<'_>,
+        realm: &crate::realm::CommandBindingRealm,
+        observed: HashSet<String>,
+    ) -> Self {
+        let mut cell_state = Cells::new(frame, registry);
+        cell_state.observed = observed;
         let mut reads = HashMap::new();
         let mut next = Some(unit.cfg.entry);
         while let Some(id) = next {
@@ -91,24 +108,26 @@ struct Cells<'a> {
     observed: HashSet<String>,
     jim: bool,
     opaque: &'a HashSet<String>,
+    /// The namespace the procedure runs in.
+    namespace: String,
+    /// Whether a trace may set a global again.
+    may_be_traced: bool,
 }
 
 impl<'a> Cells<'a> {
-    fn new(
-        params: &HashSet<&str>,
-        registry: &CommandRegistry,
-        opaque: &'a HashSet<String>,
-    ) -> Self {
+    fn new(frame: &ReadFrame<'a>, registry: &CommandRegistry) -> Self {
         use tcl_dialect::model::Family;
 
         Self {
             aliases: HashMap::new(),
-            existence: params
+            existence: (frame.params)
                 .iter()
                 .map(|&name| (name.to_owned(), Existence::Bound(BindingKind::Scalar)))
                 .collect(),
             observed: HashSet::new(),
-            opaque,
+            opaque: frame.extra_known_defined,
+            namespace: frame.execution_namespace.to_owned(),
+            may_be_traced: frame.trace_evidence == TraceEvidence::Possible,
             jim: registry
                 .own_surface_query()
                 .is_some_and(|query| query.core.iter().any(|(family, _)| family == Family::Jim)),
@@ -127,10 +146,15 @@ impl<'a> Cells<'a> {
 
     fn existence(&self, name: &str) -> Existence {
         self.target(name).map_or(Existence::MayBound, |name| {
-            self.existence
-                .get(name)
-                .copied()
-                .unwrap_or(Existence::Unbound)
+            let fact = self.existence.get(name).copied();
+            let fact = fact.unwrap_or(Existence::Unbound);
+            let known = self.existence.contains_key(name) && fact != Existence::MayBound;
+            // Anything may have bound a global.
+            if name.starts_with("::") && !known {
+                Existence::Pending
+            } else {
+                fact
+            }
         })
     }
 
@@ -285,8 +309,17 @@ impl<'a> Cells<'a> {
                 let StateTransition::VariableCellAlias(alias) = &fact.transition else {
                     return None;
                 };
-                let (local, target) = exact_link(alias, registry)?;
-                self.bind(local, target)?;
+                match exact_link(alias, registry) {
+                    Some((local, target)) => self.bind(local, target)?,
+                    None if self.may_be_traced => return None,
+                    None => {
+                        let (local, target) = self.global_link(alias, registry)?;
+                        self.bind(local, &target)?;
+                        if alias.writes_value {
+                            self.write(local, Existence::Bound(BindingKind::Scalar))?;
+                        }
+                    }
+                }
             }
         } else if traits.contains(Traits::DESTROYS_VARIABLE) {
             for index in registry.arg_indices_for_role(head, &args, tcl_registry::ArgRole::VarWrite)
@@ -308,8 +341,45 @@ impl<'a> Cells<'a> {
                 };
                 self.write(name, fact)?;
             }
+            if !traits.contains(Traits::PURE) {
+                // It may run code that writes a global.
+                self.existence.retain(|name, _| !name.starts_with("::"));
+            }
         }
         Some(())
+    }
+}
+
+impl Cells<'_> {
+    /// The local and the namespace variable that `global name`, `variable name`
+    /// or `upvar #0 name local` links.
+    fn global_link<'a>(
+        &self,
+        alias: &'a tcl_registry::VariableCellAliasTransition,
+        registry: &CommandRegistry,
+    ) -> Option<(&'a str, String)> {
+        let (namespace, variable) = match &alias.target {
+            VariableAliasTarget::CallerSelectedFrame {
+                frame: CallerFrameSelection::Explicit(level),
+                variable,
+            } if FrameLevel::parse_in(level.literal()?, registry)? == FrameLevel::Absolute(0) => {
+                ("::", variable)
+            }
+            VariableAliasTarget::Global { variable } => ("::", variable),
+            VariableAliasTarget::CurrentNamespace { variable } => (&*self.namespace, variable),
+            _ => return None,
+        };
+        let local = alias.local.literal()?;
+        let target = variable.literal()?;
+        let target = if namespace == "::" {
+            crate::naming::root_variable_spelling(target)
+        } else {
+            target
+        };
+        let base = split_element_ref(target).map_or(target, |(base, _)| base);
+        let separator = if namespace == "::" { "" } else { "::" };
+        (local_name(local) && local_name(base))
+            .then(|| (local, format!("{namespace}{separator}{target}")))
     }
 }
 

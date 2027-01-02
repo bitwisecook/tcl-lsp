@@ -107,7 +107,7 @@ fn time_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     let start = interp.host().clock().now_micros();
     let mut i = count;
     while i > 0 {
-        let code = crate::cmd_coro::without_yield(|| interp.eval_body(&script));
+        let code = crate::cmd_coro::without_yield(|| interp.eval_body_apart(argv[1], &script));
         if code != Code::Ok {
             interp.clear_error_logged();
             return code;
@@ -171,7 +171,9 @@ fn timerate_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     let measured = run(
         &request,
         || host.clock().now_micros(),
-        || match crate::cmd_coro::without_yield(|| interp.eval_body(script)) {
+        || match crate::cmd_coro::without_yield(|| {
+            interp.eval_body_apart(words[request.script], script)
+        }) {
             Code::Ok | Code::Continue => Ok(Iteration::Done),
             Code::Break => Ok(Iteration::Break),
             other => {
@@ -357,10 +359,10 @@ fn for_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     let (init, cond, next, body) = (argv[1], argv[2], argv[3], argv[4]);
     // `TclCompileForCmd` compiles a substituted start with the command
     // beside literal clauses (`INST_EVAL_STK`), the value with it.
-    if interp
+    let evaluates_start = interp
         .compiled_words(argv)
-        .is_some_and(|literal| !literal[1] && literal[2..].iter().all(|&word| word))
-    {
+        .is_some_and(|literal| !literal[1] && literal[2..].iter().all(|&word| word));
+    if evaluates_start {
         crate::list::read_as_other_type(init);
     }
     // `start`/`next` are scripts too — run them through `eval_control_body` so a
@@ -372,6 +374,8 @@ fn for_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             // `("for" initial command)` (no line) — interpreted `Tcl_ForObjCmd`.
             if !compiled {
                 interp.append_frame_noline(b"\"for\" initial command");
+            } else if evaluates_start {
+                interp.clear_error_logged();
             }
             return Code::Error;
         }

@@ -1,0 +1,4 @@
+# system	case	reason
+windows	hard-link-count	the host interface reads no count of links on Windows
+macos	volumes	tclvm has no //zipfs:/ volume
+macos	attributes-type-short	C Tcl garbles a type with a non-ASCII character behind the first

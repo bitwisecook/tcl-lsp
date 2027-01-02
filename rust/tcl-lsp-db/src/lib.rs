@@ -3502,6 +3502,7 @@ pub fn function_optimisations<'db>(
         // it is never a trace/mutation recovery artefact.
         plain_command_dispatch: false,
         computed_definitions: tcl_compiler::ir::ComputedDefinitions::default(),
+        structure_names: tcl_compiler::ir::StructureNames::default(),
         top_level_evaluation: tcl_compiler::ir::CommandEvaluation::Compiled,
         top_level: tcl_compiler::ir::Script::new(),
         procedures: HashMap::from([(qname.clone(), proc)]),
@@ -3529,8 +3530,7 @@ pub fn function_optimisations<'db>(
         stated_variable_traces: tcl_compiler::ir::StatedVariableTraces::default(),
         deferred_writes: tcl_compiler::ir::DeferredWrites::default(),
         reference_bodies: tcl_compiler::ir::ReferenceBodies::default(),
-        declared_frame_effects: std::collections::BTreeMap::new(),
-        source_binding_files: Arc::default(),
+        ..tcl_compiler::ir::Module::default()
     };
     let empty_cfg = tcl_compiler::cfg::Function::new("::", "entry");
     let top_fu = FunctionUnit::build(
@@ -3542,14 +3542,13 @@ pub fn function_optimisations<'db>(
             tcl_lsp_core::environment_for_dialect(&dialect).grammar(),
         ),
     );
-    let cfg_procs = HashMap::from([(qname.clone(), fu.cfg.clone())]);
     let fu_procs = HashMap::from([(qname.clone(), (*fu).clone())]);
     let cu = CompilationUnit {
         source: body_source,
         ir_module,
         cfg_module: tcl_compiler::cfg::CfgModule {
             top_level: empty_cfg,
-            procedures: cfg_procs,
+            procedures: HashMap::from([(qname.clone(), fu.cfg.clone())]),
         },
         // This per-procedure memo path is entered only after the whole-unit
         // solver proves there are no command mutations.
@@ -3803,7 +3802,9 @@ fn top_level_only_unit(
             dialect: cu.ir_module.dialect.clone(),
             plain_command_dispatch: cu.ir_module.plain_command_dispatch,
             computed_definitions: cu.ir_module.computed_definitions,
+            structure_names: cu.ir_module.structure_names,
             top_level_evaluation: cu.ir_module.top_level_evaluation,
+            procedure_compilation: cu.ir_module.procedure_compilation,
             top_level: cu.ir_module.top_level.clone(),
             procedures: HashMap::new(),
             methods: HashMap::new(),

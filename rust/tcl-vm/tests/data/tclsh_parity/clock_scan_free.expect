@@ -1,0 +1,974 @@
+==== 8.4 file ====
+clock scan {} -base 1000000000 -gmt 1: 999993600
+clock scan 3692 -base 1000000000 -gmt 1: error: unable to convert date-time string "3692"
+clock scan 1560 -base 1000000000 -gmt 1: error: unable to convert date-time string "1560"
+clock scan 12 -base 1000000000 -gmt 1: 1000036800
+clock scan 2460 -base 1000000000 -gmt 1: error: unable to convert date-time string "2460"
+clock scan 1:61 -base 1000000000 -gmt 1: error: unable to convert date-time string "1:61"
+clock scan 24:00 -base 1000000000 -gmt 1: error: unable to convert date-time string "24:00"
+clock scan {13:00 pm} -base 1000000000 -gmt 1: error: unable to convert date-time string "13:00 pm"
+clock scan {10 p.m.} -base 1000000000 -gmt 1: 1000072800
+clock scan {10 a.m} -base 1000000000 -gmt 1: error: unable to convert date-time string "10 a.m"
+clock scan {june 8573} -base 1000000000 -gmt 1: error: unable to convert date-time string "june 8573"
+clock scan {Jan 2024} -base 1000000000 -gmt 1: error: unable to convert date-time string "Jan 2024"
+clock scan {august 32} -base 1000000000 -gmt 1: error: unable to convert date-time string "august 32"
+clock scan {feb 30 2001} -base 1000000000 -gmt 1: error: unable to convert date-time string "feb 30 2001"
+clock scan 13/45/2001 -base 1000000000 -gmt 1: error: unable to convert date-time string "13/45/2001"
+clock scan {5 sept. 2001} -base 1000000000 -gmt 1: error: unable to convert date-time string "5 sept. 2001"
+clock scan {1 jan 38} -base 1000000000 -gmt 1: error: unable to convert date-time string "1 jan 38"
+clock scan {1 jan 39} -base 1000000000 -gmt 1: error: unable to convert date-time string "1 jan 39"
+clock scan {1 jan 69} -base 1000000000 -gmt 1: -31536000
+clock scan {july 4 4:05 99} -base 1000000000 -gmt 1: 931061100
+clock scan {1 jan 2 feb} -base 1000000000 -gmt 1: error: unable to convert date-time string "1 jan 2 feb"
+clock scan {12:30 -0500} -base 1000000000 -gmt 1: 1000056600
+clock scan 12:30-0500 -base 1000000000 -gmt 1: 1000056600
+clock scan 12:30:15-0500 -base 1000000000 -gmt 1: 1000056615
+clock scan +5 -base 1000000000 -gmt 1: error: unable to convert date-time string "+5"
+clock scan {-5 days} -base 1000000000 -gmt 1: 999568000
+clock scan {-5071084 second} -base 1000000000 -gmt 1: error: unable to convert date-time string "-5071084 second"
+clock scan {2000-01-01 gmt} -base 1000000000 -gmt 1: 946684800
+clock scan 2000-01-01T12:30:40 -base 1000000000 -gmt 1: 946704640
+clock scan {20000101 123040} -base 1000000000 -gmt 1: 946729840
+clock scan 20000101T12:30:40 -base 1000000000 -gmt 1: 946729840
+clock scan 20000101mst12:30:40 -base 1000000000 -gmt 1: error: unable to convert date-time string "20000101mst12:30:40"
+clock scan {20000101 a 123040} -base 1000000000 -gmt 1: error: unable to convert date-time string "20000101 a 123040"
+clock scan {stardate 78245.5} -base 1000000000 -gmt 1: 1711800000
+clock scan epoch -base 1000000000 -gmt 1: 0
+clock scan now -base 1000000000 -gmt 1: 1000000000
+clock scan today -base 1000000000 -gmt 1: 1000000000
+clock scan {tomorrow 5 pm} -base 1000000000 -gmt 1: 1000141200
+clock scan {2 tomorrow} -base 1000000000 -gmt 1: 1000172800
+clock scan noon -base 1000000000 -gmt 1: error: unable to convert date-time string "noon"
+clock scan last -base 1000000000 -gmt 1: error: unable to convert date-time string "last"
+clock scan {100 last} -base 1000000000 -gmt 1: error: unable to convert date-time string "100 last"
+clock scan {5 pm last} -base 1000000000 -gmt 1: error: unable to convert date-time string "5 pm last"
+clock scan {12 this week} -base 1000000000 -gmt 1: error: unable to convert date-time string "12 this week"
+clock scan {last friday} -base 1000000000 -gmt 1: 999820800
+clock scan {next friday} -base 1000000000 -gmt 1: 1001030400
+clock scan {+2 tuesday} -base 1000000000 -gmt 1: 1000771200
+clock scan {-2 tuesday} -base 1000000000 -gmt 1: 998956800
+clock scan tuesday, -base 1000000000 -gmt 1: 1000166400
+clock scan {next march} -base 1000000000 -gmt 1: 1014940800
+clock scan {next 3 march} -base 1000000000 -gmt 1: 1078099200
+clock scan {last march} -base 1000000000 -gmt 1: error: unable to convert date-time string "last march"
+clock scan {1 year 2 days ago 3 hours} -base 1000000000 -gmt 1: 968302000
+clock scan {3000000 hours} -base 1000000000 -gmt 1: error: unable to convert date-time string "3000000 hours"
+clock scan {12 fortnights ago} -base 1000000000 -gmt 1: 985484800
+clock scan {10:00 11:00} -base 1000000000 -gmt 1: error: unable to convert date-time string "10:00 11:00"
+clock scan {est gmt} -base 1000000000 -gmt 1: error: unable to convert date-time string "est gmt"
+clock scan {mon tue} -base 1000000000 -gmt 1: error: unable to convert date-time string "mon tue"
+clock scan {next may next june} -base 1000000000 -gmt 1: error: unable to convert date-time string "next may next june"
+clock scan {est dst} -base 1000000000 -gmt 1: 999993600
+clock scan {edt dst} -base 1000000000 -gmt 1: error: unable to convert date-time string "edt dst"
+clock scan {17 s} -base 1000000000 -gmt 1: error: unable to convert date-time string "17 s"
+clock scan {17 s 3} -base 1000000000 -gmt 1: error: unable to convert date-time string "17 s 3"
+clock scan {17 nst} -base 1000000000 -gmt 1: 1000067400
+clock scan {17 akst} -base 1000000000 -gmt 1: error: unable to convert date-time string "17 akst"
+clock scan {17 cadt} -base 1000000000 -gmt 1: 1000017000
+clock scan {17 x} -base 1000000000 -gmt 1: 1000015200
+clock scan {17 e.s.t.} -base 1000000000 -gmt 1: 1000072800
+clock scan {(half (done) 10:00} -base 1000000000 -gmt 1: 999993600
+clock scan {(a (b)) 10:00 } -base 1000000000 -gmt 1: 1000029600
+clock scan 12:30é5 -base 1000000000 -gmt 1: 1000038600
+clock scan {10:00 , 5} -base 1000000000 -gmt 1: error: unable to convert date-time string "10:00 , 5"
+clock scan {99999 hours 99999 hours 99999 hours 99999 hours 99999 hours 99999 hours
+        99999 hours 99999 hours 99999 hours 99999 hours 99999 hours 99999 hours} -base 1000000000 -gmt 1: 5319956800
+clock scan {} -base 1000000000: 999921600
+clock scan 3:30 -base 1000000000: 999934200
+clock scan {1 month} -base 1000000000: 1002592000
+clock scan {6 months} -base 1000000000: 1015642000
+clock scan {30 weeks} -base 1000000000: 1018147600
+clock scan {next sunday} -base 1000000000: 1000612800
+clock scan {last october} -base 1000000000: error: unable to convert date-time string "last october"
+clock scan {next march} -base 1000000000: 1014958800
+clock scan {2001-04-01 2:30} -base 1000000000: 986106600
+clock scan {12:30 pst} -base 1000000000: 999981000
+clock scan {1 month pst} -base 1000000000: 1002678400
+clock scan {29 feb 2000 1 year} -base 1000000000: 983336400
+clock scan {31 aug 2001 1 month} -base 1000000000: 1001822400
+clock scan {1 day 00:30} -base 1000000000: 1000009800
+==== 8.4 stdin ====
+clock scan {} -base 1000000000 -gmt 1: 999993600
+clock scan 3692 -base 1000000000 -gmt 1: error: unable to convert date-time string "3692"
+clock scan 1560 -base 1000000000 -gmt 1: error: unable to convert date-time string "1560"
+clock scan 12 -base 1000000000 -gmt 1: 1000036800
+clock scan 2460 -base 1000000000 -gmt 1: error: unable to convert date-time string "2460"
+clock scan 1:61 -base 1000000000 -gmt 1: error: unable to convert date-time string "1:61"
+clock scan 24:00 -base 1000000000 -gmt 1: error: unable to convert date-time string "24:00"
+clock scan {13:00 pm} -base 1000000000 -gmt 1: error: unable to convert date-time string "13:00 pm"
+clock scan {10 p.m.} -base 1000000000 -gmt 1: 1000072800
+clock scan {10 a.m} -base 1000000000 -gmt 1: error: unable to convert date-time string "10 a.m"
+clock scan {june 8573} -base 1000000000 -gmt 1: error: unable to convert date-time string "june 8573"
+clock scan {Jan 2024} -base 1000000000 -gmt 1: error: unable to convert date-time string "Jan 2024"
+clock scan {august 32} -base 1000000000 -gmt 1: error: unable to convert date-time string "august 32"
+clock scan {feb 30 2001} -base 1000000000 -gmt 1: error: unable to convert date-time string "feb 30 2001"
+clock scan 13/45/2001 -base 1000000000 -gmt 1: error: unable to convert date-time string "13/45/2001"
+clock scan {5 sept. 2001} -base 1000000000 -gmt 1: error: unable to convert date-time string "5 sept. 2001"
+clock scan {1 jan 38} -base 1000000000 -gmt 1: error: unable to convert date-time string "1 jan 38"
+clock scan {1 jan 39} -base 1000000000 -gmt 1: error: unable to convert date-time string "1 jan 39"
+clock scan {1 jan 69} -base 1000000000 -gmt 1: -31536000
+clock scan {july 4 4:05 99} -base 1000000000 -gmt 1: 931061100
+clock scan {1 jan 2 feb} -base 1000000000 -gmt 1: error: unable to convert date-time string "1 jan 2 feb"
+clock scan {12:30 -0500} -base 1000000000 -gmt 1: 1000056600
+clock scan 12:30-0500 -base 1000000000 -gmt 1: 1000056600
+clock scan 12:30:15-0500 -base 1000000000 -gmt 1: 1000056615
+clock scan +5 -base 1000000000 -gmt 1: error: unable to convert date-time string "+5"
+clock scan {-5 days} -base 1000000000 -gmt 1: 999568000
+clock scan {-5071084 second} -base 1000000000 -gmt 1: error: unable to convert date-time string "-5071084 second"
+clock scan {2000-01-01 gmt} -base 1000000000 -gmt 1: 946684800
+clock scan 2000-01-01T12:30:40 -base 1000000000 -gmt 1: 946704640
+clock scan {20000101 123040} -base 1000000000 -gmt 1: 946729840
+clock scan 20000101T12:30:40 -base 1000000000 -gmt 1: 946729840
+clock scan 20000101mst12:30:40 -base 1000000000 -gmt 1: error: unable to convert date-time string "20000101mst12:30:40"
+clock scan {20000101 a 123040} -base 1000000000 -gmt 1: error: unable to convert date-time string "20000101 a 123040"
+clock scan {stardate 78245.5} -base 1000000000 -gmt 1: 1711800000
+clock scan epoch -base 1000000000 -gmt 1: 0
+clock scan now -base 1000000000 -gmt 1: 1000000000
+clock scan today -base 1000000000 -gmt 1: 1000000000
+clock scan {tomorrow 5 pm} -base 1000000000 -gmt 1: 1000141200
+clock scan {2 tomorrow} -base 1000000000 -gmt 1: 1000172800
+clock scan noon -base 1000000000 -gmt 1: error: unable to convert date-time string "noon"
+clock scan last -base 1000000000 -gmt 1: error: unable to convert date-time string "last"
+clock scan {100 last} -base 1000000000 -gmt 1: error: unable to convert date-time string "100 last"
+clock scan {5 pm last} -base 1000000000 -gmt 1: error: unable to convert date-time string "5 pm last"
+clock scan {12 this week} -base 1000000000 -gmt 1: error: unable to convert date-time string "12 this week"
+clock scan {last friday} -base 1000000000 -gmt 1: 999820800
+clock scan {next friday} -base 1000000000 -gmt 1: 1001030400
+clock scan {+2 tuesday} -base 1000000000 -gmt 1: 1000771200
+clock scan {-2 tuesday} -base 1000000000 -gmt 1: 998956800
+clock scan tuesday, -base 1000000000 -gmt 1: 1000166400
+clock scan {next march} -base 1000000000 -gmt 1: 1014940800
+clock scan {next 3 march} -base 1000000000 -gmt 1: 1078099200
+clock scan {last march} -base 1000000000 -gmt 1: error: unable to convert date-time string "last march"
+clock scan {1 year 2 days ago 3 hours} -base 1000000000 -gmt 1: 968302000
+clock scan {3000000 hours} -base 1000000000 -gmt 1: error: unable to convert date-time string "3000000 hours"
+clock scan {12 fortnights ago} -base 1000000000 -gmt 1: 985484800
+clock scan {10:00 11:00} -base 1000000000 -gmt 1: error: unable to convert date-time string "10:00 11:00"
+clock scan {est gmt} -base 1000000000 -gmt 1: error: unable to convert date-time string "est gmt"
+clock scan {mon tue} -base 1000000000 -gmt 1: error: unable to convert date-time string "mon tue"
+clock scan {next may next june} -base 1000000000 -gmt 1: error: unable to convert date-time string "next may next june"
+clock scan {est dst} -base 1000000000 -gmt 1: 999993600
+clock scan {edt dst} -base 1000000000 -gmt 1: error: unable to convert date-time string "edt dst"
+clock scan {17 s} -base 1000000000 -gmt 1: error: unable to convert date-time string "17 s"
+clock scan {17 s 3} -base 1000000000 -gmt 1: error: unable to convert date-time string "17 s 3"
+clock scan {17 nst} -base 1000000000 -gmt 1: 1000067400
+clock scan {17 akst} -base 1000000000 -gmt 1: error: unable to convert date-time string "17 akst"
+clock scan {17 cadt} -base 1000000000 -gmt 1: 1000017000
+clock scan {17 x} -base 1000000000 -gmt 1: 1000015200
+clock scan {17 e.s.t.} -base 1000000000 -gmt 1: 1000072800
+clock scan {(half (done) 10:00} -base 1000000000 -gmt 1: 999993600
+clock scan {(a (b)) 10:00 } -base 1000000000 -gmt 1: 1000029600
+clock scan 12:30é5 -base 1000000000 -gmt 1: 1000038600
+clock scan {10:00 , 5} -base 1000000000 -gmt 1: error: unable to convert date-time string "10:00 , 5"
+clock scan {99999 hours 99999 hours 99999 hours 99999 hours 99999 hours 99999 hours
+        99999 hours 99999 hours 99999 hours 99999 hours 99999 hours 99999 hours} -base 1000000000 -gmt 1: 5319956800
+clock scan {} -base 1000000000: 999921600
+clock scan 3:30 -base 1000000000: 999934200
+clock scan {1 month} -base 1000000000: 1002592000
+clock scan {6 months} -base 1000000000: 1015642000
+clock scan {30 weeks} -base 1000000000: 1018147600
+clock scan {next sunday} -base 1000000000: 1000612800
+clock scan {last october} -base 1000000000: error: unable to convert date-time string "last october"
+clock scan {next march} -base 1000000000: 1014958800
+clock scan {2001-04-01 2:30} -base 1000000000: 986106600
+clock scan {12:30 pst} -base 1000000000: 999981000
+clock scan {1 month pst} -base 1000000000: 1002678400
+clock scan {29 feb 2000 1 year} -base 1000000000: 983336400
+clock scan {31 aug 2001 1 month} -base 1000000000: 1001822400
+clock scan {1 day 00:30} -base 1000000000: 1000009800
+==== 8.5 file ====
+clock scan {} -base 1000000000 -gmt 1: 1000000000
+clock scan 3692 -base 1000000000 -gmt 1: 999993599
+clock scan 1560 -base 1000000000 -gmt 1: 999993599
+clock scan 12 -base 1000000000 -gmt 1: 1000036800
+clock scan 2460 -base 1000000000 -gmt 1: 999993599
+clock scan 1:61 -base 1000000000 -gmt 1: 999993599
+clock scan 24:00 -base 1000000000 -gmt 1: 999993599
+clock scan {13:00 pm} -base 1000000000 -gmt 1: 999993599
+clock scan {10 p.m.} -base 1000000000 -gmt 1: 1000072800
+clock scan {10 a.m} -base 1000000000 -gmt 1: error: unable to convert date-time string "10 a.m": syntax error (characters 2-5)
+clock scan {june 8573} -base 1000000000 -gmt 1: 1731974400
+clock scan {Jan 2024} -base 1000000000 -gmt 1: 1153094400
+clock scan {august 32} -base 1000000000 -gmt 1: 999302400
+clock scan {feb 30 2001} -base 1000000000 -gmt 1: 983563260
+clock scan 13/45/2001 -base 1000000000 -gmt 1: 1013644800
+clock scan {5 sept. 2001} -base 1000000000 -gmt 1: error: unable to convert date-time string "5 sept. 2001": syntax error (characters 1-6)
+clock scan {1 jan 38} -base 1000000000 -gmt 1: 2145916800
+clock scan {1 jan 39} -base 1000000000 -gmt 1: -978307200
+clock scan {1 jan 69} -base 1000000000 -gmt 1: -31536000
+clock scan {july 4 4:05 99} -base 1000000000 -gmt 1: 931061100
+clock scan {1 jan 2 feb} -base 1000000000 -gmt 1: error: unable to convert date-time string "1 jan 2 feb": syntax error (characters 11-11)
+clock scan {12:30 -0500} -base 1000000000 -gmt 1: 1000056600
+clock scan 12:30-0500 -base 1000000000 -gmt 1: 1000056600
+clock scan 12:30:15-0500 -base 1000000000 -gmt 1: 1000056615
+clock scan +5 -base 1000000000 -gmt 1: error: unable to convert date-time string "+5": syntax error (characters 2-2)
+clock scan {-5 days} -base 1000000000 -gmt 1: 999561600
+clock scan {-5071084 second} -base 1000000000 -gmt 1: error: unable to convert date-time string "-5071084 second": syntax error (characters 1-7)
+clock scan {2000-01-01 gmt} -base 1000000000 -gmt 1: 946684800
+clock scan 2000-01-01T12:30:40 -base 1000000000 -gmt 1: 946755040
+clock scan {20000101 123040} -base 1000000000 -gmt 1: 946729840
+clock scan 20000101T12:30:40 -base 1000000000 -gmt 1: 946729840
+clock scan 20000101mst12:30:40 -base 1000000000 -gmt 1: 946729840
+clock scan {20000101 a 123040} -base 1000000000 -gmt 1: error: unable to convert date-time string "20000101 a 123040": 
+clock scan {stardate 78245.5} -base 1000000000 -gmt 1: 1711800000
+clock scan epoch -base 1000000000 -gmt 1: 0
+clock scan now -base 1000000000 -gmt 1: 1000000000
+clock scan today -base 1000000000 -gmt 1: 1000000000
+clock scan {tomorrow 5 pm} -base 1000000000 -gmt 1: 1000141200
+clock scan {2 tomorrow} -base 1000000000 -gmt 1: 1000166400
+clock scan noon -base 1000000000 -gmt 1: error: unable to convert date-time string "noon": syntax error (characters 0-3)
+clock scan last -base 1000000000 -gmt 1: 999993599
+clock scan {100 last} -base 1000000000 -gmt 1: error: unable to convert date-time string "100 last": more than one time of day in string
+clock scan {5 pm last} -base 1000000000 -gmt 1: error: unable to convert date-time string "5 pm last": more than one time of day in string
+clock scan {12 this week} -base 1000000000 -gmt 1: error: unable to convert date-time string "12 this week": syntax error (characters 2-6)
+clock scan {last friday} -base 1000000000 -gmt 1: 999820800
+clock scan {next friday} -base 1000000000 -gmt 1: 1001030400
+clock scan {+2 tuesday} -base 1000000000 -gmt 1: 1000771200
+clock scan {-2 tuesday} -base 1000000000 -gmt 1: 998956800
+clock scan tuesday, -base 1000000000 -gmt 1: 1000166400
+clock scan {next march} -base 1000000000 -gmt 1: 1015632000
+clock scan {next 3 march} -base 1000000000 -gmt 1: 1078790400
+clock scan {last march} -base 1000000000 -gmt 1: 983232000
+clock scan {1 year 2 days ago 3 hours} -base 1000000000 -gmt 1: 968295600
+clock scan {3000000 hours} -base 1000000000 -gmt 1: -52702873200
+clock scan {12 fortnights ago} -base 1000000000 -gmt 1: 985478400
+clock scan {10:00 11:00} -base 1000000000 -gmt 1: error: unable to convert date-time string "10:00 11:00": more than one time of day in string
+clock scan {est gmt} -base 1000000000 -gmt 1: error: unable to convert date-time string "est gmt": more than one time zone in string
+clock scan {mon tue} -base 1000000000 -gmt 1: error: unable to convert date-time string "mon tue": more than one weekday in string
+clock scan {next may next june} -base 1000000000 -gmt 1: error: unable to convert date-time string "next may next june": more than one ordinal month in string
+clock scan {est dst} -base 1000000000 -gmt 1: 1000014400
+clock scan {edt dst} -base 1000000000 -gmt 1: error: unable to convert date-time string "edt dst": syntax error (characters 3-6)
+clock scan {17 s} -base 1000000000 -gmt 1: 1000076400
+clock scan {17 s 3} -base 1000000000 -gmt 1: error: unable to convert date-time string "17 s 3": more than one time of day in string
+clock scan {17 nst} -base 1000000000 -gmt 1: 1000067400
+clock scan {17 akst} -base 1000000000 -gmt 1: error: unable to convert date-time string "17 akst": syntax error (characters 2-6)
+clock scan {17 cadt} -base 1000000000 -gmt 1: 1000017000
+clock scan {17 x} -base 1000000000 -gmt 1: 1000094400
+clock scan {17 e.s.t.} -base 1000000000 -gmt 1: 1000072800
+clock scan {(half (done) 10:00} -base 1000000000 -gmt 1: 1000000000
+clock scan {(a (b)) 10:00 } -base 1000000000 -gmt 1: 1000029600
+clock scan 12:30é5 -base 1000000000 -gmt 1: 1000038600
+clock scan {10:00 , 5} -base 1000000000 -gmt 1: error: unable to convert date-time string "10:00 , 5": syntax error (characters 5-6)
+clock scan {99999 hours 99999 hours 99999 hours 99999 hours 99999 hours 99999 hours
+        99999 hours 99999 hours 99999 hours 99999 hours 99999 hours 99999 hours} -base 1000000000 -gmt 1: 1024989504
+clock scan {} -base 1000000000: 1000000000
+clock scan 3:30 -base 1000000000: 999934200
+clock scan {1 month} -base 1000000000: 1002513600
+clock scan {6 months} -base 1000000000: 1015563600
+clock scan {30 weeks} -base 1000000000: 1018069200
+clock scan {next sunday} -base 1000000000: 1000612800
+clock scan {last october} -base 1000000000: 1001736000
+clock scan {next march} -base 1000000000: 1015563600
+clock scan {2001-04-01 2:30} -base 1000000000: 986110200
+clock scan {12:30 pst} -base 1000000000: 999981000
+clock scan {1 month pst} -base 1000000000: 1002528000
+clock scan {29 feb 2000 1 year} -base 1000000000: 983336400
+clock scan {31 aug 2001 1 month} -base 1000000000: 1001822400
+clock scan {1 day 00:30} -base 1000000000: 1000009800
+clock scan {next January} -base -12219292800 -gmt 1: -12211344000
+clock scan {00 last month} -base -12219292800 -gmt 1: -12221020800
+clock scan {yesterday 10/18} -base -12219292800 -gmt 1: -12218256000
+clock scan {3 353 years ago +5 weeks} -base 1000000000 -gmt 1: -10136534220
+clock scan {1 year} -base -70000000000 -gmt 1: -70031606400
+clock scan {july 4} -base -70000000000 -gmt 1: -54262051200
+clock add 1706659200 1 month -gmt 1: 1709164800
+clock add 4190083911 -2313 years -gmt 1: -68801413689
+clock add 1000000000 -5000 months -gmt 1: -12148697600
+clock add -12219292800 -1 day -gmt 1: -12219379200
+clock add -12218256000 0 months -gmt 1: -12218256000
+clock add -70000000000 1 year -gmt 1: -70031536000
+clock add 0 4294967295 days -gmt 1: 371085174288000
+clock add 0 4294967296 days -gmt 1: error: bad switch "4294967296", must be -gmt, -locale or -timezone
+clock add 0 -4294967296 seconds -gmt 1: error: bad switch "-4294967296", must be -gmt, -locale or -timezone
+==== 8.5 stdin ====
+clock scan {} -base 1000000000 -gmt 1: 1000000000
+clock scan 3692 -base 1000000000 -gmt 1: 999993599
+clock scan 1560 -base 1000000000 -gmt 1: 999993599
+clock scan 12 -base 1000000000 -gmt 1: 1000036800
+clock scan 2460 -base 1000000000 -gmt 1: 999993599
+clock scan 1:61 -base 1000000000 -gmt 1: 999993599
+clock scan 24:00 -base 1000000000 -gmt 1: 999993599
+clock scan {13:00 pm} -base 1000000000 -gmt 1: 999993599
+clock scan {10 p.m.} -base 1000000000 -gmt 1: 1000072800
+clock scan {10 a.m} -base 1000000000 -gmt 1: error: unable to convert date-time string "10 a.m": syntax error (characters 2-5)
+clock scan {june 8573} -base 1000000000 -gmt 1: 1731974400
+clock scan {Jan 2024} -base 1000000000 -gmt 1: 1153094400
+clock scan {august 32} -base 1000000000 -gmt 1: 999302400
+clock scan {feb 30 2001} -base 1000000000 -gmt 1: 983563260
+clock scan 13/45/2001 -base 1000000000 -gmt 1: 1013644800
+clock scan {5 sept. 2001} -base 1000000000 -gmt 1: error: unable to convert date-time string "5 sept. 2001": syntax error (characters 1-6)
+clock scan {1 jan 38} -base 1000000000 -gmt 1: 2145916800
+clock scan {1 jan 39} -base 1000000000 -gmt 1: -978307200
+clock scan {1 jan 69} -base 1000000000 -gmt 1: -31536000
+clock scan {july 4 4:05 99} -base 1000000000 -gmt 1: 931061100
+clock scan {1 jan 2 feb} -base 1000000000 -gmt 1: error: unable to convert date-time string "1 jan 2 feb": syntax error (characters 11-11)
+clock scan {12:30 -0500} -base 1000000000 -gmt 1: 1000056600
+clock scan 12:30-0500 -base 1000000000 -gmt 1: 1000056600
+clock scan 12:30:15-0500 -base 1000000000 -gmt 1: 1000056615
+clock scan +5 -base 1000000000 -gmt 1: error: unable to convert date-time string "+5": syntax error (characters 2-2)
+clock scan {-5 days} -base 1000000000 -gmt 1: 999561600
+clock scan {-5071084 second} -base 1000000000 -gmt 1: error: unable to convert date-time string "-5071084 second": syntax error (characters 1-7)
+clock scan {2000-01-01 gmt} -base 1000000000 -gmt 1: 946684800
+clock scan 2000-01-01T12:30:40 -base 1000000000 -gmt 1: 946755040
+clock scan {20000101 123040} -base 1000000000 -gmt 1: 946729840
+clock scan 20000101T12:30:40 -base 1000000000 -gmt 1: 946729840
+clock scan 20000101mst12:30:40 -base 1000000000 -gmt 1: 946729840
+clock scan {20000101 a 123040} -base 1000000000 -gmt 1: error: unable to convert date-time string "20000101 a 123040": 
+clock scan {stardate 78245.5} -base 1000000000 -gmt 1: 1711800000
+clock scan epoch -base 1000000000 -gmt 1: 0
+clock scan now -base 1000000000 -gmt 1: 1000000000
+clock scan today -base 1000000000 -gmt 1: 1000000000
+clock scan {tomorrow 5 pm} -base 1000000000 -gmt 1: 1000141200
+clock scan {2 tomorrow} -base 1000000000 -gmt 1: 1000166400
+clock scan noon -base 1000000000 -gmt 1: error: unable to convert date-time string "noon": syntax error (characters 0-3)
+clock scan last -base 1000000000 -gmt 1: 999993599
+clock scan {100 last} -base 1000000000 -gmt 1: error: unable to convert date-time string "100 last": more than one time of day in string
+clock scan {5 pm last} -base 1000000000 -gmt 1: error: unable to convert date-time string "5 pm last": more than one time of day in string
+clock scan {12 this week} -base 1000000000 -gmt 1: error: unable to convert date-time string "12 this week": syntax error (characters 2-6)
+clock scan {last friday} -base 1000000000 -gmt 1: 999820800
+clock scan {next friday} -base 1000000000 -gmt 1: 1001030400
+clock scan {+2 tuesday} -base 1000000000 -gmt 1: 1000771200
+clock scan {-2 tuesday} -base 1000000000 -gmt 1: 998956800
+clock scan tuesday, -base 1000000000 -gmt 1: 1000166400
+clock scan {next march} -base 1000000000 -gmt 1: 1015632000
+clock scan {next 3 march} -base 1000000000 -gmt 1: 1078790400
+clock scan {last march} -base 1000000000 -gmt 1: 983232000
+clock scan {1 year 2 days ago 3 hours} -base 1000000000 -gmt 1: 968295600
+clock scan {3000000 hours} -base 1000000000 -gmt 1: -52702873200
+clock scan {12 fortnights ago} -base 1000000000 -gmt 1: 985478400
+clock scan {10:00 11:00} -base 1000000000 -gmt 1: error: unable to convert date-time string "10:00 11:00": more than one time of day in string
+clock scan {est gmt} -base 1000000000 -gmt 1: error: unable to convert date-time string "est gmt": more than one time zone in string
+clock scan {mon tue} -base 1000000000 -gmt 1: error: unable to convert date-time string "mon tue": more than one weekday in string
+clock scan {next may next june} -base 1000000000 -gmt 1: error: unable to convert date-time string "next may next june": more than one ordinal month in string
+clock scan {est dst} -base 1000000000 -gmt 1: 1000014400
+clock scan {edt dst} -base 1000000000 -gmt 1: error: unable to convert date-time string "edt dst": syntax error (characters 3-6)
+clock scan {17 s} -base 1000000000 -gmt 1: 1000076400
+clock scan {17 s 3} -base 1000000000 -gmt 1: error: unable to convert date-time string "17 s 3": more than one time of day in string
+clock scan {17 nst} -base 1000000000 -gmt 1: 1000067400
+clock scan {17 akst} -base 1000000000 -gmt 1: error: unable to convert date-time string "17 akst": syntax error (characters 2-6)
+clock scan {17 cadt} -base 1000000000 -gmt 1: 1000017000
+clock scan {17 x} -base 1000000000 -gmt 1: 1000094400
+clock scan {17 e.s.t.} -base 1000000000 -gmt 1: 1000072800
+clock scan {(half (done) 10:00} -base 1000000000 -gmt 1: 1000000000
+clock scan {(a (b)) 10:00 } -base 1000000000 -gmt 1: 1000029600
+clock scan 12:30é5 -base 1000000000 -gmt 1: 1000038600
+clock scan {10:00 , 5} -base 1000000000 -gmt 1: error: unable to convert date-time string "10:00 , 5": syntax error (characters 5-6)
+clock scan {99999 hours 99999 hours 99999 hours 99999 hours 99999 hours 99999 hours
+        99999 hours 99999 hours 99999 hours 99999 hours 99999 hours 99999 hours} -base 1000000000 -gmt 1: 1024989504
+clock scan {} -base 1000000000: 1000000000
+clock scan 3:30 -base 1000000000: 999934200
+clock scan {1 month} -base 1000000000: 1002513600
+clock scan {6 months} -base 1000000000: 1015563600
+clock scan {30 weeks} -base 1000000000: 1018069200
+clock scan {next sunday} -base 1000000000: 1000612800
+clock scan {last october} -base 1000000000: 1001736000
+clock scan {next march} -base 1000000000: 1015563600
+clock scan {2001-04-01 2:30} -base 1000000000: 986110200
+clock scan {12:30 pst} -base 1000000000: 999981000
+clock scan {1 month pst} -base 1000000000: 1002528000
+clock scan {29 feb 2000 1 year} -base 1000000000: 983336400
+clock scan {31 aug 2001 1 month} -base 1000000000: 1001822400
+clock scan {1 day 00:30} -base 1000000000: 1000009800
+clock scan {next January} -base -12219292800 -gmt 1: -12211344000
+clock scan {00 last month} -base -12219292800 -gmt 1: -12221020800
+clock scan {yesterday 10/18} -base -12219292800 -gmt 1: -12218256000
+clock scan {3 353 years ago +5 weeks} -base 1000000000 -gmt 1: -10136534220
+clock scan {1 year} -base -70000000000 -gmt 1: -70031606400
+clock scan {july 4} -base -70000000000 -gmt 1: -54262051200
+clock add 1706659200 1 month -gmt 1: 1709164800
+clock add 4190083911 -2313 years -gmt 1: -68801413689
+clock add 1000000000 -5000 months -gmt 1: -12148697600
+clock add -12219292800 -1 day -gmt 1: -12219379200
+clock add -12218256000 0 months -gmt 1: -12218256000
+clock add -70000000000 1 year -gmt 1: -70031536000
+clock add 0 4294967295 days -gmt 1: 371085174288000
+clock add 0 4294967296 days -gmt 1: error: bad switch "4294967296", must be -gmt, -locale or -timezone
+clock add 0 -4294967296 seconds -gmt 1: error: bad switch "-4294967296", must be -gmt, -locale or -timezone
+==== 8.6 file ====
+clock scan {} -base 1000000000 -gmt 1: 1000000000
+clock scan 3692 -base 1000000000 -gmt 1: 1000128720
+clock scan 1560 -base 1000000000 -gmt 1: 1000051200
+clock scan 12 -base 1000000000 -gmt 1: 1000036800
+clock scan 2460 -base 1000000000 -gmt 1: 1000083600
+clock scan 1:61 -base 1000000000 -gmt 1: 1000000860
+clock scan 24:00 -base 1000000000 -gmt 1: 1000080000
+clock scan {13:00 pm} -base 1000000000 -gmt 1: 1000040400
+clock scan {10 p.m.} -base 1000000000 -gmt 1: 1000072800
+clock scan {10 a.m} -base 1000000000 -gmt 1: error: unable to convert date-time string "10 a.m": syntax error (characters 2-5)
+clock scan {june 8573} -base 1000000000 -gmt 1: 1731974400
+clock scan {Jan 2024} -base 1000000000 -gmt 1: 1153094400
+clock scan {august 32} -base 1000000000 -gmt 1: 999302400
+clock scan {feb 30 2001} -base 1000000000 -gmt 1: 983563260
+clock scan 13/45/2001 -base 1000000000 -gmt 1: 1013644800
+clock scan {5 sept. 2001} -base 1000000000 -gmt 1: error: unable to convert date-time string "5 sept. 2001": syntax error (characters 1-6)
+clock scan {1 jan 38} -base 1000000000 -gmt 1: 2145916800
+clock scan {1 jan 39} -base 1000000000 -gmt 1: -978307200
+clock scan {1 jan 69} -base 1000000000 -gmt 1: -31536000
+clock scan {july 4 4:05 99} -base 1000000000 -gmt 1: 931061100
+clock scan {1 jan 2 feb} -base 1000000000 -gmt 1: error: unable to convert date-time string "1 jan 2 feb": syntax error (characters 11-11)
+clock scan {12:30 -0500} -base 1000000000 -gmt 1: 1000056600
+clock scan 12:30-0500 -base 1000000000 -gmt 1: 1000056600
+clock scan 12:30:15-0500 -base 1000000000 -gmt 1: 1000056615
+clock scan +5 -base 1000000000 -gmt 1: 999999700
+clock scan {-5 days} -base 1000000000 -gmt 1: 999561600
+clock scan {-5071084 second} -base 1000000000 -gmt 1: error: unable to convert date-time string "-5071084 second": syntax error (characters 1-7)
+clock scan {2000-01-01 gmt} -base 1000000000 -gmt 1: error: unable to convert date-time string "2000-01-01 gmt": syntax error (characters 14-14)
+clock scan 2000-01-01T12:30:40 -base 1000000000 -gmt 1: 946729840
+clock scan {20000101 123040} -base 1000000000 -gmt 1: 946729840
+clock scan 20000101T12:30:40 -base 1000000000 -gmt 1: 946729840
+clock scan 20000101mst12:30:40 -base 1000000000 -gmt 1: error: unable to convert date-time string "20000101mst12:30:40": 
+clock scan {20000101 a 123040} -base 1000000000 -gmt 1: error: unable to convert date-time string "20000101 a 123040": 
+clock scan {stardate 78245.5} -base 1000000000 -gmt 1: 1711800000
+clock scan epoch -base 1000000000 -gmt 1: 0
+clock scan now -base 1000000000 -gmt 1: 1000000000
+clock scan today -base 1000000000 -gmt 1: 1000000000
+clock scan {tomorrow 5 pm} -base 1000000000 -gmt 1: 1000141200
+clock scan {2 tomorrow} -base 1000000000 -gmt 1: 1000166400
+clock scan noon -base 1000000000 -gmt 1: error: unable to convert date-time string "noon": syntax error (characters 0-3)
+clock scan last -base 1000000000 -gmt 1: 999990000
+clock scan {100 last} -base 1000000000 -gmt 1: error: unable to convert date-time string "100 last": more than one time of day in string
+clock scan {5 pm last} -base 1000000000 -gmt 1: error: unable to convert date-time string "5 pm last": more than one time of day in string
+clock scan {12 this week} -base 1000000000 -gmt 1: error: unable to convert date-time string "12 this week": syntax error (characters 2-6)
+clock scan {last friday} -base 1000000000 -gmt 1: 999820800
+clock scan {next friday} -base 1000000000 -gmt 1: 1001030400
+clock scan {+2 tuesday} -base 1000000000 -gmt 1: 1000771200
+clock scan {-2 tuesday} -base 1000000000 -gmt 1: 998956800
+clock scan tuesday, -base 1000000000 -gmt 1: 1000166400
+clock scan {next march} -base 1000000000 -gmt 1: 1015632000
+clock scan {next 3 march} -base 1000000000 -gmt 1: 1078790400
+clock scan {last march} -base 1000000000 -gmt 1: 983232000
+clock scan {1 year 2 days ago 3 hours} -base 1000000000 -gmt 1: 968295600
+clock scan {3000000 hours} -base 1000000000 -gmt 1: -52702873200
+clock scan {12 fortnights ago} -base 1000000000 -gmt 1: 985478400
+clock scan {10:00 11:00} -base 1000000000 -gmt 1: error: unable to convert date-time string "10:00 11:00": more than one time of day in string
+clock scan {est gmt} -base 1000000000 -gmt 1: error: unable to convert date-time string "est gmt": more than one time zone in string
+clock scan {mon tue} -base 1000000000 -gmt 1: error: unable to convert date-time string "mon tue": more than one weekday in string
+clock scan {next may next june} -base 1000000000 -gmt 1: error: unable to convert date-time string "next may next june": more than one ordinal month in string
+clock scan {est dst} -base 1000000000 -gmt 1: 1000014400
+clock scan {edt dst} -base 1000000000 -gmt 1: error: unable to convert date-time string "edt dst": syntax error (characters 3-6)
+clock scan {17 s} -base 1000000000 -gmt 1: 1000076400
+clock scan {17 s 3} -base 1000000000 -gmt 1: error: unable to convert date-time string "17 s 3": more than one time of day in string
+clock scan {17 nst} -base 1000000000 -gmt 1: 1000065600
+clock scan {17 akst} -base 1000000000 -gmt 1: 1000087200
+clock scan {17 cadt} -base 1000000000 -gmt 1: 1000018800
+clock scan {17 x} -base 1000000000 -gmt 1: 1000094400
+clock scan {17 e.s.t.} -base 1000000000 -gmt 1: 1000072800
+clock scan {(half (done) 10:00} -base 1000000000 -gmt 1: 1000000000
+clock scan {(a (b)) 10:00 } -base 1000000000 -gmt 1: 1000029600
+clock scan 12:30é5 -base 1000000000 -gmt 1: 1000038600
+clock scan {10:00 , 5} -base 1000000000 -gmt 1: error: unable to convert date-time string "10:00 , 5": syntax error (characters 5-6)
+clock scan {99999 hours 99999 hours 99999 hours 99999 hours 99999 hours 99999 hours
+        99999 hours 99999 hours 99999 hours 99999 hours 99999 hours 99999 hours} -base 1000000000 -gmt 1: error: bad option "4319956800", must be -gmt, -locale or -timezone
+clock scan {} -base 1000000000: 1000000000
+clock scan 3:30 -base 1000000000: 999934200
+clock scan {1 month} -base 1000000000: 1002513600
+clock scan {6 months} -base 1000000000: 1015563600
+clock scan {30 weeks} -base 1000000000: 1018069200
+clock scan {next sunday} -base 1000000000: 1000612800
+clock scan {last october} -base 1000000000: 1001736000
+clock scan {next march} -base 1000000000: 1015563600
+clock scan {2001-04-01 2:30} -base 1000000000: 986110200
+clock scan {12:30 pst} -base 1000000000: 999981000
+clock scan {1 month pst} -base 1000000000: 1002528000
+clock scan {29 feb 2000 1 year} -base 1000000000: 983336400
+clock scan {31 aug 2001 1 month} -base 1000000000: 1001822400
+clock scan {1 day 00:30} -base 1000000000: 1000009800
+clock scan {next January} -base -12219292800 -gmt 1: -12211344000
+clock scan {00 last month} -base -12219292800 -gmt 1: -12221020800
+clock scan {yesterday 10/18} -base -12219292800 -gmt 1: -12218256000
+clock scan {3 353 years ago +5 weeks} -base 1000000000 -gmt 1: -10136534220
+clock scan {1 year} -base -70000000000 -gmt 1: -70031606400
+clock scan {july 4} -base -70000000000 -gmt 1: -54262051200
+clock add 1706659200 1 month -gmt 1: 1709164800
+clock add 4190083911 -2313 years -gmt 1: -68801413689
+clock add 1000000000 -5000 months -gmt 1: -12148697600
+clock add -12219292800 -1 day -gmt 1: -12219379200
+clock add -12218256000 0 months -gmt 1: -12218256000
+clock add -70000000000 1 year -gmt 1: -70031536000
+clock add 0 4294967295 days -gmt 1: 371085174288000
+clock add 0 4294967296 days -gmt 1: error: bad option "4294967296", must be -gmt, -locale or -timezone
+clock add 0 -4294967296 seconds -gmt 1: error: bad option "-4294967296", must be -gmt, -locale or -timezone
+==== 8.6 stdin ====
+clock scan {} -base 1000000000 -gmt 1: 1000000000
+clock scan 3692 -base 1000000000 -gmt 1: 1000128720
+clock scan 1560 -base 1000000000 -gmt 1: 1000051200
+clock scan 12 -base 1000000000 -gmt 1: 1000036800
+clock scan 2460 -base 1000000000 -gmt 1: 1000083600
+clock scan 1:61 -base 1000000000 -gmt 1: 1000000860
+clock scan 24:00 -base 1000000000 -gmt 1: 1000080000
+clock scan {13:00 pm} -base 1000000000 -gmt 1: 1000040400
+clock scan {10 p.m.} -base 1000000000 -gmt 1: 1000072800
+clock scan {10 a.m} -base 1000000000 -gmt 1: error: unable to convert date-time string "10 a.m": syntax error (characters 2-5)
+clock scan {june 8573} -base 1000000000 -gmt 1: 1731974400
+clock scan {Jan 2024} -base 1000000000 -gmt 1: 1153094400
+clock scan {august 32} -base 1000000000 -gmt 1: 999302400
+clock scan {feb 30 2001} -base 1000000000 -gmt 1: 983563260
+clock scan 13/45/2001 -base 1000000000 -gmt 1: 1013644800
+clock scan {5 sept. 2001} -base 1000000000 -gmt 1: error: unable to convert date-time string "5 sept. 2001": syntax error (characters 1-6)
+clock scan {1 jan 38} -base 1000000000 -gmt 1: 2145916800
+clock scan {1 jan 39} -base 1000000000 -gmt 1: -978307200
+clock scan {1 jan 69} -base 1000000000 -gmt 1: -31536000
+clock scan {july 4 4:05 99} -base 1000000000 -gmt 1: 931061100
+clock scan {1 jan 2 feb} -base 1000000000 -gmt 1: error: unable to convert date-time string "1 jan 2 feb": syntax error (characters 11-11)
+clock scan {12:30 -0500} -base 1000000000 -gmt 1: 1000056600
+clock scan 12:30-0500 -base 1000000000 -gmt 1: 1000056600
+clock scan 12:30:15-0500 -base 1000000000 -gmt 1: 1000056615
+clock scan +5 -base 1000000000 -gmt 1: 999999700
+clock scan {-5 days} -base 1000000000 -gmt 1: 999561600
+clock scan {-5071084 second} -base 1000000000 -gmt 1: error: unable to convert date-time string "-5071084 second": syntax error (characters 1-7)
+clock scan {2000-01-01 gmt} -base 1000000000 -gmt 1: error: unable to convert date-time string "2000-01-01 gmt": syntax error (characters 14-14)
+clock scan 2000-01-01T12:30:40 -base 1000000000 -gmt 1: 946729840
+clock scan {20000101 123040} -base 1000000000 -gmt 1: 946729840
+clock scan 20000101T12:30:40 -base 1000000000 -gmt 1: 946729840
+clock scan 20000101mst12:30:40 -base 1000000000 -gmt 1: error: unable to convert date-time string "20000101mst12:30:40": 
+clock scan {20000101 a 123040} -base 1000000000 -gmt 1: error: unable to convert date-time string "20000101 a 123040": 
+clock scan {stardate 78245.5} -base 1000000000 -gmt 1: 1711800000
+clock scan epoch -base 1000000000 -gmt 1: 0
+clock scan now -base 1000000000 -gmt 1: 1000000000
+clock scan today -base 1000000000 -gmt 1: 1000000000
+clock scan {tomorrow 5 pm} -base 1000000000 -gmt 1: 1000141200
+clock scan {2 tomorrow} -base 1000000000 -gmt 1: 1000166400
+clock scan noon -base 1000000000 -gmt 1: error: unable to convert date-time string "noon": syntax error (characters 0-3)
+clock scan last -base 1000000000 -gmt 1: 999990000
+clock scan {100 last} -base 1000000000 -gmt 1: error: unable to convert date-time string "100 last": more than one time of day in string
+clock scan {5 pm last} -base 1000000000 -gmt 1: error: unable to convert date-time string "5 pm last": more than one time of day in string
+clock scan {12 this week} -base 1000000000 -gmt 1: error: unable to convert date-time string "12 this week": syntax error (characters 2-6)
+clock scan {last friday} -base 1000000000 -gmt 1: 999820800
+clock scan {next friday} -base 1000000000 -gmt 1: 1001030400
+clock scan {+2 tuesday} -base 1000000000 -gmt 1: 1000771200
+clock scan {-2 tuesday} -base 1000000000 -gmt 1: 998956800
+clock scan tuesday, -base 1000000000 -gmt 1: 1000166400
+clock scan {next march} -base 1000000000 -gmt 1: 1015632000
+clock scan {next 3 march} -base 1000000000 -gmt 1: 1078790400
+clock scan {last march} -base 1000000000 -gmt 1: 983232000
+clock scan {1 year 2 days ago 3 hours} -base 1000000000 -gmt 1: 968295600
+clock scan {3000000 hours} -base 1000000000 -gmt 1: -52702873200
+clock scan {12 fortnights ago} -base 1000000000 -gmt 1: 985478400
+clock scan {10:00 11:00} -base 1000000000 -gmt 1: error: unable to convert date-time string "10:00 11:00": more than one time of day in string
+clock scan {est gmt} -base 1000000000 -gmt 1: error: unable to convert date-time string "est gmt": more than one time zone in string
+clock scan {mon tue} -base 1000000000 -gmt 1: error: unable to convert date-time string "mon tue": more than one weekday in string
+clock scan {next may next june} -base 1000000000 -gmt 1: error: unable to convert date-time string "next may next june": more than one ordinal month in string
+clock scan {est dst} -base 1000000000 -gmt 1: 1000014400
+clock scan {edt dst} -base 1000000000 -gmt 1: error: unable to convert date-time string "edt dst": syntax error (characters 3-6)
+clock scan {17 s} -base 1000000000 -gmt 1: 1000076400
+clock scan {17 s 3} -base 1000000000 -gmt 1: error: unable to convert date-time string "17 s 3": more than one time of day in string
+clock scan {17 nst} -base 1000000000 -gmt 1: 1000065600
+clock scan {17 akst} -base 1000000000 -gmt 1: 1000087200
+clock scan {17 cadt} -base 1000000000 -gmt 1: 1000018800
+clock scan {17 x} -base 1000000000 -gmt 1: 1000094400
+clock scan {17 e.s.t.} -base 1000000000 -gmt 1: 1000072800
+clock scan {(half (done) 10:00} -base 1000000000 -gmt 1: 1000000000
+clock scan {(a (b)) 10:00 } -base 1000000000 -gmt 1: 1000029600
+clock scan 12:30é5 -base 1000000000 -gmt 1: 1000038600
+clock scan {10:00 , 5} -base 1000000000 -gmt 1: error: unable to convert date-time string "10:00 , 5": syntax error (characters 5-6)
+clock scan {99999 hours 99999 hours 99999 hours 99999 hours 99999 hours 99999 hours
+        99999 hours 99999 hours 99999 hours 99999 hours 99999 hours 99999 hours} -base 1000000000 -gmt 1: error: bad option "4319956800", must be -gmt, -locale or -timezone
+clock scan {} -base 1000000000: 1000000000
+clock scan 3:30 -base 1000000000: 999934200
+clock scan {1 month} -base 1000000000: 1002513600
+clock scan {6 months} -base 1000000000: 1015563600
+clock scan {30 weeks} -base 1000000000: 1018069200
+clock scan {next sunday} -base 1000000000: 1000612800
+clock scan {last october} -base 1000000000: 1001736000
+clock scan {next march} -base 1000000000: 1015563600
+clock scan {2001-04-01 2:30} -base 1000000000: 986110200
+clock scan {12:30 pst} -base 1000000000: 999981000
+clock scan {1 month pst} -base 1000000000: 1002528000
+clock scan {29 feb 2000 1 year} -base 1000000000: 983336400
+clock scan {31 aug 2001 1 month} -base 1000000000: 1001822400
+clock scan {1 day 00:30} -base 1000000000: 1000009800
+clock scan {next January} -base -12219292800 -gmt 1: -12211344000
+clock scan {00 last month} -base -12219292800 -gmt 1: -12221020800
+clock scan {yesterday 10/18} -base -12219292800 -gmt 1: -12218256000
+clock scan {3 353 years ago +5 weeks} -base 1000000000 -gmt 1: -10136534220
+clock scan {1 year} -base -70000000000 -gmt 1: -70031606400
+clock scan {july 4} -base -70000000000 -gmt 1: -54262051200
+clock add 1706659200 1 month -gmt 1: 1709164800
+clock add 4190083911 -2313 years -gmt 1: -68801413689
+clock add 1000000000 -5000 months -gmt 1: -12148697600
+clock add -12219292800 -1 day -gmt 1: -12219379200
+clock add -12218256000 0 months -gmt 1: -12218256000
+clock add -70000000000 1 year -gmt 1: -70031536000
+clock add 0 4294967295 days -gmt 1: 371085174288000
+clock add 0 4294967296 days -gmt 1: error: bad option "4294967296", must be -gmt, -locale or -timezone
+clock add 0 -4294967296 seconds -gmt 1: error: bad option "-4294967296", must be -gmt, -locale or -timezone
+==== 9.0 file ====
+clock scan {} -base 1000000000 -gmt 1: 1000000000
+clock scan 3692 -base 1000000000 -gmt 1: error: unable to convert input string: invalid time (hour)
+clock scan 1560 -base 1000000000 -gmt 1: error: unable to convert input string: invalid time (minutes)
+clock scan 12 -base 1000000000 -gmt 1: 1000036800
+clock scan 2460 -base 1000000000 -gmt 1: error: unable to convert input string: invalid time
+clock scan 1:61 -base 1000000000 -gmt 1: error: unable to convert input string: invalid time (minutes)
+clock scan 24:00 -base 1000000000 -gmt 1: 1000080000
+clock scan {13:00 pm} -base 1000000000 -gmt 1: error: unable to convert input string: invalid time (hour)
+clock scan {10 p.m.} -base 1000000000 -gmt 1: 1000072800
+clock scan {10 a.m} -base 1000000000 -gmt 1: error: unable to convert date-time string "10 a.m": syntax error (characters 3-5)
+clock scan {june 8573} -base 1000000000 -gmt 1: error: unable to convert input string: invalid day
+clock scan {Jan 2024} -base 1000000000 -gmt 1: error: unable to convert input string: invalid day
+clock scan {august 32} -base 1000000000 -gmt 1: error: unable to convert input string: invalid day
+clock scan {feb 30 2001} -base 1000000000 -gmt 1: error: unable to convert input string: invalid day
+clock scan 13/45/2001 -base 1000000000 -gmt 1: error: unable to convert input string: invalid month
+clock scan {5 sept. 2001} -base 1000000000 -gmt 1: error: unable to convert date-time string "5 sept. 2001": syntax error (characters 2-6)
+clock scan {1 jan 38} -base 1000000000 -gmt 1: -1009843200
+clock scan {1 jan 39} -base 1000000000 -gmt 1: -978307200
+clock scan {1 jan 69} -base 1000000000 -gmt 1: -31536000
+clock scan {july 4 4:05 99} -base 1000000000 -gmt 1: 931061100
+clock scan {1 jan 2 feb} -base 1000000000 -gmt 1: error: unable to convert date-time string "1 jan 2 feb": syntax error (characters 11-11)
+clock scan {12:30 -0500} -base 1000000000 -gmt 1: 1000056600
+clock scan 12:30-0500 -base 1000000000 -gmt 1: 1000056600
+clock scan 12:30:15-0500 -base 1000000000 -gmt 1: 1000056615
+clock scan +5 -base 1000000000 -gmt 1: 999982000
+clock scan {-5 days} -base 1000000000 -gmt 1: 999561600
+clock scan {-5071084 second} -base 1000000000 -gmt 1: 994928916
+clock scan {2000-01-01 gmt} -base 1000000000 -gmt 1: 946684800
+clock scan 2000-01-01T12:30:40 -base 1000000000 -gmt 1: 946729840
+clock scan {20000101 123040} -base 1000000000 -gmt 1: 946729840
+clock scan 20000101T12:30:40 -base 1000000000 -gmt 1: 946729840
+clock scan 20000101mst12:30:40 -base 1000000000 -gmt 1: error: unable to convert date-time string "20000101mst12:30:40": syntax error (characters 8-10)
+clock scan {20000101 a 123040} -base 1000000000 -gmt 1: error: unable to convert date-time string "20000101 a 123040": more than one date in string
+clock scan {stardate 78245.5} -base 1000000000 -gmt 1: 1711800000
+clock scan epoch -base 1000000000 -gmt 1: 0
+clock scan now -base 1000000000 -gmt 1: 1000000000
+clock scan today -base 1000000000 -gmt 1: 1000000000
+clock scan {tomorrow 5 pm} -base 1000000000 -gmt 1: 1000141200
+clock scan {2 tomorrow} -base 1000000000 -gmt 1: 1000087200
+clock scan noon -base 1000000000 -gmt 1: error: unable to convert date-time string "noon": syntax error (characters 0-3)
+clock scan last -base 1000000000 -gmt 1: error: unable to convert input string: invalid time (hour)
+clock scan {100 last} -base 1000000000 -gmt 1: error: unable to convert date-time string "100 last": more than one time of day in string
+clock scan {5 pm last} -base 1000000000 -gmt 1: error: unable to convert date-time string "5 pm last": more than one time of day in string
+clock scan {12 this week} -base 1000000000 -gmt 1: error: unable to convert date-time string "12 this week": syntax error (characters 3-6)
+clock scan {last friday} -base 1000000000 -gmt 1: 999820800
+clock scan {next friday} -base 1000000000 -gmt 1: 1001030400
+clock scan {+2 tuesday} -base 1000000000 -gmt 1: 1000771200
+clock scan {-2 tuesday} -base 1000000000 -gmt 1: 998956800
+clock scan tuesday, -base 1000000000 -gmt 1: 1000166400
+clock scan {next march} -base 1000000000 -gmt 1: 1015632000
+clock scan {next 3 march} -base 1000000000 -gmt 1: 1078790400
+clock scan {last march} -base 1000000000 -gmt 1: error: unable to convert input string: invalid day
+clock scan {1 year 2 days ago 3 hours} -base 1000000000 -gmt 1: 968295600
+clock scan {3000000 hours} -base 1000000000 -gmt 1: 11800000000
+clock scan {12 fortnights ago} -base 1000000000 -gmt 1: 985478400
+clock scan {10:00 11:00} -base 1000000000 -gmt 1: error: unable to convert date-time string "10:00 11:00": more than one time of day in string
+clock scan {est gmt} -base 1000000000 -gmt 1: error: unable to convert date-time string "est gmt": more than one time zone in string
+clock scan {mon tue} -base 1000000000 -gmt 1: error: unable to convert date-time string "mon tue": more than one weekday in string
+clock scan {next may next june} -base 1000000000 -gmt 1: error: unable to convert date-time string "next may next june": more than one ordinal month in string
+clock scan {est dst} -base 1000000000 -gmt 1: 1000014400
+clock scan {edt dst} -base 1000000000 -gmt 1: error: unable to convert date-time string "edt dst": syntax error (characters 4-6)
+clock scan {17 s} -base 1000000000 -gmt 1: 1000076400
+clock scan {17 s 3} -base 1000000000 -gmt 1: error: unable to convert date-time string "17 s 3": more than one time of day in string
+clock scan {17 nst} -base 1000000000 -gmt 1: 1000067400
+clock scan {17 akst} -base 1000000000 -gmt 1: 1000087200
+clock scan {17 cadt} -base 1000000000 -gmt 1: 1000017000
+clock scan {17 x} -base 1000000000 -gmt 1: 1000094400
+clock scan {17 e.s.t.} -base 1000000000 -gmt 1: 1000072800
+clock scan {(half (done) 10:00} -base 1000000000 -gmt 1: 1000000000
+clock scan {(a (b)) 10:00 } -base 1000000000 -gmt 1: error: unable to convert date-time string "(a (b)) 10:00 ": syntax error (characters 0-1)
+clock scan 12:30é5 -base 1000000000 -gmt 1: 1000038600
+clock scan {10:00 , 5} -base 1000000000 -gmt 1: error: unable to convert date-time string "10:00 , 5": syntax error (characters 6-6)
+clock scan {99999 hours 99999 hours 99999 hours 99999 hours 99999 hours 99999 hours
+        99999 hours 99999 hours 99999 hours 99999 hours 99999 hours 99999 hours} -base 1000000000 -gmt 1: 5319956800
+clock scan {} -base 1000000000: 1000000000
+clock scan 3:30 -base 1000000000: 999934200
+clock scan {1 month} -base 1000000000: 1002513600
+clock scan {6 months} -base 1000000000: 1015563600
+clock scan {30 weeks} -base 1000000000: 1018069200
+clock scan {next sunday} -base 1000000000: 1000612800
+clock scan {last october} -base 1000000000: error: unable to convert input string: invalid day
+clock scan {next march} -base 1000000000: 1015563600
+clock scan {2001-04-01 2:30} -base 1000000000: error: unable to convert input string: invalid time (does not exist in this time-zone)
+clock scan {12:30 pst} -base 1000000000: 999981000
+clock scan {1 month pst} -base 1000000000: 1002528000
+clock scan {29 feb 2000 1 year} -base 1000000000: 983336400
+clock scan {31 aug 2001 1 month} -base 1000000000: 1001822400
+clock scan {1 day 00:30} -base 1000000000: 1000009800
+clock scan {next January} -base -12219292800 -gmt 1: -12211344000
+clock scan {00 last month} -base -12219292800 -gmt 1: -12221884800
+clock scan {yesterday 10/18} -base -12219292800 -gmt 1: -12218256000
+clock scan {3 353 years ago +5 weeks} -base 1000000000 -gmt 1: -10135670220
+clock scan {1 year} -base -70000000000 -gmt 1: -69968448000
+clock scan {july 4} -base -70000000000 -gmt 1: -54262051200
+==== 9.0 stdin ====
+clock scan {} -base 1000000000 -gmt 1: 1000000000
+clock scan 3692 -base 1000000000 -gmt 1: error: unable to convert input string: invalid time (hour)
+clock scan 1560 -base 1000000000 -gmt 1: error: unable to convert input string: invalid time (minutes)
+clock scan 12 -base 1000000000 -gmt 1: 1000036800
+clock scan 2460 -base 1000000000 -gmt 1: error: unable to convert input string: invalid time
+clock scan 1:61 -base 1000000000 -gmt 1: error: unable to convert input string: invalid time (minutes)
+clock scan 24:00 -base 1000000000 -gmt 1: 1000080000
+clock scan {13:00 pm} -base 1000000000 -gmt 1: error: unable to convert input string: invalid time (hour)
+clock scan {10 p.m.} -base 1000000000 -gmt 1: 1000072800
+clock scan {10 a.m} -base 1000000000 -gmt 1: error: unable to convert date-time string "10 a.m": syntax error (characters 3-5)
+clock scan {june 8573} -base 1000000000 -gmt 1: error: unable to convert input string: invalid day
+clock scan {Jan 2024} -base 1000000000 -gmt 1: error: unable to convert input string: invalid day
+clock scan {august 32} -base 1000000000 -gmt 1: error: unable to convert input string: invalid day
+clock scan {feb 30 2001} -base 1000000000 -gmt 1: error: unable to convert input string: invalid day
+clock scan 13/45/2001 -base 1000000000 -gmt 1: error: unable to convert input string: invalid month
+clock scan {5 sept. 2001} -base 1000000000 -gmt 1: error: unable to convert date-time string "5 sept. 2001": syntax error (characters 2-6)
+clock scan {1 jan 38} -base 1000000000 -gmt 1: -1009843200
+clock scan {1 jan 39} -base 1000000000 -gmt 1: -978307200
+clock scan {1 jan 69} -base 1000000000 -gmt 1: -31536000
+clock scan {july 4 4:05 99} -base 1000000000 -gmt 1: 931061100
+clock scan {1 jan 2 feb} -base 1000000000 -gmt 1: error: unable to convert date-time string "1 jan 2 feb": syntax error (characters 11-11)
+clock scan {12:30 -0500} -base 1000000000 -gmt 1: 1000056600
+clock scan 12:30-0500 -base 1000000000 -gmt 1: 1000056600
+clock scan 12:30:15-0500 -base 1000000000 -gmt 1: 1000056615
+clock scan +5 -base 1000000000 -gmt 1: 999982000
+clock scan {-5 days} -base 1000000000 -gmt 1: 999561600
+clock scan {-5071084 second} -base 1000000000 -gmt 1: 994928916
+clock scan {2000-01-01 gmt} -base 1000000000 -gmt 1: 946684800
+clock scan 2000-01-01T12:30:40 -base 1000000000 -gmt 1: 946729840
+clock scan {20000101 123040} -base 1000000000 -gmt 1: 946729840
+clock scan 20000101T12:30:40 -base 1000000000 -gmt 1: 946729840
+clock scan 20000101mst12:30:40 -base 1000000000 -gmt 1: error: unable to convert date-time string "20000101mst12:30:40": syntax error (characters 8-10)
+clock scan {20000101 a 123040} -base 1000000000 -gmt 1: error: unable to convert date-time string "20000101 a 123040": more than one date in string
+clock scan {stardate 78245.5} -base 1000000000 -gmt 1: 1711800000
+clock scan epoch -base 1000000000 -gmt 1: 0
+clock scan now -base 1000000000 -gmt 1: 1000000000
+clock scan today -base 1000000000 -gmt 1: 1000000000
+clock scan {tomorrow 5 pm} -base 1000000000 -gmt 1: 1000141200
+clock scan {2 tomorrow} -base 1000000000 -gmt 1: 1000087200
+clock scan noon -base 1000000000 -gmt 1: error: unable to convert date-time string "noon": syntax error (characters 0-3)
+clock scan last -base 1000000000 -gmt 1: error: unable to convert input string: invalid time (hour)
+clock scan {100 last} -base 1000000000 -gmt 1: error: unable to convert date-time string "100 last": more than one time of day in string
+clock scan {5 pm last} -base 1000000000 -gmt 1: error: unable to convert date-time string "5 pm last": more than one time of day in string
+clock scan {12 this week} -base 1000000000 -gmt 1: error: unable to convert date-time string "12 this week": syntax error (characters 3-6)
+clock scan {last friday} -base 1000000000 -gmt 1: 999820800
+clock scan {next friday} -base 1000000000 -gmt 1: 1001030400
+clock scan {+2 tuesday} -base 1000000000 -gmt 1: 1000771200
+clock scan {-2 tuesday} -base 1000000000 -gmt 1: 998956800
+clock scan tuesday, -base 1000000000 -gmt 1: 1000166400
+clock scan {next march} -base 1000000000 -gmt 1: 1015632000
+clock scan {next 3 march} -base 1000000000 -gmt 1: 1078790400
+clock scan {last march} -base 1000000000 -gmt 1: error: unable to convert input string: invalid day
+clock scan {1 year 2 days ago 3 hours} -base 1000000000 -gmt 1: 968295600
+clock scan {3000000 hours} -base 1000000000 -gmt 1: 11800000000
+clock scan {12 fortnights ago} -base 1000000000 -gmt 1: 985478400
+clock scan {10:00 11:00} -base 1000000000 -gmt 1: error: unable to convert date-time string "10:00 11:00": more than one time of day in string
+clock scan {est gmt} -base 1000000000 -gmt 1: error: unable to convert date-time string "est gmt": more than one time zone in string
+clock scan {mon tue} -base 1000000000 -gmt 1: error: unable to convert date-time string "mon tue": more than one weekday in string
+clock scan {next may next june} -base 1000000000 -gmt 1: error: unable to convert date-time string "next may next june": more than one ordinal month in string
+clock scan {est dst} -base 1000000000 -gmt 1: 1000014400
+clock scan {edt dst} -base 1000000000 -gmt 1: error: unable to convert date-time string "edt dst": syntax error (characters 4-6)
+clock scan {17 s} -base 1000000000 -gmt 1: 1000076400
+clock scan {17 s 3} -base 1000000000 -gmt 1: error: unable to convert date-time string "17 s 3": more than one time of day in string
+clock scan {17 nst} -base 1000000000 -gmt 1: 1000067400
+clock scan {17 akst} -base 1000000000 -gmt 1: 1000087200
+clock scan {17 cadt} -base 1000000000 -gmt 1: 1000017000
+clock scan {17 x} -base 1000000000 -gmt 1: 1000094400
+clock scan {17 e.s.t.} -base 1000000000 -gmt 1: 1000072800
+clock scan {(half (done) 10:00} -base 1000000000 -gmt 1: 1000000000
+clock scan {(a (b)) 10:00 } -base 1000000000 -gmt 1: error: unable to convert date-time string "(a (b)) 10:00 ": syntax error (characters 0-1)
+clock scan 12:30é5 -base 1000000000 -gmt 1: 1000038600
+clock scan {10:00 , 5} -base 1000000000 -gmt 1: error: unable to convert date-time string "10:00 , 5": syntax error (characters 6-6)
+clock scan {99999 hours 99999 hours 99999 hours 99999 hours 99999 hours 99999 hours
+        99999 hours 99999 hours 99999 hours 99999 hours 99999 hours 99999 hours} -base 1000000000 -gmt 1: 5319956800
+clock scan {} -base 1000000000: 1000000000
+clock scan 3:30 -base 1000000000: 999934200
+clock scan {1 month} -base 1000000000: 1002513600
+clock scan {6 months} -base 1000000000: 1015563600
+clock scan {30 weeks} -base 1000000000: 1018069200
+clock scan {next sunday} -base 1000000000: 1000612800
+clock scan {last october} -base 1000000000: error: unable to convert input string: invalid day
+clock scan {next march} -base 1000000000: 1015563600
+clock scan {2001-04-01 2:30} -base 1000000000: error: unable to convert input string: invalid time (does not exist in this time-zone)
+clock scan {12:30 pst} -base 1000000000: 999981000
+clock scan {1 month pst} -base 1000000000: 1002528000
+clock scan {29 feb 2000 1 year} -base 1000000000: 983336400
+clock scan {31 aug 2001 1 month} -base 1000000000: 1001822400
+clock scan {1 day 00:30} -base 1000000000: 1000009800
+clock scan {next January} -base -12219292800 -gmt 1: -12211344000
+clock scan {00 last month} -base -12219292800 -gmt 1: -12221884800
+clock scan {yesterday 10/18} -base -12219292800 -gmt 1: -12218256000
+clock scan {3 353 years ago +5 weeks} -base 1000000000 -gmt 1: -10135670220
+clock scan {1 year} -base -70000000000 -gmt 1: -69968448000
+clock scan {july 4} -base -70000000000 -gmt 1: -54262051200
+==== 9.1 file ====
+clock scan {} -base 1000000000 -gmt 1: 1000000000
+clock scan 3692 -base 1000000000 -gmt 1: error: unable to convert input string: invalid time (hour)
+clock scan 1560 -base 1000000000 -gmt 1: error: unable to convert input string: invalid time (minutes)
+clock scan 12 -base 1000000000 -gmt 1: 1000036800
+clock scan 2460 -base 1000000000 -gmt 1: error: unable to convert input string: invalid time
+clock scan 1:61 -base 1000000000 -gmt 1: error: unable to convert input string: invalid time (minutes)
+clock scan 24:00 -base 1000000000 -gmt 1: 1000080000
+clock scan {13:00 pm} -base 1000000000 -gmt 1: error: unable to convert input string: invalid time (hour)
+clock scan {10 p.m.} -base 1000000000 -gmt 1: 1000072800
+clock scan {10 a.m} -base 1000000000 -gmt 1: error: unable to convert date-time string "10 a.m": syntax error (characters 3-5)
+clock scan {june 8573} -base 1000000000 -gmt 1: error: unable to convert input string: invalid day
+clock scan {Jan 2024} -base 1000000000 -gmt 1: error: unable to convert input string: invalid day
+clock scan {august 32} -base 1000000000 -gmt 1: error: unable to convert input string: invalid day
+clock scan {feb 30 2001} -base 1000000000 -gmt 1: error: unable to convert input string: invalid day
+clock scan 13/45/2001 -base 1000000000 -gmt 1: error: unable to convert input string: invalid month
+clock scan {5 sept. 2001} -base 1000000000 -gmt 1: error: unable to convert date-time string "5 sept. 2001": syntax error (characters 2-6)
+clock scan {1 jan 38} -base 1000000000 -gmt 1: -1009843200
+clock scan {1 jan 39} -base 1000000000 -gmt 1: -978307200
+clock scan {1 jan 69} -base 1000000000 -gmt 1: -31536000
+clock scan {july 4 4:05 99} -base 1000000000 -gmt 1: 931061100
+clock scan {1 jan 2 feb} -base 1000000000 -gmt 1: error: unable to convert date-time string "1 jan 2 feb": syntax error (characters 11-11)
+clock scan {12:30 -0500} -base 1000000000 -gmt 1: 1000056600
+clock scan 12:30-0500 -base 1000000000 -gmt 1: 1000056600
+clock scan 12:30:15-0500 -base 1000000000 -gmt 1: 1000056615
+clock scan +5 -base 1000000000 -gmt 1: 999982000
+clock scan {-5 days} -base 1000000000 -gmt 1: 999561600
+clock scan {-5071084 second} -base 1000000000 -gmt 1: 994928916
+clock scan {2000-01-01 gmt} -base 1000000000 -gmt 1: 946684800
+clock scan 2000-01-01T12:30:40 -base 1000000000 -gmt 1: 946729840
+clock scan {20000101 123040} -base 1000000000 -gmt 1: 946729840
+clock scan 20000101T12:30:40 -base 1000000000 -gmt 1: 946729840
+clock scan 20000101mst12:30:40 -base 1000000000 -gmt 1: error: unable to convert date-time string "20000101mst12:30:40": syntax error (characters 8-10)
+clock scan {20000101 a 123040} -base 1000000000 -gmt 1: error: unable to convert date-time string "20000101 a 123040": more than one date in string
+clock scan {stardate 78245.5} -base 1000000000 -gmt 1: 1711800000
+clock scan epoch -base 1000000000 -gmt 1: 0
+clock scan now -base 1000000000 -gmt 1: 1000000000
+clock scan today -base 1000000000 -gmt 1: 1000000000
+clock scan {tomorrow 5 pm} -base 1000000000 -gmt 1: 1000141200
+clock scan {2 tomorrow} -base 1000000000 -gmt 1: 1000087200
+clock scan noon -base 1000000000 -gmt 1: error: unable to convert date-time string "noon": syntax error (characters 0-3)
+clock scan last -base 1000000000 -gmt 1: error: unable to convert input string: invalid time (hour)
+clock scan {100 last} -base 1000000000 -gmt 1: error: unable to convert date-time string "100 last": more than one time of day in string
+clock scan {5 pm last} -base 1000000000 -gmt 1: error: unable to convert date-time string "5 pm last": more than one time of day in string
+clock scan {12 this week} -base 1000000000 -gmt 1: error: unable to convert date-time string "12 this week": syntax error (characters 3-6)
+clock scan {last friday} -base 1000000000 -gmt 1: 999820800
+clock scan {next friday} -base 1000000000 -gmt 1: 1001030400
+clock scan {+2 tuesday} -base 1000000000 -gmt 1: 1000771200
+clock scan {-2 tuesday} -base 1000000000 -gmt 1: 998956800
+clock scan tuesday, -base 1000000000 -gmt 1: 1000166400
+clock scan {next march} -base 1000000000 -gmt 1: 1015632000
+clock scan {next 3 march} -base 1000000000 -gmt 1: 1078790400
+clock scan {last march} -base 1000000000 -gmt 1: error: unable to convert input string: invalid day
+clock scan {1 year 2 days ago 3 hours} -base 1000000000 -gmt 1: 968295600
+clock scan {3000000 hours} -base 1000000000 -gmt 1: 11800000000
+clock scan {12 fortnights ago} -base 1000000000 -gmt 1: 985478400
+clock scan {10:00 11:00} -base 1000000000 -gmt 1: error: unable to convert date-time string "10:00 11:00": more than one time of day in string
+clock scan {est gmt} -base 1000000000 -gmt 1: error: unable to convert date-time string "est gmt": more than one time zone in string
+clock scan {mon tue} -base 1000000000 -gmt 1: error: unable to convert date-time string "mon tue": more than one weekday in string
+clock scan {next may next june} -base 1000000000 -gmt 1: error: unable to convert date-time string "next may next june": more than one ordinal month in string
+clock scan {est dst} -base 1000000000 -gmt 1: 1000014400
+clock scan {edt dst} -base 1000000000 -gmt 1: error: unable to convert date-time string "edt dst": syntax error (characters 4-6)
+clock scan {17 s} -base 1000000000 -gmt 1: 1000076400
+clock scan {17 s 3} -base 1000000000 -gmt 1: error: unable to convert date-time string "17 s 3": more than one time of day in string
+clock scan {17 nst} -base 1000000000 -gmt 1: 1000065600
+clock scan {17 akst} -base 1000000000 -gmt 1: 1000087200
+clock scan {17 cadt} -base 1000000000 -gmt 1: 1000018800
+clock scan {17 x} -base 1000000000 -gmt 1: 1000094400
+clock scan {17 e.s.t.} -base 1000000000 -gmt 1: 1000072800
+clock scan {(half (done) 10:00} -base 1000000000 -gmt 1: 1000000000
+clock scan {(a (b)) 10:00 } -base 1000000000 -gmt 1: error: unable to convert date-time string "(a (b)) 10:00 ": syntax error (characters 0-1)
+clock scan 12:30é5 -base 1000000000 -gmt 1: 1000038600
+clock scan {10:00 , 5} -base 1000000000 -gmt 1: error: unable to convert date-time string "10:00 , 5": syntax error (characters 6-6)
+clock scan {99999 hours 99999 hours 99999 hours 99999 hours 99999 hours 99999 hours
+        99999 hours 99999 hours 99999 hours 99999 hours 99999 hours 99999 hours} -base 1000000000 -gmt 1: 5319956800
+clock scan {} -base 1000000000: 1000000000
+clock scan 3:30 -base 1000000000: 999934200
+clock scan {1 month} -base 1000000000: 1002513600
+clock scan {6 months} -base 1000000000: 1015563600
+clock scan {30 weeks} -base 1000000000: 1018069200
+clock scan {next sunday} -base 1000000000: 1000612800
+clock scan {last october} -base 1000000000: error: unable to convert input string: invalid day
+clock scan {next march} -base 1000000000: 1015563600
+clock scan {2001-04-01 2:30} -base 1000000000: error: unable to convert input string: invalid time (does not exist in this time-zone)
+clock scan {12:30 pst} -base 1000000000: 999981000
+clock scan {1 month pst} -base 1000000000: 1002528000
+clock scan {29 feb 2000 1 year} -base 1000000000: 983336400
+clock scan {31 aug 2001 1 month} -base 1000000000: 1001822400
+clock scan {1 day 00:30} -base 1000000000: 1000009800
+clock scan {next January} -base -12219292800 -gmt 1: -12211344000
+clock scan {00 last month} -base -12219292800 -gmt 1: -12221884800
+clock scan {yesterday 10/18} -base -12219292800 -gmt 1: -12218256000
+clock scan {3 353 years ago +5 weeks} -base 1000000000 -gmt 1: -10135670220
+clock scan {1 year} -base -70000000000 -gmt 1: -70031606400
+clock scan {july 4} -base -70000000000 -gmt 1: -54262051200
+==== 9.1 stdin ====
+clock scan {} -base 1000000000 -gmt 1: 1000000000
+clock scan 3692 -base 1000000000 -gmt 1: error: unable to convert input string: invalid time (hour)
+clock scan 1560 -base 1000000000 -gmt 1: error: unable to convert input string: invalid time (minutes)
+clock scan 12 -base 1000000000 -gmt 1: 1000036800
+clock scan 2460 -base 1000000000 -gmt 1: error: unable to convert input string: invalid time
+clock scan 1:61 -base 1000000000 -gmt 1: error: unable to convert input string: invalid time (minutes)
+clock scan 24:00 -base 1000000000 -gmt 1: 1000080000
+clock scan {13:00 pm} -base 1000000000 -gmt 1: error: unable to convert input string: invalid time (hour)
+clock scan {10 p.m.} -base 1000000000 -gmt 1: 1000072800
+clock scan {10 a.m} -base 1000000000 -gmt 1: error: unable to convert date-time string "10 a.m": syntax error (characters 3-5)
+clock scan {june 8573} -base 1000000000 -gmt 1: error: unable to convert input string: invalid day
+clock scan {Jan 2024} -base 1000000000 -gmt 1: error: unable to convert input string: invalid day
+clock scan {august 32} -base 1000000000 -gmt 1: error: unable to convert input string: invalid day
+clock scan {feb 30 2001} -base 1000000000 -gmt 1: error: unable to convert input string: invalid day
+clock scan 13/45/2001 -base 1000000000 -gmt 1: error: unable to convert input string: invalid month
+clock scan {5 sept. 2001} -base 1000000000 -gmt 1: error: unable to convert date-time string "5 sept. 2001": syntax error (characters 2-6)
+clock scan {1 jan 38} -base 1000000000 -gmt 1: -1009843200
+clock scan {1 jan 39} -base 1000000000 -gmt 1: -978307200
+clock scan {1 jan 69} -base 1000000000 -gmt 1: -31536000
+clock scan {july 4 4:05 99} -base 1000000000 -gmt 1: 931061100
+clock scan {1 jan 2 feb} -base 1000000000 -gmt 1: error: unable to convert date-time string "1 jan 2 feb": syntax error (characters 11-11)
+clock scan {12:30 -0500} -base 1000000000 -gmt 1: 1000056600
+clock scan 12:30-0500 -base 1000000000 -gmt 1: 1000056600
+clock scan 12:30:15-0500 -base 1000000000 -gmt 1: 1000056615
+clock scan +5 -base 1000000000 -gmt 1: 999982000
+clock scan {-5 days} -base 1000000000 -gmt 1: 999561600
+clock scan {-5071084 second} -base 1000000000 -gmt 1: 994928916
+clock scan {2000-01-01 gmt} -base 1000000000 -gmt 1: 946684800
+clock scan 2000-01-01T12:30:40 -base 1000000000 -gmt 1: 946729840
+clock scan {20000101 123040} -base 1000000000 -gmt 1: 946729840
+clock scan 20000101T12:30:40 -base 1000000000 -gmt 1: 946729840
+clock scan 20000101mst12:30:40 -base 1000000000 -gmt 1: error: unable to convert date-time string "20000101mst12:30:40": syntax error (characters 8-10)
+clock scan {20000101 a 123040} -base 1000000000 -gmt 1: error: unable to convert date-time string "20000101 a 123040": more than one date in string
+clock scan {stardate 78245.5} -base 1000000000 -gmt 1: 1711800000
+clock scan epoch -base 1000000000 -gmt 1: 0
+clock scan now -base 1000000000 -gmt 1: 1000000000
+clock scan today -base 1000000000 -gmt 1: 1000000000
+clock scan {tomorrow 5 pm} -base 1000000000 -gmt 1: 1000141200
+clock scan {2 tomorrow} -base 1000000000 -gmt 1: 1000087200
+clock scan noon -base 1000000000 -gmt 1: error: unable to convert date-time string "noon": syntax error (characters 0-3)
+clock scan last -base 1000000000 -gmt 1: error: unable to convert input string: invalid time (hour)
+clock scan {100 last} -base 1000000000 -gmt 1: error: unable to convert date-time string "100 last": more than one time of day in string
+clock scan {5 pm last} -base 1000000000 -gmt 1: error: unable to convert date-time string "5 pm last": more than one time of day in string
+clock scan {12 this week} -base 1000000000 -gmt 1: error: unable to convert date-time string "12 this week": syntax error (characters 3-6)
+clock scan {last friday} -base 1000000000 -gmt 1: 999820800
+clock scan {next friday} -base 1000000000 -gmt 1: 1001030400
+clock scan {+2 tuesday} -base 1000000000 -gmt 1: 1000771200
+clock scan {-2 tuesday} -base 1000000000 -gmt 1: 998956800
+clock scan tuesday, -base 1000000000 -gmt 1: 1000166400
+clock scan {next march} -base 1000000000 -gmt 1: 1015632000
+clock scan {next 3 march} -base 1000000000 -gmt 1: 1078790400
+clock scan {last march} -base 1000000000 -gmt 1: error: unable to convert input string: invalid day
+clock scan {1 year 2 days ago 3 hours} -base 1000000000 -gmt 1: 968295600
+clock scan {3000000 hours} -base 1000000000 -gmt 1: 11800000000
+clock scan {12 fortnights ago} -base 1000000000 -gmt 1: 985478400
+clock scan {10:00 11:00} -base 1000000000 -gmt 1: error: unable to convert date-time string "10:00 11:00": more than one time of day in string
+clock scan {est gmt} -base 1000000000 -gmt 1: error: unable to convert date-time string "est gmt": more than one time zone in string
+clock scan {mon tue} -base 1000000000 -gmt 1: error: unable to convert date-time string "mon tue": more than one weekday in string
+clock scan {next may next june} -base 1000000000 -gmt 1: error: unable to convert date-time string "next may next june": more than one ordinal month in string
+clock scan {est dst} -base 1000000000 -gmt 1: 1000014400
+clock scan {edt dst} -base 1000000000 -gmt 1: error: unable to convert date-time string "edt dst": syntax error (characters 4-6)
+clock scan {17 s} -base 1000000000 -gmt 1: 1000076400
+clock scan {17 s 3} -base 1000000000 -gmt 1: error: unable to convert date-time string "17 s 3": more than one time of day in string
+clock scan {17 nst} -base 1000000000 -gmt 1: 1000065600
+clock scan {17 akst} -base 1000000000 -gmt 1: 1000087200
+clock scan {17 cadt} -base 1000000000 -gmt 1: 1000018800
+clock scan {17 x} -base 1000000000 -gmt 1: 1000094400
+clock scan {17 e.s.t.} -base 1000000000 -gmt 1: 1000072800
+clock scan {(half (done) 10:00} -base 1000000000 -gmt 1: 1000000000
+clock scan {(a (b)) 10:00 } -base 1000000000 -gmt 1: error: unable to convert date-time string "(a (b)) 10:00 ": syntax error (characters 0-1)
+clock scan 12:30é5 -base 1000000000 -gmt 1: 1000038600
+clock scan {10:00 , 5} -base 1000000000 -gmt 1: error: unable to convert date-time string "10:00 , 5": syntax error (characters 6-6)
+clock scan {99999 hours 99999 hours 99999 hours 99999 hours 99999 hours 99999 hours
+        99999 hours 99999 hours 99999 hours 99999 hours 99999 hours 99999 hours} -base 1000000000 -gmt 1: 5319956800
+clock scan {} -base 1000000000: 1000000000
+clock scan 3:30 -base 1000000000: 999934200
+clock scan {1 month} -base 1000000000: 1002513600
+clock scan {6 months} -base 1000000000: 1015563600
+clock scan {30 weeks} -base 1000000000: 1018069200
+clock scan {next sunday} -base 1000000000: 1000612800
+clock scan {last october} -base 1000000000: error: unable to convert input string: invalid day
+clock scan {next march} -base 1000000000: 1015563600
+clock scan {2001-04-01 2:30} -base 1000000000: error: unable to convert input string: invalid time (does not exist in this time-zone)
+clock scan {12:30 pst} -base 1000000000: 999981000
+clock scan {1 month pst} -base 1000000000: 1002528000
+clock scan {29 feb 2000 1 year} -base 1000000000: 983336400
+clock scan {31 aug 2001 1 month} -base 1000000000: 1001822400
+clock scan {1 day 00:30} -base 1000000000: 1000009800
+clock scan {next January} -base -12219292800 -gmt 1: -12211344000
+clock scan {00 last month} -base -12219292800 -gmt 1: -12221884800
+clock scan {yesterday 10/18} -base -12219292800 -gmt 1: -12218256000
+clock scan {3 353 years ago +5 weeks} -base 1000000000 -gmt 1: -10135670220
+clock scan {1 year} -base -70000000000 -gmt 1: -70031606400
+clock scan {july 4} -base -70000000000 -gmt 1: -54262051200

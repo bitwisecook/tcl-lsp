@@ -542,6 +542,10 @@ declare_traits! {
     /// instances. Tcl 9.0's `oo::abstract` unexports every manufacturer from
     /// the classes it creates.
     AbstractClassFactory => ABSTRACT_CLASS_FACTORY, Objects, "manufactures classes that cannot create instances";
+    /// A metaclass whose manufactured classes create instances with `new`
+    /// alone. Tcl 9.0's `oo::singleton` unexports `create` in the classes it
+    /// creates.
+    SingletonClassFactory => SINGLETON_CLASS_FACTORY, Objects, "manufactures classes that cannot name their instances";
 
     // Codegen/diagram
     /// Included in diagram extraction.
@@ -1324,6 +1328,13 @@ declare_traits! {
     /// idiom or manual-page entry. A `rename` onto the name succeeds, and an
     /// unforced import onto it is not blocked.
     AbsentFromStockInterp => ABSENT_FROM_STOCK_INTERP, Packages, "absent from a stock interpreter's command table";
+
+    /// Every value it returns when it reads is a string that no release takes
+    /// for a number or a boolean (`HTTP::uri`, `IP::client_addr`, `open`).
+    /// Declare it only where the documentation fixes the shape of the value:
+    /// `HTTP::host` may be `10`, and `IP::server_addr` is `0` before the
+    /// server-side connection exists. W234 reads it.
+    NeverNumeric => NEVER_NUMERIC, Runtime, "never returns a number or a boolean";
 }
 
 /// Declare the required end-to-end example for every behavioural trait.
@@ -1387,6 +1398,7 @@ declare_trait_examples! {
     IsEventHandler => flow!("when HTTP_REQUEST {\n    set uri [HTTP::uri]\n    log local0. $uri\n}"; (0, "when"); (0, "when HTTP_REQUEST", "registers the deferred event handler"), (1, "HTTP::uri", "reads request data when the event fires"), (2, "$uri", "flows to the handler output"));
     UnnormalisedHttpGetter => flow!("when HTTP_REQUEST {\n    set path [HTTP::path]\n    HTTP::respond 200 content $path\n}"; (1, "HTTP::path"); (1, "HTTP::path", "returns attacker-controlled, unnormalised path data"), (2, "$path", "reaches an output without protection and reports taint"));
     RequiresHttpContext => flow!("when HTTP_REQUEST {\n    HTTP::respond 200\n    HTTP::header value Host\n}"; (2, "HTTP::header"); (1, "HTTP::respond 200", "commits the HTTP response"), (2, "HTTP::header", "requires the now-unavailable HTTP transaction and is diagnosed"));
+    NeverNumeric => flow!("when HTTP_REQUEST {\n    set uri [HTTP::uri]\n    if {$uri starts_with \"/admin\"} { reject }\n}"; (1, "HTTP::uri"); (1, "HTTP::uri", "returns text that is never a number"), (2, "$uri starts_with", "compares the value as text"));
     ReturnsPath => flow!("set base /srv/app\nset path [file join $base data.txt]\nputs $path"; (1, "file"); (0, "/srv/app", "supplies a path component"), (1, "file join", "returns a filesystem path"), (2, "$path", "carries that path to the caller"));
     IsUnescape => flow!("set encoded [gets stdin]\nset decoded [encoding convertfrom utf-8 $encoded]\nputs $decoded"; (1, "encoding"); (0, "[gets stdin]", "supplies encoded attacker-controlled data"), (1, "encoding convertfrom", "decodes and can reintroduce dangerous characters"), (2, "$decoded", "remains tainted at the output"));
     ProducesCanonicalList => flow!("set user [gets stdin]\nset command [list puts $user]\neval $command"; (1, "list"); (0, "[gets stdin]", "supplies one dynamic value"), (1, "list puts $user", "quotes it into canonical list form"), (2, "eval $command", "preserves it as one argument during evaluation"));
@@ -1404,6 +1416,7 @@ declare_trait_examples! {
     ObjectCommandSurface => flow!("oo::class create Widget { method render {} {return ok} }\nset w [Widget new]\nputs [$w render]"; (1, "Widget"); (0, "method render", "defines the object-command surface"), (1, "Widget new", "creates an object command"), (2, "$w render", "dispatches through that surface"));
     ConfiguresByProperty => flow!("oo::class create Widget {\n    variable text\n    constructor {value} { set text $value }\n    method configure {option value} { set text $value }\n    method cget {option} { return $text }\n}\nWidget create .w old\n.w configure -text new\nputs [.w cget -text]"; (7, ".w"); (7, ".w configure -text new", "writes the declared property"), (8, "cget -text", "reads the updated property"));
     AbstractClassFactory => flow!("oo::class create AbstractWidget { superclass oo::class }\nAbstractWidget create ConcreteWidget\nConcreteWidget create instance"; (1, "AbstractWidget"); (0, "AbstractWidget", "is the class-manufacturing surface"), (1, "AbstractWidget create ConcreteWidget", "is a concrete class it manufactures"), (2, "instance", "is created by the concrete class, not the abstract factory"));
+    SingletonClassFactory => flow!("oo::singleton create Config { method port {} { return 80 } }\nset config [Config new]\nputs [$config port]"; (0, "oo::singleton"); (0, "oo::singleton create Config", "makes a class without a public create method"), (1, "Config new", "makes its one object, or returns it"), (2, "$config port", "calls the object"));
     DiagramAction => flow!("when HTTP_REQUEST {\n    pool application_pool\n}"; (1, "pool"); (0, "HTTP_REQUEST", "starts the extracted event flow"), (1, "pool application_pool", "becomes an action node with a routing outcome"));
     NeedsStartCmd => flow!("set command [list worker run]\nstart $command\nwait-for-result"; (1, "start"); (0, "[list worker run]", "describes deferred work"), (1, "start $command", "explicitly starts it"), (2, "wait-for-result", "consumes the started operation"));
     TaintSink => flow!("set user [gets stdin]\nputs $user"; (1, "puts"); (0, "[gets stdin]", "introduces attacker-controlled data"), (1, "puts $user", "is an unprotected output sink and reports T101"));

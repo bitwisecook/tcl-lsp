@@ -161,6 +161,7 @@ const ALL_TRAITS: &[Traits] = &[
     Traits::IS_EVENT_HANDLER,
     Traits::UNNORMALISED_HTTP_GETTER,
     Traits::RETURNS_PATH,
+    Traits::NEVER_NUMERIC,
     Traits::IS_UNESCAPE,
     Traits::PRODUCES_CANONICAL_LIST,
     Traits::BUILDS_COMMAND_PREFIX,

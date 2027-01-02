@@ -444,6 +444,11 @@ impl Scan<'_, '_> {
         })
     }
 
+    /// Whether the code at `offset` can use the renamed variable.
+    pub(in crate::rename_check) fn can_see(&self, cell: &Cell, offset: u32) -> bool {
+        self.frame(cell, offset) != Frame::Other
+    }
+
     /// Whether the variables at `offset` are those that the renamed one is
     /// among.
     fn frame(&self, cell: &Cell, offset: u32) -> Frame {

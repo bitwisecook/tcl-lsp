@@ -1,0 +1,908 @@
+==== 8.4 file ====
+{aRNRNb} auto 10 {a 3 {} 5 b 6 1} {a {N} {N} b {}}
+{aRNRNb} auto 4096 {a 3 {} 5 b 6 1} {a {N} {N} b {}}
+{aRNRNb} crlf 10 {a 3 {} 5 b 6 1} {a {N} {N} b {}}
+{aRNRNb} crlf 4096 {a 3 {} 5 b 6 1} {a {N} {N} b {}}
+{aRNRNb} cr 10 {a 2 {N} 4 {Nb} 6 1} {a {N} {N} {N} {N} b {}}
+{aRNRNb} cr 4096 {a 2 {N} 4 {Nb} 6 1} {a {N} {N} {N} {N} b {}}
+{aRNRNb} lf 10 {{aR} 3 {R} 5 b 6 1} {a {R} {N} {R} {N} b {}}
+{aRNRNb} lf 4096 {{aR} 3 {R} 5 b 6 1} {a {R} {N} {R} {N} b {}}
+{aRbRNcNRd} auto 10 {a 2 b 5 c 7 {} 8 d 9 1} {a {N} b {N} c {N} {N} d {}}
+{aRbRNcNRd} auto 4096 {a 2 b 5 c 7 {} 8 d 9 1} {a {N} b {N} c {N} {N} d {}}
+{aRbRNcNRd} crlf 10 {{aRb} 5 {cNRd} 9 1} {a {R} b {N} c {N} {R} d {}}
+{aRbRNcNRd} crlf 4096 {{aRb} 5 {cNRd} 9 1} {a {R} b {N} c {N} {R} d {}}
+{aRbRNcNRd} cr 10 {a 2 b 4 {NcN} 8 d 9 1} {a {N} b {N} {N} c {N} {N} d {}}
+{aRbRNcNRd} cr 4096 {a 2 b 4 {NcN} 8 d 9 1} {a {N} b {N} {N} c {N} {N} d {}}
+{aRbRNcNRd} lf 10 {{aRbR} 5 c 7 {Rd} 9 1} {a {R} b {R} {N} c {N} {R} d {}}
+{aRbRNcNRd} lf 4096 {{aRbR} 5 c 7 {Rd} 9 1} {a {R} b {R} {N} c {N} {R} d {}}
+{aRRNb} auto 10 {a 2 {} 4 b 5 1} {a {N} {N} b {}}
+{aRRNb} auto 4096 {a 2 {} 4 b 5 1} {a {N} {N} b {}}
+{aRRNb} crlf 10 {{aRRNb} 5 1} {a {R} {N} b {}}
+{aRRNb} crlf 4096 {{aRRNb} 5 1} {a {R} {N} b {}}
+{aRRNb} cr 10 {a 2 {} 3 {Nb} 5 1} {a {N} {N} {N} b {}}
+{aRRNb} cr 4096 {a 2 {} 3 {Nb} 5 1} {a {N} {N} {N} b {}}
+{aRRNb} lf 10 {{aRR} 4 b 5 1} {a {R} {R} {N} b {}}
+{aRRNb} lf 4096 {{aRR} 4 b 5 1} {a {R} {R} {N} b {}}
+{aRRRNbRN} auto 10 {a 2 {} 3 {} 5 b 8 1} {a {N} {N} {N} b {N} {}}
+{aRRRNbRN} auto 4096 {a 2 {} 3 {} 5 b 8 1} {a {N} {N} {N} b {N} {}}
+{aRRRNbRN} crlf 10 {{aRR} 5 b 8 1} {a {R} {R} {N} b {N} {}}
+{aRRRNbRN} crlf 4096 {{aRR} 5 b 8 1} {a {R} {R} {N} b {N} {}}
+{aRRRNbRN} cr 10 {a 2 {} 3 {} 4 {Nb} 7 {N} 8 1} {a {N} {N} {N} {N} b {N} {N} {}}
+{aRRRNbRN} cr 4096 {a 2 {} 3 {} 4 {Nb} 7 {N} 8 1} {a {N} {N} {N} {N} b {N} {N} {}}
+{aRRRNbRN} lf 10 {{aRRR} 5 {bR} 8 1} {a {R} {R} {R} {N} b {R} {N} {}}
+{aRRRNbRN} lf 4096 {{aRRR} 5 {bR} 8 1} {a {R} {R} {R} {N} b {R} {N} {}}
+{aRbRN} auto 10 {a 2 b 5 1} {a {N} b {N} {}}
+{aRbRN} auto 4096 {a 2 b 5 1} {a {N} b {N} {}}
+{aRbRN} crlf 10 {{aRb} 5 1} {a {R} b {N} {}}
+{aRbRN} crlf 4096 {{aRb} 5 1} {a {R} b {N} {}}
+{aRbRN} cr 10 {a 2 b 4 {N} 5 1} {a {N} b {N} {N} {}}
+{aRbRN} cr 4096 {a 2 b 4 {N} 5 1} {a {N} b {N} {N} {}}
+{aRbRN} lf 10 {{aRbR} 5 1} {a {R} b {R} {N} {}}
+{aRbRN} lf 4096 {{aRbR} 5 1} {a {R} b {R} {N} {}}
+{aRRNNbR} auto 10 {a 2 {} 4 {} 5 b 7 1} {a {N} {N} {N} b {N} {}}
+{aRRNNbR} auto 4096 {a 2 {} 4 {} 5 b 7 1} {a {N} {N} {N} b {N} {}}
+{aRRNNbR} crlf 10 {{aRRNNbR} 7 1} {a {R} {N} {N} b {R}}
+{aRRNNbR} crlf 4096 {{aRRNNbR} 7 1} {a {R} {N} {N} b {R}}
+{aRRNNbR} cr 10 {a 2 {} 3 {NNb} 7 1} {a {N} {N} {N} {N} b {N} {}}
+{aRRNNbR} cr 4096 {a 2 {} 3 {NNb} 7 1} {a {N} {N} {N} {N} b {N} {}}
+{aRRNNbR} lf 10 {{aRR} 4 {} 5 {bR} 7 1} {a {R} {R} {N} {N} b {R} {}}
+{aRRNNbR} lf 4096 {{aRR} 4 {} 5 {bR} 7 1} {a {R} {R} {N} {N} b {R} {}}
+{aR} auto 10 {a 2 1} {a {N} {}}
+{aR} auto 4096 {a 2 1} {a {N} {}}
+{aR} crlf 10 {{aR} 2 1} {a {R}}
+{aR} crlf 4096 {{aR} 2 1} {a {R}}
+{aR} cr 10 {a 2 1} {a {N} {}}
+{aR} cr 4096 {a 2 1} {a {N} {}}
+{aR} lf 10 {{aR} 2 1} {a {R} {}}
+{aR} lf 4096 {{aR} 2 1} {a {R} {}}
+{RNN} auto 10 {{} 2 {} 3 1} {{N} {N} {}}
+{RNN} auto 4096 {{} 2 {} 3 1} {{N} {N} {}}
+{RNN} crlf 10 {{} 2 {N} 3 1} {{N} {N} {}}
+{RNN} crlf 4096 {{} 2 {N} 3 1} {{N} {N} {}}
+{RNN} cr 10 {{} 1 {NN} 3 1} {{N} {N} {N} {}}
+{RNN} cr 4096 {{} 1 {NN} 3 1} {{N} {N} {N} {}}
+{RNN} lf 10 {{R} 2 {} 3 1} {{R} {N} {N} {}}
+{RNN} lf 4096 {{R} 2 {} 3 1} {{R} {N} {N} {}}
+{} auto 10 1 {{}}
+{} auto 4096 1 {{}}
+{} crlf 10 1 {{}}
+{} crlf 4096 1 {{}}
+{} cr 10 1 {{}}
+{} cr 4096 1 {{}}
+{} lf 10 1 {{}}
+{} lf 4096 1 {{}}
+gets $f -> 0 <one>
+read $f 1 -> 0 <N>
+read $f 3 -> 0 <two>
+gets $f -> 0 <>
+gets $f -> 0 <three>
+close $f -> 0 <>
+read $f 4 -> 0 <oneN>
+read $f 2 -> 0 <tw>
+read $f 2 -> 0 <oN>
+gets $f -> 0 <three>
+flush $f -> 1 <channel "FILE" wasn't opened for writing>
+flush stdin -> 1 <channel "stdin" wasn't opened for writing>
+flush stdout -> 0 <>
+puts $f x -> 1 <channel "FILE" wasn't opened for writing>
+close $f -> 0 <>
+flush $f -> 1 <can not find channel named "FILE">
+==== 8.4 stdin ====
+{aRNRNb} auto 10 {a 3 {} 5 b 6 1} {a {N} {N} b {}}
+{aRNRNb} auto 4096 {a 3 {} 5 b 6 1} {a {N} {N} b {}}
+{aRNRNb} crlf 10 {a 3 {} 5 b 6 1} {a {N} {N} b {}}
+{aRNRNb} crlf 4096 {a 3 {} 5 b 6 1} {a {N} {N} b {}}
+{aRNRNb} cr 10 {a 2 {N} 4 {Nb} 6 1} {a {N} {N} {N} {N} b {}}
+{aRNRNb} cr 4096 {a 2 {N} 4 {Nb} 6 1} {a {N} {N} {N} {N} b {}}
+{aRNRNb} lf 10 {{aR} 3 {R} 5 b 6 1} {a {R} {N} {R} {N} b {}}
+{aRNRNb} lf 4096 {{aR} 3 {R} 5 b 6 1} {a {R} {N} {R} {N} b {}}
+{aRbRNcNRd} auto 10 {a 2 b 5 c 7 {} 8 d 9 1} {a {N} b {N} c {N} {N} d {}}
+{aRbRNcNRd} auto 4096 {a 2 b 5 c 7 {} 8 d 9 1} {a {N} b {N} c {N} {N} d {}}
+{aRbRNcNRd} crlf 10 {{aRb} 5 {cNRd} 9 1} {a {R} b {N} c {N} {R} d {}}
+{aRbRNcNRd} crlf 4096 {{aRb} 5 {cNRd} 9 1} {a {R} b {N} c {N} {R} d {}}
+{aRbRNcNRd} cr 10 {a 2 b 4 {NcN} 8 d 9 1} {a {N} b {N} {N} c {N} {N} d {}}
+{aRbRNcNRd} cr 4096 {a 2 b 4 {NcN} 8 d 9 1} {a {N} b {N} {N} c {N} {N} d {}}
+{aRbRNcNRd} lf 10 {{aRbR} 5 c 7 {Rd} 9 1} {a {R} b {R} {N} c {N} {R} d {}}
+{aRbRNcNRd} lf 4096 {{aRbR} 5 c 7 {Rd} 9 1} {a {R} b {R} {N} c {N} {R} d {}}
+{aRRNb} auto 10 {a 2 {} 4 b 5 1} {a {N} {N} b {}}
+{aRRNb} auto 4096 {a 2 {} 4 b 5 1} {a {N} {N} b {}}
+{aRRNb} crlf 10 {{aRRNb} 5 1} {a {R} {N} b {}}
+{aRRNb} crlf 4096 {{aRRNb} 5 1} {a {R} {N} b {}}
+{aRRNb} cr 10 {a 2 {} 3 {Nb} 5 1} {a {N} {N} {N} b {}}
+{aRRNb} cr 4096 {a 2 {} 3 {Nb} 5 1} {a {N} {N} {N} b {}}
+{aRRNb} lf 10 {{aRR} 4 b 5 1} {a {R} {R} {N} b {}}
+{aRRNb} lf 4096 {{aRR} 4 b 5 1} {a {R} {R} {N} b {}}
+{aRRRNbRN} auto 10 {a 2 {} 3 {} 5 b 8 1} {a {N} {N} {N} b {N} {}}
+{aRRRNbRN} auto 4096 {a 2 {} 3 {} 5 b 8 1} {a {N} {N} {N} b {N} {}}
+{aRRRNbRN} crlf 10 {{aRR} 5 b 8 1} {a {R} {R} {N} b {N} {}}
+{aRRRNbRN} crlf 4096 {{aRR} 5 b 8 1} {a {R} {R} {N} b {N} {}}
+{aRRRNbRN} cr 10 {a 2 {} 3 {} 4 {Nb} 7 {N} 8 1} {a {N} {N} {N} {N} b {N} {N} {}}
+{aRRRNbRN} cr 4096 {a 2 {} 3 {} 4 {Nb} 7 {N} 8 1} {a {N} {N} {N} {N} b {N} {N} {}}
+{aRRRNbRN} lf 10 {{aRRR} 5 {bR} 8 1} {a {R} {R} {R} {N} b {R} {N} {}}
+{aRRRNbRN} lf 4096 {{aRRR} 5 {bR} 8 1} {a {R} {R} {R} {N} b {R} {N} {}}
+{aRbRN} auto 10 {a 2 b 5 1} {a {N} b {N} {}}
+{aRbRN} auto 4096 {a 2 b 5 1} {a {N} b {N} {}}
+{aRbRN} crlf 10 {{aRb} 5 1} {a {R} b {N} {}}
+{aRbRN} crlf 4096 {{aRb} 5 1} {a {R} b {N} {}}
+{aRbRN} cr 10 {a 2 b 4 {N} 5 1} {a {N} b {N} {N} {}}
+{aRbRN} cr 4096 {a 2 b 4 {N} 5 1} {a {N} b {N} {N} {}}
+{aRbRN} lf 10 {{aRbR} 5 1} {a {R} b {R} {N} {}}
+{aRbRN} lf 4096 {{aRbR} 5 1} {a {R} b {R} {N} {}}
+{aRRNNbR} auto 10 {a 2 {} 4 {} 5 b 7 1} {a {N} {N} {N} b {N} {}}
+{aRRNNbR} auto 4096 {a 2 {} 4 {} 5 b 7 1} {a {N} {N} {N} b {N} {}}
+{aRRNNbR} crlf 10 {{aRRNNbR} 7 1} {a {R} {N} {N} b {R}}
+{aRRNNbR} crlf 4096 {{aRRNNbR} 7 1} {a {R} {N} {N} b {R}}
+{aRRNNbR} cr 10 {a 2 {} 3 {NNb} 7 1} {a {N} {N} {N} {N} b {N} {}}
+{aRRNNbR} cr 4096 {a 2 {} 3 {NNb} 7 1} {a {N} {N} {N} {N} b {N} {}}
+{aRRNNbR} lf 10 {{aRR} 4 {} 5 {bR} 7 1} {a {R} {R} {N} {N} b {R} {}}
+{aRRNNbR} lf 4096 {{aRR} 4 {} 5 {bR} 7 1} {a {R} {R} {N} {N} b {R} {}}
+{aR} auto 10 {a 2 1} {a {N} {}}
+{aR} auto 4096 {a 2 1} {a {N} {}}
+{aR} crlf 10 {{aR} 2 1} {a {R}}
+{aR} crlf 4096 {{aR} 2 1} {a {R}}
+{aR} cr 10 {a 2 1} {a {N} {}}
+{aR} cr 4096 {a 2 1} {a {N} {}}
+{aR} lf 10 {{aR} 2 1} {a {R} {}}
+{aR} lf 4096 {{aR} 2 1} {a {R} {}}
+{RNN} auto 10 {{} 2 {} 3 1} {{N} {N} {}}
+{RNN} auto 4096 {{} 2 {} 3 1} {{N} {N} {}}
+{RNN} crlf 10 {{} 2 {N} 3 1} {{N} {N} {}}
+{RNN} crlf 4096 {{} 2 {N} 3 1} {{N} {N} {}}
+{RNN} cr 10 {{} 1 {NN} 3 1} {{N} {N} {N} {}}
+{RNN} cr 4096 {{} 1 {NN} 3 1} {{N} {N} {N} {}}
+{RNN} lf 10 {{R} 2 {} 3 1} {{R} {N} {N} {}}
+{RNN} lf 4096 {{R} 2 {} 3 1} {{R} {N} {N} {}}
+{} auto 10 1 {{}}
+{} auto 4096 1 {{}}
+{} crlf 10 1 {{}}
+{} crlf 4096 1 {{}}
+{} cr 10 1 {{}}
+{} cr 4096 1 {{}}
+{} lf 10 1 {{}}
+{} lf 4096 1 {{}}
+gets $f -> 0 <one>
+read $f 1 -> 0 <N>
+read $f 3 -> 0 <two>
+gets $f -> 0 <>
+gets $f -> 0 <three>
+close $f -> 0 <>
+read $f 4 -> 0 <oneN>
+read $f 2 -> 0 <tw>
+read $f 2 -> 0 <oN>
+gets $f -> 0 <three>
+flush $f -> 1 <channel "FILE" wasn't opened for writing>
+flush stdin -> 1 <channel "stdin" wasn't opened for writing>
+flush stdout -> 0 <>
+puts $f x -> 1 <channel "FILE" wasn't opened for writing>
+close $f -> 0 <>
+flush $f -> 1 <can not find channel named "FILE">
+==== 8.5 file ====
+{aRNRNb} auto 10 {a 3 {} 5 b 6 1} {a {N} {N} b {}}
+{aRNRNb} auto 4096 {a 3 {} 5 b 6 1} {a {N} {N} b {}}
+{aRNRNb} crlf 10 {a 3 {} 5 b 6 1} {a {N} {N} b {}}
+{aRNRNb} crlf 4096 {a 3 {} 5 b 6 1} {a {N} {N} b {}}
+{aRNRNb} cr 10 {a 2 {N} 4 {Nb} 6 1} {a {N} {N} {N} {N} b {}}
+{aRNRNb} cr 4096 {a 2 {N} 4 {Nb} 6 1} {a {N} {N} {N} {N} b {}}
+{aRNRNb} lf 10 {{aR} 3 {R} 5 b 6 1} {a {R} {N} {R} {N} b {}}
+{aRNRNb} lf 4096 {{aR} 3 {R} 5 b 6 1} {a {R} {N} {R} {N} b {}}
+{aRbRNcNRd} auto 10 {a 2 b 5 c 7 {} 8 d 9 1} {a {N} b {N} c {N} {N} d {}}
+{aRbRNcNRd} auto 4096 {a 2 b 5 c 7 {} 8 d 9 1} {a {N} b {N} c {N} {N} d {}}
+{aRbRNcNRd} crlf 10 {{aRb} 5 {cNRd} 9 1} {a {R} b {N} c {N} {R} d {}}
+{aRbRNcNRd} crlf 4096 {{aRb} 5 {cNRd} 9 1} {a {R} b {N} c {N} {R} d {}}
+{aRbRNcNRd} cr 10 {a 2 b 4 {NcN} 8 d 9 1} {a {N} b {N} {N} c {N} {N} d {}}
+{aRbRNcNRd} cr 4096 {a 2 b 4 {NcN} 8 d 9 1} {a {N} b {N} {N} c {N} {N} d {}}
+{aRbRNcNRd} lf 10 {{aRbR} 5 c 7 {Rd} 9 1} {a {R} b {R} {N} c {N} {R} d {}}
+{aRbRNcNRd} lf 4096 {{aRbR} 5 c 7 {Rd} 9 1} {a {R} b {R} {N} c {N} {R} d {}}
+{aRRNb} auto 10 {a 2 {} 4 b 5 1} {a {N} {N} b {}}
+{aRRNb} auto 4096 {a 2 {} 4 b 5 1} {a {N} {N} b {}}
+{aRRNb} crlf 10 {{aRRNb} 5 1} {a {R} {N} b {}}
+{aRRNb} crlf 4096 {{aRRNb} 5 1} {a {R} {N} b {}}
+{aRRNb} cr 10 {a 2 {} 3 {Nb} 5 1} {a {N} {N} {N} b {}}
+{aRRNb} cr 4096 {a 2 {} 3 {Nb} 5 1} {a {N} {N} {N} b {}}
+{aRRNb} lf 10 {{aRR} 4 b 5 1} {a {R} {R} {N} b {}}
+{aRRNb} lf 4096 {{aRR} 4 b 5 1} {a {R} {R} {N} b {}}
+{aRRRNbRN} auto 10 {a 2 {} 3 {} 5 b 8 1} {a {N} {N} {N} b {N} {}}
+{aRRRNbRN} auto 4096 {a 2 {} 3 {} 5 b 8 1} {a {N} {N} {N} b {N} {}}
+{aRRRNbRN} crlf 10 {{aRR} 5 b 8 1} {a {R} {R} {N} b {N} {}}
+{aRRRNbRN} crlf 4096 {{aRR} 5 b 8 1} {a {R} {R} {N} b {N} {}}
+{aRRRNbRN} cr 10 {a 2 {} 3 {} 4 {Nb} 7 {N} 8 1} {a {N} {N} {N} {N} b {N} {N} {}}
+{aRRRNbRN} cr 4096 {a 2 {} 3 {} 4 {Nb} 7 {N} 8 1} {a {N} {N} {N} {N} b {N} {N} {}}
+{aRRRNbRN} lf 10 {{aRRR} 5 {bR} 8 1} {a {R} {R} {R} {N} b {R} {N} {}}
+{aRRRNbRN} lf 4096 {{aRRR} 5 {bR} 8 1} {a {R} {R} {R} {N} b {R} {N} {}}
+{aRbRN} auto 10 {a 2 b 5 1} {a {N} b {N} {}}
+{aRbRN} auto 4096 {a 2 b 5 1} {a {N} b {N} {}}
+{aRbRN} crlf 10 {{aRb} 5 1} {a {R} b {N} {}}
+{aRbRN} crlf 4096 {{aRb} 5 1} {a {R} b {N} {}}
+{aRbRN} cr 10 {a 2 b 4 {N} 5 1} {a {N} b {N} {N} {}}
+{aRbRN} cr 4096 {a 2 b 4 {N} 5 1} {a {N} b {N} {N} {}}
+{aRbRN} lf 10 {{aRbR} 5 1} {a {R} b {R} {N} {}}
+{aRbRN} lf 4096 {{aRbR} 5 1} {a {R} b {R} {N} {}}
+{aRRNNbR} auto 10 {a 2 {} 4 {} 5 b 7 1} {a {N} {N} {N} b {N} {}}
+{aRRNNbR} auto 4096 {a 2 {} 4 {} 5 b 7 1} {a {N} {N} {N} b {N} {}}
+{aRRNNbR} crlf 10 {{aRRNNbR} 7 1} {a {R} {N} {N} b {R}}
+{aRRNNbR} crlf 4096 {{aRRNNbR} 7 1} {a {R} {N} {N} b {R}}
+{aRRNNbR} cr 10 {a 2 {} 3 {NNb} 7 1} {a {N} {N} {N} {N} b {N} {}}
+{aRRNNbR} cr 4096 {a 2 {} 3 {NNb} 7 1} {a {N} {N} {N} {N} b {N} {}}
+{aRRNNbR} lf 10 {{aRR} 4 {} 5 {bR} 7 1} {a {R} {R} {N} {N} b {R} {}}
+{aRRNNbR} lf 4096 {{aRR} 4 {} 5 {bR} 7 1} {a {R} {R} {N} {N} b {R} {}}
+{aR} auto 10 {a 2 1} {a {N} {}}
+{aR} auto 4096 {a 2 1} {a {N} {}}
+{aR} crlf 10 {{aR} 2 1} {a {R}}
+{aR} crlf 4096 {{aR} 2 1} {a {R}}
+{aR} cr 10 {a 2 1} {a {N} {}}
+{aR} cr 4096 {a 2 1} {a {N} {}}
+{aR} lf 10 {{aR} 2 1} {a {R} {}}
+{aR} lf 4096 {{aR} 2 1} {a {R} {}}
+{RNN} auto 10 {{} 2 {} 3 1} {{N} {N} {}}
+{RNN} auto 4096 {{} 2 {} 3 1} {{N} {N} {}}
+{RNN} crlf 10 {{} 2 {N} 3 1} {{N} {N} {}}
+{RNN} crlf 4096 {{} 2 {N} 3 1} {{N} {N} {}}
+{RNN} cr 10 {{} 1 {NN} 3 1} {{N} {N} {N} {}}
+{RNN} cr 4096 {{} 1 {NN} 3 1} {{N} {N} {N} {}}
+{RNN} lf 10 {{R} 2 {} 3 1} {{R} {N} {N} {}}
+{RNN} lf 4096 {{R} 2 {} 3 1} {{R} {N} {N} {}}
+{} auto 10 1 {{}}
+{} auto 4096 1 {{}}
+{} crlf 10 1 {{}}
+{} crlf 4096 1 {{}}
+{} cr 10 1 {{}}
+{} cr 4096 1 {{}}
+{} lf 10 1 {{}}
+{} lf 4096 1 {{}}
+gets $f -> 0 <one>
+read $f 1 -> 0 <N>
+read $f 3 -> 0 <two>
+gets $f -> 0 <>
+gets $f -> 0 <three>
+close $f -> 0 <>
+read $f 4 -> 0 <oneN>
+read $f 2 -> 0 <tw>
+read $f 2 -> 0 <oN>
+gets $f -> 0 <three>
+flush $f -> 1 <channel "FILE" wasn't opened for writing>
+flush stdin -> 1 <channel "stdin" wasn't opened for writing>
+flush stdout -> 0 <>
+puts $f x -> 1 <channel "FILE" wasn't opened for writing>
+close $f -> 0 <>
+flush $f -> 1 <can not find channel named "FILE">
+==== 8.5 stdin ====
+{aRNRNb} auto 10 {a 3 {} 5 b 6 1} {a {N} {N} b {}}
+{aRNRNb} auto 4096 {a 3 {} 5 b 6 1} {a {N} {N} b {}}
+{aRNRNb} crlf 10 {a 3 {} 5 b 6 1} {a {N} {N} b {}}
+{aRNRNb} crlf 4096 {a 3 {} 5 b 6 1} {a {N} {N} b {}}
+{aRNRNb} cr 10 {a 2 {N} 4 {Nb} 6 1} {a {N} {N} {N} {N} b {}}
+{aRNRNb} cr 4096 {a 2 {N} 4 {Nb} 6 1} {a {N} {N} {N} {N} b {}}
+{aRNRNb} lf 10 {{aR} 3 {R} 5 b 6 1} {a {R} {N} {R} {N} b {}}
+{aRNRNb} lf 4096 {{aR} 3 {R} 5 b 6 1} {a {R} {N} {R} {N} b {}}
+{aRbRNcNRd} auto 10 {a 2 b 5 c 7 {} 8 d 9 1} {a {N} b {N} c {N} {N} d {}}
+{aRbRNcNRd} auto 4096 {a 2 b 5 c 7 {} 8 d 9 1} {a {N} b {N} c {N} {N} d {}}
+{aRbRNcNRd} crlf 10 {{aRb} 5 {cNRd} 9 1} {a {R} b {N} c {N} {R} d {}}
+{aRbRNcNRd} crlf 4096 {{aRb} 5 {cNRd} 9 1} {a {R} b {N} c {N} {R} d {}}
+{aRbRNcNRd} cr 10 {a 2 b 4 {NcN} 8 d 9 1} {a {N} b {N} {N} c {N} {N} d {}}
+{aRbRNcNRd} cr 4096 {a 2 b 4 {NcN} 8 d 9 1} {a {N} b {N} {N} c {N} {N} d {}}
+{aRbRNcNRd} lf 10 {{aRbR} 5 c 7 {Rd} 9 1} {a {R} b {R} {N} c {N} {R} d {}}
+{aRbRNcNRd} lf 4096 {{aRbR} 5 c 7 {Rd} 9 1} {a {R} b {R} {N} c {N} {R} d {}}
+{aRRNb} auto 10 {a 2 {} 4 b 5 1} {a {N} {N} b {}}
+{aRRNb} auto 4096 {a 2 {} 4 b 5 1} {a {N} {N} b {}}
+{aRRNb} crlf 10 {{aRRNb} 5 1} {a {R} {N} b {}}
+{aRRNb} crlf 4096 {{aRRNb} 5 1} {a {R} {N} b {}}
+{aRRNb} cr 10 {a 2 {} 3 {Nb} 5 1} {a {N} {N} {N} b {}}
+{aRRNb} cr 4096 {a 2 {} 3 {Nb} 5 1} {a {N} {N} {N} b {}}
+{aRRNb} lf 10 {{aRR} 4 b 5 1} {a {R} {R} {N} b {}}
+{aRRNb} lf 4096 {{aRR} 4 b 5 1} {a {R} {R} {N} b {}}
+{aRRRNbRN} auto 10 {a 2 {} 3 {} 5 b 8 1} {a {N} {N} {N} b {N} {}}
+{aRRRNbRN} auto 4096 {a 2 {} 3 {} 5 b 8 1} {a {N} {N} {N} b {N} {}}
+{aRRRNbRN} crlf 10 {{aRR} 5 b 8 1} {a {R} {R} {N} b {N} {}}
+{aRRRNbRN} crlf 4096 {{aRR} 5 b 8 1} {a {R} {R} {N} b {N} {}}
+{aRRRNbRN} cr 10 {a 2 {} 3 {} 4 {Nb} 7 {N} 8 1} {a {N} {N} {N} {N} b {N} {N} {}}
+{aRRRNbRN} cr 4096 {a 2 {} 3 {} 4 {Nb} 7 {N} 8 1} {a {N} {N} {N} {N} b {N} {N} {}}
+{aRRRNbRN} lf 10 {{aRRR} 5 {bR} 8 1} {a {R} {R} {R} {N} b {R} {N} {}}
+{aRRRNbRN} lf 4096 {{aRRR} 5 {bR} 8 1} {a {R} {R} {R} {N} b {R} {N} {}}
+{aRbRN} auto 10 {a 2 b 5 1} {a {N} b {N} {}}
+{aRbRN} auto 4096 {a 2 b 5 1} {a {N} b {N} {}}
+{aRbRN} crlf 10 {{aRb} 5 1} {a {R} b {N} {}}
+{aRbRN} crlf 4096 {{aRb} 5 1} {a {R} b {N} {}}
+{aRbRN} cr 10 {a 2 b 4 {N} 5 1} {a {N} b {N} {N} {}}
+{aRbRN} cr 4096 {a 2 b 4 {N} 5 1} {a {N} b {N} {N} {}}
+{aRbRN} lf 10 {{aRbR} 5 1} {a {R} b {R} {N} {}}
+{aRbRN} lf 4096 {{aRbR} 5 1} {a {R} b {R} {N} {}}
+{aRRNNbR} auto 10 {a 2 {} 4 {} 5 b 7 1} {a {N} {N} {N} b {N} {}}
+{aRRNNbR} auto 4096 {a 2 {} 4 {} 5 b 7 1} {a {N} {N} {N} b {N} {}}
+{aRRNNbR} crlf 10 {{aRRNNbR} 7 1} {a {R} {N} {N} b {R}}
+{aRRNNbR} crlf 4096 {{aRRNNbR} 7 1} {a {R} {N} {N} b {R}}
+{aRRNNbR} cr 10 {a 2 {} 3 {NNb} 7 1} {a {N} {N} {N} {N} b {N} {}}
+{aRRNNbR} cr 4096 {a 2 {} 3 {NNb} 7 1} {a {N} {N} {N} {N} b {N} {}}
+{aRRNNbR} lf 10 {{aRR} 4 {} 5 {bR} 7 1} {a {R} {R} {N} {N} b {R} {}}
+{aRRNNbR} lf 4096 {{aRR} 4 {} 5 {bR} 7 1} {a {R} {R} {N} {N} b {R} {}}
+{aR} auto 10 {a 2 1} {a {N} {}}
+{aR} auto 4096 {a 2 1} {a {N} {}}
+{aR} crlf 10 {{aR} 2 1} {a {R}}
+{aR} crlf 4096 {{aR} 2 1} {a {R}}
+{aR} cr 10 {a 2 1} {a {N} {}}
+{aR} cr 4096 {a 2 1} {a {N} {}}
+{aR} lf 10 {{aR} 2 1} {a {R} {}}
+{aR} lf 4096 {{aR} 2 1} {a {R} {}}
+{RNN} auto 10 {{} 2 {} 3 1} {{N} {N} {}}
+{RNN} auto 4096 {{} 2 {} 3 1} {{N} {N} {}}
+{RNN} crlf 10 {{} 2 {N} 3 1} {{N} {N} {}}
+{RNN} crlf 4096 {{} 2 {N} 3 1} {{N} {N} {}}
+{RNN} cr 10 {{} 1 {NN} 3 1} {{N} {N} {N} {}}
+{RNN} cr 4096 {{} 1 {NN} 3 1} {{N} {N} {N} {}}
+{RNN} lf 10 {{R} 2 {} 3 1} {{R} {N} {N} {}}
+{RNN} lf 4096 {{R} 2 {} 3 1} {{R} {N} {N} {}}
+{} auto 10 1 {{}}
+{} auto 4096 1 {{}}
+{} crlf 10 1 {{}}
+{} crlf 4096 1 {{}}
+{} cr 10 1 {{}}
+{} cr 4096 1 {{}}
+{} lf 10 1 {{}}
+{} lf 4096 1 {{}}
+gets $f -> 0 <one>
+read $f 1 -> 0 <N>
+read $f 3 -> 0 <two>
+gets $f -> 0 <>
+gets $f -> 0 <three>
+close $f -> 0 <>
+read $f 4 -> 0 <oneN>
+read $f 2 -> 0 <tw>
+read $f 2 -> 0 <oN>
+gets $f -> 0 <three>
+flush $f -> 1 <channel "FILE" wasn't opened for writing>
+flush stdin -> 1 <channel "stdin" wasn't opened for writing>
+flush stdout -> 0 <>
+puts $f x -> 1 <channel "FILE" wasn't opened for writing>
+close $f -> 0 <>
+flush $f -> 1 <can not find channel named "FILE">
+==== 8.6 file ====
+{aRNRNb} auto 10 {a 3 {} 5 b 6 1} {a {N} {N} b {}}
+{aRNRNb} auto 4096 {a 3 {} 5 b 6 1} {a {N} {N} b {}}
+{aRNRNb} crlf 10 {a 3 {} 5 b 6 1} {a {N} {N} b {}}
+{aRNRNb} crlf 4096 {a 3 {} 5 b 6 1} {a {N} {N} b {}}
+{aRNRNb} cr 10 {a 2 {N} 4 {Nb} 6 1} {a {N} {N} {N} {N} b {}}
+{aRNRNb} cr 4096 {a 2 {N} 4 {Nb} 6 1} {a {N} {N} {N} {N} b {}}
+{aRNRNb} lf 10 {{aR} 3 {R} 5 b 6 1} {a {R} {N} {R} {N} b {}}
+{aRNRNb} lf 4096 {{aR} 3 {R} 5 b 6 1} {a {R} {N} {R} {N} b {}}
+{aRbRNcNRd} auto 10 {a 2 b 5 c 7 {} 8 d 9 1} {a {N} b {N} c {N} {N} d {}}
+{aRbRNcNRd} auto 4096 {a 2 b 5 c 7 {} 8 d 9 1} {a {N} b {N} c {N} {N} d {}}
+{aRbRNcNRd} crlf 10 {{aRb} 5 {cNRd} 9 1} {a {R} b {N} c {N} {R} d {}}
+{aRbRNcNRd} crlf 4096 {{aRb} 5 {cNRd} 9 1} {a {R} b {N} c {N} {R} d {}}
+{aRbRNcNRd} cr 10 {a 2 b 4 {NcN} 8 d 9 1} {a {N} b {N} {N} c {N} {N} d {}}
+{aRbRNcNRd} cr 4096 {a 2 b 4 {NcN} 8 d 9 1} {a {N} b {N} {N} c {N} {N} d {}}
+{aRbRNcNRd} lf 10 {{aRbR} 5 c 7 {Rd} 9 1} {a {R} b {R} {N} c {N} {R} d {}}
+{aRbRNcNRd} lf 4096 {{aRbR} 5 c 7 {Rd} 9 1} {a {R} b {R} {N} c {N} {R} d {}}
+{aRRNb} auto 10 {a 2 {} 4 b 5 1} {a {N} {N} b {}}
+{aRRNb} auto 4096 {a 2 {} 4 b 5 1} {a {N} {N} b {}}
+{aRRNb} crlf 10 {{aRRNb} 5 1} {a {R} {N} b {}}
+{aRRNb} crlf 4096 {{aRRNb} 5 1} {a {R} {N} b {}}
+{aRRNb} cr 10 {a 2 {} 3 {Nb} 5 1} {a {N} {N} {N} b {}}
+{aRRNb} cr 4096 {a 2 {} 3 {Nb} 5 1} {a {N} {N} {N} b {}}
+{aRRNb} lf 10 {{aRR} 4 b 5 1} {a {R} {R} {N} b {}}
+{aRRNb} lf 4096 {{aRR} 4 b 5 1} {a {R} {R} {N} b {}}
+{aRRRNbRN} auto 10 {a 2 {} 3 {} 5 b 8 1} {a {N} {N} {N} b {N} {}}
+{aRRRNbRN} auto 4096 {a 2 {} 3 {} 5 b 8 1} {a {N} {N} {N} b {N} {}}
+{aRRRNbRN} crlf 10 {{aRR} 5 b 8 1} {a {R} {R} {N} b {N} {}}
+{aRRRNbRN} crlf 4096 {{aRR} 5 b 8 1} {a {R} {R} {N} b {N} {}}
+{aRRRNbRN} cr 10 {a 2 {} 3 {} 4 {Nb} 7 {N} 8 1} {a {N} {N} {N} {N} b {N} {N} {}}
+{aRRRNbRN} cr 4096 {a 2 {} 3 {} 4 {Nb} 7 {N} 8 1} {a {N} {N} {N} {N} b {N} {N} {}}
+{aRRRNbRN} lf 10 {{aRRR} 5 {bR} 8 1} {a {R} {R} {R} {N} b {R} {N} {}}
+{aRRRNbRN} lf 4096 {{aRRR} 5 {bR} 8 1} {a {R} {R} {R} {N} b {R} {N} {}}
+{aRbRN} auto 10 {a 2 b 5 1} {a {N} b {N} {}}
+{aRbRN} auto 4096 {a 2 b 5 1} {a {N} b {N} {}}
+{aRbRN} crlf 10 {{aRb} 5 1} {a {R} b {N} {}}
+{aRbRN} crlf 4096 {{aRb} 5 1} {a {R} b {N} {}}
+{aRbRN} cr 10 {a 2 b 4 {N} 5 1} {a {N} b {N} {N} {}}
+{aRbRN} cr 4096 {a 2 b 4 {N} 5 1} {a {N} b {N} {N} {}}
+{aRbRN} lf 10 {{aRbR} 5 1} {a {R} b {R} {N} {}}
+{aRbRN} lf 4096 {{aRbR} 5 1} {a {R} b {R} {N} {}}
+{aRRNNbR} auto 10 {a 2 {} 4 {} 5 b 7 1} {a {N} {N} {N} b {N} {}}
+{aRRNNbR} auto 4096 {a 2 {} 4 {} 5 b 7 1} {a {N} {N} {N} b {N} {}}
+{aRRNNbR} crlf 10 {{aRRNNbR} 7 1} {a {R} {N} {N} b {R}}
+{aRRNNbR} crlf 4096 {{aRRNNbR} 7 1} {a {R} {N} {N} b {R}}
+{aRRNNbR} cr 10 {a 2 {} 3 {NNb} 7 1} {a {N} {N} {N} {N} b {N} {}}
+{aRRNNbR} cr 4096 {a 2 {} 3 {NNb} 7 1} {a {N} {N} {N} {N} b {N} {}}
+{aRRNNbR} lf 10 {{aRR} 4 {} 5 {bR} 7 1} {a {R} {R} {N} {N} b {R} {}}
+{aRRNNbR} lf 4096 {{aRR} 4 {} 5 {bR} 7 1} {a {R} {R} {N} {N} b {R} {}}
+{aR} auto 10 {a 2 1} {a {N} {}}
+{aR} auto 4096 {a 2 1} {a {N} {}}
+{aR} crlf 10 {{aR} 2 1} {a {R}}
+{aR} crlf 4096 {{aR} 2 1} {a {R}}
+{aR} cr 10 {a 2 1} {a {N} {}}
+{aR} cr 4096 {a 2 1} {a {N} {}}
+{aR} lf 10 {{aR} 2 1} {a {R} {}}
+{aR} lf 4096 {{aR} 2 1} {a {R} {}}
+{RNN} auto 10 {{} 2 {} 3 1} {{N} {N} {}}
+{RNN} auto 4096 {{} 2 {} 3 1} {{N} {N} {}}
+{RNN} crlf 10 {{} 2 {N} 3 1} {{N} {N} {}}
+{RNN} crlf 4096 {{} 2 {N} 3 1} {{N} {N} {}}
+{RNN} cr 10 {{} 1 {NN} 3 1} {{N} {N} {N} {}}
+{RNN} cr 4096 {{} 1 {NN} 3 1} {{N} {N} {N} {}}
+{RNN} lf 10 {{R} 2 {} 3 1} {{R} {N} {N} {}}
+{RNN} lf 4096 {{R} 2 {} 3 1} {{R} {N} {N} {}}
+{} auto 10 1 {{}}
+{} auto 4096 1 {{}}
+{} crlf 10 1 {{}}
+{} crlf 4096 1 {{}}
+{} cr 10 1 {{}}
+{} cr 4096 1 {{}}
+{} lf 10 1 {{}}
+{} lf 4096 1 {{}}
+gets $f -> 0 <one>
+read $f 1 -> 0 <N>
+read $f 3 -> 0 <two>
+gets $f -> 0 <>
+gets $f -> 0 <three>
+close $f -> 0 <>
+read $f 4 -> 0 <oneN>
+read $f 2 -> 0 <tw>
+read $f 2 -> 0 <oN>
+gets $f -> 0 <three>
+flush $f -> 1 <channel "FILE" wasn't opened for writing>
+flush stdin -> 1 <channel "stdin" wasn't opened for writing>
+flush stdout -> 0 <>
+puts $f x -> 1 <channel "FILE" wasn't opened for writing>
+close $f -> 0 <>
+flush $f -> 1 <can not find channel named "FILE">
+close $f write -> 1 <Half-close of write-side not possible, side not opened or already closed>
+close $f read -> 0 <>
+close $f -> 1 <can not find channel named "FILE">
+==== 8.6 stdin ====
+{aRNRNb} auto 10 {a 3 {} 5 b 6 1} {a {N} {N} b {}}
+{aRNRNb} auto 4096 {a 3 {} 5 b 6 1} {a {N} {N} b {}}
+{aRNRNb} crlf 10 {a 3 {} 5 b 6 1} {a {N} {N} b {}}
+{aRNRNb} crlf 4096 {a 3 {} 5 b 6 1} {a {N} {N} b {}}
+{aRNRNb} cr 10 {a 2 {N} 4 {Nb} 6 1} {a {N} {N} {N} {N} b {}}
+{aRNRNb} cr 4096 {a 2 {N} 4 {Nb} 6 1} {a {N} {N} {N} {N} b {}}
+{aRNRNb} lf 10 {{aR} 3 {R} 5 b 6 1} {a {R} {N} {R} {N} b {}}
+{aRNRNb} lf 4096 {{aR} 3 {R} 5 b 6 1} {a {R} {N} {R} {N} b {}}
+{aRbRNcNRd} auto 10 {a 2 b 5 c 7 {} 8 d 9 1} {a {N} b {N} c {N} {N} d {}}
+{aRbRNcNRd} auto 4096 {a 2 b 5 c 7 {} 8 d 9 1} {a {N} b {N} c {N} {N} d {}}
+{aRbRNcNRd} crlf 10 {{aRb} 5 {cNRd} 9 1} {a {R} b {N} c {N} {R} d {}}
+{aRbRNcNRd} crlf 4096 {{aRb} 5 {cNRd} 9 1} {a {R} b {N} c {N} {R} d {}}
+{aRbRNcNRd} cr 10 {a 2 b 4 {NcN} 8 d 9 1} {a {N} b {N} {N} c {N} {N} d {}}
+{aRbRNcNRd} cr 4096 {a 2 b 4 {NcN} 8 d 9 1} {a {N} b {N} {N} c {N} {N} d {}}
+{aRbRNcNRd} lf 10 {{aRbR} 5 c 7 {Rd} 9 1} {a {R} b {R} {N} c {N} {R} d {}}
+{aRbRNcNRd} lf 4096 {{aRbR} 5 c 7 {Rd} 9 1} {a {R} b {R} {N} c {N} {R} d {}}
+{aRRNb} auto 10 {a 2 {} 4 b 5 1} {a {N} {N} b {}}
+{aRRNb} auto 4096 {a 2 {} 4 b 5 1} {a {N} {N} b {}}
+{aRRNb} crlf 10 {{aRRNb} 5 1} {a {R} {N} b {}}
+{aRRNb} crlf 4096 {{aRRNb} 5 1} {a {R} {N} b {}}
+{aRRNb} cr 10 {a 2 {} 3 {Nb} 5 1} {a {N} {N} {N} b {}}
+{aRRNb} cr 4096 {a 2 {} 3 {Nb} 5 1} {a {N} {N} {N} b {}}
+{aRRNb} lf 10 {{aRR} 4 b 5 1} {a {R} {R} {N} b {}}
+{aRRNb} lf 4096 {{aRR} 4 b 5 1} {a {R} {R} {N} b {}}
+{aRRRNbRN} auto 10 {a 2 {} 3 {} 5 b 8 1} {a {N} {N} {N} b {N} {}}
+{aRRRNbRN} auto 4096 {a 2 {} 3 {} 5 b 8 1} {a {N} {N} {N} b {N} {}}
+{aRRRNbRN} crlf 10 {{aRR} 5 b 8 1} {a {R} {R} {N} b {N} {}}
+{aRRRNbRN} crlf 4096 {{aRR} 5 b 8 1} {a {R} {R} {N} b {N} {}}
+{aRRRNbRN} cr 10 {a 2 {} 3 {} 4 {Nb} 7 {N} 8 1} {a {N} {N} {N} {N} b {N} {N} {}}
+{aRRRNbRN} cr 4096 {a 2 {} 3 {} 4 {Nb} 7 {N} 8 1} {a {N} {N} {N} {N} b {N} {N} {}}
+{aRRRNbRN} lf 10 {{aRRR} 5 {bR} 8 1} {a {R} {R} {R} {N} b {R} {N} {}}
+{aRRRNbRN} lf 4096 {{aRRR} 5 {bR} 8 1} {a {R} {R} {R} {N} b {R} {N} {}}
+{aRbRN} auto 10 {a 2 b 5 1} {a {N} b {N} {}}
+{aRbRN} auto 4096 {a 2 b 5 1} {a {N} b {N} {}}
+{aRbRN} crlf 10 {{aRb} 5 1} {a {R} b {N} {}}
+{aRbRN} crlf 4096 {{aRb} 5 1} {a {R} b {N} {}}
+{aRbRN} cr 10 {a 2 b 4 {N} 5 1} {a {N} b {N} {N} {}}
+{aRbRN} cr 4096 {a 2 b 4 {N} 5 1} {a {N} b {N} {N} {}}
+{aRbRN} lf 10 {{aRbR} 5 1} {a {R} b {R} {N} {}}
+{aRbRN} lf 4096 {{aRbR} 5 1} {a {R} b {R} {N} {}}
+{aRRNNbR} auto 10 {a 2 {} 4 {} 5 b 7 1} {a {N} {N} {N} b {N} {}}
+{aRRNNbR} auto 4096 {a 2 {} 4 {} 5 b 7 1} {a {N} {N} {N} b {N} {}}
+{aRRNNbR} crlf 10 {{aRRNNbR} 7 1} {a {R} {N} {N} b {R}}
+{aRRNNbR} crlf 4096 {{aRRNNbR} 7 1} {a {R} {N} {N} b {R}}
+{aRRNNbR} cr 10 {a 2 {} 3 {NNb} 7 1} {a {N} {N} {N} {N} b {N} {}}
+{aRRNNbR} cr 4096 {a 2 {} 3 {NNb} 7 1} {a {N} {N} {N} {N} b {N} {}}
+{aRRNNbR} lf 10 {{aRR} 4 {} 5 {bR} 7 1} {a {R} {R} {N} {N} b {R} {}}
+{aRRNNbR} lf 4096 {{aRR} 4 {} 5 {bR} 7 1} {a {R} {R} {N} {N} b {R} {}}
+{aR} auto 10 {a 2 1} {a {N} {}}
+{aR} auto 4096 {a 2 1} {a {N} {}}
+{aR} crlf 10 {{aR} 2 1} {a {R}}
+{aR} crlf 4096 {{aR} 2 1} {a {R}}
+{aR} cr 10 {a 2 1} {a {N} {}}
+{aR} cr 4096 {a 2 1} {a {N} {}}
+{aR} lf 10 {{aR} 2 1} {a {R} {}}
+{aR} lf 4096 {{aR} 2 1} {a {R} {}}
+{RNN} auto 10 {{} 2 {} 3 1} {{N} {N} {}}
+{RNN} auto 4096 {{} 2 {} 3 1} {{N} {N} {}}
+{RNN} crlf 10 {{} 2 {N} 3 1} {{N} {N} {}}
+{RNN} crlf 4096 {{} 2 {N} 3 1} {{N} {N} {}}
+{RNN} cr 10 {{} 1 {NN} 3 1} {{N} {N} {N} {}}
+{RNN} cr 4096 {{} 1 {NN} 3 1} {{N} {N} {N} {}}
+{RNN} lf 10 {{R} 2 {} 3 1} {{R} {N} {N} {}}
+{RNN} lf 4096 {{R} 2 {} 3 1} {{R} {N} {N} {}}
+{} auto 10 1 {{}}
+{} auto 4096 1 {{}}
+{} crlf 10 1 {{}}
+{} crlf 4096 1 {{}}
+{} cr 10 1 {{}}
+{} cr 4096 1 {{}}
+{} lf 10 1 {{}}
+{} lf 4096 1 {{}}
+gets $f -> 0 <one>
+read $f 1 -> 0 <N>
+read $f 3 -> 0 <two>
+gets $f -> 0 <>
+gets $f -> 0 <three>
+close $f -> 0 <>
+read $f 4 -> 0 <oneN>
+read $f 2 -> 0 <tw>
+read $f 2 -> 0 <oN>
+gets $f -> 0 <three>
+flush $f -> 1 <channel "FILE" wasn't opened for writing>
+flush stdin -> 1 <channel "stdin" wasn't opened for writing>
+flush stdout -> 0 <>
+puts $f x -> 1 <channel "FILE" wasn't opened for writing>
+close $f -> 0 <>
+flush $f -> 1 <can not find channel named "FILE">
+close $f write -> 1 <Half-close of write-side not possible, side not opened or already closed>
+close $f read -> 0 <>
+close $f -> 1 <can not find channel named "FILE">
+==== 9.0 file ====
+{aRNRNb} auto 10 {a 3 {} 5 b 6 1} {a {N} {N} b {}}
+{aRNRNb} auto 4096 {a 3 {} 5 b 6 1} {a {N} {N} b {}}
+{aRNRNb} crlf 10 {a 3 {} 5 b 6 1} {a {N} {N} b {}}
+{aRNRNb} crlf 4096 {a 3 {} 5 b 6 1} {a {N} {N} b {}}
+{aRNRNb} cr 10 {a 2 {N} 4 {Nb} 6 1} {a {N} {N} {N} {N} b {}}
+{aRNRNb} cr 4096 {a 2 {N} 4 {Nb} 6 1} {a {N} {N} {N} {N} b {}}
+{aRNRNb} lf 10 {{aR} 3 {R} 5 b 6 1} {a {R} {N} {R} {N} b {}}
+{aRNRNb} lf 4096 {{aR} 3 {R} 5 b 6 1} {a {R} {N} {R} {N} b {}}
+{aRbRNcNRd} auto 10 {a 2 b 5 c 7 {} 8 d 9 1} {a {N} b {N} c {N} {N} d {}}
+{aRbRNcNRd} auto 4096 {a 2 b 5 c 7 {} 8 d 9 1} {a {N} b {N} c {N} {N} d {}}
+{aRbRNcNRd} crlf 10 {{aRb} 5 {cNRd} 9 1} {a {R} b {N} c {N} {R} d {}}
+{aRbRNcNRd} crlf 4096 {{aRb} 5 {cNRd} 9 1} {a {R} b {N} c {N} {R} d {}}
+{aRbRNcNRd} cr 10 {a 2 b 4 {NcN} 8 d 9 1} {a {N} b {N} {N} c {N} {N} d {}}
+{aRbRNcNRd} cr 4096 {a 2 b 4 {NcN} 8 d 9 1} {a {N} b {N} {N} c {N} {N} d {}}
+{aRbRNcNRd} lf 10 {{aRbR} 5 c 7 {Rd} 9 1} {a {R} b {R} {N} c {N} {R} d {}}
+{aRbRNcNRd} lf 4096 {{aRbR} 5 c 7 {Rd} 9 1} {a {R} b {R} {N} c {N} {R} d {}}
+{aRRNb} auto 10 {a 2 {} 4 b 5 1} {a {N} {N} b {}}
+{aRRNb} auto 4096 {a 2 {} 4 b 5 1} {a {N} {N} b {}}
+{aRRNb} crlf 10 {{aRRNb} 5 1} {a {R} {N} b {}}
+{aRRNb} crlf 4096 {{aRRNb} 5 1} {a {R} {N} b {}}
+{aRRNb} cr 10 {a 2 {} 3 {Nb} 5 1} {a {N} {N} {N} b {}}
+{aRRNb} cr 4096 {a 2 {} 3 {Nb} 5 1} {a {N} {N} {N} b {}}
+{aRRNb} lf 10 {{aRR} 4 b 5 1} {a {R} {R} {N} b {}}
+{aRRNb} lf 4096 {{aRR} 4 b 5 1} {a {R} {R} {N} b {}}
+{aRRRNbRN} auto 10 {a 2 {} 3 {} 5 b 8 1} {a {N} {N} {N} b {N} {}}
+{aRRRNbRN} auto 4096 {a 2 {} 3 {} 5 b 8 1} {a {N} {N} {N} b {N} {}}
+{aRRRNbRN} crlf 10 {{aRR} 5 b 8 1} {a {R} {R} {N} b {N} {}}
+{aRRRNbRN} crlf 4096 {{aRR} 5 b 8 1} {a {R} {R} {N} b {N} {}}
+{aRRRNbRN} cr 10 {a 2 {} 3 {} 4 {Nb} 7 {N} 8 1} {a {N} {N} {N} {N} b {N} {N} {}}
+{aRRRNbRN} cr 4096 {a 2 {} 3 {} 4 {Nb} 7 {N} 8 1} {a {N} {N} {N} {N} b {N} {N} {}}
+{aRRRNbRN} lf 10 {{aRRR} 5 {bR} 8 1} {a {R} {R} {R} {N} b {R} {N} {}}
+{aRRRNbRN} lf 4096 {{aRRR} 5 {bR} 8 1} {a {R} {R} {R} {N} b {R} {N} {}}
+{aRbRN} auto 10 {a 2 b 5 1} {a {N} b {N} {}}
+{aRbRN} auto 4096 {a 2 b 5 1} {a {N} b {N} {}}
+{aRbRN} crlf 10 {{aRb} 5 1} {a {R} b {N} {}}
+{aRbRN} crlf 4096 {{aRb} 5 1} {a {R} b {N} {}}
+{aRbRN} cr 10 {a 2 b 4 {N} 5 1} {a {N} b {N} {N} {}}
+{aRbRN} cr 4096 {a 2 b 4 {N} 5 1} {a {N} b {N} {N} {}}
+{aRbRN} lf 10 {{aRbR} 5 1} {a {R} b {R} {N} {}}
+{aRbRN} lf 4096 {{aRbR} 5 1} {a {R} b {R} {N} {}}
+{aRRNNbR} auto 10 {a 2 {} 4 {} 5 b 7 1} {a {N} {N} {N} b {N} {}}
+{aRRNNbR} auto 4096 {a 2 {} 4 {} 5 b 7 1} {a {N} {N} {N} b {N} {}}
+{aRRNNbR} crlf 10 {{aRRNNbR} 7 1} {a {R} {N} {N} b {R}}
+{aRRNNbR} crlf 4096 {{aRRNNbR} 7 1} {a {R} {N} {N} b {R}}
+{aRRNNbR} cr 10 {a 2 {} 3 {NNb} 7 1} {a {N} {N} {N} {N} b {N} {}}
+{aRRNNbR} cr 4096 {a 2 {} 3 {NNb} 7 1} {a {N} {N} {N} {N} b {N} {}}
+{aRRNNbR} lf 10 {{aRR} 4 {} 5 {bR} 7 1} {a {R} {R} {N} {N} b {R} {}}
+{aRRNNbR} lf 4096 {{aRR} 4 {} 5 {bR} 7 1} {a {R} {R} {N} {N} b {R} {}}
+{aR} auto 10 {a 2 1} {a {N} {}}
+{aR} auto 4096 {a 2 1} {a {N} {}}
+{aR} crlf 10 {{aR} 2 1} {a {R}}
+{aR} crlf 4096 {{aR} 2 1} {a {R}}
+{aR} cr 10 {a 2 1} {a {N} {}}
+{aR} cr 4096 {a 2 1} {a {N} {}}
+{aR} lf 10 {{aR} 2 1} {a {R} {}}
+{aR} lf 4096 {{aR} 2 1} {a {R} {}}
+{RNN} auto 10 {{} 2 {} 3 1} {{N} {N} {}}
+{RNN} auto 4096 {{} 2 {} 3 1} {{N} {N} {}}
+{RNN} crlf 10 {{} 2 {N} 3 1} {{N} {N} {}}
+{RNN} crlf 4096 {{} 2 {N} 3 1} {{N} {N} {}}
+{RNN} cr 10 {{} 1 {NN} 3 1} {{N} {N} {N} {}}
+{RNN} cr 4096 {{} 1 {NN} 3 1} {{N} {N} {N} {}}
+{RNN} lf 10 {{R} 2 {} 3 1} {{R} {N} {N} {}}
+{RNN} lf 4096 {{R} 2 {} 3 1} {{R} {N} {N} {}}
+{} auto 10 1 {{}}
+{} auto 4096 1 {{}}
+{} crlf 10 1 {{}}
+{} crlf 4096 1 {{}}
+{} cr 10 1 {{}}
+{} cr 4096 1 {{}}
+{} lf 10 1 {{}}
+{} lf 4096 1 {{}}
+gets $f -> 0 <one>
+read $f 1 -> 0 <N>
+read $f 3 -> 0 <two>
+gets $f -> 0 <>
+gets $f -> 0 <three>
+close $f -> 0 <>
+read $f 4 -> 0 <oneN>
+read $f 2 -> 0 <tw>
+read $f 2 -> 0 <oN>
+gets $f -> 0 <three>
+flush $f -> 1 <channel "FILE" wasn't opened for writing>
+flush stdin -> 1 <channel "stdin" wasn't opened for writing>
+flush stdout -> 0 <>
+puts $f x -> 1 <channel "FILE" wasn't opened for writing>
+close $f -> 0 <>
+flush $f -> 1 <can not find channel named "FILE">
+close $f write -> 1 <Half-close of write-side not possible, side not opened or already closed>
+close $f read -> 0 <>
+close $f -> 1 <can not find channel named "FILE">
+==== 9.0 stdin ====
+{aRNRNb} auto 10 {a 3 {} 5 b 6 1} {a {N} {N} b {}}
+{aRNRNb} auto 4096 {a 3 {} 5 b 6 1} {a {N} {N} b {}}
+{aRNRNb} crlf 10 {a 3 {} 5 b 6 1} {a {N} {N} b {}}
+{aRNRNb} crlf 4096 {a 3 {} 5 b 6 1} {a {N} {N} b {}}
+{aRNRNb} cr 10 {a 2 {N} 4 {Nb} 6 1} {a {N} {N} {N} {N} b {}}
+{aRNRNb} cr 4096 {a 2 {N} 4 {Nb} 6 1} {a {N} {N} {N} {N} b {}}
+{aRNRNb} lf 10 {{aR} 3 {R} 5 b 6 1} {a {R} {N} {R} {N} b {}}
+{aRNRNb} lf 4096 {{aR} 3 {R} 5 b 6 1} {a {R} {N} {R} {N} b {}}
+{aRbRNcNRd} auto 10 {a 2 b 5 c 7 {} 8 d 9 1} {a {N} b {N} c {N} {N} d {}}
+{aRbRNcNRd} auto 4096 {a 2 b 5 c 7 {} 8 d 9 1} {a {N} b {N} c {N} {N} d {}}
+{aRbRNcNRd} crlf 10 {{aRb} 5 {cNRd} 9 1} {a {R} b {N} c {N} {R} d {}}
+{aRbRNcNRd} crlf 4096 {{aRb} 5 {cNRd} 9 1} {a {R} b {N} c {N} {R} d {}}
+{aRbRNcNRd} cr 10 {a 2 b 4 {NcN} 8 d 9 1} {a {N} b {N} {N} c {N} {N} d {}}
+{aRbRNcNRd} cr 4096 {a 2 b 4 {NcN} 8 d 9 1} {a {N} b {N} {N} c {N} {N} d {}}
+{aRbRNcNRd} lf 10 {{aRbR} 5 c 7 {Rd} 9 1} {a {R} b {R} {N} c {N} {R} d {}}
+{aRbRNcNRd} lf 4096 {{aRbR} 5 c 7 {Rd} 9 1} {a {R} b {R} {N} c {N} {R} d {}}
+{aRRNb} auto 10 {a 2 {} 4 b 5 1} {a {N} {N} b {}}
+{aRRNb} auto 4096 {a 2 {} 4 b 5 1} {a {N} {N} b {}}
+{aRRNb} crlf 10 {{aRRNb} 5 1} {a {R} {N} b {}}
+{aRRNb} crlf 4096 {{aRRNb} 5 1} {a {R} {N} b {}}
+{aRRNb} cr 10 {a 2 {} 3 {Nb} 5 1} {a {N} {N} {N} b {}}
+{aRRNb} cr 4096 {a 2 {} 3 {Nb} 5 1} {a {N} {N} {N} b {}}
+{aRRNb} lf 10 {{aRR} 4 b 5 1} {a {R} {R} {N} b {}}
+{aRRNb} lf 4096 {{aRR} 4 b 5 1} {a {R} {R} {N} b {}}
+{aRRRNbRN} auto 10 {a 2 {} 3 {} 5 b 8 1} {a {N} {N} {N} b {N} {}}
+{aRRRNbRN} auto 4096 {a 2 {} 3 {} 5 b 8 1} {a {N} {N} {N} b {N} {}}
+{aRRRNbRN} crlf 10 {{aRR} 5 b 8 1} {a {R} {R} {N} b {N} {}}
+{aRRRNbRN} crlf 4096 {{aRR} 5 b 8 1} {a {R} {R} {N} b {N} {}}
+{aRRRNbRN} cr 10 {a 2 {} 3 {} 4 {Nb} 7 {N} 8 1} {a {N} {N} {N} {N} b {N} {N} {}}
+{aRRRNbRN} cr 4096 {a 2 {} 3 {} 4 {Nb} 7 {N} 8 1} {a {N} {N} {N} {N} b {N} {N} {}}
+{aRRRNbRN} lf 10 {{aRRR} 5 {bR} 8 1} {a {R} {R} {R} {N} b {R} {N} {}}
+{aRRRNbRN} lf 4096 {{aRRR} 5 {bR} 8 1} {a {R} {R} {R} {N} b {R} {N} {}}
+{aRbRN} auto 10 {a 2 b 5 1} {a {N} b {N} {}}
+{aRbRN} auto 4096 {a 2 b 5 1} {a {N} b {N} {}}
+{aRbRN} crlf 10 {{aRb} 5 1} {a {R} b {N} {}}
+{aRbRN} crlf 4096 {{aRb} 5 1} {a {R} b {N} {}}
+{aRbRN} cr 10 {a 2 b 4 {N} 5 1} {a {N} b {N} {N} {}}
+{aRbRN} cr 4096 {a 2 b 4 {N} 5 1} {a {N} b {N} {N} {}}
+{aRbRN} lf 10 {{aRbR} 5 1} {a {R} b {R} {N} {}}
+{aRbRN} lf 4096 {{aRbR} 5 1} {a {R} b {R} {N} {}}
+{aRRNNbR} auto 10 {a 2 {} 4 {} 5 b 7 1} {a {N} {N} {N} b {N} {}}
+{aRRNNbR} auto 4096 {a 2 {} 4 {} 5 b 7 1} {a {N} {N} {N} b {N} {}}
+{aRRNNbR} crlf 10 {{aRRNNbR} 7 1} {a {R} {N} {N} b {R}}
+{aRRNNbR} crlf 4096 {{aRRNNbR} 7 1} {a {R} {N} {N} b {R}}
+{aRRNNbR} cr 10 {a 2 {} 3 {NNb} 7 1} {a {N} {N} {N} {N} b {N} {}}
+{aRRNNbR} cr 4096 {a 2 {} 3 {NNb} 7 1} {a {N} {N} {N} {N} b {N} {}}
+{aRRNNbR} lf 10 {{aRR} 4 {} 5 {bR} 7 1} {a {R} {R} {N} {N} b {R} {}}
+{aRRNNbR} lf 4096 {{aRR} 4 {} 5 {bR} 7 1} {a {R} {R} {N} {N} b {R} {}}
+{aR} auto 10 {a 2 1} {a {N} {}}
+{aR} auto 4096 {a 2 1} {a {N} {}}
+{aR} crlf 10 {{aR} 2 1} {a {R}}
+{aR} crlf 4096 {{aR} 2 1} {a {R}}
+{aR} cr 10 {a 2 1} {a {N} {}}
+{aR} cr 4096 {a 2 1} {a {N} {}}
+{aR} lf 10 {{aR} 2 1} {a {R} {}}
+{aR} lf 4096 {{aR} 2 1} {a {R} {}}
+{RNN} auto 10 {{} 2 {} 3 1} {{N} {N} {}}
+{RNN} auto 4096 {{} 2 {} 3 1} {{N} {N} {}}
+{RNN} crlf 10 {{} 2 {N} 3 1} {{N} {N} {}}
+{RNN} crlf 4096 {{} 2 {N} 3 1} {{N} {N} {}}
+{RNN} cr 10 {{} 1 {NN} 3 1} {{N} {N} {N} {}}
+{RNN} cr 4096 {{} 1 {NN} 3 1} {{N} {N} {N} {}}
+{RNN} lf 10 {{R} 2 {} 3 1} {{R} {N} {N} {}}
+{RNN} lf 4096 {{R} 2 {} 3 1} {{R} {N} {N} {}}
+{} auto 10 1 {{}}
+{} auto 4096 1 {{}}
+{} crlf 10 1 {{}}
+{} crlf 4096 1 {{}}
+{} cr 10 1 {{}}
+{} cr 4096 1 {{}}
+{} lf 10 1 {{}}
+{} lf 4096 1 {{}}
+gets $f -> 0 <one>
+read $f 1 -> 0 <N>
+read $f 3 -> 0 <two>
+gets $f -> 0 <>
+gets $f -> 0 <three>
+close $f -> 0 <>
+read $f 4 -> 0 <oneN>
+read $f 2 -> 0 <tw>
+read $f 2 -> 0 <oN>
+gets $f -> 0 <three>
+flush $f -> 1 <channel "FILE" wasn't opened for writing>
+flush stdin -> 1 <channel "stdin" wasn't opened for writing>
+flush stdout -> 0 <>
+puts $f x -> 1 <channel "FILE" wasn't opened for writing>
+close $f -> 0 <>
+flush $f -> 1 <can not find channel named "FILE">
+close $f write -> 1 <Half-close of write-side not possible, side not opened or already closed>
+close $f read -> 0 <>
+close $f -> 1 <can not find channel named "FILE">
+==== 9.1 file ====
+{aRNRNb} auto 10 {a 3 {} 5 b 6 1} {a {N} {N} b {}}
+{aRNRNb} auto 4096 {a 3 {} 5 b 6 1} {a {N} {N} b {}}
+{aRNRNb} crlf 10 {a 3 {} 5 b 6 1} {a {N} {N} b {}}
+{aRNRNb} crlf 4096 {a 3 {} 5 b 6 1} {a {N} {N} b {}}
+{aRNRNb} cr 10 {a 2 {N} 4 {Nb} 6 1} {a {N} {N} {N} {N} b {}}
+{aRNRNb} cr 4096 {a 2 {N} 4 {Nb} 6 1} {a {N} {N} {N} {N} b {}}
+{aRNRNb} lf 10 {{aR} 3 {R} 5 b 6 1} {a {R} {N} {R} {N} b {}}
+{aRNRNb} lf 4096 {{aR} 3 {R} 5 b 6 1} {a {R} {N} {R} {N} b {}}
+{aRbRNcNRd} auto 10 {a 2 b 5 c 7 {} 8 d 9 1} {a {N} b {N} c {N} {N} d {}}
+{aRbRNcNRd} auto 4096 {a 2 b 5 c 7 {} 8 d 9 1} {a {N} b {N} c {N} {N} d {}}
+{aRbRNcNRd} crlf 10 {{aRb} 5 {cNRd} 9 1} {a {R} b {N} c {N} {R} d {}}
+{aRbRNcNRd} crlf 4096 {{aRb} 5 {cNRd} 9 1} {a {R} b {N} c {N} {R} d {}}
+{aRbRNcNRd} cr 10 {a 2 b 4 {NcN} 8 d 9 1} {a {N} b {N} {N} c {N} {N} d {}}
+{aRbRNcNRd} cr 4096 {a 2 b 4 {NcN} 8 d 9 1} {a {N} b {N} {N} c {N} {N} d {}}
+{aRbRNcNRd} lf 10 {{aRbR} 5 c 7 {Rd} 9 1} {a {R} b {R} {N} c {N} {R} d {}}
+{aRbRNcNRd} lf 4096 {{aRbR} 5 c 7 {Rd} 9 1} {a {R} b {R} {N} c {N} {R} d {}}
+{aRRNb} auto 10 {a 2 {} 4 b 5 1} {a {N} {N} b {}}
+{aRRNb} auto 4096 {a 2 {} 4 b 5 1} {a {N} {N} b {}}
+{aRRNb} crlf 10 {{aRRNb} 5 1} {a {R} {N} b {}}
+{aRRNb} crlf 4096 {{aRRNb} 5 1} {a {R} {N} b {}}
+{aRRNb} cr 10 {a 2 {} 3 {Nb} 5 1} {a {N} {N} {N} b {}}
+{aRRNb} cr 4096 {a 2 {} 3 {Nb} 5 1} {a {N} {N} {N} b {}}
+{aRRNb} lf 10 {{aRR} 4 b 5 1} {a {R} {R} {N} b {}}
+{aRRNb} lf 4096 {{aRR} 4 b 5 1} {a {R} {R} {N} b {}}
+{aRRRNbRN} auto 10 {a 2 {} 3 {} 5 b 8 1} {a {N} {N} {N} b {N} {}}
+{aRRRNbRN} auto 4096 {a 2 {} 3 {} 5 b 8 1} {a {N} {N} {N} b {N} {}}
+{aRRRNbRN} crlf 10 {{aRR} 5 b 8 1} {a {R} {R} {N} b {N} {}}
+{aRRRNbRN} crlf 4096 {{aRR} 5 b 8 1} {a {R} {R} {N} b {N} {}}
+{aRRRNbRN} cr 10 {a 2 {} 3 {} 4 {Nb} 7 {N} 8 1} {a {N} {N} {N} {N} b {N} {N} {}}
+{aRRRNbRN} cr 4096 {a 2 {} 3 {} 4 {Nb} 7 {N} 8 1} {a {N} {N} {N} {N} b {N} {N} {}}
+{aRRRNbRN} lf 10 {{aRRR} 5 {bR} 8 1} {a {R} {R} {R} {N} b {R} {N} {}}
+{aRRRNbRN} lf 4096 {{aRRR} 5 {bR} 8 1} {a {R} {R} {R} {N} b {R} {N} {}}
+{aRbRN} auto 10 {a 2 b 5 1} {a {N} b {N} {}}
+{aRbRN} auto 4096 {a 2 b 5 1} {a {N} b {N} {}}
+{aRbRN} crlf 10 {{aRb} 5 1} {a {R} b {N} {}}
+{aRbRN} crlf 4096 {{aRb} 5 1} {a {R} b {N} {}}
+{aRbRN} cr 10 {a 2 b 4 {N} 5 1} {a {N} b {N} {N} {}}
+{aRbRN} cr 4096 {a 2 b 4 {N} 5 1} {a {N} b {N} {N} {}}
+{aRbRN} lf 10 {{aRbR} 5 1} {a {R} b {R} {N} {}}
+{aRbRN} lf 4096 {{aRbR} 5 1} {a {R} b {R} {N} {}}
+{aRRNNbR} auto 10 {a 2 {} 4 {} 5 b 7 1} {a {N} {N} {N} b {N} {}}
+{aRRNNbR} auto 4096 {a 2 {} 4 {} 5 b 7 1} {a {N} {N} {N} b {N} {}}
+{aRRNNbR} crlf 10 {{aRRNNbR} 7 1} {a {R} {N} {N} b {R}}
+{aRRNNbR} crlf 4096 {{aRRNNbR} 7 1} {a {R} {N} {N} b {R}}
+{aRRNNbR} cr 10 {a 2 {} 3 {NNb} 7 1} {a {N} {N} {N} {N} b {N} {}}
+{aRRNNbR} cr 4096 {a 2 {} 3 {NNb} 7 1} {a {N} {N} {N} {N} b {N} {}}
+{aRRNNbR} lf 10 {{aRR} 4 {} 5 {bR} 7 1} {a {R} {R} {N} {N} b {R} {}}
+{aRRNNbR} lf 4096 {{aRR} 4 {} 5 {bR} 7 1} {a {R} {R} {N} {N} b {R} {}}
+{aR} auto 10 {a 2 1} {a {N} {}}
+{aR} auto 4096 {a 2 1} {a {N} {}}
+{aR} crlf 10 {{aR} 2 1} {a {R}}
+{aR} crlf 4096 {{aR} 2 1} {a {R}}
+{aR} cr 10 {a 2 1} {a {N} {}}
+{aR} cr 4096 {a 2 1} {a {N} {}}
+{aR} lf 10 {{aR} 2 1} {a {R} {}}
+{aR} lf 4096 {{aR} 2 1} {a {R} {}}
+{RNN} auto 10 {{} 2 {} 3 1} {{N} {N} {}}
+{RNN} auto 4096 {{} 2 {} 3 1} {{N} {N} {}}
+{RNN} crlf 10 {{} 2 {N} 3 1} {{N} {N} {}}
+{RNN} crlf 4096 {{} 2 {N} 3 1} {{N} {N} {}}
+{RNN} cr 10 {{} 1 {NN} 3 1} {{N} {N} {N} {}}
+{RNN} cr 4096 {{} 1 {NN} 3 1} {{N} {N} {N} {}}
+{RNN} lf 10 {{R} 2 {} 3 1} {{R} {N} {N} {}}
+{RNN} lf 4096 {{R} 2 {} 3 1} {{R} {N} {N} {}}
+{} auto 10 1 {{}}
+{} auto 4096 1 {{}}
+{} crlf 10 1 {{}}
+{} crlf 4096 1 {{}}
+{} cr 10 1 {{}}
+{} cr 4096 1 {{}}
+{} lf 10 1 {{}}
+{} lf 4096 1 {{}}
+gets $f -> 0 <one>
+read $f 1 -> 0 <N>
+read $f 3 -> 0 <two>
+gets $f -> 0 <>
+gets $f -> 0 <three>
+close $f -> 0 <>
+read $f 4 -> 0 <oneN>
+read $f 2 -> 0 <tw>
+read $f 2 -> 0 <oN>
+gets $f -> 0 <three>
+flush $f -> 1 <channel "FILE" wasn't opened for writing>
+flush stdin -> 1 <channel "stdin" wasn't opened for writing>
+flush stdout -> 0 <>
+puts $f x -> 1 <channel "FILE" wasn't opened for writing>
+close $f -> 0 <>
+flush $f -> 1 <can not find channel named "FILE">
+close $f write -> 1 <Half-close of write-side not possible, side not opened or already closed>
+close $f read -> 0 <>
+close $f -> 1 <can not find channel named "FILE">
+==== 9.1 stdin ====
+{aRNRNb} auto 10 {a 3 {} 5 b 6 1} {a {N} {N} b {}}
+{aRNRNb} auto 4096 {a 3 {} 5 b 6 1} {a {N} {N} b {}}
+{aRNRNb} crlf 10 {a 3 {} 5 b 6 1} {a {N} {N} b {}}
+{aRNRNb} crlf 4096 {a 3 {} 5 b 6 1} {a {N} {N} b {}}
+{aRNRNb} cr 10 {a 2 {N} 4 {Nb} 6 1} {a {N} {N} {N} {N} b {}}
+{aRNRNb} cr 4096 {a 2 {N} 4 {Nb} 6 1} {a {N} {N} {N} {N} b {}}
+{aRNRNb} lf 10 {{aR} 3 {R} 5 b 6 1} {a {R} {N} {R} {N} b {}}
+{aRNRNb} lf 4096 {{aR} 3 {R} 5 b 6 1} {a {R} {N} {R} {N} b {}}
+{aRbRNcNRd} auto 10 {a 2 b 5 c 7 {} 8 d 9 1} {a {N} b {N} c {N} {N} d {}}
+{aRbRNcNRd} auto 4096 {a 2 b 5 c 7 {} 8 d 9 1} {a {N} b {N} c {N} {N} d {}}
+{aRbRNcNRd} crlf 10 {{aRb} 5 {cNRd} 9 1} {a {R} b {N} c {N} {R} d {}}
+{aRbRNcNRd} crlf 4096 {{aRb} 5 {cNRd} 9 1} {a {R} b {N} c {N} {R} d {}}
+{aRbRNcNRd} cr 10 {a 2 b 4 {NcN} 8 d 9 1} {a {N} b {N} {N} c {N} {N} d {}}
+{aRbRNcNRd} cr 4096 {a 2 b 4 {NcN} 8 d 9 1} {a {N} b {N} {N} c {N} {N} d {}}
+{aRbRNcNRd} lf 10 {{aRbR} 5 c 7 {Rd} 9 1} {a {R} b {R} {N} c {N} {R} d {}}
+{aRbRNcNRd} lf 4096 {{aRbR} 5 c 7 {Rd} 9 1} {a {R} b {R} {N} c {N} {R} d {}}
+{aRRNb} auto 10 {a 2 {} 4 b 5 1} {a {N} {N} b {}}
+{aRRNb} auto 4096 {a 2 {} 4 b 5 1} {a {N} {N} b {}}
+{aRRNb} crlf 10 {{aRRNb} 5 1} {a {R} {N} b {}}
+{aRRNb} crlf 4096 {{aRRNb} 5 1} {a {R} {N} b {}}
+{aRRNb} cr 10 {a 2 {} 3 {Nb} 5 1} {a {N} {N} {N} b {}}
+{aRRNb} cr 4096 {a 2 {} 3 {Nb} 5 1} {a {N} {N} {N} b {}}
+{aRRNb} lf 10 {{aRR} 4 b 5 1} {a {R} {R} {N} b {}}
+{aRRNb} lf 4096 {{aRR} 4 b 5 1} {a {R} {R} {N} b {}}
+{aRRRNbRN} auto 10 {a 2 {} 3 {} 5 b 8 1} {a {N} {N} {N} b {N} {}}
+{aRRRNbRN} auto 4096 {a 2 {} 3 {} 5 b 8 1} {a {N} {N} {N} b {N} {}}
+{aRRRNbRN} crlf 10 {{aRR} 5 b 8 1} {a {R} {R} {N} b {N} {}}
+{aRRRNbRN} crlf 4096 {{aRR} 5 b 8 1} {a {R} {R} {N} b {N} {}}
+{aRRRNbRN} cr 10 {a 2 {} 3 {} 4 {Nb} 7 {N} 8 1} {a {N} {N} {N} {N} b {N} {N} {}}
+{aRRRNbRN} cr 4096 {a 2 {} 3 {} 4 {Nb} 7 {N} 8 1} {a {N} {N} {N} {N} b {N} {N} {}}
+{aRRRNbRN} lf 10 {{aRRR} 5 {bR} 8 1} {a {R} {R} {R} {N} b {R} {N} {}}
+{aRRRNbRN} lf 4096 {{aRRR} 5 {bR} 8 1} {a {R} {R} {R} {N} b {R} {N} {}}
+{aRbRN} auto 10 {a 2 b 5 1} {a {N} b {N} {}}
+{aRbRN} auto 4096 {a 2 b 5 1} {a {N} b {N} {}}
+{aRbRN} crlf 10 {{aRb} 5 1} {a {R} b {N} {}}
+{aRbRN} crlf 4096 {{aRb} 5 1} {a {R} b {N} {}}
+{aRbRN} cr 10 {a 2 b 4 {N} 5 1} {a {N} b {N} {N} {}}
+{aRbRN} cr 4096 {a 2 b 4 {N} 5 1} {a {N} b {N} {N} {}}
+{aRbRN} lf 10 {{aRbR} 5 1} {a {R} b {R} {N} {}}
+{aRbRN} lf 4096 {{aRbR} 5 1} {a {R} b {R} {N} {}}
+{aRRNNbR} auto 10 {a 2 {} 4 {} 5 b 7 1} {a {N} {N} {N} b {N} {}}
+{aRRNNbR} auto 4096 {a 2 {} 4 {} 5 b 7 1} {a {N} {N} {N} b {N} {}}
+{aRRNNbR} crlf 10 {{aRRNNbR} 7 1} {a {R} {N} {N} b {R}}
+{aRRNNbR} crlf 4096 {{aRRNNbR} 7 1} {a {R} {N} {N} b {R}}
+{aRRNNbR} cr 10 {a 2 {} 3 {NNb} 7 1} {a {N} {N} {N} {N} b {N} {}}
+{aRRNNbR} cr 4096 {a 2 {} 3 {NNb} 7 1} {a {N} {N} {N} {N} b {N} {}}
+{aRRNNbR} lf 10 {{aRR} 4 {} 5 {bR} 7 1} {a {R} {R} {N} {N} b {R} {}}
+{aRRNNbR} lf 4096 {{aRR} 4 {} 5 {bR} 7 1} {a {R} {R} {N} {N} b {R} {}}
+{aR} auto 10 {a 2 1} {a {N} {}}
+{aR} auto 4096 {a 2 1} {a {N} {}}
+{aR} crlf 10 {{aR} 2 1} {a {R}}
+{aR} crlf 4096 {{aR} 2 1} {a {R}}
+{aR} cr 10 {a 2 1} {a {N} {}}
+{aR} cr 4096 {a 2 1} {a {N} {}}
+{aR} lf 10 {{aR} 2 1} {a {R} {}}
+{aR} lf 4096 {{aR} 2 1} {a {R} {}}
+{RNN} auto 10 {{} 2 {} 3 1} {{N} {N} {}}
+{RNN} auto 4096 {{} 2 {} 3 1} {{N} {N} {}}
+{RNN} crlf 10 {{} 2 {N} 3 1} {{N} {N} {}}
+{RNN} crlf 4096 {{} 2 {N} 3 1} {{N} {N} {}}
+{RNN} cr 10 {{} 1 {NN} 3 1} {{N} {N} {N} {}}
+{RNN} cr 4096 {{} 1 {NN} 3 1} {{N} {N} {N} {}}
+{RNN} lf 10 {{R} 2 {} 3 1} {{R} {N} {N} {}}
+{RNN} lf 4096 {{R} 2 {} 3 1} {{R} {N} {N} {}}
+{} auto 10 1 {{}}
+{} auto 4096 1 {{}}
+{} crlf 10 1 {{}}
+{} crlf 4096 1 {{}}
+{} cr 10 1 {{}}
+{} cr 4096 1 {{}}
+{} lf 10 1 {{}}
+{} lf 4096 1 {{}}
+gets $f -> 0 <one>
+read $f 1 -> 0 <N>
+read $f 3 -> 0 <two>
+gets $f -> 0 <>
+gets $f -> 0 <three>
+close $f -> 0 <>
+read $f 4 -> 0 <oneN>
+read $f 2 -> 0 <tw>
+read $f 2 -> 0 <oN>
+gets $f -> 0 <three>
+flush $f -> 1 <channel "FILE" wasn't opened for writing>
+flush stdin -> 1 <channel "stdin" wasn't opened for writing>
+flush stdout -> 0 <>
+puts $f x -> 1 <channel "FILE" wasn't opened for writing>
+close $f -> 0 <>
+flush $f -> 1 <can not find channel named "FILE">
+close $f write -> 1 <Half-close of write-side not possible, side not opened or already closed>
+close $f read -> 0 <>
+close $f -> 1 <can not find channel named "FILE">

@@ -29,6 +29,7 @@ use tcl_cmd_core::CmdError;
 use tcl_cmd_core::index::read_c_int;
 use tcl_cmd_core::interp_limit::LimitType;
 use tcl_dialect::TclVersion;
+use tcl_registry::shipped_ensembles;
 use tcl_runtime_api::completion_options::{self as shared_options, ErrorOptions, OptionValue};
 use tcl_runtime_api::error_stack::{ErrorStackValueError, validate_error_stack};
 use tcl_runtime_api::{Code, CommandEvaluation, Completion, NsId, OoId};
@@ -283,6 +284,7 @@ pub(crate) fn register_builtins(vm: &mut Vm) {
     // `string` last, as the registration order has always had it.
     crate::cmd_string::register(vm);
     crate::cmd_ensemble::register(vm);
+    crate::cmd_registry::select(vm);
     // With the command table complete, attach the registry's identities to the
     // builtins in it.
     vm.attach_identities();
@@ -544,7 +546,14 @@ pub(crate) fn build_lambda_proc(
     let name = fresh_apply_name();
     let ns_id = vm.definition_namespace_token(&namespace);
     let command_ns_id = vm.definition_namespace_token("tcl::apply");
-    let body_location = location.and_then(|origin| origin.list_element(&lambda.to_str(), 1));
+    let body_location = location
+        .and_then(|origin| origin.list_element(&lambda.to_str(), 1))
+        .filter(|origin| origin.file.is_some())
+        .map(|origin| crate::cmd_frames::FrameOrigin {
+            // C finds the body's line without noting the lines it folds.
+            folds: None,
+            ..origin
+        });
     vm.define_proc(ProcDef {
         identity: Rc::default(),
         name: name.clone(),
@@ -609,6 +618,8 @@ pub(crate) fn call_lambda(
     let script = tcl_syntax::list::join_list(words.iter().map(Value::to_str));
     match vm.compile_script_cached(&script) {
         Ok(script) => {
+            // The call receives the arguments themselves.
+            script.literal_values.bind_words(words);
             vm.pending.eval = Some(crate::exec::EvalReq {
                 script,
                 label: None,
@@ -1454,10 +1465,12 @@ fn cmd_proc(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         Err(e) => return err(e),
     };
     let body_str = body_text.to_str();
-    if reg_name == "clock"
-        && vm.command_is_shipped(&reg_name)
-        && tcl_registry::shipped_ensembles::makes_clock_loaders(&body_str)
-    {
+    let needs_clock_script = if reg_name == "clock" {
+        shipped_ensembles::makes_clock_loaders(&body_str)
+    } else {
+        shipped_ensembles::is_clock_library_member(&reg_name, &body_str)
+    };
+    if needs_clock_script && vm.command_is_shipped(&reg_name) {
         return ok(Value::empty());
     }
     let body = match vm.define_procedure_body(
@@ -1488,7 +1501,7 @@ fn cmd_proc(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         has_args,
         body,
         body_src: body_text.clone(),
-        body_location: vm.literal_body_location(body_text),
+        body_location: vm.definition_location(body_text),
         usage_name: None,
         call_identity: None,
         lambda_term: None,
@@ -2304,7 +2317,9 @@ fn cmd_encoding(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         // C declares an empty argument name here.
         "user" if args.len() != 1 => err_wrong_args("encoding user "),
         "profiles" => ok(Value::string(tcl_cmd_core::encoding::PROFILES)),
-        "user" => ok(Value::string(vm.host().system_encoding().as_str())),
+        "user" => ok(Value::string(
+            tcl_cmd_core::encoding::user_encoding(vm.runtime_version(), vm.host()).name(),
+        )),
         "names" => ok(Value::string(tcl_cmd_core::encoding::names(
             vm.runtime_version(),
         ))),
@@ -2453,18 +2468,18 @@ fn cmd_catch(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     // catch's completion is caught rather than propagated.
     let evaluation = vm.script_evaluation(std::slice::from_ref(script));
     let error_line = vm.error_line();
-    match vm.prepare_script_commands_as(&script.to_str(), evaluation) {
-        Ok(prepared) if prepared.prefix.is_some() => {
+    match vm.prepare_activation_script(&script.to_str(), evaluation) {
+        Ok((prefix, fatal_tail)) => {
             // A literal script was compiled with the code that holds it, and
             // only compiling a script of its own resets the line.
             if compiled.is_some() && !evaluates_word {
                 vm.set_error_line(error_line);
             }
             vm.pending.catch = Some(crate::exec::CatchReq {
-                script: prepared.prefix.expect("checked above"),
+                script: prefix,
                 resvar: resvar.map(|v| (*v).clone()),
                 optvar: optvar.map(|v| (*v).clone()),
-                fatal_tail: prepared.fatal_tail,
+                fatal_tail,
                 compiled: compiled.is_some(),
                 evaluates_word,
                 location: if evaluates_word {
@@ -2474,12 +2489,6 @@ fn cmd_catch(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                 },
             });
             ok(Value::empty())
-        }
-        Ok(prepared) => {
-            let comp = prepared
-                .fatal_tail
-                .map_or_else(|| ok(Value::empty()), |tail| vm.raise_fatal_tail(tail));
-            vm.finish_catch(comp, resvar, optvar)
         }
         // A body that fails to *parse* is itself a catchable error: run the
         // epilogue directly with the parse-error completion (no body to execute).
@@ -2991,12 +3000,7 @@ fn cmd_uplevel(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                     cleanup_proc: None,
                     fatal_tail: prepared.fatal_tail,
                     level: (target != cur).then_some(target),
-                    location: crate::cmd_frames::ScriptFrame::Uplevel(match rest {
-                        [body] => vm
-                            .direct_literal_body_location(body)
-                            .or_else(|| vm.forwarded_literal_location(body)),
-                        _ => None,
-                    }),
+                    location: crate::cmd_frames::ScriptFrame::Uplevel(vm.uplevel_location(rest)),
                 });
                 ok(Value::empty())
             }

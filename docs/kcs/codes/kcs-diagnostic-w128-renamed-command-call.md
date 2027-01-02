@@ -38,6 +38,12 @@ An object's `destroy` deletes its command in the same way, so calling the
 object again afterwards is reported too, unless the object, its class, an
 ancestor or a mixin defines its own `destroy`.
 
+The same holds for an object in a variable. `set o [Account new]`, `$o destroy`
+and `$o report` in one script, or in the body of one procedure or method, give
+the message "The object in '$o' was destroyed earlier in this script, and its
+command with it". Anything in between that could store another object in `o`,
+or make the command again, keeps the analyser silent.
+
 ## Fix
 
 ```tcl

@@ -26,14 +26,17 @@ use tcl_dialect::EscapeSyntax;
 use tcl_lexer::{SourceMap, Span, Token, TokenType, word_parts};
 use tcl_registry::hooks::LoweringHookId;
 use tcl_registry::registry::{ExactInvocationCompletion, InvocationCompletionKnowledge};
+use tcl_registry::result_stability::ResultStability;
 use tcl_registry::spec::OrderedCallerScripts;
 use tcl_registry::value_transfer::{AnalysisTier, BindingKind, DomainFact, Existence, FactView};
 use tcl_registry::{
-    ArgRole, BodyKind, ClausePlan, ClauseTiming, CommandRegistry, InterpreterScope,
-    InvocationArguments, InvocationWord, InvocationWords, ResolvedInvocation, ScriptTiming, Traits,
+    ArgRole, BodyKind, ClausePlan, ClauseTiming, CommandBindingTransition, CommandRegistry,
+    InterpreterScope, IntrinsicId, InvocationArguments, InvocationWord, InvocationWords,
+    ResolvedInvocation, ScriptTiming, SemanticOperationId, StateTransition, StateTransitions,
+    Traits,
 };
 
-use super::ordered_guards::{Guards, divides_by_zero, spellings_in};
+use super::ordered_guards::{Guards, ScriptWrites, divides_by_zero, spellings_in};
 use super::ordered_links::{Links, may_follow, statement_links};
 use super::read_verdict::{EarlierScript, OrderedEntry, ReadFrame, TraceEvidence};
 use super::same_frame_links::ReadFacts;
@@ -59,6 +62,16 @@ use crate::tcl_expr_eval::{
 pub(super) const ARRAY_REDUCTION: Traits =
     Traits::CONDITIONAL_VARIABLE_WRITE.union(Traits::FIRE_AND_FORGET_TEARDOWN);
 
+/// What the first pass of the loop around a place may do.
+#[derive(Clone, Default)]
+struct FirstPass {
+    /// What each loop variable holds.
+    values: FxHashMap<String, String>,
+    /// Whether it may come this way: what led here is a condition that no pass
+    /// changes.
+    steady: bool,
+}
+
 #[derive(Clone, Default)]
 struct Facts {
     places: FxHashMap<String, Existence>,
@@ -73,6 +86,7 @@ struct Facts {
     offered: FxHashMap<String, bool>,
     /// The literal each place was last given.
     values: FxHashMap<String, String>,
+    pass: FirstPass,
     /// The arrays that hold no element but those in `places`.
     whole: FxHashSet<String>,
     opaque: bool,
@@ -121,6 +135,7 @@ impl Facts {
         self.unset_by_call.clear();
         self.offered.clear();
         self.values.clear();
+        self.pass.values.clear();
         self.whole.clear();
         self.opaque = true;
     }
@@ -209,6 +224,7 @@ impl Facts {
         self.unset_by_call.remove(&name);
         self.offered.remove(&name);
         self.values.remove(&name);
+        self.pass.values.remove(&name);
         self.written.insert(name.clone());
         self.places.insert(name, fact);
     }
@@ -274,6 +290,26 @@ impl Flow {
         }
     }
 
+    /// Goes on where a condition holds, `steady` or not, from a place that the
+    /// first run may not come to if `entered`.
+    fn set_steady(&mut self, steady: bool, entered: bool) {
+        if let Some(facts) = self.normal.as_mut() {
+            facts.pass.steady = steady && (facts.pass.steady || !entered);
+        }
+    }
+
+    /// What holds of one pass of a loop ends with it: `before` is what held
+    /// before the loop.
+    fn leave_loop(&mut self, before: Option<&Facts>) {
+        let stopped = self.stopped.iter_mut().map(|(_, facts)| facts);
+        for facts in self.normal.iter_mut().chain(stopped) {
+            facts.pass.steady = before.is_some_and(|before| before.pass.steady);
+            facts.pass.values.retain(|name, value| {
+                before.is_some_and(|before| before.pass.values.get(name) == Some(value))
+            });
+        }
+    }
+
     /// Whether a path leaves the script here.
     fn leaves(&self) -> bool {
         self.normal.is_none() || self.stopped.iter().any(|(code, _)| code.is_some())
@@ -295,6 +331,8 @@ struct Condition {
     edges: EdgeFacts,
     /// The facts where it holds, and where it does not.
     split: Option<[Option<Facts>; 2]>,
+    /// Whether it is [`Reads::is_steady`].
+    steady: bool,
 }
 
 impl Condition {
@@ -333,6 +371,22 @@ enum UnbindEvidence {
     ExactCompletion,
 }
 
+/// The commands that the scripts being read define.
+#[derive(Default)]
+struct DefinedHere {
+    /// The tails of their names.
+    names: FxHashSet<String>,
+    writes: ScriptWrites,
+}
+
+impl DefinedHere {
+    /// Whether these scripts have defined `name` before.
+    fn defines_again(&mut self, name: &str) -> bool {
+        let tail = tcl_syntax::naming::key_holder_and_tail(name).1;
+        !self.names.insert(tail.to_owned())
+    }
+}
+
 struct Reads<'a> {
     analyser: &'a Analyser,
     fu: &'a FunctionUnit,
@@ -351,6 +405,8 @@ struct Reads<'a> {
     traced: bool,
     work_left: usize,
     guards: &'a Guards<'a>,
+    /// What the commands may write that these scripts define.
+    defined: DefinedHere,
     /// Whether an earlier pass of a loop around the host binds a name.
     rebinds: &'a dyn Fn(&str) -> bool,
     /// The guard of the scripts being replayed.
@@ -366,17 +422,27 @@ struct Reads<'a> {
 struct Around {
     /// The depth of the innermost command substitution.
     bracket: Option<u32>,
-    /// Whether an error is caught.
-    catches: bool,
+    /// What takes an error.
+    errors: Errors,
     /// Whether the script names its frame (`uplevel #0`).
     names_frame: bool,
     /// Whether a loop may run the script again.
     repeats: bool,
 }
 
+#[derive(Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord)]
+enum Errors {
+    #[default]
+    Escape,
+    /// To a handler of a `try`.
+    Handled,
+    /// As by `catch`: what follows runs.
+    Caught,
+}
+
 impl Around {
     fn may_stop(self) -> bool {
-        self.catches && self.names_frame
+        self.errors == Errors::Caught && self.names_frame
     }
 }
 
@@ -493,6 +559,11 @@ impl Reads<'_> {
         current
             .values
             .retain(|name, value| incoming.values.get(name) == Some(value));
+        current
+            .pass
+            .values
+            .retain(|name, value| incoming.pass.values.get(name) == Some(value));
+        current.pass.steady &= incoming.pass.steady;
         current.whole.retain(|array| incoming.whole.contains(array));
         current.links.join(&incoming.links);
         *current = Facts {
@@ -503,6 +574,7 @@ impl Reads<'_> {
             unbound: std::mem::take(&mut current.unbound),
             unset_by_call: std::mem::take(&mut current.unset_by_call),
             values: std::mem::take(&mut current.values),
+            pass: std::mem::take(&mut current.pass),
             whole: std::mem::take(&mut current.whole),
             opaque: current.opaque || incoming.opaque,
             dispatch_uncertain: current.dispatch_uncertain || incoming.dispatch_uncertain,
@@ -592,7 +664,7 @@ impl Reads<'_> {
             && !self.guards.error_was_caught(name, span)
         {
             // `catch {set b}` may be how a test looks at what its helper unset.
-            if !(self.around.catches && facts.unset_by_call.contains(&place)) {
+            if !(self.around.errors > Errors::Escape && facts.unset_by_call.contains(&place)) {
                 self.first
                     .entry(name.to_owned())
                     .and_modify(|first| {
@@ -746,6 +818,65 @@ impl Reads<'_> {
         } else {
             self.unknown_script(flow);
         }
+    }
+
+    /// Runs the script that an option of a test gives.
+    fn phase_script(&mut self, word: &WordExpr, base: u32, flow: &mut Flow, depth: u32) {
+        if self.listed_command(word, base, flow, depth).is_none() {
+            self.script_word(word, base, flow, depth);
+        }
+    }
+
+    /// Runs the command that `word` lists (`[list set b]`), where each of its
+    /// words is a literal.
+    fn listed_command(
+        &mut self,
+        word: &WordExpr,
+        base: u32,
+        flow: &mut Flow,
+        depth: u32,
+    ) -> Option<()> {
+        let WordExpr::CommandSubstitution { source, spelling } = word else {
+            return None;
+        };
+        let script = spelling.strip_prefix('[')?.strip_suffix(']')?;
+        let start = base + source.span.start() + 1;
+        let config = self.analyser.lexer_config();
+        let segments = segment_commands_with_offset_and_config(script, start, config);
+        let [segment] = segments.as_slice() else {
+            return None;
+        };
+        let map = map_of(self.map, script, start);
+        let tokens = CommandTokens::from_segmented(&map, config, segment);
+        let (head, words) = tokens.word_exprs.split_first()?;
+        let verdict = (self.analyser.head_identities)
+            .verdict_at(segment.texts.first()?, head.source().span.start());
+        let HeadVerdict::Builtin(target) = verdict else {
+            return None;
+        };
+        let values = arguments(words);
+        let listing = InvocationWords::structured(InvocationWord::Literal(&target), &values);
+        let resolution = self
+            .registry
+            .resolve_structured_invocation(listing, self.registry.own_surface_query());
+        let lists = resolution.resolved()?.semantics.operation
+            == SemanticOperationId::Intrinsic(IntrinsicId::ListConstruct);
+        let literal = |word: &WordExpr| {
+            matches!(
+                word,
+                WordExpr::Literal { .. } | WordExpr::BracedLiteral { .. }
+            )
+        };
+        if !lists || words.is_empty() || !words.iter().all(literal) {
+            return None;
+        }
+        self.command(
+            words,
+            InvocationTokens::Script(&segment.arg_tokens()[1..]),
+            flow,
+            depth + 1,
+        );
+        Some(())
     }
 
     fn unknown_script(&self, flow: &mut Flow) {
@@ -944,7 +1075,40 @@ impl Reads<'_> {
             first: self.first_truth(expr, reading, flow.normal.as_ref()),
             edges: local_predicate_edges(expr, reading, flow.normal.as_ref()),
             split: Some(split),
+            steady: self.is_steady(expr, reading),
         }
+    }
+
+    /// Whether `expr` reads no variable, and asks only builtins whose answer
+    /// nothing in the program decides, such as the clock.
+    fn is_steady(&self, expr: &ExprNode, reading: ConditionReading<'_>) -> bool {
+        let is_volatile = |script: &str| {
+            let segments =
+                segment_commands_with_offset_and_config(script, 0, self.analyser.lexer_config());
+            let [segment] = segments.as_slice() else {
+                return false;
+            };
+            let words: Vec<_> = segment.args().iter().map(String::as_str).collect();
+            let words: Vec<_> = words.into_iter().map(InvocationWord::Literal).collect();
+            let listing =
+                InvocationWords::structured(InvocationWord::Literal(segment.name()), &words);
+            let resolution = (self.registry)
+                .resolve_structured_invocation(listing, self.registry.own_surface_query());
+            let literal = |token: &Token| matches!(token.kind, TokenType::Esc | TokenType::Str);
+            (reading.trusted)(segment.name())
+                && segment.arg_tokens().iter().all(literal)
+                && (resolution.resolved()).is_some_and(|call| {
+                    call.semantics.result_stability == ResultStability::Volatile
+                })
+        };
+        let brackets = brackets(expr);
+        !brackets.is_empty()
+            && self.variables(expr).is_empty()
+            && brackets.iter().all(|(_, text)| {
+                (text.strip_prefix('['))
+                    .and_then(|text| text.strip_suffix(']'))
+                    .is_some_and(is_volatile)
+            })
     }
 
     /// Follow one step at which the paths through an expression part or meet.
@@ -1052,7 +1216,14 @@ impl Reads<'_> {
         facts: Option<&Facts>,
     ) -> Option<bool> {
         let facts = facts?;
-        let env = self.known_values(expr, facts);
+        let mut env = self.known_values(expr, facts);
+        if self.knows_values() {
+            for name in self.variables(expr) {
+                if let Some(value) = facts.pass.values.get(&*facts.place(name)) {
+                    env.insert(name.to_owned(), EnvValue::Str(value.clone()));
+                }
+            }
+        }
         let folded = self.fold_brackets(expr, reading, facts);
         if env.is_empty() && folded.is_none() {
             return None;
@@ -1071,26 +1242,11 @@ impl Reads<'_> {
         if facts.opaque || brackets(expr).is_empty() {
             return None;
         }
-        let context = crate::const_subst::ConstSubstCtx {
-            registry: self.registry,
-            resolution_namespace: self.execution_namespace,
-            version: self.analyser.profile.const_fold_version(),
-            defining_class: None,
-            trusts: reading.trusted,
-            lookup_var: &|name| {
-                let known = facts.values.get(&*facts.place(name));
-                known.filter(|_| self.knows_values()).cloned()
-            },
-            availability: None,
-            source_encoding: self.analyser.source_encoding,
-        };
         let (mut folded, mut found) = (expr.clone(), false);
         let mut pending = vec![&mut folded];
         while let Some(node) = pending.pop() {
             let value = match &*node {
-                ExprNode::Command { text, .. } => (text.strip_prefix('['))
-                    .and_then(|text| text.strip_suffix(']'))
-                    .and_then(|script| context.fold_cmd_subst(script)),
+                ExprNode::Command { text, .. } => self.fold_bracket(text, reading.trusted, facts),
                 _ => None,
             };
             if let Some(text) = value {
@@ -1112,6 +1268,30 @@ impl Reads<'_> {
             }
         }
         found.then_some(folded)
+    }
+
+    /// The value of `text`, one bracketed command.
+    fn fold_bracket(
+        &self,
+        text: &str,
+        trusts: &dyn Fn(&str) -> bool,
+        facts: &Facts,
+    ) -> Option<String> {
+        let script = text.strip_prefix('[')?.strip_suffix(']')?;
+        let context = crate::const_subst::ConstSubstCtx {
+            registry: self.registry,
+            resolution_namespace: self.execution_namespace,
+            version: self.analyser.profile.const_fold_version(),
+            defining_class: None,
+            trusts,
+            lookup_var: &|name| {
+                let known = facts.values.get(&*facts.place(name));
+                known.filter(|_| self.knows_values()).cloned()
+            },
+            availability: None,
+            source_encoding: self.analyser.source_encoding,
+        };
+        context.fold_cmd_subst(script)
     }
 
     /// Whether a variable still holds the literal it was last given: no trace
@@ -1295,13 +1475,16 @@ impl Reads<'_> {
             return;
         };
         let Some(lookup) = resolved_head(self.analyser, head, base) else {
+            if let ([], Some((text, start))) = (args, expanded_command(head, base)) {
+                self.script(text, start, flow, depth + 1);
+                return;
+            }
             self.unknown_command(flow);
             self.replaced_command(head, &arguments(args), base, flow);
             return;
         };
         if is_declared_head(self.declared_heads, self.execution_namespace, &lookup) {
-            // A declaration can write caller places or run a body that this walk cannot model.
-            self.unknown_script(flow);
+            self.declared_command(&lookup, &arguments(args), flow);
             return;
         }
         let values = arguments(args);
@@ -1312,14 +1495,15 @@ impl Reads<'_> {
             .resolve_structured_invocation(invocation_words, self.registry.own_surface_query());
         let Some(call) = resolution.resolved() else {
             let at = head.source().span.start() + base;
-            // All that a procedure known to unset runs is known: it replaces
-            // no command.
+            // All that a procedure known to unset runs is known: it replaces no
+            // command, and stops a script no more than the builtin would.
             if self.guards.unset_by_call(&lookup, at).is_empty() {
                 self.unknown_command(flow);
-            } else {
-                self.join_completion(flow, None, flow.normal.clone());
             }
             if !self.guards.defines(&lookup, at) {
+                let written = self.guards.written_by_script_definition(&lookup);
+                let written = written.unwrap_or_else(|| self.defined.writes.clone());
+                self.may_write(written.0, flow);
                 Self::may_write_given(&values, flow);
                 return;
             }
@@ -1331,6 +1515,9 @@ impl Reads<'_> {
                 Some(phases) => self.phases(args, base, phases, flow, depth),
                 None => self.unknown_script(flow),
             }
+            return;
+        }
+        if (self.dictionary_body(&call, args, base, flow, depth)).is_some() {
             return;
         }
         let writes = self.registry.variable_write_projection(call.words);
@@ -1375,7 +1562,8 @@ impl Reads<'_> {
         }
         let before = flow.normal.as_ref().filter(|_| self.around.may_stop());
         let before = before.cloned();
-        self.effects(&call, args, writes, initialises, flow);
+        let command = whole_span(&self.analyser.source, (head, args), base);
+        self.effects(&call, args, writes, initialises, command, flow);
         self.may_fail(&call, (head, args), base, before, flow);
         if opaque_body {
             self.unknown_script(flow);
@@ -1635,12 +1823,23 @@ impl Reads<'_> {
             normal: flow.normal.take(),
             ..Flow::default()
         };
+        let around = self.around;
+        if (0..handlers.len()).any(|index| chain.takes(index, Code::Error)) {
+            self.around.errors = self.around.errors.max(Errors::Handled);
+        }
         self.script_word(&args[shape.body_index], base, &mut protected, depth);
+        self.around = around;
         let mut handled = Flow::default();
         let escapes = self.analyser.lexer_config().escapes;
         for (code, facts) in completion_paths(protected) {
             let mut caught = false;
+            // A `trap` fails on a code that is no list.
+            let is_list = (facts.error_code.as_deref())
+                .is_none_or(|code| tcl_syntax::list::split_list_in(code, escapes).is_ok());
             for (index, handler) in handlers.iter().enumerate() {
+                if handler.kind == TryClauseKind::Trap && !is_list {
+                    break;
+                }
                 let traps = (handler.kind == TryClauseKind::Trap)
                     .then(|| {
                         let pattern = literals[handler.selector_index?];
@@ -1682,6 +1881,79 @@ impl Reads<'_> {
         Some(())
     }
 
+    /// Runs the body of `dict with` or `dict update`, which finds a variable for
+    /// what the dictionary holds, where that is known.
+    fn dictionary_body(
+        &mut self,
+        call: &ResolvedInvocation<'_, '_>,
+        args: &[WordExpr],
+        base: u32,
+        flow: &mut Flow,
+        depth: u32,
+    ) -> Option<()> {
+        use crate::value_transfer::{DictBinder, dict_body, dict_body_operand};
+
+        let (body, operands) = args.split_last()?;
+        let words = call.words.arguments();
+        let mut texts: Vec<String> = (0..operands.len())
+            .map(|index| words.literal_at(index).map(str::to_owned))
+            .collect::<Option<_>>()?;
+        let (text, _) = source_literal_word(body, base)?;
+        texts.push(text.to_owned());
+        let head = call.canonical_command;
+        let dictionary = &texts[dict_body_operand(self.registry, head, &texts)?];
+        let facts = flow.normal.as_mut()?;
+        // Another pass of a loop may find another dictionary.
+        if self.around.repeats || !self.knows_values() {
+            return None;
+        }
+        let dictionary = facts.place(dictionary).into_owned();
+        let value = facts.values.get(&dictionary)?;
+        for binder in dict_body(self.registry, head, &texts, value)? {
+            match binder {
+                DictBinder::Key { name, .. } => {
+                    facts.write(&name, Existence::Bound(BindingKind::Either));
+                }
+                DictBinder::Variable {
+                    variable,
+                    bound: true,
+                } => facts.write(&texts[variable], Existence::Bound(BindingKind::Either)),
+                DictBinder::Variable { variable, .. } => {
+                    facts.unbind(&texts[variable], self.removed());
+                }
+            }
+        }
+        self.script_word(body, base, flow, depth);
+        // The variables go back into the dictionary.
+        let stopped = flow.stopped.iter_mut().map(|(_, facts)| facts);
+        for facts in flow.normal.iter_mut().chain(stopped) {
+            facts.values.remove(&dictionary);
+        }
+        Some(())
+    }
+
+    /// A call of a command that the document only declares.
+    fn declared_command(&self, name: &str, words: &[InvocationWord<'_>], flow: &mut Flow) {
+        let name = name.trim_start_matches(':');
+        let surface = self.analyser.command_surface(self.registry);
+        let written = (surface.named_writes(name, words.len())).and_then(|indices| {
+            let names = indices.into_iter().map(|index| words[index].literal());
+            names.collect::<Option<Vec<_>>>()
+        });
+        let Some(written) = written else {
+            // It can write caller places or run a body that this walk cannot model.
+            self.unknown_script(flow);
+            return;
+        };
+        let failed = flow.normal.clone();
+        self.join_completion(flow, None, failed);
+        for name in written {
+            if let Some(facts) = flow.normal.as_mut() {
+                facts.write(name, Existence::Pending);
+            }
+        }
+    }
+
     /// A call of `name`, a procedure of the document.
     fn defined_command(&self, name: &str, words: &[InvocationWord<'_>], at: u32, flow: &mut Flow) {
         let written = self.guards.written_by_call(name, at);
@@ -1721,7 +1993,10 @@ impl Reads<'_> {
         let word = crate::registry_invocation::invocation_word(head);
         let at = head.source().span.start() + base;
         match word.literal() {
-            None => Self::may_write_given(words, flow),
+            None => {
+                self.may_write(self.defined.writes.clone().0, flow);
+                Self::may_write_given(words, flow);
+            }
             Some(name) if self.guards.defines(name, at) => {
                 self.defined_command(name, words, at, flow);
             }
@@ -1802,17 +2077,14 @@ impl Reads<'_> {
                 break;
             };
             if clause.timing == ClauseTiming::PerIteration {
-                Self::assume(&mut body.normal, &loop_condition, true);
-                self.bind_loop_names(call, &mut body);
-                body.set_conditional(
-                    entered
-                        || (list_loop_runs != Some(true)
-                            && loop_condition.at_first() != Some(true)),
-                );
+                let runs = list_loop_runs == Some(true) || loop_condition.at_first() == Some(true);
+                self.enter_pass((call, plan), &loop_condition, &mut body);
+                body.set_conditional(entered || !runs);
             } else if clause.timing == ClauseTiming::Selected {
                 let known = condition.at_first();
                 Self::assume(&mut body.normal, &condition, true);
                 let certain = passed_over && (clause.is_default || known == Some(true));
+                body.set_steady(certain || condition.steady, entered);
                 body.set_conditional(entered || !certain);
                 passed_over &= known == Some(false);
                 Self::assume(&mut flow.normal, &condition, false);
@@ -1823,6 +2095,7 @@ impl Reads<'_> {
             if clause.timing == ClauseTiming::PerIteration {
                 let passes = (truth == Some(true), list_passes == Some(1));
                 self.finish_pass((call, tokens), (word, loop_next), passes, &mut body, depth);
+                body.leave_loop(flow.normal.as_ref());
             }
             leaves |= clause.timing != ClauseTiming::Protected && body.leaves();
             match clause.timing {
@@ -1871,7 +2144,9 @@ impl Reads<'_> {
         depth: u32,
     ) {
         let around = self.around;
-        self.around.catches |= timing == ClauseTiming::Protected;
+        if timing == ClauseTiming::Protected {
+            self.around.errors = Errors::Caught;
+        }
         self.around.repeats |= timing == ClauseTiming::PerIteration;
         self.script_word(word, base, body, depth);
         self.around = around;
@@ -1903,8 +2178,13 @@ impl Reads<'_> {
         {
             body.normal = None;
         }
-        // A pass before the one that breaks is taken to have run.
-        if !once && self.around.bracket != Some(depth) {
+        // A pass before the one that breaks is taken to have run, unless the
+        // first may break.
+        let first_breaks = |facts: &Facts| !facts.conditional || facts.pass.steady;
+        if !once
+            && self.around.bracket != Some(depth)
+            && !breaking.as_ref().is_some_and(first_breaks)
+        {
             self.assume_a_pass_ran(&mut breaking, body.normal.as_ref());
         }
         self.join(&mut body.normal, breaking);
@@ -2195,10 +2475,30 @@ impl Reads<'_> {
             }
             _ => Vec::new(),
         };
+        // What was not known to be unset, and the script unsets.
+        let unset: Vec<String> = match bodies.as_slice() {
+            [(index, _)]
+                if facts.links.in_root_frame() && self.guards.shows_its_writes(command) =>
+            {
+                let unset = |name: &&String| {
+                    let script = format!("set {name} 1\n{}", texts[*index]);
+                    let run = (true, &*namespace);
+                    tcl_syntax::naming::is_qualified(name.as_bytes())
+                        && (self.guards).may_leave(self.fu, &script, run, (command, name))
+                };
+                let names = written.iter().flatten().filter(unset);
+                names.filter(|name| !left.contains(name)).cloned().collect()
+            }
+            _ => Vec::new(),
+        };
         self.may_write(written, flow);
+        let removed = self.removed();
         if let Some(facts) = flow.normal.as_mut() {
             for name in left {
                 facts.write(&name, Existence::MayBound);
+            }
+            for name in unset {
+                facts.unbind(&name, removed);
             }
         }
     }
@@ -2305,6 +2605,39 @@ impl Reads<'_> {
             return;
         };
         self.bind_name_lists(call, indices, flow, false);
+    }
+
+    /// Starts a pass of a loop, and notes what its variables hold on the first.
+    fn enter_pass(
+        &self,
+        (call, plan): (&ResolvedInvocation<'_, '_>, &ClausePlan),
+        condition: &Condition,
+        flow: &mut Flow,
+    ) {
+        Self::assume(&mut flow.normal, condition, true);
+        self.bind_loop_names(call, flow);
+        let Some(facts) = flow.normal.as_mut() else {
+            return;
+        };
+        facts.pass.steady = false;
+        let words = call.words.arguments();
+        let escapes = self.analyser.lexer_config().escapes;
+        let list = |index: Option<usize>| {
+            let text = words.literal_at(index?)?;
+            tcl_syntax::list::split_list_in(text, escapes).ok()
+        };
+        for clause in &plan.clauses {
+            if clause.timing == ClauseTiming::PerIteration
+                && let Some(names) = list(clause.operand(ArgRole::LoopVarList))
+                && let Some(values) = list(clause.operand(ArgRole::Value))
+            {
+                let known = names.iter().zip(values);
+                let known =
+                    known.map(|(name, value)| (facts.place(name).into_owned(), value.into_owned()));
+                let known: Vec<_> = known.collect();
+                facts.pass.values.extend(known);
+            }
+        }
     }
 
     fn bind_name_lists(
@@ -2641,6 +2974,7 @@ impl Reads<'_> {
         args: &[WordExpr],
         writes: tcl_registry::VariableWriteProjection,
         initialises: bool,
+        command: Span,
         flow: &mut Flow,
     ) {
         let traits = call.semantics.traits;
@@ -2655,8 +2989,12 @@ impl Reads<'_> {
         let Some(facts) = flow.normal.as_mut() else {
             return;
         };
+        let assigned = (call.semantics.value.writes_value_word() && args.len() == 2)
+            .then(|| self.word_value(call, args, command.start(), facts))
+            .flatten();
         let dispatch_uncertain = facts.dispatch_uncertain;
         let transitions = call.state_transitions();
+        self.note_definitions(call, &transitions, command);
         let establishes_trace = transitions.facts().iter().any(|fact| {
             crate::command_binding::may_establish_alias_trace(&fact.transition, traits)
         });
@@ -2692,14 +3030,11 @@ impl Reads<'_> {
                 facts.write(local, Existence::Bound(BindingKind::Scalar));
             }
         }
-        let assigned = (call.semantics.value.writes_value_word() && args.len() == 2)
-            .then(|| call.words.arguments().literal_at(1))
-            .flatten();
         let assigned = assigned.and_then(|value| {
             let [name] = writes.literal_names.as_slice() else {
                 return None;
             };
-            Some((facts.place(name).into_owned(), value.to_owned()))
+            Some((facts.place(name).into_owned(), value))
         });
         let must_write = call.semantics.value.writes_value_word()
             || traits.contains(Traits::UNCONDITIONAL_VARIABLE_WRITE)
@@ -2724,7 +3059,64 @@ impl Reads<'_> {
                 facts.unbind(&name, removed);
             }
         }
-        self.finish_invocation(call, flow, dispatch_uncertain);
+        self.finish_invocation(call, args, flow, dispatch_uncertain);
+    }
+
+    /// Record the commands that `call`, at `command`, defines.
+    fn note_definitions(
+        &mut self,
+        call: &ResolvedInvocation<'_, '_>,
+        transitions: &StateTransitions,
+        command: Span,
+    ) {
+        for fact in transitions.facts() {
+            let StateTransition::CommandBinding(binding) = &fact.transition else {
+                continue;
+            };
+            match binding {
+                // The index has those outside the scripts of tests.
+                CommandBindingTransition::Define { name, .. } => {
+                    let name = name.literal().unwrap_or_default();
+                    if !self.guards.defines(name, command.start()) {
+                        let again = self.defined.defines_again(name);
+                        let written = self.guards.define_in_script((name, again), command);
+                        self.defined.writes.add(&written);
+                    }
+                }
+                CommandBindingTransition::Alias { alias, .. } => {
+                    let name = alias.literal().unwrap_or_default();
+                    let words = call.words.arguments();
+                    let again = self.defined.defines_again(name);
+                    let written = self.guards.alias_in_script((name, again), words);
+                    self.defined.writes.add(&written);
+                }
+                _ => {}
+            }
+        }
+    }
+
+    /// The second argument of `call`: a literal, or `[dict create k 1]`.
+    fn word_value(
+        &self,
+        call: &ResolvedInvocation<'_, '_>,
+        args: &[WordExpr],
+        at: u32,
+        facts: &Facts,
+    ) -> Option<String> {
+        if let Some(value) = call.words.arguments().literal_at(1) {
+            return Some(value.to_owned());
+        }
+        let WordExpr::CommandSubstitution { spelling, .. } = &args[1] else {
+            return None;
+        };
+        let trusted = |head: &str| {
+            let verdict = self.analyser.head_identities.verdict_at(head, at);
+            matches!(verdict, HeadVerdict::Builtin(target)
+                if target.trim_start_matches("::") == head.trim_start_matches("::"))
+        };
+        (!facts.opaque && !facts.dispatch_uncertain)
+            .then(|| self.fold_bracket(spelling, &trusted, facts))
+            .flatten()
     }
 
     /// What an `unset` leaves of a variable, which a trace may set again.
@@ -2739,6 +3131,7 @@ impl Reads<'_> {
     fn finish_invocation(
         &self,
         call: &ResolvedInvocation<'_, '_>,
+        args: &[WordExpr],
         flow: &mut Flow,
         dispatch_uncertain: bool,
     ) {
@@ -2769,7 +3162,7 @@ impl Reads<'_> {
                 let stopped = flow.normal.clone();
                 self.join_completion(flow, None, stopped);
             } else if code == Some(Code::Error) {
-                self.fail(flow, self.raised_error_code(call));
+                self.fail(flow, self.raised_error_code(call, args));
             } else {
                 let stopped = flow.normal.take();
                 self.join_completion(flow, code, stopped);
@@ -2778,15 +3171,26 @@ impl Reads<'_> {
     }
 
     /// The `-errorcode` of the error that `call` raises, where its words say.
-    fn raised_error_code(&self, call: &ResolvedInvocation<'_, '_>) -> Option<String> {
+    fn raised_error_code(
+        &self,
+        call: &ResolvedInvocation<'_, '_>,
+        args: &[WordExpr],
+    ) -> Option<String> {
         use tcl_registry::value_transfer::{
             Budget, CompletionOutcome, EvalAnswer, ExactValueOrUnavailable, LiteralInputs,
             OperandId,
         };
 
-        let args = call.words.arguments();
-        let words: Vec<_> = (0..args.exact_argv_len()?)
-            .map(|index| args.literal_at(index))
+        call.words.arguments().exact_argv_len()?;
+        let config = self.analyser.lexer_config();
+        let rules = self.analyser.word_rules();
+        let values: Vec<_> = args
+            .iter()
+            .map(|word| effective_invocation_word(word, &config, rules))
+            .collect();
+        let words: Vec<_> = values
+            .iter()
+            .map(|word| word.as_registry_word().literal())
             .collect();
         let texts: Vec<_> = words.iter().map(|word| word.unwrap_or_default()).collect();
         let profile = self.registry.profile();
@@ -2824,7 +3228,7 @@ impl Reads<'_> {
             ..Flow::default()
         };
         for index in [phases.setup, phases.body].into_iter().flatten() {
-            self.script_word(&args[index], base, &mut scripts, depth);
+            self.phase_script(&args[index], base, &mut scripts, depth);
         }
         // A command that is not known is taken to succeed.
         let normal = scripts.normal.clone();
@@ -2840,7 +3244,7 @@ impl Reads<'_> {
         self.observe_completion(&mut scripts);
         scripts.set_conditional(false);
         if let Some(index) = phases.cleanup {
-            self.script_word(&args[index], base, &mut scripts, depth);
+            self.phase_script(&args[index], base, &mut scripts, depth);
         }
         self.observe_completion(&mut scripts);
         self.guard = None;
@@ -3094,6 +3498,16 @@ fn map_of<'t>(document: &'t SourceMap<'t>, text: &'t str, base: u32) -> Cow<'t, 
     } else {
         Cow::Borrowed(document)
     }
+}
+
+/// The command that `{*}{set b 1}` runs, and where it starts: a list whose text
+/// is the command's own.
+fn expanded_command(word: &WordExpr, origin: u32) -> Option<(&str, u32)> {
+    let WordExpr::Expand { word, .. } = word else {
+        return None;
+    };
+    source_literal_word(word, origin)
+        .filter(|(text, _)| !text.contains(['$', '[', '\\', ';', '"', '#', '\n']))
 }
 
 fn source_literal_word(word: &WordExpr, origin: u32) -> Option<(&str, u32)> {
@@ -4348,6 +4762,7 @@ impl Hosts<'_> {
                 call.trace_evidence(self.trace_possible, frame.trace_evidence, self.host_count);
             let mut reads = Reads {
                 analyser,
+                defined: DefinedHere::default(),
                 registry,
                 fu,
                 declared_heads,

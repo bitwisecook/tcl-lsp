@@ -144,7 +144,7 @@ impl std::fmt::Debug for NestedCache {
 
 /// The scripts inside one statement's substitutions, in evaluation order.
 pub(super) struct NestedScripts {
-    scripts: Vec<NestedScript>,
+    scripts: Vec<Arc<NestedScript>>,
     /// The names the scripts may write where they cannot be solved, which
     /// leaves `scripts` empty: each keeps the taint it had.
     kept: BTreeSet<String>,
@@ -159,6 +159,7 @@ pub(super) struct NestedScripts {
     own_replaces: bool,
 }
 
+#[derive(Clone)]
 struct OwnRead {
     name: String,
     /// How many of the scripts ran before the read.
@@ -362,6 +363,9 @@ impl<'a> Placed<'a> {
         let effects = index
             .checked_sub(1)
             .filter(|&at| word_effects_host(statements, at) == Some(index));
+        if let Some(ran) = Self::of_catch(host, (id, block), index, ctx) {
+            return Some(ran);
+        }
         let (part, at, before) = match (paired, effects) {
             (Some(command), _) => (Part::Effects, command, vec![index, command]),
             (None, Some(effects)) => (Part::Command, index, vec![effects, index]),
@@ -448,6 +452,41 @@ impl<'a> Placed<'a> {
                 .flat_map(|at| host.ssa.cell_reads_at(id, at))
                 .collect(),
             outermost: ctx.depth == 0,
+        })
+    }
+
+    /// The opaque `catch` at `index`, whose body the marker ahead of it runs.
+    /// Its words read what that body did: solving the commands in the body's
+    /// own brackets here too would double the work with each level (#3773).
+    fn of_catch(
+        host: Host<'a>,
+        (id, block): (BlockId, &'a SsaBlock),
+        index: usize,
+        ctx: TaintCtx<'_>,
+    ) -> Option<Self> {
+        let statements = &block.statements;
+        let stmt = &statements[index].statement;
+        let Statement::Call { args, .. } = stmt else {
+            return None;
+        };
+        let marker = (0..index)
+            .rev()
+            .take_while(|&at| is_synthetic_statement(&statements[at].statement))
+            .find(|&at| arm_writes_host(statements, at) == Some(index))?;
+        if args.iter().skip(1).any(|word| word.contains('[')) {
+            return None;
+        }
+        let ran = Self::of_caught(host, (id, block), (marker, index), ctx)?;
+        if ran.scripts.scripts.is_empty() {
+            return None;
+        }
+        let scripts = NestedScripts::cached((id, index), host.ssa, || {
+            ran.scripts.read_by(stmt, ctx.registry).map(Arc::new)
+        })?;
+        Some(Self {
+            scripts,
+            part: Part::Command,
+            ..ran
         })
     }
 
@@ -728,23 +767,49 @@ impl NestedScripts {
         ctx: TaintCtx<'_>,
         words: impl FnOnce() -> Option<Words>,
     ) -> Option<Arc<Self>> {
-        let cache = &known.host.ssa.nested.scripts;
-        let solved = cache
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .get(&at)
-            .cloned();
-        solved.unwrap_or_else(|| {
-            let scripts = (!MAX_BRACKET_TEXT_DEPTH.exceeded(ctx.depth))
+        let ssa = known.host.ssa;
+        Self::cached(at, ssa, || {
+            (!MAX_BRACKET_TEXT_DEPTH.exceeded(ctx.depth))
                 .then(words)
                 .flatten()
                 .map(|words| Self::build(words, known, ctx))
-                .map(Arc::new);
-            cache
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner)
-                .insert(at, scripts.clone());
+                .map(Arc::new)
+        })
+    }
+
+    /// What `ssa` holds for the statement `at`, or else what `build` gives.
+    fn cached(
+        at: (BlockId, usize),
+        ssa: &SsaFunction,
+        build: impl FnOnce() -> Option<Arc<Self>>,
+    ) -> Option<Arc<Self>> {
+        let known = || {
+            let scripts = &ssa.nested.scripts;
+            scripts.lock().unwrap_or_else(PoisonError::into_inner)
+        };
+        let held = known().get(&at).cloned();
+        held.unwrap_or_else(|| {
+            let scripts = build();
+            known().insert(at, scripts.clone());
             scripts
+        })
+    }
+
+    /// The same runs for `stmt`, whose body they are; `None` where its words
+    /// are to be read without them.
+    fn read_by(&self, stmt: &Statement, registry: &CommandRegistry) -> Option<Self> {
+        let embedded = crate::ir_helpers::evaluated_command_substitutions(stmt, registry);
+        if !embedded.writes(registry) {
+            return None;
+        }
+        let (own, own_replaces) = own_writes(stmt, registry);
+        Some(Self {
+            scripts: self.scripts.clone(),
+            kept: BTreeSet::new(),
+            kept_reads: BTreeSet::new(),
+            reads: self.reads.clone(),
+            own,
+            own_replaces,
         })
     }
 
@@ -822,7 +887,7 @@ impl NestedScripts {
                         continue;
                     };
                     known.advance(&script);
-                    scripts.push(script);
+                    scripts.push(Arc::new(script));
                 }
             }
         }
@@ -886,7 +951,7 @@ impl NestedScripts {
 /// Whether the scripts write a place that they or the statement also name
 /// another way (`upvar 0 a b`): a script's own function knows of no such link.
 fn names_a_place_twice(
-    (scripts, written): (&[NestedScript], &BTreeSet<String>),
+    (scripts, written): (&[Arc<NestedScript>], &BTreeSet<String>),
     reads: &[OwnRead],
     own: &BTreeSet<String>,
     ssa: &SsaFunction,

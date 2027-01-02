@@ -644,6 +644,8 @@ diagnostic_codes! {
     W153 => "W153", diag(Warning, true, "A `# tcl-lsp:` stub declaration is written outside a `stubs-begin` / `stubs-end` block, so it declares nothing.");
     W159 => "W159", diag(Warning, true, "`next` or `nextto` has nothing to call — no superclass or mixin of any class that runs the method defines it, so Tcl raises an error.");
     W160 => "W160", diag(Warning, true, "Object or class created under a name that is a command already — Tcl raises an error instead of replacing it.");
+    W161 => "W161", diag(Warning, true, "Class or object introspection, or `oo::copy`, names a command that is no class or object — Tcl raises an error.");
+    W162 => "W162", diag(Warning, true, "A `# tcl-lsp: format` comment says something the formatter cannot follow — an unknown option, a value the option does not take, or a block without its `format-begin` or `format-end`.");
     W200 => "W200", diag(Warning, true, "Unsigned (`u`) suffix on a `binary format`/`binary scan` field requires a newer Tcl release.");
     W201 => "W201", diag(Warning, true, "Manual path concatenation — use `file join` instead.");
     W202 => "W202", diag(Warning, true, "`binary format`/`binary scan` field letter requires a newer Tcl release — `t`, `n`, `m`, `r`, `R`, `q` and `Q` arrive in Tcl 8.5.");
@@ -661,6 +663,7 @@ diagnostic_codes! {
     W231 => "W231", diag(Warning, true, "Constant list index out of range — lset raises a runtime error.");
     W232 => "W232", diag(Warning, true, "Constant string index out of range — string index/range/replace/insert silently return empty or no-op.");
     W233 => "W233", diag(Warning, true, "Division or modulo by a provably-zero divisor — raises 'divide by zero' at runtime.");
+    W234 => "W234", diag(Warning, true, "Operand of a prefix operator (`!`, `not`, `-`, `+`, `~`) is a string that is no number or boolean — raises an error at run time.");
     W240 => "W240", diag(Warning, true, "Loop condition is a constant false — body never executes.");
     W241 => "W241", diag(Warning, true, "Loop is provably infinite — constant-true condition with no break/return, zero/wrong-direction counter step.");
     W242 => "W242", diag(Hint, false, "Loop termination cannot be proven — counter not provably modified by the loop body or step.");
@@ -780,7 +783,8 @@ impl DiagCode {
     ///   it (the cross-file `project_diagnostics` pass).
     ///
     /// Single diagnostics of another code can depend on other files too, such
-    /// as a W308 whose object comes from a procedure
+    /// as a W308 whose object comes from a procedure, or a W127 on a command
+    /// that the call's namespace may have
     /// (`refine_workspace_index_results`). Their subject says so.
     ///
     /// Codes that the deep pass only ever *adds* (compiler / optimiser findings,

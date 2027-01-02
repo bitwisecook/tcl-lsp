@@ -46,14 +46,14 @@ variable_array	8.6-9.1	1	W315	warning	expected	the error
 slot_badop	8.6-9.1	1	W315	warning	expected	the error
 class_exists	8.6-9.1	2	W160	warning	expected	the error
 obj_exists	8.6-9.1	3	W160	warning	expected	the error
-use_after_destroy	8.6-9.1	*	*	*	missing	invalid command name "::oo::Obj#"
+use_after_destroy	8.6-9.1	4	W128	warning	expected	the error
 use_after_destroy_named	8.6-9.1	4	W123	hint	expected	the error
 use_after_destroy_named	8.6-9.1	4	W128	warning	expected	the error
 class_destroy_new	8.6-9.1	3	W123	hint	expected	the error
 class_destroy_new	8.6-9.1	3	W128	warning	expected	the error
 forward_noargs	8.6-9.1	1	E002	error	expected	the error
 forward_target_missing	8.6-9.1	1	W123	hint	expected	the error
-forward_arity	8.6-9.1	*	*	*	missing	wrong # args: should be "::oo::Obj# f b"
+forward_arity	8.6-9.1	3	E003	error	expected	the error
 undeclared_ivar	8.6-9.1	1	W210	warning	expected	the error
 ivar_never_set	8.6-9.1	1	W210	warning	expected	the error
 method_local_unset	8.6-9.1	1	W210	warning	expected	the error
@@ -67,14 +67,14 @@ objdefine_unknown	8.6-9.1	1	W123	hint	expected	the error
 objdefine_badword	8.6-9.1	2	W123	hint	expected	the error
 objdefine_del_method	8.6-9.1	3	W315	warning	expected	the error
 class_copy_arity	8.6-9.1	1	E002	error	expected	the error
-copy_nonobj	8.6-9.1	*	*	*	missing	q does not refer to an object
+copy_nonobj	8.6-9.1	2	W161	warning	expected	the error
 method_call_noarg	8.6-9.1	3	E001	error	expected	the error
 objdefine_unknown_method	8.6-9.1	5	W308	warning	expected	unknown method "bogus": must be destroy, e or m
 dtor_error	8.6-9.1	1	W210	warning	expected	the error
 return_in_body	8.6-9.1	*	*	*	missing	invoked "break" outside of a loop
 objtype_flow_param	8.6-9.1	4	W308	warning	expected	the error
 objtype_field	8.6-9.1	2	W308	warning	expected	the error
-dup_method_ok_shadow	8.6-9.1	*	*	*	missing	wrong # args: should be "::oo::Obj# m x"
+dup_method_ok_shadow	8.6-9.1	2	E002	error	expected	the error
 my_method_typo_ns	8.6-9.1	1	W308	warning	expected	the error
 varname_arity	8.6-9.1	1	E002	error	expected	the error
 class_method_via_instance	8.6-9.1	*	*	*	missing	unknown method "mk": must be destroy
@@ -82,7 +82,8 @@ instance_method_on_class	8.6-9.1	2	W308	warning	expected	the error
 abstract_new	8.6	1	W002	warning	expected	not in this release
 abstract_new	8.6-9.1	2	W250	warning	expected	the error
 singleton_create	8.6	1	W002	warning	expected	not in this release
-singleton_create	9.0-9.1	*	*	*	missing	unknown method "create": must be destroy or new
+singleton_create	8.6	2	W308	warning	expected	the error
+singleton_create	9.0-9.1	2	W308	warning	expected	the error
 singleton_destroy	8.6	1	W002	warning	expected	not in this release
 singleton_destroy	9.0-9.1	*	*	*	missing	may not destroy a singleton object
 private_call	8.6	1	W002	warning	expected	not in this release
@@ -104,25 +105,28 @@ prop_plain_class	9.0-9.1	*	*	*	missing	invalid command name "property"
 prop_name_dash	8.6	1	W002	warning	expected	the error
 prop_name_dash	9.0-9.1	1	W315	warning	expected	the error
 prop_unset_read	8.6	1	W002	warning	expected	not in this release
-prop_unset_read	9.0-9.1	*	*	*	missing	can't read "alpha": no such variable
+prop_unset_read	9.0-9.1	2	W210	warning	expected	the error
 prop_odd	8.6	1	W002	warning	expected	not in this release
 prop_odd	9.0-9.1	*	*	*	missing	wrong # args: should be "::oo::Obj# configure ?-option value ...?"
 classvariable_arity	8.6	1	W120	warning	expected	a package has it in this release
 classvariable_arity	9.0-9.1	1	E002	error	expected	the error
 classvariable_undefined	8.6	1	W120	warning	expected	a package has it in this release
-classvariable_undefined	9.0-9.1	*	*	*	missing	can't read "nope": no such variable
+classvariable_undefined	9.0-9.1	1	W210	warning	expected	the error
 classmethod_unknown	8.6	1	W002	warning	expected	not in this release
 classmethod_unknown	8.6-9.1	2	W308	warning	expected	the error
 classmethod_args	8.6	1	W002	warning	expected	not in this release
-classmethod_args	9.0-9.1	*	*	*	missing	wrong # args: should be "C f x"
+classmethod_args	8.6	2	E002	error	expected	the error
+classmethod_args	9.0-9.1	2	E002	error	expected	the error
 link_unknown	8.6	1	W120	warning	expected	a package has it in this release
-link_unknown	9.0-9.1	*	*	*	missing	unknown method "nope": must be <cloned>, destroy, eval, m, unknown, variable or varname
+link_unknown	8.6	1	W308	warning	expected	the error
+link_unknown	9.0-9.1	1	W308	warning	expected	the error
 callback_unknown	8.6	1	W002	warning	expected	not in this release
 callback_unknown	8.6	1	W123	hint	expected	the error
-callback_unknown	9.0-9.1	*	*	*	missing	unknown method "nope": must be <cloned>, destroy, eval, m, unknown, variable or varname
+callback_unknown	8.6	1	W308	warning	expected	the error
+callback_unknown	9.0-9.1	1	W308	warning	expected	the error
 myclass_unknown	8.6	1	W002	warning	expected	not in this release
 myclass_unknown	8.6	1	W123	hint	expected	the error
-myclass_unknown	9.0-9.1	*	*	*	missing	unknown method "nope": must be <cloned>, create, createWithNamespace, destroy, eval, new, unknown, variable or varname
+myclass_unknown	9.0-9.1	1	W308	warning	expected	the error
 method_bad_flag	8.6-9.1	1	E003	error	expected	the error
 defns_badkind	8.6	1	W002	warning	expected	not in this release
 defns_badkind	9.0-9.1	1	E003	error	expected	the error

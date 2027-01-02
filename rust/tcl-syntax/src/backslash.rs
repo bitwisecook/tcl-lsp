@@ -119,7 +119,16 @@ pub fn decode_value_bytes(raw: &[u8], escapes: EscapeSyntax) -> Vec<u8> {
 /// continuation (the common case).
 #[must_use]
 pub fn collapse_brace_continuations(raw: &[u8]) -> Cow<'_, [u8]> {
-    collapse_continuations(raw, false)
+    collapse_continuations(raw, false, |_| {})
+}
+
+/// [`collapse_brace_continuations`] with the offset, in the collapsed text, of
+/// the space each continuation became.
+#[must_use]
+pub fn collapse_brace_continuations_at(raw: &[u8]) -> (Cow<'_, [u8]>, Vec<usize>) {
+    let mut folds = Vec::new();
+    let text = collapse_continuations(raw, false, |at| folds.push(at));
+    (text, folds)
 }
 
 /// [`collapse_brace_continuations`] for word-*separator* contexts: the spaces
@@ -132,12 +141,17 @@ pub fn collapse_brace_continuations(raw: &[u8]) -> Cow<'_, [u8]> {
 /// contains no continuation.
 #[must_use]
 pub fn collapse_separator_continuations(raw: &[u8]) -> Cow<'_, [u8]> {
-    collapse_continuations(raw, true)
+    collapse_continuations(raw, true, |_| {})
 }
 
 /// The shared continuation collapse; `trim_preceding` selects the separator
 /// rule (drop spaces/tabs already emitted before the backslash).
-fn collapse_continuations(raw: &[u8], trim_preceding: bool) -> Cow<'_, [u8]> {
+/// `folded` is told where each space stands.
+fn collapse_continuations(
+    raw: &[u8],
+    trim_preceding: bool,
+    mut folded: impl FnMut(usize),
+) -> Cow<'_, [u8]> {
     if !raw
         .iter()
         .enumerate()
@@ -157,6 +171,7 @@ fn collapse_continuations(raw: &[u8], trim_preceding: bool) -> Cow<'_, [u8]> {
                             out.pop();
                         }
                     }
+                    folded(out.len());
                     out.push(b' ');
                     continue;
                 }

@@ -214,9 +214,6 @@ fn slots_by_file_name(index: &WorkspaceIndex) -> HashMap<String, Vec<usize>> {
             names.entry(name.to_owned()).or_default().push(slot);
         }
     }
-    for slots in names.values_mut() {
-        slots.sort_unstable();
-    }
     names
 }
 

@@ -202,6 +202,16 @@ class TclLspSettingsPanel {
     private val fmtMaxBlankLines = JSpinner(SpinnerNumberModel(2, 1, 10, 1))
     private val fmtLineEnding = JComboBox(arrayOf("auto", "lf", "crlf", "cr"))
     private val fmtFinalNewline = JBCheckBox("Ensure final newline")
+    private val fmtAlignment = JComboBox(arrayOf("collapse", "preserve", "align"))
+    private val fmtAlignmentMinRows = JSpinner(SpinnerNumberModel(2, 2, 20, 1))
+    private val fmtAlignmentMajority = JSpinner(SpinnerNumberModel(50, 50, 99, 1))
+    private val fmtAlignmentMaxGap = JSpinner(SpinnerNumberModel(4, 1, 40, 1))
+    private val fmtAlignmentMaxWiden = JSpinner(SpinnerNumberModel(20, 0, 200, 1))
+    private val fmtAlignmentNumberRows = JSpinner(SpinnerNumberModel(4, 0, 100, 1))
+    private val fmtAlignmentNumbers = JComboBox(arrayOf("auto", "left", "right", "decimal"))
+    private val fmtAlignmentHeadings = JBCheckBox("Move headings with their columns")
+    private val fmtAlignmentComments = JBCheckBox("Align the comments behind commands")
+    private val fmtAlignmentContinuations = JBCheckBox("Keep continued lines that are a table")
     private val fmtDocstringStyle = JComboBox(arrayOf("preceding", "body", "none"))
     private val fmtDocstringTagStyle = JComboBox(arrayOf("doxygen", "plain", "none"))
     private val fmtDocstringDecoration = JBCheckBox("Docstring decoration borders")
@@ -269,6 +279,8 @@ class TclLspSettingsPanel {
     private val diagW153 = JBCheckBox("W153: A # tcl-lsp: stub declaration is written outside a s...")
     private val diagW159 = JBCheckBox("W159: next or nextto has nothing to call")
     private val diagW160 = JBCheckBox("W160: Object or class created under a name that is a comma...")
+    private val diagW161 = JBCheckBox("W161: Class or object introspection, or oo::copy, names a ...")
+    private val diagW162 = JBCheckBox("W162: A # tcl-lsp: format comment says something the forma...")
     private val diagW200 = JBCheckBox("W200: Unsigned (u) suffix on a binary format/binary scan f...")
     private val diagW201 = JBCheckBox("W201: Manual path concatenation")
     private val diagW202 = JBCheckBox("W202: binary format/binary scan field letter requires a ne...")
@@ -276,6 +288,7 @@ class TclLspSettingsPanel {
     private val diagW231 = JBCheckBox("W231: Constant list index out of range")
     private val diagW232 = JBCheckBox("W232: Constant string index out of range")
     private val diagW233 = JBCheckBox("W233: Division or modulo by a provably-zero divisor")
+    private val diagW234 = JBCheckBox("W234: Operand of a prefix operator (!, not, -, +, ~) is a ...")
     private val diagW240 = JBCheckBox("W240: Loop condition is a constant false")
     private val diagW241 = JBCheckBox("W241: Loop is provably infinite")
     private val diagW250 = JBCheckBox("W250: Instantiating an oo::abstract class")
@@ -596,6 +609,18 @@ class TclLspSettingsPanel {
         builder.addLabeledComponent(JBLabel("Line ending:"), fmtLineEnding)
         builder.addComponent(fmtFinalNewline)
 
+        builder.addComponent(TitledSeparator("Columns"))
+        builder.addLabeledComponent(JBLabel("Columns:"), fmtAlignment)
+        builder.addLabeledComponent(JBLabel("Rows that make a column:"), fmtAlignmentMinRows)
+        builder.addLabeledComponent(JBLabel("Rows that line up, more than %:"), fmtAlignmentMajority)
+        builder.addLabeledComponent(JBLabel("Widest even gap:"), fmtAlignmentMaxGap)
+        builder.addLabeledComponent(JBLabel("Furthest move of a column:"), fmtAlignmentMaxWiden)
+        builder.addLabeledComponent(JBLabel("Rows of numbers that make a table:"), fmtAlignmentNumberRows)
+        builder.addLabeledComponent(JBLabel("Numbers in columns:"), fmtAlignmentNumbers)
+        builder.addComponent(fmtAlignmentHeadings)
+        builder.addComponent(fmtAlignmentComments)
+        builder.addComponent(fmtAlignmentContinuations)
+
         builder.addComponent(TitledSeparator("Docstrings"))
         builder.addLabeledComponent(JBLabel("Docstring style:"), fmtDocstringStyle)
         builder.addLabeledComponent(JBLabel("Docstring tag style:"), fmtDocstringTagStyle)
@@ -626,9 +651,10 @@ class TclLspSettingsPanel {
                     diagW137, diagW138, diagW139, diagW140, diagW141, diagW142,
                     diagW143, diagW144, diagW145, diagW146, diagW147, diagW148,
                     diagW149, diagW150, diagW151, diagW152, diagW153, diagW159,
-                    diagW160, diagW200, diagW201, diagW202, diagW230, diagW231,
-                    diagW232, diagW233, diagW240, diagW241, diagW250, diagW308,
-                    diagW314, diagW315, diagW316, diagW317, diagW318, diagW320,
+                    diagW160, diagW161, diagW162, diagW200, diagW201, diagW202,
+                    diagW230, diagW231, diagW232, diagW233, diagW234, diagW240,
+                    diagW241, diagW250, diagW308, diagW314, diagW315, diagW316,
+                    diagW317, diagW318, diagW320,
                 ),
             ),
         )
@@ -861,6 +887,16 @@ class TclLspSettingsPanel {
             (fmtMaxBlankLines.value as Int) != s.formattingMaxConsecutiveBlankLines ||
             fmtLineEnding.selectedItem != s.formattingLineEnding ||
             fmtFinalNewline.isSelected != s.formattingEnsureFinalNewline ||
+            fmtAlignment.selectedItem != s.formattingAlignment ||
+            (fmtAlignmentMinRows.value as Int) != s.formattingAlignmentMinRows ||
+            (fmtAlignmentMajority.value as Int) != s.formattingAlignmentMajority ||
+            (fmtAlignmentMaxGap.value as Int) != s.formattingAlignmentMaxGap ||
+            (fmtAlignmentMaxWiden.value as Int) != s.formattingAlignmentMaxWiden ||
+            (fmtAlignmentNumberRows.value as Int) != s.formattingAlignmentNumberRows ||
+            fmtAlignmentNumbers.selectedItem != s.formattingAlignmentNumbers ||
+            fmtAlignmentHeadings.isSelected != s.formattingAlignmentHeadings ||
+            fmtAlignmentComments.isSelected != s.formattingAlignmentComments ||
+            fmtAlignmentContinuations.isSelected != s.formattingAlignmentContinuations ||
             fmtDocstringStyle.selectedItem != s.formattingDocstringStyle ||
             fmtDocstringTagStyle.selectedItem != s.formattingDocstringTagStyle ||
             fmtDocstringDecoration.isSelected != s.formattingDocstringDecoration ||
@@ -924,6 +960,8 @@ class TclLspSettingsPanel {
             diagW153.isSelected != s.diagnosticW153 ||
             diagW159.isSelected != s.diagnosticW159 ||
             diagW160.isSelected != s.diagnosticW160 ||
+            diagW161.isSelected != s.diagnosticW161 ||
+            diagW162.isSelected != s.diagnosticW162 ||
             diagW200.isSelected != s.diagnosticW200 ||
             diagW201.isSelected != s.diagnosticW201 ||
             diagW202.isSelected != s.diagnosticW202 ||
@@ -931,6 +969,7 @@ class TclLspSettingsPanel {
             diagW231.isSelected != s.diagnosticW231 ||
             diagW232.isSelected != s.diagnosticW232 ||
             diagW233.isSelected != s.diagnosticW233 ||
+            diagW234.isSelected != s.diagnosticW234 ||
             diagW240.isSelected != s.diagnosticW240 ||
             diagW241.isSelected != s.diagnosticW241 ||
             diagW250.isSelected != s.diagnosticW250 ||
@@ -1193,6 +1232,16 @@ class TclLspSettingsPanel {
         s.formattingMaxConsecutiveBlankLines = fmtMaxBlankLines.value as Int
         s.formattingLineEnding = fmtLineEnding.selectedItem as String
         s.formattingEnsureFinalNewline = fmtFinalNewline.isSelected
+        s.formattingAlignment = fmtAlignment.selectedItem as String
+        s.formattingAlignmentMinRows = fmtAlignmentMinRows.value as Int
+        s.formattingAlignmentMajority = fmtAlignmentMajority.value as Int
+        s.formattingAlignmentMaxGap = fmtAlignmentMaxGap.value as Int
+        s.formattingAlignmentMaxWiden = fmtAlignmentMaxWiden.value as Int
+        s.formattingAlignmentNumberRows = fmtAlignmentNumberRows.value as Int
+        s.formattingAlignmentNumbers = fmtAlignmentNumbers.selectedItem as String
+        s.formattingAlignmentHeadings = fmtAlignmentHeadings.isSelected
+        s.formattingAlignmentComments = fmtAlignmentComments.isSelected
+        s.formattingAlignmentContinuations = fmtAlignmentContinuations.isSelected
         s.formattingDocstringStyle = fmtDocstringStyle.selectedItem as String
         s.formattingDocstringTagStyle = fmtDocstringTagStyle.selectedItem as String
         s.formattingDocstringDecoration = fmtDocstringDecoration.isSelected
@@ -1257,6 +1306,8 @@ class TclLspSettingsPanel {
         s.diagnosticW153 = diagW153.isSelected
         s.diagnosticW159 = diagW159.isSelected
         s.diagnosticW160 = diagW160.isSelected
+        s.diagnosticW161 = diagW161.isSelected
+        s.diagnosticW162 = diagW162.isSelected
         s.diagnosticW200 = diagW200.isSelected
         s.diagnosticW201 = diagW201.isSelected
         s.diagnosticW202 = diagW202.isSelected
@@ -1264,6 +1315,7 @@ class TclLspSettingsPanel {
         s.diagnosticW231 = diagW231.isSelected
         s.diagnosticW232 = diagW232.isSelected
         s.diagnosticW233 = diagW233.isSelected
+        s.diagnosticW234 = diagW234.isSelected
         s.diagnosticW240 = diagW240.isSelected
         s.diagnosticW241 = diagW241.isSelected
         s.diagnosticW250 = diagW250.isSelected
@@ -1571,6 +1623,16 @@ class TclLspSettingsPanel {
         fmtMaxBlankLines.value = s.formattingMaxConsecutiveBlankLines
         fmtLineEnding.selectedItem = s.formattingLineEnding
         fmtFinalNewline.isSelected = s.formattingEnsureFinalNewline
+        fmtAlignment.selectedItem = s.formattingAlignment
+        fmtAlignmentMinRows.value = s.formattingAlignmentMinRows
+        fmtAlignmentMajority.value = s.formattingAlignmentMajority
+        fmtAlignmentMaxGap.value = s.formattingAlignmentMaxGap
+        fmtAlignmentMaxWiden.value = s.formattingAlignmentMaxWiden
+        fmtAlignmentNumberRows.value = s.formattingAlignmentNumberRows
+        fmtAlignmentNumbers.selectedItem = s.formattingAlignmentNumbers
+        fmtAlignmentHeadings.isSelected = s.formattingAlignmentHeadings
+        fmtAlignmentComments.isSelected = s.formattingAlignmentComments
+        fmtAlignmentContinuations.isSelected = s.formattingAlignmentContinuations
         fmtDocstringStyle.selectedItem = s.formattingDocstringStyle
         fmtDocstringTagStyle.selectedItem = s.formattingDocstringTagStyle
         fmtDocstringDecoration.isSelected = s.formattingDocstringDecoration
@@ -1635,6 +1697,8 @@ class TclLspSettingsPanel {
         diagW153.isSelected = s.diagnosticW153
         diagW159.isSelected = s.diagnosticW159
         diagW160.isSelected = s.diagnosticW160
+        diagW161.isSelected = s.diagnosticW161
+        diagW162.isSelected = s.diagnosticW162
         diagW200.isSelected = s.diagnosticW200
         diagW201.isSelected = s.diagnosticW201
         diagW202.isSelected = s.diagnosticW202
@@ -1642,6 +1706,7 @@ class TclLspSettingsPanel {
         diagW231.isSelected = s.diagnosticW231
         diagW232.isSelected = s.diagnosticW232
         diagW233.isSelected = s.diagnosticW233
+        diagW234.isSelected = s.diagnosticW234
         diagW240.isSelected = s.diagnosticW240
         diagW241.isSelected = s.diagnosticW241
         diagW250.isSelected = s.diagnosticW250

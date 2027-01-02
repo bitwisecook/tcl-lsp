@@ -39,16 +39,20 @@ use tcl_registry::{
 };
 
 use super::{
-    CommandBindingRealm, FactBinding, ImportScan, ImportState, NamespaceScope, PathFact, View,
-    available_spec, command_slot, is_static_name, namespace_tree_contains, qualify_namespace,
-    record_binding_transition, record_proc, static_subject, valid_irules_procedure_declaration,
+    CommandBindingRealm, FactBinding, ImportScan, ImportState, NamespaceScope, PathFact, Reading,
+    View, alias_namespace, available_spec, command_slot, is_static_name, namespace_tree_contains,
+    qualify_namespace, record_binding_transition, record_proc, static_subject,
+    valid_irules_procedure_declaration,
 };
-use crate::alias::command_table_transitions;
+use crate::alias::{command_table_transitions, is_current_interpreter};
 use crate::segmenter::{SegmentedCommand, segment_commands_with_offset_and_config};
 use crate::tcl_expr_eval::{
     Env, EnvValue, FoldPolicy, constant_condition, eval_tcl_expr_with_policy,
 };
 use crate::var_refs::command_subst_texts_with_config;
+
+mod scripts;
+mod values;
 
 /// How deep the scan follows bodies into one another, and how many procedure
 /// calls it follows. Past either it states fewer facts, not wrong ones.
@@ -216,18 +220,34 @@ impl ImportState {
     }
 }
 
+/// The text of a script and the offset it starts at.
+type Written<'s> = (&'s str, u32);
+
 /// A body one invocation may run.
 #[derive(Clone, Copy)]
-struct Arm {
-    word: usize,
+struct Arm<'s> {
+    /// `None` where the text is computed.
+    script: Option<Written<'s>>,
+    /// Where the word or list element that holds it ends.
+    end: u32,
     stops: Stops,
+}
+
+impl<'s> Arm<'s> {
+    fn of_word(seg: &'s SegmentedCommand, word: usize, stops: Stops) -> Self {
+        Self {
+            script: script_of(seg, word),
+            end: seg.argv[word].span.end(),
+            stops,
+        }
+    }
 }
 
 /// How far the choice between a command's selecting clauses has been read.
 #[derive(Default)]
-struct Selection {
+struct Selection<'s> {
     /// The bodies of which one may run.
-    arms: Vec<Arm>,
+    arms: Vec<Arm<'s>>,
     /// A clause is certain to be chosen, so no later one runs.
     closed: bool,
     /// A clause with a condition was read, so one without is the `else`.
@@ -290,6 +310,8 @@ pub(super) struct Scan<'a> {
     registry: &'a CommandRegistry,
     /// Whether bodies, calls and substitutions are followed.
     follows: bool,
+    /// For a rewrite: a command may get a name that is computed.
+    computes_names: bool,
     /// The commands that change what a name reaches other than by defining it.
     mutators: Vec<Mutator>,
     /// The procedures in force.
@@ -303,12 +325,18 @@ pub(super) struct Scan<'a> {
     effective_names: Vec<String>,
     active: Vec<u32>,
     calls: u32,
+    /// What runs at a time the document does not show.
+    later: Later,
     /// The namespaces whose frames are active, and the deletions waiting for
     /// one of them to end.
     frames: Vec<String>,
     dying: Vec<(usize, String)>,
     /// Variables just given a literal, by the statements immediately before.
     literals: Env,
+    /// What the variables of the frame may hold, for a rewrite.
+    values: values::Values,
+    /// The parameters of the procedure with each body, each as written.
+    parameters: FxHashMap<u32, Vec<String>>,
     /// The commands of each script followed, by its text and offset: a body is
     /// read again at every call.
     segmented: FxHashMap<String, Vec<(u32, Commands)>>,
@@ -318,6 +346,26 @@ pub(super) struct Scan<'a> {
 
 type Commands = Rc<[SegmentedCommand]>;
 
+/// The scripts that run at a time the document does not show, for a rewrite.
+#[derive(Default)]
+struct Later {
+    /// Those registered so far, `None` for one whose text is computed.
+    scripts: Vec<Option<(String, u32)>>,
+    /// How many calls following them has taken.
+    calls: u32,
+    /// How many facts were stated when every procedure was last followed.
+    all_at: Option<u32>,
+    /// Every procedure is being followed.
+    following_all: bool,
+    /// The scripts are being followed.
+    following: bool,
+    /// `Scan::calls` holds `calls`.
+    counting: bool,
+    /// How many scripts, procedures and names of those that change a binding
+    /// there were when all were last read.
+    read: (usize, usize, usize),
+}
+
 /// A command that rebinds names, or the subcommands of it that do.
 struct Mutator {
     name: String,
@@ -325,6 +373,7 @@ struct Mutator {
     subcommands: Vec<&'static str>,
     /// It only defines, so it matters where it takes a registry command's name.
     defines: bool,
+    reading: Reading,
 }
 
 impl Mutator {
@@ -337,7 +386,8 @@ impl Mutator {
                 .next()
                 .unwrap_or_default();
             if self.defines {
-                return registry.get(tcl_syntax::naming::key_tail(word)).is_some();
+                let computed = self.reading == Reading::Rewrites && computes_first_word(rest);
+                return computed || registry.get(tcl_syntax::naming::key_tail(word)).is_some();
             }
             self.subcommands.is_empty()
                 || self
@@ -350,7 +400,7 @@ impl Mutator {
 
 /// The commands `source` mentions that rebind a name, those that only define
 /// one where a name they give is a registry command's.
-fn mutators(registry: &CommandRegistry, source: &str) -> Vec<Mutator> {
+fn mutators(registry: &CommandRegistry, source: &str, reading: Reading) -> Vec<Mutator> {
     let rebinds = |head: &str, first: Option<&str>| {
         (1..=4).any(|count| {
             let args: Vec<String> = first
@@ -393,6 +443,7 @@ fn mutators(registry: &CommandRegistry, source: &str) -> Vec<Mutator> {
             spec,
             subcommands,
             defines,
+            reading,
         };
         if !defines || mutator.acts_in(source, registry) {
             found.push(mutator);
@@ -401,8 +452,48 @@ fn mutators(registry: &CommandRegistry, source: &str) -> Vec<Mutator> {
     found
 }
 
+/// Whether `source` may give a command a name that it computes, such as
+/// `rename $name …`.
+pub(crate) fn may_rebind_a_computed_name(source: &str, registry: &CommandRegistry) -> bool {
+    registry.rebinding_commands().iter().any(|&(name, spec)| {
+        let defines = spec.subcommands.is_empty() && !takes_a_name_away(registry, name);
+        mentions_word(source, name, |rest| {
+            if defines {
+                // `upvar $name x` computes the name of a variable.
+                return computes_first_word(rest) && binds_a_command(registry, name);
+            }
+            let line = rest.split(['\n', ';']).next().unwrap_or_default();
+            line.contains('$')
+        })
+    })
+}
+
+/// Whether the first word of `rest` substitutes a variable.
+fn computes_first_word(rest: &str) -> bool {
+    rest.split_whitespace()
+        .next()
+        .is_some_and(|word| !word.starts_with('{') && word.contains('$'))
+}
+
+/// Whether a call of `name` gives a command a name.
+fn binds_a_command(registry: &CommandRegistry, name: &str) -> bool {
+    (1..=4).any(|count| {
+        let args = vec!["x".to_owned(); count];
+        let transitions = command_table_transitions(registry, name, &args);
+        transitions.command_bindings().next().is_some()
+    })
+}
+
+/// Whether `name` does more than define a command.
+fn takes_a_name_away(registry: &CommandRegistry, name: &str) -> bool {
+    let args = ["x".to_owned(), "x".to_owned()];
+    command_table_transitions(registry, name, &args)
+        .command_bindings()
+        .any(|binding| !matches!(binding, CommandBindingTransition::Define { .. }))
+}
+
 /// Whether `text` holds `name` as a word whose following text `accepts`.
-fn mentions_word(text: &str, name: &str, accepts: impl Fn(&str) -> bool) -> bool {
+fn mentions_word<'t>(text: &'t str, name: &str, mut accepts: impl FnMut(&'t str) -> bool) -> bool {
     let inside = |c: char| c.is_alphanumeric() || c == '_';
     text.match_indices(name).any(|(at, _)| {
         let rest = &text[at + name.len()..];
@@ -418,15 +509,21 @@ impl<'a> Scan<'a> {
         segments: &[SegmentedCommand],
         config: tcl_lexer::LexerConfig,
         registry: &'a CommandRegistry,
+        reading: Reading,
     ) -> CommandBindingRealm {
-        let mutators = mutators(registry, source);
+        let mutators = mutators(registry, source, reading);
         if mutators.is_empty() {
-            let map = Self::new(source, config, registry, Vec::new(), false).run(segments);
+            let map = Self::new(source, config, registry, Vec::new()).run(segments);
             if map.facts.is_empty() {
                 return map;
             }
         }
-        Self::new(source, config, registry, mutators, true).run(segments)
+        let mut scan = Self::new(source, config, registry, mutators);
+        scan.follows = true;
+        scan.map.reading = reading;
+        scan.computes_names =
+            reading == Reading::Rewrites && may_rebind_a_computed_name(source, registry);
+        scan.run(segments)
     }
 
     fn new(
@@ -434,7 +531,6 @@ impl<'a> Scan<'a> {
         config: tcl_lexer::LexerConfig,
         registry: &'a CommandRegistry,
         mutators: Vec<Mutator>,
-        follows: bool,
     ) -> Self {
         let cursor = Cursor {
             readers: vec![Reader {
@@ -452,7 +548,8 @@ impl<'a> Scan<'a> {
             source,
             config,
             registry,
-            follows,
+            follows: false,
+            computes_names: false,
             mutators,
             procedures: Rc::default(),
             named: Vec::new(),
@@ -461,9 +558,12 @@ impl<'a> Scan<'a> {
             effective_names: Vec::new(),
             active: Vec::new(),
             calls: 0,
+            later: Later::default(),
             frames: Vec::new(),
             dying: Vec::new(),
             literals: Env::new(),
+            values: values::Values::default(),
+            parameters: FxHashMap::default(),
             segmented: FxHashMap::default(),
             substitutes: FxHashMap::default(),
         }
@@ -527,6 +627,8 @@ impl<'a> Scan<'a> {
             if body.called.is_none() && self.changes_bindings(next) {
                 let imports = Rc::clone(&self.imports.state);
                 let procedures = Rc::clone(&self.procedures);
+                let doubts = self.map.doubts.clone();
+                let read = std::mem::take(&mut self.later.read);
                 self.cursor().readers = vec![Reader {
                     body: Some(next),
                     at: None,
@@ -534,6 +636,8 @@ impl<'a> Scan<'a> {
                 self.body_of(next, Stops::default(), 0, true);
                 self.imports.state = imports;
                 self.procedures = either(&procedures, &self.procedures);
+                self.map.doubts = doubts;
+                self.later.read = read;
             }
             next += 1;
         }
@@ -588,6 +692,9 @@ impl<'a> Scan<'a> {
         };
         let at = seg.argv[0].span.start();
         let follows = self.follows && walk.depth < MAX_BODY_DEPTH;
+        if self.follows && !follows {
+            self.too_deep(seg, walk);
+        }
         if follows {
             self.substitutions(seg, walk, at);
         }
@@ -604,6 +711,7 @@ impl<'a> Scan<'a> {
                 at,
             );
         }
+        let procedures = Rc::clone(&self.procedures);
         if transitions.command_bindings().next().is_some() {
             // A `proc` declaration is the one binding fact whose *validity*
             // is dialect-gated: iRules restricts `proc` to its shared
@@ -616,9 +724,13 @@ impl<'a> Scan<'a> {
                     self.track_procedure(seg, namespace, transition, walk);
                 }
             }
+            self.computed_names(seg, namespace, declares_valid_procedure, walk);
         }
         for transition in transitions.namespace_transitions() {
             self.namespace_transition(namespace, transition, at);
+        }
+        if !Rc::ptr_eq(&procedures, &self.procedures) {
+            self.run_later(0, seg, walk);
         }
         let next = if self.enter_namespace(seg, walk) || !follows {
             Next::Runs
@@ -626,6 +738,7 @@ impl<'a> Scan<'a> {
             self.bodies(seg, &resolved, walk)
         };
         self.track_literal(seg, &resolved);
+        self.note_value(seg, &resolved);
         match self.completion(seg, &resolved, walk) {
             Some(Next::MayFail) if next == Next::MayRun => next,
             completion => completion.unwrap_or(next),
@@ -785,6 +898,9 @@ impl<'a> Scan<'a> {
                     CommandBindingDefinitionKind::Procedure => self.placed_body(seg, &slot.0),
                     _ => None,
                 };
+                if let Some(body) = body {
+                    self.note_parameters(seg, body);
+                }
                 self.name_bodies(&[body], &slot.1);
                 let callees = Callees {
                     bodies: vec![body],
@@ -811,10 +927,35 @@ impl<'a> Scan<'a> {
                     Rc::make_mut(&mut self.procedures).insert(taken, callees);
                 }
             }
-            CommandBindingTransition::Delete { name, .. }
-            | CommandBindingTransition::Alias { alias: name, .. } => {
+            CommandBindingTransition::Delete { name, .. } => {
                 if let Some(slot) = slot(name) {
                     Rc::make_mut(&mut self.procedures).remove(&slot);
+                }
+            }
+            CommandBindingTransition::Alias {
+                source_interpreter,
+                alias,
+                target_interpreter,
+                target,
+                ..
+            } => {
+                if !is_current_interpreter(source_interpreter) {
+                    return;
+                }
+                let Some(name) = static_subject(alias) else {
+                    return;
+                };
+                let Some(taken) = command_slot(alias_namespace(namespace, name), name) else {
+                    return;
+                };
+                let runs = static_subject(target)
+                    .filter(|_| is_current_interpreter(target_interpreter))
+                    .and_then(|target| self.callees(target, "::"));
+                if let Some(callees) = runs {
+                    self.name_bodies(&callees.bodies, &taken.1);
+                    Rc::make_mut(&mut self.procedures).insert(taken, callees);
+                } else {
+                    Rc::make_mut(&mut self.procedures).remove(&taken);
                 }
             }
             CommandBindingTransition::Unknown { .. } => {}
@@ -895,6 +1036,14 @@ impl<'a> Scan<'a> {
         changes
     }
 
+    /// Whether a body that names no procedure which changes a binding may still
+    /// call one, as `$command` does.
+    fn may_hide_a_call(&self) -> bool {
+        self.map.reading == Reading::Rewrites
+            && !self.later.following_all
+            && !self.effective_names.is_empty()
+    }
+
     /// A call of `name` now changes a binding, and so may a body that has it.
     fn name_effective(&mut self, body: u32, name: &str) {
         self.effective.insert(body);
@@ -944,13 +1093,15 @@ impl<'a> Scan<'a> {
         if !evaluates_in_namespace {
             return false;
         }
-        if seg.texts.len() != 4 || !is_static_name(&seg.texts[2]) {
-            return true;
-        }
-        let (Some((text, start)), Some(name)) = (
-            script_word(seg, 3),
-            qualify_namespace(walk.enclosing, &seg.texts[2]),
-        ) else {
+        let script = match self.map.reading {
+            Reading::Reports => script_word(seg, 3),
+            Reading::Rewrites => script_of(seg, 3),
+        };
+        let name = is_static_name(&seg.texts[2])
+            .then(|| qualify_namespace(walk.enclosing, &seg.texts[2]))
+            .flatten();
+        let (4, Some((text, start)), Some(name)) = (seg.texts.len(), script, name) else {
+            self.any_procedure(seg, walk);
             return true;
         };
         let end = start + u32::try_from(text.len()).unwrap_or(0);
@@ -1042,7 +1193,12 @@ impl<'a> Scan<'a> {
             walk.enclosing
         };
         let mut resolved = resolved;
-        if let Some(callees) = self.callees(&seg.texts[0], namespace) {
+        let given = self.given_head(seg);
+        let head = given.as_deref().unwrap_or(&seg.texts[0]);
+        if given.is_none() && !is_static_name(head) {
+            self.any_procedure(seg, walk);
+        }
+        if let Some(callees) = self.callees(head, namespace) {
             self.call_any(&callees, seg, walk);
             if !callees.other {
                 return Next::Runs;
@@ -1062,15 +1218,37 @@ impl<'a> Scan<'a> {
         {
             return self.clauses(seg, &plan, walk);
         }
-        let evaluates = self
+        if let Some(next) = self.case_list(seg, resolved, &args, walk) {
+            return next;
+        }
+        self.register(seg, resolved, &args, walk);
+        let rewrites = self.map.reading == Reading::Rewrites;
+        if rewrites && self.lambda(seg, resolved, &args, walk) {
+            return Next::Runs;
+        }
+        let effect = self
             .registry
             .get(resolved)
-            .and_then(|spec| spec.frame_effect)
-            .is_some_and(|effect| effect.layout == FrameArgLayout::ScriptInCurrentFrame);
-        if evaluates && args.len() == 1 {
-            return self.body(seg, 1, walk);
+            .and_then(|spec| spec.frame_effect);
+        match effect {
+            Some(effect)
+                if effect.layout == FrameArgLayout::ScriptInCurrentFrame && args.len() == 1 =>
+            {
+                self.body(seg, 1, walk)
+            }
+            Some(effect)
+                if rewrites
+                    && matches!(
+                        effect.layout,
+                        FrameArgLayout::ScriptInCurrentFrame
+                            | FrameArgLayout::ScriptInSelectedFrame
+                    ) =>
+            {
+                self.in_selected_frame(seg, &args, effect, walk);
+                Next::Runs
+            }
+            _ => Next::Runs,
         }
-        Next::Runs
     }
 
     /// What a call of `head` may run: `None` where no procedure has the name.
@@ -1134,7 +1312,16 @@ impl<'a> Scan<'a> {
         if first {
             self.map.bodies[body as usize].called = Some(stated);
         }
-        if self.active.contains(&body) || self.calls >= MAX_CALLS || !self.changes_bindings(body) {
+        if self.active.contains(&body) {
+            return;
+        }
+        if !self.changes_bindings(body) && !self.may_hide_a_call() {
+            return;
+        }
+        if self.calls >= MAX_CALLS {
+            self.map.cut_off |= self.changes_bindings(body);
+            self.doubt_arguments(seg, body);
+            self.read_all(seg, walk);
             return;
         }
         self.calls += 1;
@@ -1153,7 +1340,10 @@ impl<'a> Scan<'a> {
             returns: true,
             errors: walk.stops.errors,
         };
+        let arguments = self.arguments(seg, body);
+        let values = std::mem::replace(&mut self.values, arguments);
         self.body_of(body, stops, walk.depth, first);
+        self.values = values;
         self.cursor().readers = readers;
     }
 
@@ -1186,9 +1376,15 @@ impl<'a> Scan<'a> {
     }
 
     fn body(&mut self, seg: &SegmentedCommand, word: usize, walk: Walk<'_>) -> Next {
-        let Some((text, start)) = script_word(seg, word).or_else(|| plain_script(seg, word)) else {
+        let Some(script) = script_of(seg, word) else {
+            self.any_procedure(seg, walk);
             return Next::Runs;
         };
+        self.written(script, walk)
+    }
+
+    /// Follow a script that runs in this frame.
+    fn written(&mut self, (text, start): Written<'_>, walk: Walk<'_>) -> Next {
         self.literals.clear();
         let inner = self.commands(text, start);
         self.script(
@@ -1206,6 +1402,7 @@ impl<'a> Scan<'a> {
         let word = |clause: &tcl_registry::ResolvedClause, role| {
             clause.operand(role).map(|index| index + 1)
         };
+        self.note_loop(seg, plan);
         let mut next = Next::Runs;
         let mut selection = Selection::default();
         let mut fixtures: Vec<usize> = Vec::new();
@@ -1264,7 +1461,7 @@ impl<'a> Scan<'a> {
         seg: &SegmentedCommand,
         test: Option<usize>,
         is_default: bool,
-        selection: &mut Selection,
+        selection: &mut Selection<'_>,
         walk: Walk<'_>,
     ) -> Option<bool> {
         if selection.closed {
@@ -1282,12 +1479,12 @@ impl<'a> Scan<'a> {
 
     /// Follow the body of a selecting clause that is certain to run, or keep
     /// it as one of the bodies that may.
-    fn selected(
+    fn selected<'s>(
         &mut self,
-        seg: &SegmentedCommand,
+        seg: &'s SegmentedCommand,
         body: Option<usize>,
         holds: Option<bool>,
-        selection: &mut Selection,
+        selection: &mut Selection<'s>,
         walk: Walk<'_>,
         next: Next,
     ) -> Next {
@@ -1300,7 +1497,9 @@ impl<'a> Scan<'a> {
         if certain && selection.arms.is_empty() {
             return body.map_or(next, |word| later(next, self.body(seg, word, walk)));
         }
-        selection.arms.extend(body.map(|word| Arm { word, stops }));
+        selection
+            .arms
+            .extend(body.map(|word| Arm::of_word(seg, word, stops)));
         if certain {
             let arms = std::mem::take(&mut selection.arms);
             return self.choose(seg, arms, false, walk, next);
@@ -1328,7 +1527,7 @@ impl<'a> Scan<'a> {
             Some(true) => self.body(seg, body, Walk { stops, ..walk }),
             Some(false) => return,
             None => {
-                self.choose(seg, vec![Arm { word: body, stops }], true, walk, next);
+                self.choose(seg, vec![Arm::of_word(seg, body, stops)], true, walk, next);
                 Next::MayRun
             }
         };
@@ -1337,7 +1536,7 @@ impl<'a> Scan<'a> {
                 self.body(seg, word, walk);
             } else {
                 let stops = walk.stops;
-                self.choose(seg, vec![Arm { word, stops }], true, walk, next);
+                self.choose(seg, vec![Arm::of_word(seg, word, stops)], true, walk, next);
             }
         }
         if !self.repeating && !Rc::ptr_eq(&before, &self.procedures) {
@@ -1373,32 +1572,37 @@ impl<'a> Scan<'a> {
     fn choose(
         &mut self,
         seg: &SegmentedCommand,
-        arms: Vec<Arm>,
+        arms: Vec<Arm<'_>>,
         skips: bool,
         walk: Walk<'_>,
         before: Next,
     ) -> Next {
+        let outer = walk.stops;
         let fork = self.fork();
         let mut outcomes = Vec::with_capacity(arms.len());
         let mut end = seg.span.end();
         let mut next = before;
         for arm in arms {
-            let at = seg.argv[arm.word].span.start();
-            if !outcomes.is_empty() {
-                self.rewind(&fork, at);
+            if let Some((_, start)) = arm.script
+                && !outcomes.is_empty()
+            {
+                // Ahead of what the first command of the body reads.
+                self.rewind(&fork, start.saturating_sub(1));
             }
-            let ran = self.body(
-                seg,
-                arm.word,
-                Walk {
-                    stops: arm.stops,
-                    ..walk
-                },
-            );
-            if ran != Next::Runs && arm.stops == walk.stops {
+            let walk = Walk {
+                stops: arm.stops,
+                ..walk
+            };
+            let ran = if let Some(script) = arm.script {
+                self.written(script, walk)
+            } else {
+                self.any_procedure(seg, walk);
+                Next::Runs
+            };
+            if ran != Next::Runs && arm.stops == outer {
                 next = Next::MayRun;
             }
-            end = end.max(seg.argv[arm.word].span.end());
+            end = end.max(arm.end);
             outcomes.push(self.outcome(&fork, true));
         }
         self.settle(fork, outcomes, skips, end);
@@ -1448,7 +1652,8 @@ impl<'a> Scan<'a> {
                 // A guarded definition of a command the release has is a
                 // stand-in for it, so the name keeps the command's meaning.
                 let before = self.binding(&slot, fork.seq);
-                let binding = if guarded && defines && before.is_none() {
+                let quiet = self.map.reading == Reading::Reports;
+                let binding = if quiet && guarded && defines && before.is_none() {
                     None
                 } else {
                     self.binding(&slot, u32::MAX)
@@ -1683,6 +1888,11 @@ fn script_word(seg: &SegmentedCommand, word: usize) -> Option<(&str, u32)> {
                 token.span.start() + u32::from(token.content_offset),
             )
         })
+}
+
+/// The script in `word`, where its text is not computed.
+fn script_of(seg: &SegmentedCommand, word: usize) -> Option<Written<'_>> {
+    script_word(seg, word).or_else(|| plain_script(seg, word))
 }
 
 /// The script of a word without braces, such as `change` in `catch change`.

@@ -1,0 +1,362 @@
+==== 8.4 file ====
+done: 0 <> early=1
+::done: 0 <> early=1
+fresh: 0 <> early=1
+fresh: 0 <> early=1
+done: 0 <> early=1
+done: 0 <> early=1
+0
+a(k): 0 <> early=1
+a: 0 <> early=1
+a(k): 0 <> early=1
+a(new): 0 <> early=1
+new
+done: 0 <> early=1
+done: 0 <> early=1
+done: 0 <> early=1
+done: 0 <> early=1
+done: 0 <> early=1
+n::v: 0 <> early=1
+n::v: 0 <> early=1
+done: 0 <> early=1
+here
+done: 0 <> early=1
+done: 0 <> early=1
+<><>
+never: 0 <> early=1
+
+inner: 0 <> early=1
+done: 0 <> early=1
+trace done {} write
+done: 0 <> early=1
+1:can't trace "none::x": parent namespace doesn't exist
+1:can't trace "done(k)": variable isn't array
+0:
+==== 8.4 stdin ====
+done: 0 <> early=1
+::done: 0 <> early=1
+fresh: 0 <> early=1
+fresh: 0 <> early=1
+done: 0 <> early=1
+done: 0 <> early=1
+0
+a(k): 0 <> early=1
+a: 0 <> early=1
+a(k): 0 <> early=1
+a(new): 0 <> early=1
+new
+done: 0 <> early=1
+done: 0 <> early=1
+done: 0 <> early=1
+done: 0 <> early=1
+done: 0 <> early=1
+n::v: 0 <> early=1
+n::v: 0 <> early=1
+done: 0 <> early=1
+here
+done: 0 <> early=1
+done: 0 <> early=1
+<><>
+never: 0 <> early=1
+
+inner: 0 <> early=1
+done: 0 <> early=1
+trace done {} write
+done: 0 <> early=1
+1:can't trace "none::x": parent namespace doesn't exist
+1:can't trace "done(k)": variable isn't array
+0:
+==== 8.5 file ====
+done: 0 <> early=1
+::done: 0 <> early=1
+fresh: 0 <> early=1
+fresh: 0 <> early=1
+done: 0 <> early=1
+done: 0 <> early=1
+0
+a(k): 0 <> early=1
+a: 0 <> early=1
+a(k): 0 <> early=1
+a(new): 0 <> early=1
+new
+done: 0 <> early=1
+done: 0 <> early=1
+done: 0 <> early=1
+done: 0 <> early=1
+done: 0 <> early=1
+n::v: 0 <> early=1
+n::v: 0 <> early=1
+done: 0 <> early=1
+here
+done: 0 <> early=1
+done: 0 <> early=1
+<><>
+never: 0 <> early=1
+
+inner: 0 <> early=1
+done: 0 <> early=1
+trace done {} write
+done: 0 <> early=1
+1:can't trace "none::x": parent namespace doesn't exist
+1:can't trace "done(k)": variable isn't array
+0:
+==== 8.5 stdin ====
+done: 0 <> early=1
+::done: 0 <> early=1
+fresh: 0 <> early=1
+fresh: 0 <> early=1
+done: 0 <> early=1
+done: 0 <> early=1
+0
+a(k): 0 <> early=1
+a: 0 <> early=1
+a(k): 0 <> early=1
+a(new): 0 <> early=1
+new
+done: 0 <> early=1
+done: 0 <> early=1
+done: 0 <> early=1
+done: 0 <> early=1
+done: 0 <> early=1
+n::v: 0 <> early=1
+n::v: 0 <> early=1
+done: 0 <> early=1
+here
+done: 0 <> early=1
+done: 0 <> early=1
+<><>
+never: 0 <> early=1
+
+inner: 0 <> early=1
+done: 0 <> early=1
+trace done {} write
+done: 0 <> early=1
+1:can't trace "none::x": parent namespace doesn't exist
+1:can't trace "done(k)": variable isn't array
+0:
+==== 8.6 file ====
+done: 0 <> early=1
+::done: 0 <> early=1
+fresh: 0 <> early=1
+fresh: 0 <> early=1
+done: 0 <> early=1
+done: 0 <> early=1
+0
+a(k): 0 <> early=1
+a: 0 <> early=1
+a(k): 0 <> early=1
+a(new): 0 <> early=1
+new
+done: 0 <> early=1
+done: 0 <> early=1
+done: 0 <> early=1
+done: 0 <> early=1
+done: 0 <> early=1
+n::v: 0 <> early=1
+n::v: 0 <> early=1
+done: 0 <> early=1
+here
+done: 0 <> early=1
+done: 0 <> early=1
+<><>
+never: 0 <> early=1
+
+inner: 0 <> early=1
+done: 0 <> early=1
+trace done {} write
+done: 0 <> early=1
+1:can't trace "none::x": parent namespace doesn't exist
+1:can't trace "done(k)": variable isn't array
+0:
+trace w {} write
+done: 0 <> early=1
+a(k): 0 <> early=1
+==== 8.6 stdin ====
+done: 0 <> early=1
+::done: 0 <> early=1
+fresh: 0 <> early=1
+fresh: 0 <> early=1
+done: 0 <> early=1
+done: 0 <> early=1
+0
+a(k): 0 <> early=1
+a: 0 <> early=1
+a(k): 0 <> early=1
+a(new): 0 <> early=1
+new
+done: 0 <> early=1
+done: 0 <> early=1
+done: 0 <> early=1
+done: 0 <> early=1
+done: 0 <> early=1
+n::v: 0 <> early=1
+n::v: 0 <> early=1
+done: 0 <> early=1
+here
+done: 0 <> early=1
+done: 0 <> early=1
+<><>
+never: 0 <> early=1
+
+inner: 0 <> early=1
+done: 0 <> early=1
+trace done {} write
+done: 0 <> early=1
+1:can't trace "none::x": parent namespace doesn't exist
+1:can't trace "done(k)": variable isn't array
+0:
+trace w {} write
+done: 0 <> early=1
+a(k): 0 <> early=1
+==== 9.0 file ====
+done: 0 <> early=1
+::done: 0 <> early=1
+fresh: 0 <> early=1
+fresh: 0 <> early=1
+done: 0 <> early=1
+done: 0 <> early=1
+0
+a(k): 0 <> early=1
+a: 0 <> early=1
+a(k): 0 <> early=1
+a(new): 0 <> early=1
+new
+done: 0 <> early=1
+done: 0 <> early=1
+done: 0 <> early=1
+done: 0 <> early=1
+done: 0 <> early=1
+n::v: 0 <> early=1
+n::v: 0 <> early=1
+done: 0 <> early=1
+here
+done: 0 <> early=1
+done: 0 <> early=1
+<><>
+never: 0 <> early=1
+
+inner: 0 <> early=1
+done: 0 <> early=1
+trace done {} write
+done: 0 <> early=1
+1:can't trace "none::x": parent namespace doesn't exist
+1:can't trace "done(k)": variable isn't array
+0:
+trace w {} write
+done: 0 <> early=1
+a(k): 0 <> early=1
+a: 0 <> early=1
+==== 9.0 stdin ====
+done: 0 <> early=1
+::done: 0 <> early=1
+fresh: 0 <> early=1
+fresh: 0 <> early=1
+done: 0 <> early=1
+done: 0 <> early=1
+0
+a(k): 0 <> early=1
+a: 0 <> early=1
+a(k): 0 <> early=1
+a(new): 0 <> early=1
+new
+done: 0 <> early=1
+done: 0 <> early=1
+done: 0 <> early=1
+done: 0 <> early=1
+done: 0 <> early=1
+n::v: 0 <> early=1
+n::v: 0 <> early=1
+done: 0 <> early=1
+here
+done: 0 <> early=1
+done: 0 <> early=1
+<><>
+never: 0 <> early=1
+
+inner: 0 <> early=1
+done: 0 <> early=1
+trace done {} write
+done: 0 <> early=1
+1:can't trace "none::x": parent namespace doesn't exist
+1:can't trace "done(k)": variable isn't array
+0:
+trace w {} write
+done: 0 <> early=1
+a(k): 0 <> early=1
+a: 0 <> early=1
+==== 9.1 file ====
+done: 0 <> early=1
+::done: 0 <> early=1
+fresh: 0 <> early=1
+fresh: 0 <> early=1
+done: 0 <> early=1
+done: 0 <> early=1
+0
+a(k): 0 <> early=1
+a: 0 <> early=1
+a(k): 0 <> early=1
+a(new): 0 <> early=1
+new
+done: 0 <> early=1
+done: 0 <> early=1
+done: 0 <> early=1
+done: 0 <> early=1
+done: 0 <> early=1
+n::v: 0 <> early=1
+n::v: 0 <> early=1
+done: 0 <> early=1
+here
+done: 0 <> early=1
+done: 0 <> early=1
+<><>
+never: 0 <> early=1
+
+inner: 0 <> early=1
+done: 0 <> early=1
+trace done {} write
+done: 0 <> early=1
+1:can't trace "none::x": parent namespace doesn't exist
+1:can't trace "done(k)": variable isn't array
+0:
+trace w {} write
+done: 0 <> early=1
+a(k): 0 <> early=1
+a: 0 <> early=1
+==== 9.1 stdin ====
+done: 0 <> early=1
+::done: 0 <> early=1
+fresh: 0 <> early=1
+fresh: 0 <> early=1
+done: 0 <> early=1
+done: 0 <> early=1
+0
+a(k): 0 <> early=1
+a: 0 <> early=1
+a(k): 0 <> early=1
+a(new): 0 <> early=1
+new
+done: 0 <> early=1
+done: 0 <> early=1
+done: 0 <> early=1
+done: 0 <> early=1
+done: 0 <> early=1
+n::v: 0 <> early=1
+n::v: 0 <> early=1
+done: 0 <> early=1
+here
+done: 0 <> early=1
+done: 0 <> early=1
+<><>
+never: 0 <> early=1
+
+inner: 0 <> early=1
+done: 0 <> early=1
+trace done {} write
+done: 0 <> early=1
+1:can't trace "none::x": parent namespace doesn't exist
+1:can't trace "done(k)": variable isn't array
+0:
+trace w {} write
+done: 0 <> early=1
+a(k): 0 <> early=1
+a: 0 <> early=1

@@ -565,6 +565,20 @@ pub struct ScriptCompileTarget<'a> {
     pub namespace: &'a str,
     /// How the emulated release evaluates the script's own commands.
     pub evaluation: CommandEvaluation,
+    /// When the procedures the script defines are compiled.
+    pub procedures: ProcedureCompilation,
+}
+
+/// When the procedures a script defines are compiled.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum ProcedureCompilation {
+    /// With the script, whose module then holds them all.
+    #[default]
+    WithScript,
+    /// The caller compiles a procedure at its first call, as C does, so the
+    /// service may leave out any of them. What such a body does is unknown to
+    /// the rest of the script.
+    AtFirstCall,
 }
 
 /// Original host file behind a runtime `source` invocation.
@@ -718,6 +732,17 @@ pub struct FatalTail {
     pub compile_info: Option<String>,
     /// The `-errorcode` the error carries, where it carries one.
     pub error_code: Option<String>,
+}
+
+/// A failed command as a `while executing` frame quotes it
+/// (`Tcl_LogCommandInfo`): 150 bytes at most, and `...` for the rest.
+#[must_use]
+pub fn logged_command_text(text: &str) -> std::borrow::Cow<'_, str> {
+    const LIMIT: usize = 150;
+    if text.len() <= LIMIT {
+        return text.into();
+    }
+    format!("{}...", &text[..text.floor_char_boundary(LIMIT)]).into()
 }
 
 /// What a release that compiles a script whole compiles at once.

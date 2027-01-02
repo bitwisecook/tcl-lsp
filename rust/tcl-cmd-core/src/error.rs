@@ -53,6 +53,19 @@ impl CmdError {
         }
     }
 
+    /// A command error whose `-errorcode` came with 8.6.
+    pub(crate) fn coded_from_8_6(
+        message: impl Into<String>,
+        code: &str,
+        release: tcl_dialect::TclVersion,
+    ) -> Self {
+        if release >= tcl_dialect::TclVersion::V8_6 {
+            Self::with_error_code(message, code)
+        } else {
+            Self::new(message)
+        }
+    }
+
     /// A command error carrying Tcl's structured `-errorcode` list.
     pub fn with_error_code(message: impl Into<String>, error_code: impl Into<String>) -> Self {
         Self {

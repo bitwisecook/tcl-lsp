@@ -790,7 +790,7 @@ fn a_recursion_without_an_end_is_no_loop() {
 fn a_definition_in_a_branch_hides_nothing_the_first_rebinds_3592() {
     let takes = "proc change {} {rename if saved; proc if {a b} {puts \"<$a|$b>\"}}\n";
     let used = "if {1   +  1} {puts    hello}\n";
-    let programs: Vec<String> = [
+    let calls = [
         "if {$flag} {proc change {} {}}\nchange",
         "if {!$flag} {} else {proc change {} {}}\nchange",
         "if {$flag} {rename change {}}\ncatch change",
@@ -799,30 +799,255 @@ fn a_definition_in_a_branch_hides_nothing_the_first_rebinds_3592() {
         "proc go {} {if {$::flag} {proc change {} {}}}\ngo\nchange",
         "catch {list a; change}",
         "catch \"list a; change\"",
+        "rename change other\nproc change {} {}\n\
+         if {!$flag} {rename change {}; interp alias {} change {} other}\nchange",
     ]
-    .iter()
-    .map(|call| {
-        format!("set flag 0\nif {{[info exists env(FLAG)]}} {{set flag 1}}\n{takes}{call}\n{used}")
-    })
-    .collect();
+    .map(|call| format!("{takes}{call}\n"));
+    let flag = "set flag 0\nif {[info exists env(FLAG)]} {set flag 1}\n";
+    let top = calls.iter().map(|call| format!("{flag}{call}{used}"));
+    let called = calls
+        .iter()
+        .map(|call| format!("{flag}proc use {{}} {{{used}}}\n{call}use\n"));
+    assert_taken_over("8.4", &top.chain(called).collect::<Vec<_>>());
+    // Tcl 8.4 goes on in the body it compiled before the call.
+    let inside = calls
+        .iter()
+        .map(|call| format!("{flag}proc main {{}} {{global flag\n{call}{used}}}\nmain\n"));
+    assert_taken_over("8.5", &inside.collect::<Vec<_>>());
+}
+
+/// What gives `if` to a procedure that prints its words.
+const TAKES: &str = "rename if saved; proc if {a b} {puts \"<$a|$b>\"}";
+const USED: &str = "if {1   +  1} {puts    hello}\n";
+
+/// Each of `calls` after `ahead`, before a use of `if`, in a procedure and not.
+fn before_a_use(ahead: &str, calls: &[&str]) -> Vec<String> {
+    calls
+        .iter()
+        .flat_map(|call| {
+            [
+                format!("{ahead}{call}\n{USED}"),
+                format!("{ahead}proc use {{}} {{{USED}}}\n{call}\nuse\n"),
+            ]
+        })
+        .collect()
+}
+
+/// #3795: an arm of `switch` runs in this frame, like a branch of `if`.
+#[test]
+fn a_definition_in_a_switch_arm_is_read_3795() {
+    let ahead = "set flag [llength [pid]]\nproc change {} {}\n";
+    let define = format!("proc change {{}} {{{TAKES}}}");
+    let defines = format!("{{{define}}}");
+    let calls = [
+        format!("switch $flag {{1 {defines}}}\nchange"),
+        format!("switch $flag {{0 {{}} default {defines}}}\nchange"),
+        format!("switch $flag {{1 - 2 {defines} default {{}}}}\nchange"),
+        format!("switch -glob -- $flag 1 {defines} 2 {{}}\nchange"),
+        format!("proc go {{}} {{switch $::flag {{1 {defines}}}}}\ngo\nchange"),
+        format!("{define}\nswitch $flag {{1 {{change}}}}"),
+        format!("{define}\nswitch $flag {{1 change 2 {{}}}}"),
+    ];
+    let calls: Vec<&str> = calls.iter().map(String::as_str).collect();
+    assert_taken_over("8.4", &before_a_use(ahead, &calls));
+}
+
+/// #3794: a branch that may not run can give the name away too.
+#[test]
+fn a_command_replaced_only_in_a_branch_keeps_its_words_3794() {
+    let ahead = format!("set flag [llength [pid]]\nproc change {{}} {{{TAKES}}}\n");
+    let calls = [
+        format!("if {{$flag}} {{{TAKES}}}"),
+        "if {$flag} change".to_owned(),
+        "if {$flag} {change}".to_owned(),
+        "switch $flag {1 change}".to_owned(),
+        "while {$flag} {set flag 0; change}".to_owned(),
+        "proc go {} {if {$::flag} {change}}\ngo".to_owned(),
+    ];
+    let calls: Vec<&str> = calls.iter().map(String::as_str).collect();
+    assert_taken_over("8.4", &before_a_use(&ahead, &calls));
+}
+
+/// #3818: the procedure that gives the name away is called out of sight.
+#[test]
+fn a_hidden_call_gives_the_name_away_3818() {
+    let ahead = format!("proc change args {{{TAKES}}}\n");
+    let calls = [
+        "uplevel #0 change",
+        "proc go {} {uplevel change}\ngo",
+        "uplevel #0 change now",
+        "proc go {} {uplevel 1 change}\ngo",
+        "proc go {} {uplevel 1 {list a; change}}\ngo",
+        "set w change\n$w",
+        "proc go w {$w}\ngo change",
+        "proc go w {uplevel #0 $w}\ngo change",
+        "set w change\ncatch $w",
+        "after 0 change\nupdate",
+        "set w change\nafter 0 $w\nupdate",
+        "proc go {} {after idle change}\ngo\nupdate",
+        "after 0 {after 0 {after 0 change; time {time {set v 1}}}; update}\nupdate",
+        "trace add variable v write change\nset v 1",
+        "proc cmp {a b} {change; return 0}\nlsort -command cmp {a b}",
+        "subst {a [change] b}",
+        "subst -novariables {$a[change]}",
+    ];
+    assert_taken_over("8.4", &before_a_use(&ahead, &calls));
+    assert_taken_over("8.6", &before_a_use(&ahead, &["coroutine co change"]));
+    let calls = [
+        "apply {{} {change}}",
+        "apply {x {change $x}} 1",
+        "proc go {} {apply {{} change}}\ngo",
+        "set f {{} {change}}\napply $f",
+        "namespace eval n {}\napply {{} {::change} n}",
+        "trace add variable v write {change ;#}\nset v 1",
+    ];
+    assert_taken_over("8.5", &before_a_use(&ahead, &calls));
+    // The callback is there before the procedure.
+    let calls = [format!("after 0 change\n{ahead}update")];
+    assert_taken_over("8.4", &before_a_use("", &[&calls[0]]));
+}
+
+/// #3818: a procedure passes the name of the one that does it on.
+#[test]
+fn a_name_passed_on_is_a_call_3818() {
+    let ahead = format!("proc change args {{{TAKES}}}\n");
+    let calls = |bodies: &[&str]| -> Vec<String> {
+        bodies
+            .iter()
+            .map(|body| format!("proc go args {{set w [lindex $args 0]; {body}}}\ngo change"))
+            .chain(bodies.iter().map(|body| format!("set w change\n{body}")))
+            .collect()
+    };
+    let bodies = [
+        "::$w",
+        "\"$w\"",
+        "[set w]",
+        "eval $w",
+        "eval $w now",
+        "eval [list $w]",
+        "uplevel #0 [list $w]",
+        "uplevel #0 $w",
+        "catch $w m",
+        "time $w",
+        "namespace eval :: $w",
+        "namespace eval :: change",
+        "interp eval {} $w",
+        "foreach c $w {$c}",
+    ];
+    let programs = |calls: &[String]| {
+        let calls: Vec<&str> = calls.iter().map(String::as_str).collect();
+        before_a_use(&ahead, &calls)
+    };
+    assert_taken_over("8.4", &programs(&calls(&bodies)));
+    assert_taken_over("8.5", &programs(&calls(&["{*}$w"])));
+}
+
+/// #3818: a procedure that ran before the change runs again after it.
+#[test]
+fn a_procedure_called_again_reads_the_later_command_3818() {
+    let programs = ["change", "after 0 change\nupdate"].map(|call| {
+        format!("proc change {{}} {{{TAKES}}}\nproc use {{}} {{{USED}}}\nuse\n{call}\nuse\n")
+    });
+    assert_prints("8.4", &programs, "hello\n<1   +  1|puts    hello>\n");
+}
+
+/// #3826: the name that is given away comes from a variable whose value the
+/// text shows.
+#[test]
+fn a_computed_name_is_taken_over_3826() {
+    let wrap = "proc wrap {name {to old}} {rename $name $to\n\
+         proc $name args {puts <[join $args |]>}}\n";
+    let calls = [
+        "wrap if",
+        "wrap if saved",
+        "foreach c {nosuch1 if} {catch {wrap $c}}",
+        "proc both {a b} {wrap $b}\nboth 1 if",
+        "set name if\nrename $name old_$name\nproc $name args {puts <[join $args |]>}",
+        "set from if\nset name $from\nproc ::$name args {puts <[join $args |]>}",
+        "foreach {name to} {if o} {rename $name $to\nproc ${name} args {puts <[join $args |]>}}",
+        "proc late args {puts <[join $args |]>}\nset name if\ninterp alias {} $name {} late",
+    ];
+    assert_taken_over("8.4", &before_a_use(wrap, &calls));
+}
+
+/// #3818: a program with more hidden calls or a deeper nesting than is
+/// followed may replace any command from there on.
+#[test]
+fn a_call_past_the_limit_may_replace_any_command_3818() {
+    let spare = "proc spare {} {rename nosuch x}\n";
+    let change = format!("proc change {{}} {{{TAKES}}}\n");
+    let go = "proc go name {catch {rename $name old_$name}\n\
+         proc $name args {puts <[join $args |]>}}\n";
+    let hidden = "time {catch spare}\n".repeat(512);
+    let plain = (0..512)
+        .map(|n| format!("go nosuch{n}\n"))
+        .collect::<Vec<_>>()
+        .concat();
+    let spares = (0..513)
+        .map(|n| format!("proc h{n} {{}} {{rename foo{n} {{}}}}\nproc foo{n} {{}} {{}}\nh{n}\n"))
+        .collect::<Vec<_>>()
+        .concat();
+    let deep = format!("{}change{}", "catch {".repeat(17), "}".repeat(17));
+    let calls = [
+        format!("{spare}{change}{hidden}time change"),
+        format!("{spare}{change}{hidden}after 0 change\nupdate"),
+        format!("{change}{spares}change"),
+        format!("{go}{plain}go if"),
+        format!("{go}{plain}proc pass {{}} {{go if}}\npass"),
+        format!("{change}{deep}"),
+        deep.replace("change", TAKES),
+    ];
+    let calls: Vec<&str> = calls.iter().map(String::as_str).collect();
+    assert_taken_over("8.4", &before_a_use("", &calls));
+}
+
+/// #3826: a variable with more values, or a name with more combinations of
+/// them, than are followed may name any command.
+#[test]
+fn a_name_past_the_limit_may_be_any_command_3826() {
+    let names = (0..64)
+        .map(|n| format!("nosuch{n} "))
+        .collect::<Vec<_>>()
+        .concat();
+    let set = (0..70)
+        .map(|n| format!("set v{n} x\nset v{n} {{}}\n"))
+        .collect::<Vec<_>>()
+        .concat();
+    let word = (0..70)
+        .map(|n| format!("$v{n}"))
+        .collect::<Vec<_>>()
+        .concat();
+    let calls = [
+        format!(
+            "foreach c {{{names}if}} {{catch {{rename $c old_$c}}\n\
+             proc $c args {{puts <[join $args |]>}}}}"
+        ),
+        format!("{set}proc if{word} args {{puts <[join $args |]>}}"),
+    ];
+    let calls: Vec<&str> = calls.iter().map(String::as_str).collect();
+    assert_taken_over("8.4", &before_a_use("", &calls));
+}
+
+/// `tcl opt` and `tcl minify` keep the words that the procedure `if` prints.
+fn assert_taken_over(since: &str, programs: &[String]) {
+    assert_prints(since, programs, "<1   +  1|puts    hello>\n");
+}
+
+/// Each of `programs` prints `expected`, as do its rewrite and its short form.
+fn assert_prints(since: &str, programs: &[String], expected: &str) {
     let cases: Vec<(&str, &str, &str)> = programs
         .iter()
-        .map(|source| (source.as_str(), "<1   +  1|puts    hello>\n", ""))
+        .map(|source| (source.as_str(), expected, ""))
         .collect();
-    assert_rewrites("8.4", &cases);
-    for (series, tclsh) in tclshs_from("8.4") {
-        for (source, expected, _) in &cases {
-            let minified = run_tcl(&[
-                "minify",
-                "--source",
-                source,
-                "--dialect",
-                &format!("tcl{series}"),
-            ]);
+    assert_rewrites(since, &cases);
+    for (series, tclsh) in tclshs_from(since) {
+        let dialect = format!("tcl{series}");
+        for source in programs {
+            let minified = run_tcl(&["minify", "--source", source, "--dialect", &dialect]);
             let output = run_tclsh_file(Path::new(&tclsh), &minified).expect("run minified");
             assert_eq!(
                 String::from_utf8_lossy(&output.stdout),
-                *expected,
+                expected,
                 "tclsh{series}:\n{source}\n=>\n{minified}"
             );
         }

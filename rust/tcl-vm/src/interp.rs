@@ -29,8 +29,9 @@
 mod held_value;
 mod object_vars;
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::{BTreeSet, HashMap, HashSet};
+use std::hash::{Hash, Hasher};
 use std::io::{self, Write};
 use std::rc::{Rc, Weak};
 use std::sync::Arc;
@@ -57,9 +58,9 @@ use tcl_runtime_api::{
     ArrayElementRead, ArrayInvalidation, ArrayReadFailure, ArrayReadMiss, ArrayTarget,
     ArtefactIdentityManifest, Code, CommandEvaluation, CommandId, Commands, CompileService,
     CompileUnit, Completion, FatalTail, FileCompileInput, FrameId, FrameLinkOrigin, Frames,
-    Introspect, Namespaces, NsId, ProcInfo, ProcParam, ProcedureCompileTarget, ProcedureDispatch,
-    Procs, ROOT_NS, RegisteredBacking, Rung, RuntimeContext, ScriptCommandPlan,
-    ScriptCompileTarget, Traces, VarId, VarStore, VarUnsetError,
+    Introspect, Namespaces, NsId, ProcInfo, ProcParam, ProcedureCompilation,
+    ProcedureCompileTarget, ProcedureDispatch, Procs, ROOT_NS, RegisteredBacking, Rung,
+    RuntimeContext, ScriptCommandPlan, ScriptCompileTarget, Traces, VarId, VarStore, VarUnsetError,
 };
 use tcl_syntax::expr::{eval, parser::parse_expr_for_profile};
 use tcl_syntax::text::TclText;
@@ -483,6 +484,8 @@ pub struct Vm {
     /// Mutable standard-channel handles shared by every interpreter in this
     /// VM, just like the process-wide handles in C Tcl.
     pub(crate) standard_channels: RefCell<tcl_cmd_core::channel::StandardChannelConfigs>,
+    /// What `stdin` reads, which every interpreter in this VM shares.
+    pub(crate) standard_input: RefCell<crate::cmd_chan::StandardInput>,
     /// Monotonic counter for minting fresh channel ids, which no two
     /// interpreters of the tree share.
     chan_counter: u32,
@@ -865,6 +868,9 @@ pub(crate) struct PendingControl {
     /// The line of the enclosing body before the one the command
     /// substitution `EVAL_STK` is about to run starts on.
     pub(crate) script_line_base: u32,
+    /// The text of a script about to run as part of the current command, one
+    /// with folded lines.
+    pub(crate) script_text: Option<Box<str>>,
     /// Next `package unknown` or `package ifneeded` script of a require.
     pub(crate) package: Option<crate::cmd_package::PackageReq>,
     /// Body of a `dict with` or `dict update`.
@@ -990,6 +996,7 @@ struct GuardedCommands {
 /// the scripts of late ([`Recent`]), as a loop may build a new one on every pass.
 #[derive(Default)]
 struct ScriptCaches {
+    folded: crate::cmd_frames::FoldedLiterals,
     /// Cache of compiled scripts for the runtime-`eval` / command-substitution
     /// path (`eval_source`), keyed by constructed namespace and source text.
     /// Compilation is a pure function of those values and the currently
@@ -1019,6 +1026,10 @@ struct ScriptCaches {
     refusals: Recent<(String, CompileUnit), Option<FatalTail>>,
     /// Where each script stops parsing ([`Vm::script_command_plan`]).
     plans: Recent<String, Rc<ScriptCommandPlan>>,
+    /// Procedure bodies compiled at a first call, by the hash of what they
+    /// depend on. A body is kept once it comes back, as in a loop that defines
+    /// its procedure on every pass; `None` marks one seen once.
+    bodies: Recent<u64, Option<Rc<FirstCallBody>>>,
     /// The literal objects of the stdin chunks `tclsh`'s history still
     /// keeps ([`Vm::record_history`]).
     history: std::collections::VecDeque<Rc<crate::compiled::LiteralValues>>,
@@ -1031,6 +1042,36 @@ impl ScriptCaches {
         self.plain.clear();
         self.refusals.clear();
         self.plans.clear();
+        self.bodies.clear();
+    }
+}
+
+/// A compiled procedure body and what it depends on beside the profile.
+struct FirstCallBody {
+    namespace: String,
+    parameters: Vec<String>,
+    source: String,
+    unit: CompiledUnit,
+}
+
+impl FirstCallBody {
+    fn hash(proc: &ProcDef, source: &str) -> u64 {
+        let mut hasher = std::hash::DefaultHasher::new();
+        proc.namespace.hash(&mut hasher);
+        for parameter in &proc.params {
+            parameter.name.hash(&mut hasher);
+        }
+        source.hash(&mut hasher);
+        hasher.finish()
+    }
+
+    fn serves(&self, proc: &ProcDef, source: &str) -> bool {
+        self.source == source
+            && self.namespace == proc.namespace
+            && self
+                .parameters
+                .iter()
+                .eq(proc.params.iter().map(|parameter| &parameter.name))
     }
 }
 
@@ -1054,6 +1095,19 @@ struct DebugSeams {
     /// (`startCommand` is emitted only conditionally, so it cannot be the
     /// boundary marker).
     last_key: Option<u64>,
+}
+
+/// What set [`InterpState::error_line`].
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+enum ErrorLineSource {
+    /// A previous error.
+    #[default]
+    Previous,
+    /// A command of the current error.
+    Command,
+    /// The parse fault of the body the current error leaves
+    /// ([`Vm::error_is_body_fault`]).
+    BodyFault,
 }
 
 /// C's `ERR_ALREADY_LOGGED` for the current error.
@@ -1438,8 +1492,8 @@ pub struct InterpState {
     /// `errorInfo` trace (C's `iPtr->errorLine`) — the line the `(procedure …
     /// line N)` / `("while" body line N)` frames report.
     error_line: u32,
-    /// Whether a command of the current error set [`Self::error_line`].
-    error_line_logged: bool,
+    /// What set [`Self::error_line`].
+    error_line_source: ErrorLineSource,
     /// The word a builtin was invoked under (the source `objv[0]`, before
     /// namespace-path resolution). Lets a builtin report its invocation name in
     /// error messages — e.g. `::tcl::mathop::!` reached via `namespace path` says
@@ -1484,6 +1538,8 @@ pub struct InterpState {
     /// fresh VM is reproducible; `srand(n)` and
     /// [`Vm::seed_rand_from_clock`] reset it.
     rand_seed: i64,
+    /// What `::tcl::unsupported::clock::configure` set.
+    pub(crate) clock_settings: tcl_cmd_core::clock::Settings,
     /// Child interpreters (`interp create`), keyed by name. Each id addresses
     /// a full [`InterpState`] in the engine's arena, sharing this one's output
     /// sink and compile service; command tables, namespaces, variables, and
@@ -1792,6 +1848,16 @@ impl VarTrace {
             VarTraceCallback::HostEnv | VarTraceCallback::Precision
         )
     }
+
+    /// One variable's traces as they fire: newest first, its native hook last.
+    fn firing_order(list: &[Self]) -> impl Iterator<Item = &Self> {
+        let native = list.iter().filter(|t| t.is_native());
+        list.iter().rev().filter(|t| !t.is_native()).chain(native)
+    }
+
+    fn is_script(&self) -> bool {
+        matches!(self.callback, VarTraceCallback::Script { .. })
+    }
 }
 
 /// Bookkeeping kept beside the variable-trace table.
@@ -1811,6 +1877,11 @@ struct VarTraceBook {
     /// The global `tcl_precision` cell [`VarTraceCallback::Precision`] is on,
     /// on a release that has the variable.
     precision_hook: Option<VarId>,
+    /// The variables running `vwait`s wait for: the cell, and the simple name
+    /// an access without a renaming link must use to reach it.
+    waits: Vec<(VarId, String)>,
+    /// Set while a link under another name reaches one of the `waits`.
+    wait_aliased: bool,
 }
 
 /// What a variable trace runs when it fires.
@@ -1833,6 +1904,21 @@ enum VarTraceCallback {
     /// printing precision and a write sets it from. Hidden like
     /// [`Self::HostEnv`].
     Precision,
+    /// C's `VwaitVarProc`: the write/unset trace a running `vwait` has on its
+    /// variable, which sets this flag. Hidden like [`Self::HostEnv`].
+    Wait(Rc<Cell<bool>>),
+}
+
+/// A running `vwait`'s trace ([`Vm::watch_variable`]).
+pub(crate) struct VariableWatch {
+    cell: Option<VarId>,
+    changed: Rc<Cell<bool>>,
+}
+
+impl VariableWatch {
+    pub(crate) fn changed(&self) -> bool {
+        self.changed.get()
+    }
 }
 
 /// The resolved storage cell used by both trace registration and firing.
@@ -1897,8 +1983,13 @@ struct VarTraceInvocation<'a> {
 /// `env` or `tcl_precision`, the globals carrying a native trace, once its
 /// namespace qualifiers and element are set aside.
 fn names_hooked_global(name: &str) -> bool {
+    matches!(variable_tail(name), "env" | "tcl_precision")
+}
+
+/// The simple name of the variable a spelling names, without any element.
+fn variable_tail(name: &str) -> &str {
     let base = name.split_once('(').map_or(name, |(base, _)| base);
-    matches!(base.rsplit("::").next(), Some("env" | "tcl_precision"))
+    base.rsplit("::").next().unwrap_or(base)
 }
 
 /// One `trace add command|execution` registration: the op set
@@ -2141,9 +2232,17 @@ impl Vm {
                 !loaders.is_empty()
             });
         }
+        if self.cur == ROOT_INTERP && self.runtime_version != version {
+            let initial =
+                |version| tcl_cmd_core::encoding::initial_system_encoding(version, &*self.host);
+            if self.system_encoding == initial(self.runtime_version) {
+                self.system_encoding = initial(version);
+            }
+        }
         self.runtime_version = version;
         self.select_release_namespaces();
         crate::cmd_oo::select_release(self);
+        crate::cmd_registry::select(self);
         // Standard channels are VM-wide handles shared by the interpreter
         // tree. Only a real profile change on the root establishes new
         // release defaults: pinning a child must not replace the parent's
@@ -2385,11 +2484,12 @@ impl Vm {
     fn with_shared_output(out: Rc<RefCell<Box<dyn Write>>>) -> Self {
         static NEXT_VM_OWNER: AtomicU64 = AtomicU64::new(1);
         let state = Box::new(InterpState::fresh(out));
+        let system_encoding =
+            tcl_cmd_core::encoding::initial_system_encoding(state.runtime_version, &*state.host);
         let standard_channels = RefCell::new(tcl_cmd_core::channel::StandardChannelConfigs::new(
             state.runtime_version,
-            state.host.system_encoding(),
+            system_encoding,
         ));
-        let system_encoding = state.host.system_encoding().into();
         let mut vm = Self {
             owner_nonce: NEXT_VM_OWNER.fetch_add(1, Ordering::Relaxed),
             state,
@@ -2403,6 +2503,7 @@ impl Vm {
             activation_depth: 0,
             next_frame_id: 1,
             standard_channels,
+            standard_input: RefCell::default(),
             chan_counter: 2,
             arity_error: None,
             members_changed: false,
@@ -2545,6 +2646,7 @@ impl InterpState {
     /// A fresh interpreter state writing `puts` output to `out` — no commands
     /// registered yet. [`Vm::with_shared_output`] and [`Vm::create_child`]
     /// register the builtins after placing this state in the interpreter arena.
+    #[expect(clippy::too_many_lines, reason = "one line for each field")]
     fn fresh(out: Rc<RefCell<Box<dyn Write>>>) -> Self {
         let unpinned = crate::environment::profile_for_dialect("");
         Self {
@@ -2618,7 +2720,7 @@ impl InterpState {
             error_logged: ErrorLogged::No,
             error_stack: ErrorStack::default(),
             error_line: 1,
-            error_line_logged: false,
+            error_line_source: ErrorLineSource::default(),
             invoked_name: None,
             invoked_sidecar: None,
             channels: HashMap::new(),
@@ -2640,6 +2742,7 @@ impl InterpState {
             limits: LimitSet::default(),
             commands_run: 0,
             rand_seed: 1,
+            clock_settings: tcl_cmd_core::clock::Settings::default(),
             oo: crate::cmd_oo::OoState::default(),
             coro: crate::cmd_coro::CoroSystem::default(),
             pending: PendingControl::default(),
@@ -3359,7 +3462,8 @@ impl Vm {
     /// [`NativeHost::sandboxed`](crate::host_native::NativeHost::sandboxed) to exercise
     /// the WASM-posture "unsupported" paths natively.
     pub fn set_host(&mut self, host: Rc<dyn Host>) {
-        let system_encoding = host.system_encoding().into();
+        let system_encoding =
+            tcl_cmd_core::encoding::initial_system_encoding(self.runtime_version, &*host);
         self.host = host;
         // A child has its own host capability object but shares the VM's
         // standard channel handles. Replacing a child's host therefore must
@@ -3368,6 +3472,7 @@ impl Vm {
             self.system_encoding = system_encoding;
             self.reset_standard_channel_configs();
         }
+        crate::cmd_registry::select(self);
         self.rebootstrap_host_globals(false);
         if self.is_safe {
             self.scrub_host_globals_for_safe();
@@ -5668,15 +5773,9 @@ impl Vm {
     }
 
     /// Whether this VM's own ensemble stands in for the member command at
-    /// `key`: one that loads a script, or that the embedder's whitelist took.
+    /// `key`, which the embedder's whitelist took.
     fn ensemble_stands_in(&self, key: &str) -> bool {
-        match self.commands.get(key) {
-            Some(Command::Proc(def)) => {
-                tcl_registry::shipped_ensembles::loads_clock_script(key, &def.body_src.to_str())
-            }
-            Some(_) => false,
-            None => self.members_withheld,
-        }
+        self.members_withheld && !self.commands.contains_key(key)
     }
 
     /// Whether the command at `key` is still the one this VM registered.
@@ -6280,6 +6379,7 @@ impl Vm {
         self.scrub_host_globals_for_safe();
         self.std_channels = tcl_cmd_core::channel::StandardChannelSet::NONE;
         self.is_safe = true;
+        crate::cmd_registry::select(self);
     }
 
     fn scrub_host_globals_for_safe(&mut self) {
@@ -8060,13 +8160,7 @@ impl Vm {
     /// Leave only those built-in namespaces in the tree that the pinned release
     /// has. Their commands stay registered, and the release hides those too.
     pub(crate) fn select_release_namespaces(&mut self) {
-        for path in std::mem::take(&mut self.withheld_namespaces) {
-            self.declare_namespace_path_with_origin(&path, true);
-        }
         let release = self.runtime_version;
-        for name in tcl_registry::shipped_ensembles::builtin_tcl_namespaces(release) {
-            self.declare_namespace(&format!("::{name}"));
-        }
         let absent = |path: &[String]| {
             (1..=path.len()).any(|end| {
                 !tcl_registry::shipped_ensembles::builtin_namespace_exists(
@@ -8075,13 +8169,19 @@ impl Vm {
                 )
             })
         };
-        let mut withheld: Vec<NamespacePath> = self
-            .namespaces
-            .iter()
-            .filter(|path| absent(path))
-            .cloned()
-            .collect();
+        let (mut withheld, returning): (Vec<_>, Vec<_>) =
+            std::mem::take(&mut self.withheld_namespaces)
+                .into_iter()
+                .partition(|path| absent(path));
+        for path in returning {
+            self.declare_namespace_path_with_origin(&path, true);
+        }
+        for name in tcl_registry::shipped_ensembles::builtin_tcl_namespaces(release) {
+            self.declare_namespace(&format!("::{name}"));
+        }
+        withheld.extend(self.namespaces.iter().filter(|path| absent(path)).cloned());
         withheld.sort();
+        withheld.dedup();
         let mut parents = std::collections::BTreeSet::new();
         for path in &withheld {
             let Some((tail, parent)) = path.split_last() else {
@@ -10014,16 +10114,19 @@ impl Vm {
         let Some(key) = self.trace_cell(name).and_then(|cell| cell.id) else {
             return;
         };
+        self.push_var_trace(key, ops, VarTraceCallback::Script { command, old_style });
+    }
+
+    fn push_var_trace(&mut self, key: VarId, ops: Vec<String>, callback: VarTraceCallback) {
         self.var_trace_book.next_id += 1;
         let id = self.var_trace_book.next_id;
         if !self.var_traces.contains_key(&key) {
             self.var_arena.pin(key);
         }
-        self.var_traces.entry(key).or_default().push(VarTrace {
-            id,
-            ops,
-            callback: VarTraceCallback::Script { command, old_style },
-        });
+        self.var_traces
+            .entry(key)
+            .or_default()
+            .push(VarTrace { id, ops, callback });
         self.invalidate_guard_domain(GuardDomain::VariableTrace);
     }
 
@@ -10054,12 +10157,92 @@ impl Vm {
         self.invalidate_guard_domain(GuardDomain::VariableTrace);
     }
 
-    /// Whether the native hooks (`env`'s and `tcl_precision`'s) are the only
-    /// variable traces registered.
+    /// Trace the global variable `name` for a `vwait`, as `Tcl_VwaitObjCmd`
+    /// does. The flag is set once the variable is written or unset.
+    pub(crate) fn watch_variable(
+        &mut self,
+        name: &str,
+    ) -> Result<VariableWatch, Completion<Value>> {
+        let global = if name.starts_with("::") {
+            name.to_owned()
+        } else {
+            format!("::{name}")
+        };
+        if self.trace_cell(&global).and_then(|cell| cell.id).is_none() {
+            self.ensure_trace_variable_as(name, &global)?;
+        }
+        let changed = Rc::new(Cell::new(false));
+        let cell = self.trace_cell(&global).and_then(|cell| cell.id);
+        let Some(cell) = cell else {
+            return Ok(VariableWatch { cell, changed });
+        };
+        let tail = variable_tail(&global);
+        self.var_trace_book.wait_aliased |= self.links_rename(cell, tail);
+        self.var_trace_book.waits.push((cell, tail.to_owned()));
+        self.push_var_trace(
+            cell,
+            ["write", "unset"].map(str::to_owned).to_vec(),
+            VarTraceCallback::Wait(Rc::clone(&changed)),
+        );
+        Ok(VariableWatch {
+            cell: Some(cell),
+            changed,
+        })
+    }
+
+    /// Take a `vwait`'s trace off again.
+    pub(crate) fn unwatch_variable(&mut self, watch: &VariableWatch) {
+        let Some(cell) = watch.cell else {
+            return;
+        };
+        self.unlink_var_trace(cell, |trace| {
+            matches!(&trace.callback, VarTraceCallback::Wait(flag) if Rc::ptr_eq(flag, &watch.changed))
+        });
+        let book = &mut self.var_trace_book;
+        if let Some(index) = book.waits.iter().rposition(|(waited, _)| *waited == cell) {
+            book.waits.remove(index);
+        }
+        book.wait_aliased &= !book.waits.is_empty();
+    }
+
+    /// Whether a link not called `tail` may reach `cell`, its array or one of
+    /// its elements. A suspended coroutine's links are out of sight, so this
+    /// compares the number of links with those found under the plain name.
+    fn links_rename(&self, cell: VarId, tail: &str) -> bool {
+        let array = self.var_arena.element_parent(cell).map(|(array, _)| array);
+        let variable = array.unwrap_or(cell);
+        let plain: Vec<VarId> = self
+            .frames
+            .iter()
+            .map(|frame| &frame.locals)
+            .chain(self.ns_vars.values())
+            .filter_map(|table| table.get(tail).copied())
+            .filter(|id| self.var_arena.link_target(*id) == Some(variable))
+            .collect();
+        let elements = match self.var_arena.get(cell).map(crate::vars::VarCell::state) {
+            Some(Local::Array(elements)) => Some(elements.values()),
+            _ => None,
+        };
+        self.var_arena.link_refs(variable) > plain.len() as u64
+            || plain
+                .iter()
+                .chain(array.is_some().then_some(&cell))
+                .chain(elements.into_iter().flatten())
+                .any(|id| self.var_arena.has_link_refs(*id))
+    }
+
+    /// Whether an access to `other` can run a trace on `cell`.
+    fn shares_traces(&self, cell: VarId, other: VarId) -> bool {
+        let array_of = |id| self.var_arena.element_parent(id).map(|(array, _)| array);
+        cell == other || array_of(other) == Some(cell) || array_of(cell) == Some(other)
+    }
+
+    /// Whether no script has a variable trace: the only ones are the native
+    /// hooks (`env`'s and `tcl_precision`'s) and those of running `vwait`s.
     fn only_native_hooks(&self) -> bool {
         self.var_traces
             .values()
-            .all(|list| list.iter().all(VarTrace::is_native))
+            .all(|list| !list.iter().any(VarTrace::is_script))
     }
 
     /// Whether an access to `name` can reach a variable trace at all, the
@@ -10069,12 +10252,18 @@ impl Vm {
     /// link) or through a link made under another name, which
     /// [`Self::note_native_hook_link`] records; ordinary variables keep the
     /// untraced fast path.
-    fn var_trace_may_fire(&self, name: &str) -> bool {
+    pub(crate) fn var_trace_may_fire(&self, name: &str) -> bool {
         if self.var_traces.is_empty() {
             return false;
         }
+        let book = &self.var_trace_book;
         names_hooked_global(name)
-            || self.var_trace_book.native_hook_aliased
+            || book.native_hook_aliased
+            || book.wait_aliased
+            || book
+                .waits
+                .iter()
+                .any(|(_, tail)| tail == variable_tail(name))
             || !self.only_native_hooks()
     }
 
@@ -10082,6 +10271,16 @@ impl Vm {
     /// array, made under a name the spelling check in
     /// [`Self::var_trace_may_fire`] would not recognise.
     fn note_native_hook_link(&mut self, binding: &VarBinding, target: VarId) {
+        if !self.var_trace_book.waits.is_empty()
+            && let Some(target) = self.var_arena.resolve(target)
+            && self
+                .var_trace_book
+                .waits
+                .iter()
+                .any(|(cell, tail)| *tail != binding.name && self.shares_traces(*cell, target))
+        {
+            self.var_trace_book.wait_aliased = true;
+        }
         if self.var_trace_book.native_hook_aliased || names_hooked_global(&binding.name) {
             return;
         }
@@ -10314,13 +10513,18 @@ impl Vm {
         let Some(key) = self.trace_cell(name).and_then(|cell| cell.id) else {
             return;
         };
+        self.unlink_var_trace(key, |t| {
+            t.ops == ops
+                && matches!(&t.callback, VarTraceCallback::Script { command: c, .. } if c == command)
+        });
+    }
+
+    /// Remove the newest trace of the variable `key` that `is_it` picks.
+    fn unlink_var_trace(&mut self, key: VarId, is_it: impl Fn(&VarTrace) -> bool) {
         let mut removed = false;
         let mut emptied = false;
         if let Some(list) = self.var_traces.get_mut(&key) {
-            if let Some(index) = list.iter().rposition(|t| {
-                t.ops == ops
-                    && matches!(&t.callback, VarTraceCallback::Script { command: c, .. } if c == command)
-            }) {
+            if let Some(index) = list.iter().rposition(is_it) {
                 list.remove(index);
                 removed = true;
             }
@@ -10874,7 +11078,9 @@ impl Vm {
                     VarTraceCallback::Script { command, .. } => {
                         Some((t.ops.clone(), command.clone()))
                     }
-                    VarTraceCallback::HostEnv | VarTraceCallback::Precision => None,
+                    VarTraceCallback::HostEnv
+                    | VarTraceCallback::Precision
+                    | VarTraceCallback::Wait(_) => None,
                 })
                 .collect()
         })
@@ -11460,15 +11666,13 @@ impl Vm {
             // The native host-environment hook is the array's oldest trace,
             // so it runs after the script traces on `env` and before the
             // element's own group (tclsh 8.6 and 9.0).
-            fn ordered(list: &[VarTrace]) -> impl Iterator<Item = &VarTrace> {
-                let native = list.iter().filter(|t| t.is_native());
-                list.iter().rev().filter(|t| !t.is_native()).chain(native)
-            }
             let steps: Vec<Step> = match &group {
                 TraceGroup::Live(key) => self.var_traces.get(key).map_or_else(Vec::new, |list| {
-                    ordered(list).map(|t| Step::Live(t.id)).collect()
+                    VarTrace::firing_order(list)
+                        .map(|t| Step::Live(t.id))
+                        .collect()
                 }),
-                TraceGroup::Taken(list) => ordered(list)
+                TraceGroup::Taken(list) => VarTrace::firing_order(list)
                     .filter(|t| t.ops.iter().any(|o| o == op))
                     .map(|t| Step::Taken(t.callback.clone()))
                     .collect(),
@@ -11492,6 +11696,10 @@ impl Vm {
                 };
                 let (command, old_style) = match callback {
                     VarTraceCallback::Script { command, old_style } => (command, old_style),
+                    VarTraceCallback::Wait(changed) => {
+                        changed.set(true);
+                        continue;
+                    }
                     VarTraceCallback::Precision => {
                         let Err(message) = self.run_precision_hook(op, live_key) else {
                             continue;
@@ -11816,6 +12024,7 @@ impl Vm {
                     source: src,
                     namespace,
                     evaluation: CommandEvaluation::Compiled,
+                    procedures: ProcedureCompilation::AtFirstCall,
                 },
                 self.pin.profile,
             )
@@ -12007,15 +12216,46 @@ impl Vm {
             || !bindings_match
             || (proc.body.command_epoch != want_epoch && proc.body.asm.plain_command_dispatch);
         if needs_compile {
-            fresh.body = self.prepare_procedure_body(
-                None,
-                &proc.params,
-                &proc.namespace,
-                &proc.body_src.to_str(),
-            )?;
+            fresh.body = match proc.body.compiler {
+                CompilerProvenance::Deferred(_) => self.first_call_body(&proc)?,
+                _ => self.prepare_procedure_body(
+                    None,
+                    &proc.params,
+                    &proc.namespace,
+                    &proc.body_src.to_str(),
+                )?,
+            };
         }
         fresh.body.command_epoch = want_epoch;
         Ok(Rc::new(fresh))
+    }
+
+    /// The body of a procedure that has not run since it was defined. An equal
+    /// body that ran before serves again while what it assumes still holds.
+    fn first_call_body(&mut self, proc: &ProcDef) -> Result<CompiledUnit, TclError> {
+        let source = proc.body_src.to_str();
+        if self.requires_plain_command_dispatch() {
+            return self.prepare_procedure_body(None, &proc.params, &proc.namespace, &source);
+        }
+        let hash = FirstCallBody::hash(proc, &source);
+        let seen = self.script_caches.bodies.get(&hash);
+        if let Some(Some(body)) = &seen
+            && body.serves(proc, &source)
+            && self.function_command_bindings_match(&body.unit.asm, body.unit.manifest.as_deref())
+        {
+            return Ok(body.unit.clone());
+        }
+        let unit = self.prepare_procedure_body(None, &proc.params, &proc.namespace, &source)?;
+        let kept = (seen.is_some() && !unit.asm.plain_command_dispatch).then(|| {
+            Rc::new(FirstCallBody {
+                namespace: proc.namespace.clone(),
+                parameters: proc.params.iter().map(|p| p.name.clone()).collect(),
+                source: source.to_string(),
+                unit: unit.clone(),
+            })
+        });
+        self.script_caches.bodies.insert(hash, kept);
+        Ok(unit)
     }
 
     /// Refresh a stored procedure and memoise it in the command domain from
@@ -12098,6 +12338,68 @@ impl Vm {
         self.literal_argument_location(0, body)
     }
 
+    /// Where the script that is the sole word `words` of an `uplevel` is written.
+    pub(crate) fn uplevel_location(
+        &self,
+        words: &[Value],
+    ) -> Option<crate::cmd_frames::FrameOrigin> {
+        let [body] = words else {
+            return None;
+        };
+        // A literal compiled with an `uplevel` that the release compiles into a
+        // procedure does not keep the lines it folds.
+        let compiled = || {
+            self.runtime_version >= tcl_dialect::TclVersion::V9_1
+                && self.command_frame.as_ref().is_some_and(|frame| {
+                    frame.in_procedure_body()
+                        && frame.runs_compiled_command()
+                        && frame
+                            .literal_argument(self.lexer_config(), 0, body)
+                            .is_some()
+                })
+        };
+        let in_direct_eval = || {
+            let frame = self.command_frame.as_ref()?;
+            frame
+                .in_direct_eval()
+                .then(|| self.literal_body_location(body))?
+        };
+        self.direct_literal_body_location(body)
+            .or_else(|| self.forwarded_literal_location(body))
+            .or_else(in_direct_eval)
+            .or_else(|| {
+                (!compiled())
+                    .then(|| self.folded_script(&body.to_str()))
+                    .flatten()
+            })
+    }
+
+    /// The origin of `script`, the last word of the command running now, which
+    /// C places at the word that `place` is.
+    pub(crate) fn located_by(
+        &self,
+        place: crate::cmd_frames::FrameOrigin,
+        script: &Value,
+    ) -> crate::cmd_frames::FrameOrigin {
+        let script = self.literal_body_location(script);
+        crate::cmd_frames::FrameOrigin {
+            folds: script.and_then(|script| script.folds),
+            ..place
+        }
+    }
+
+    /// Where the body of a definition made now is written.
+    pub(crate) fn definition_location(
+        &self,
+        body: &Value,
+    ) -> Option<crate::cmd_frames::FrameOrigin> {
+        let origin = self
+            .literal_body_location(body)
+            .map(crate::cmd_frames::FrameOrigin::of_definition)
+            .filter(|origin| origin.file.is_some() || origin.folds.is_some());
+        origin.or_else(|| self.folded_script(&body.to_str()))
+    }
+
     pub(crate) fn direct_source_frame_active(&self) -> bool {
         self.command_frame
             .as_ref()
@@ -12109,23 +12411,10 @@ impl Vm {
         body: &Value,
     ) -> Option<crate::cmd_frames::FrameOrigin> {
         let frame = self.command_frame.as_ref()?;
-        self.evaluates_words_directly(frame)
+        frame
+            .evaluates_words_directly()
             .then(|| frame.literal_argument(self.lexer_config(), 0, body))
             .flatten()
-    }
-
-    /// Whether the frame's current command is evaluated straight from a file.
-    /// Only such a command publishes the locations of its literal words.
-    fn evaluates_words_directly(&self, frame: &crate::cmd_frames::CommandFrame) -> bool {
-        if !frame.context.direct_source {
-            return false;
-        }
-        let eval_runs_directly = tcl_registry::release_compilation::evaluates_script_directly(
-            self.runtime_version,
-            "eval",
-            1,
-        );
-        !frame.in_compiled_body(eval_runs_directly)
     }
 
     /// Locate a script an active call received as a literal argument, however
@@ -12138,9 +12427,7 @@ impl Vm {
         std::iter::successors(self.command_frame.clone(), |frame| frame.physical_caller())
             .filter(|frame| frame.context.procedure_body)
             .find_map(|body| {
-                let caller = body
-                    .physical_caller()
-                    .filter(|caller| self.evaluates_words_directly(caller))?;
+                let caller = body.physical_caller()?;
                 let scope = body.context.scope?;
                 let argv = self.active_call_words(scope)?;
                 argv.iter()
@@ -12150,7 +12437,33 @@ impl Vm {
                     .find_map(|(from_end, _)| {
                         caller.literal_argument(self.lexer_config(), from_end, script)
                     })
+                    .and_then(|origin| {
+                        if caller.evaluates_words_directly() {
+                            Some(origin)
+                        } else {
+                            origin.folds.is_some().then(|| origin.relative())
+                        }
+                    })
             })
+    }
+
+    /// The origin of a script of no known place, which counts its own lines, if
+    /// it is the value of a literal word that folded some.
+    pub(crate) fn folded_script(&self, script: &str) -> Option<crate::cmd_frames::FrameOrigin> {
+        self.command_frame
+            .as_ref()
+            .and_then(|frame| frame.folded_word(self.lexer_config(), script))
+            .or_else(|| self.script_caches.folded.origin(script))
+    }
+
+    /// Keep the lines that `script`, a word of the command running now, folds
+    /// for a later evaluation of it.
+    pub(crate) fn keep_folded_lines(&mut self, script: &str) {
+        let origin = self.command_frame.as_ref();
+        let origin = origin.and_then(|frame| frame.folded_word(self.lexer_config(), script));
+        if let Some(folds) = origin.and_then(|origin| origin.folds) {
+            self.script_caches.folded.keep(&folds);
+        }
     }
 
     /// The words of the active call whose frame is `id`, also while an
@@ -12175,6 +12488,65 @@ impl Vm {
             return None;
         }
         self.literal_argument_location(args.len() - 1 - word, &args[word])
+            .or_else(|| self.folded_script(&args[word].to_str()))
+    }
+
+    /// Where the element `index` of the literal list that ends the command
+    /// running now is written. In no file, a command not compiled with the
+    /// script around it leaves the element to count its own lines, and none of
+    /// the element's folded lines count.
+    pub(crate) fn command_list_body_origin(
+        &self,
+        args: &[Value],
+        index: usize,
+        compiled: bool,
+    ) -> Option<crate::cmd_frames::FrameOrigin> {
+        let list = args.last()?;
+        let mut origin = self.command_body_origin(args, args.len() - 1, compiled);
+        if let Some(origin) = origin.as_mut().filter(|origin| origin.file.is_none()) {
+            if self.runs_command_directly() {
+                return Some(crate::cmd_frames::FrameOrigin::default());
+            }
+            if origin.in_procedure {
+                return None;
+            }
+            origin.folds = None;
+        }
+        origin?.list_element(&list.to_str(), index)
+    }
+
+    /// The lines before `args[word]` of the command running now, or before an
+    /// `element` of that list, in the script holding the command: 0 where the
+    /// word is no literal.
+    pub(crate) fn literal_line_base(
+        &self,
+        args: &[Value],
+        word: usize,
+        element: Option<usize>,
+    ) -> u32 {
+        let config = self.lexer_config();
+        let origin = self.command_frame.as_ref().and_then(|frame| {
+            let line = frame.literal_word_line(config, word + 1, args.len() + 1)?;
+            let origin = crate::cmd_frames::FrameOrigin {
+                line_base: line.saturating_sub(1),
+                ..Default::default()
+            };
+            match element {
+                Some(index) => origin.list_element(&args[word].to_str(), index),
+                None => Some(origin),
+            }
+        });
+        origin.map_or(0, |origin| origin.line_base)
+    }
+
+    /// Whether the command running now is evaluated straight from its script's
+    /// text.
+    fn runs_command_directly(&self) -> bool {
+        self.command_frame.as_ref().is_some_and(|frame| {
+            !frame.in_compiled_body()
+                && (self.runtime_version < tcl_dialect::TclVersion::V8_6
+                    || frame.physical_caller().is_none())
+        })
     }
 
     /// Where `info frame` places the script `args[word]` of the command
@@ -12196,7 +12568,7 @@ impl Vm {
                 let line =
                     frame.literal_word_line(self.lexer_config(), word + 1, args.len() + 1)?;
                 Some(ScriptFrame::Substitution {
-                    first_line: Some(frame.body_line(line)),
+                    place: Some(frame.nested_place(frame.body_line(line), &args[word].to_str())),
                     display_file: None,
                 })
             })
@@ -12219,9 +12591,12 @@ impl Vm {
         &self,
         from_end: usize,
         word: &Value,
+        body: &Value,
         evaluation: CommandEvaluation,
     ) -> crate::cmd_frames::ScriptFrame {
         self.literal_argument_location(from_end, word)
+            .map(|origin| self.located_by(origin, body))
+            .or_else(|| self.folded_script(&body.to_str()))
             .map_or(crate::cmd_frames::ScriptFrame::Eval, |origin| {
                 self.located_frame(origin, evaluation)
             })
@@ -12264,6 +12639,7 @@ impl Vm {
         };
         self.literal_body_location(body)
             .or_else(|| self.forwarded_literal_location(body))
+            .or_else(|| self.folded_script(&body.to_str()))
     }
 
     pub(crate) fn located_frame(
@@ -12271,7 +12647,11 @@ impl Vm {
         origin: crate::cmd_frames::FrameOrigin,
         evaluation: CommandEvaluation,
     ) -> crate::cmd_frames::ScriptFrame {
-        if evaluation == CommandEvaluation::Direct && self.direct_source_frame_active() {
+        if evaluation != CommandEvaluation::Direct {
+            crate::cmd_frames::ScriptFrame::Source(origin)
+        } else if origin.file.is_none() {
+            crate::cmd_frames::ScriptFrame::Source(origin.relative())
+        } else if self.direct_source_frame_active() {
             crate::cmd_frames::ScriptFrame::DirectSource(origin)
         } else {
             crate::cmd_frames::ScriptFrame::Source(origin)
@@ -14125,16 +14505,26 @@ impl Vm {
     /// This is deliberately not a write: Tcl keeps the cell unset, so `info
     /// exists` remains false until the caller actually stores a value.
     pub(crate) fn ensure_trace_variable(&mut self, name: &str) -> Result<(), Completion<Value>> {
+        self.ensure_trace_variable_as(name, name)
+    }
+
+    /// As [`Self::ensure_trace_variable`] for the variable `name`, which the
+    /// script wrote as `written`.
+    fn ensure_trace_variable_as(
+        &mut self,
+        written: &str,
+        name: &str,
+    ) -> Result<(), Completion<Value>> {
         if let Some((base, _)) = elem_ref(name) {
             let base = self.trace_qualify(base);
-            self.ensure_trace_namespace(name, &base)?;
+            self.ensure_trace_namespace(written, &base)?;
             self.ensure_array(&base)
-                .map_err(|_| err(format!("can't trace \"{name}\": variable isn't array")))?;
+                .map_err(|_| err(format!("can't trace \"{written}\": variable isn't array")))?;
             let _ = self.ensure_target_var_from(name, self.current_level());
             return Ok(());
         }
         let lookup = self.trace_qualify(name);
-        self.ensure_trace_namespace(name, &lookup)?;
+        self.ensure_trace_namespace(written, &lookup)?;
         let _ = self.ensure_base_var_from(&lookup, self.current_level());
         Ok(())
     }
@@ -14888,7 +15278,9 @@ impl Vm {
         // line N)` / `("while" body line N)` frames (C's `iPtr->errorLine`).
         if line != 0 {
             self.error_line = line;
-            self.error_line_logged = true;
+        }
+        if line != 0 || self.error_is_body_fault() {
+            self.error_line_source = ErrorLineSource::Command;
         }
         let started = self.error_info.is_some();
         let info = self.error_info.get_or_insert_with(|| msg.to_string());
@@ -14897,23 +15289,10 @@ impl Vm {
         } else {
             "while executing"
         };
-        // Truncate at a UTF-8 boundary near 150 bytes (C truncates at 150).
-        let (slice, overflow) = if cmd_text.len() > 150 {
-            let mut end = 150;
-            while end > 0 && !cmd_text.is_char_boundary(end) {
-                end -= 1;
-            }
-            (&cmd_text[..end], true)
-        } else {
-            (cmd_text, false)
-        };
         info.push_str("\n    ");
         info.push_str(verb);
         info.push_str("\n\"");
-        info.push_str(slice);
-        if overflow {
-            info.push_str("...");
-        }
+        info.push_str(&tcl_runtime_api::logged_command_text(cmd_text));
         info.push('"');
         self.error_logged = ErrorLogged::Yes;
     }
@@ -15096,7 +15475,7 @@ impl Vm {
     /// Whether a command of the current error set the error line, which
     /// otherwise is a previous error's.
     pub(crate) fn error_line_logged(&self) -> bool {
-        self.error_line_logged
+        self.error_line_source != ErrorLineSource::Previous
     }
 
     /// Set the innermost error line directly.
@@ -15182,16 +15561,23 @@ impl Vm {
             self.error_logged = ErrorLogged::No;
             if tail.line != 0 {
                 self.error_line = tail.line;
-                self.error_line_logged = true;
+                self.error_line_source = ErrorLineSource::Command;
             }
         } else if tail.command_text.is_empty() {
             self.seed_error_info(tail.message.clone());
         } else {
-            self.log_command_info_only(&tail.command_text, &tail.message, tail.line);
+            self.log_fatal_tail(&tail);
         }
         match tail.error_code {
             Some(code) => err_with_code(tail.message, &code),
             None => err(tail.message),
+        }
+    }
+
+    fn log_fatal_tail(&mut self, tail: &FatalTail) {
+        self.log_command_info_only(&tail.command_text, &tail.message, tail.line);
+        if self.runtime_version() >= tcl_dialect::TclVersion::V8_5 {
+            self.error_line_source = ErrorLineSource::BodyFault;
         }
     }
 
@@ -15207,10 +15593,17 @@ impl Vm {
         completion
     }
 
+    /// Whether the error that leaves a body is the body's own parse fault. From
+    /// 8.5 on a command compiles such a body into code that raises it, and the
+    /// command is logged as well.
+    pub(crate) fn error_is_body_fault(&self) -> bool {
+        self.error_line_source == ErrorLineSource::BodyFault
+    }
+
     pub(crate) fn seed_error_info(&mut self, info: String) {
         self.error_info = Some(info);
         self.error_logged = ErrorLogged::Yes;
-        self.error_line_logged = false;
+        self.error_line_source = ErrorLineSource::default();
     }
 
     /// Borrow the accumulated `errorInfo` without consuming the error episode.
@@ -15301,14 +15694,14 @@ impl Vm {
         self.error_info = None;
         self.error_logged = ErrorLogged::No;
         self.error_line = 1;
-        self.error_line_logged = false;
+        self.error_line_source = ErrorLineSource::default();
     }
 
     /// Take the accumulated `errorInfo` trace (if any) and reset it for the next
     /// error — used when `catch` reports an error.
     pub(crate) fn take_error_info(&mut self) -> Option<String> {
         self.error_logged = ErrorLogged::No;
-        self.error_line_logged = false;
+        self.error_line_source = ErrorLineSource::default();
         self.error_stack.mark_reset();
         self.error_info.take()
     }
@@ -15527,6 +15920,7 @@ impl Vm {
             .filter(|frame| {
                 self.runtime_version >= tcl_dialect::TclVersion::V8_6
                     && frame.runs_compiled_command()
+                    && !(self.runs_command_directly() && frame.last_word_folds(self.lexer_config()))
             })?
             .last_literal_line(self.lexer_config(), argc)
     }
@@ -15679,6 +16073,7 @@ impl Vm {
             source: src,
             namespace,
             evaluation,
+            procedures: ProcedureCompilation::AtFirstCall,
         };
         if plain {
             return self.compile_plain_cached_module(target, file);
@@ -15869,12 +16264,33 @@ impl Vm {
         }
     }
 
-    /// Decode a line of standard input; `None` when the system encoding
-    /// refuses it.
+    /// Let `stdin` read `source`. Without one it is always at its end.
+    pub fn set_input(&mut self, source: tcl_cmd_core::channel::source::InputSource) {
+        *self.standard_input.borrow_mut() = crate::cmd_chan::StandardInput::new(source);
+    }
+
+    /// The next line of a script on `stdin`, read as `gets stdin` reads it;
+    /// `None` at the end, or when the channel is closed or refuses the bytes.
     #[must_use]
-    pub fn decode_stdin(&self, bytes: &[u8]) -> Option<String> {
-        tcl_cmd_core::channel::decode_stdin(bytes, self.runtime_version(), self.system_encoding())
-            .map(|text| text.to_unicode().to_string())
+    pub fn read_script_line(&self) -> Option<String> {
+        crate::cmd_chan::script_line(self)
+    }
+
+    /// The value of a word of the command line, which C Tcl reads in the system
+    /// encoding with whatever bytes it has.
+    #[must_use]
+    pub fn argument(&self, word: &std::ffi::OsStr) -> Value {
+        #[cfg(unix)]
+        {
+            let bytes = std::os::unix::ffi::OsStrExt::as_bytes(word);
+            Value::text(tcl_cmd_core::channel::decode_argument(
+                bytes,
+                self.runtime_version(),
+                self.system_encoding(),
+            ))
+        }
+        #[cfg(not(unix))]
+        Value::string(word.to_string_lossy().into_owned())
     }
 
     pub(crate) fn eval_sourced_file(
@@ -15928,7 +16344,7 @@ impl Vm {
             .unwrap_or_else(|| Rc::from(path.as_bytes()));
         let origin = crate::cmd_frames::FrameOrigin {
             file: Some(physical_path),
-            line_base: 0,
+            ..crate::cmd_frames::FrameOrigin::default()
         };
         let location = if evaluation == CommandEvaluation::Direct {
             crate::cmd_frames::ScriptFrame::DirectSource(origin)
@@ -16002,7 +16418,7 @@ impl Vm {
                 evaluation,
                 role,
                 None,
-                crate::cmd_frames::ScriptFrame::Eval,
+                crate::cmd_frames::ScriptFrame::Uplevel(self.script_caches.folded.origin(src)),
             )
             .unwrap_or_else(crate::command::completion_from_tcl_error);
         if !direct && outermost {
@@ -16043,7 +16459,7 @@ impl Vm {
         src: &str,
         first_line: Option<u32>,
     ) -> Completion<Value> {
-        let location = self.word_substitution_location(first_line, None);
+        let location = self.word_substitution_location(src, first_line, None);
         let role = crate::exec::ActivationRole::Plain;
         let start = self.script_activation(src, CommandEvaluation::Compiled, role, None, location);
         self.defer_script(start, crate::exec::CommandExit::Substitution(first_line))
@@ -16051,6 +16467,7 @@ impl Vm {
 
     fn word_substitution_location(
         &self,
+        src: &str,
         first_line: Option<u32>,
         display_file: Option<Rc<[u8]>>,
     ) -> crate::cmd_frames::ScriptFrame {
@@ -16059,14 +16476,13 @@ impl Vm {
             .command_frame
             .as_ref()
             .and_then(|frame| frame.expression_line());
-        let first_line = first_line.map(|line| {
-            self.command_frame
-                .as_ref()
-                .map_or(line, |frame| frame.body_line(line))
+        let place = first_line.and_then(|line| {
+            let frame = self.command_frame.as_ref()?;
+            Some(frame.nested_place(frame.body_line(line), src))
         });
         expression_line.map_or(
             crate::cmd_frames::ScriptFrame::Substitution {
-                first_line,
+                place,
                 display_file,
             },
             crate::cmd_frames::ScriptFrame::Expression,
@@ -16080,7 +16496,7 @@ impl Vm {
         first_line: Option<u32>,
         display_file: Option<Rc<[u8]>>,
     ) -> Result<Completion<Value>, TclError> {
-        let location = self.word_substitution_location(first_line, display_file);
+        let location = self.word_substitution_location(src, first_line, display_file);
         self.eval_source_in_role(
             src,
             evaluation,
@@ -16135,12 +16551,28 @@ impl Vm {
         location: Option<crate::cmd_frames::FrameOrigin>,
         exit: crate::exec::CommandExit,
     ) -> Completion<Value> {
+        self.enter_compiled_script(src, evaluation, location, 0, exit)
+    }
+
+    /// [`Self::enter_script`] for a script whose lines the release counts from
+    /// the one holding it, `line_base` lines further up.
+    pub(crate) fn enter_compiled_script(
+        &mut self,
+        src: &str,
+        evaluation: CommandEvaluation,
+        location: Option<crate::cmd_frames::FrameOrigin>,
+        line_base: u32,
+        exit: crate::exec::CommandExit,
+    ) -> Completion<Value> {
         let location = location.map_or(
             crate::cmd_frames::ScriptFrame::Eval,
             crate::cmd_frames::ScriptFrame::Source,
         );
         let role = crate::exec::ActivationRole::Plain;
-        let start = self.script_activation(src, evaluation, role, None, location);
+        let mut start = self.script_activation(src, evaluation, role, None, location);
+        if let Ok(ScriptStart::Run(activation, _)) = &mut start {
+            activation.set_script_line_base(line_base);
+        }
         self.defer_script(start, exit)
     }
 
@@ -16192,6 +16624,12 @@ impl Vm {
         if let Some(completion) = self.poll_cancellation() {
             return Ok(ScriptStart::Done(completion));
         }
+        let profile = self.pin.profile;
+        self.script_caches.folded.note(src, profile, evaluation);
+        let location = match location {
+            crate::cmd_frames::ScriptFrame::Eval => self.folded_script(src).into(),
+            location => location,
+        };
         if let Some(file) = file
             && let Some(module) = self.restore_sourced_module(src, evaluation, file)
         {
@@ -16225,7 +16663,7 @@ impl Vm {
             if tail.compile_info.is_some() {
                 let _ = self.raise_fatal_tail(tail);
             } else if !tail.command_text.is_empty() {
-                self.log_command_info_only(&tail.command_text, &tail.message, tail.line);
+                self.log_fatal_tail(&tail);
             }
             return Err(TclError::new(message));
         }
@@ -16254,6 +16692,7 @@ impl Vm {
             source: src,
             namespace,
             evaluation,
+            procedures: ProcedureCompilation::AtFirstCall,
         };
         let module = self.compiler.as_ref()?.restore_file_for_profile(
             target,
@@ -16471,6 +16910,22 @@ impl Vm {
     ) -> Result<PreparedScript, TclError> {
         let namespace = self.current_ns().to_owned();
         self.prepare_script_commands_in_namespace_as(src, &namespace, evaluation)
+    }
+
+    /// [`Self::prepare_script_commands_as`] for a command that settles the
+    /// script's completion in an activation of its own: one with no command
+    /// before its parse error, or none at all, has an empty prefix.
+    pub(crate) fn prepare_activation_script(
+        &mut self,
+        src: &str,
+        evaluation: CommandEvaluation,
+    ) -> Result<(CompiledUnit, Option<FatalTail>), TclError> {
+        let prepared = self.prepare_script_commands_as(src, evaluation)?;
+        let prefix = match prepared.prefix {
+            Some(prefix) => prefix,
+            None => self.compile_script_cached_as("", evaluation)?,
+        };
+        Ok((prefix, prepared.fatal_tail))
     }
 
     /// [`Self::prepare_script_commands_as`] for a compiled script that will

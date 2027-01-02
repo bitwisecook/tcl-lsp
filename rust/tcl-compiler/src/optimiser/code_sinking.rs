@@ -58,7 +58,7 @@ use crate::compilation_unit::{CompilationUnit, FunctionUnit, FunctionUnitIdentit
 use crate::def_use::{UseKind, UseSite};
 use crate::depth_guard::MAX_EXPR_NODE_DEPTH;
 use crate::expr_ast::ExprNode;
-use crate::ir::{Script, Statement};
+use crate::ir::{Script, Statement, SwitchMode};
 use tcl_core_types::DiagCode;
 
 use super::helpers::expr_simplify::expr_has_command_subst;
@@ -284,7 +284,7 @@ fn consider_sink_at(
         return;
     }
     let decision = &stmts[i + 1];
-    if !is_decision(decision) {
+    if !is_decision(decision) || may_read_a_body_as_data(decision) {
         return;
     }
     if decision_condition_uses_var(decision, &var, names) {
@@ -681,7 +681,7 @@ fn find_deepest_targets<'a>(
 }
 
 /// Descend into a decision's branches for a deeper sink — but only when
-/// no condition reads the var's value or writes the var in a substitution
+/// each body is surely a script ([`may_read_a_body_as_data`]) and no condition reads the var's value or writes the var in a substitution
 /// (`if {[set x 9] > 5} …`, #3087), either of which would make sinking
 /// past it unsound. `None` when a branch writes the var before reading it;
 /// the caller then anchors at the decision itself.
@@ -692,7 +692,8 @@ fn try_deeper_sink<'a>(
     names: VarNames,
     registry: &tcl_registry::CommandRegistry,
 ) -> Option<Vec<SinkTarget<'a>>> {
-    if decision_condition_uses_var(stmt, var, names)
+    if may_read_a_body_as_data(stmt)
+        || decision_condition_uses_var(stmt, var, names)
         || decision_condition_substitution_touches_var(stmt, var, Some(registry))
     {
         return Some(Vec::new());
@@ -1026,6 +1027,35 @@ fn sinkable_assignment(stmt: &Statement) -> Option<(String, tcl_lexer::Span)> {
 
 fn is_decision(stmt: &Statement) -> bool {
     matches!(stmt, Statement::If { .. } | Statement::Switch { .. })
+}
+
+/// Whether the string of a `switch` could hold an option that makes one of the
+/// bodies something else, so that the body has to keep its text (#3744). In
+/// `switch $c abc {puts $m}` a `-glob` in `c` makes `abc` the string and the
+/// body a list of patterns and bodies. With more arms only `-matchvar` and
+/// `-indexvar` leave a valid call, and those need a `-regexp`: the second word
+/// after them, a body, is the string then.
+fn may_read_a_body_as_data(decision: &Statement) -> bool {
+    let Statement::Switch {
+        subject,
+        subject_braced: false,
+        raw_args,
+        patterns_braced: false,
+        mode,
+        ..
+    } = decision
+    else {
+        return false;
+    };
+    if !subject.starts_with(['$', '[', '\\', '-']) {
+        return false;
+    }
+    let Some(at) = raw_args.iter().position(|word| word == subject) else {
+        return true;
+    };
+    // registry-axis-ok: irreducible — reads the option words of the `switch` that lowering made this node of; until never
+    !raw_args[..at].iter().any(|word| word == "--")
+        && (raw_args.len() - at == 3 || *mode == SwitchMode::Regexp)
 }
 
 /// Whether a `[…]` in the decision's conditions, or its `switch` subject or

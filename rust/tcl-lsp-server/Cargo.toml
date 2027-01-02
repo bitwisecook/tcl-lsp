@@ -41,6 +41,7 @@ tcl-registry = { path = "../tcl-registry" }
 # into the per-profile cached registry (docs/design/registry/spec-packs.md).
 tcl-spectcl = { path = "../tcl-spectcl" }
 tcl-compiler = { path = "../tcl-compiler" }
+tcl-syntax = { path = "../tcl-syntax" }
 bigip-conf = { path = "../.deps/bigip-conf-rs/crates/bigip-conf", features = ["vex-export"] }
 # The view behind the linked-objects and cleanup commands.
 bigip-object = { path = "../.deps/bigip-conf-tree-rs/crates/bigip-object" }

@@ -206,7 +206,7 @@ fn switch_list_form(
     let pat_bytes: Vec<Vec<u8>> = (0..npairs)
         .map(|p| element_value(&list_str, &elems[p * 2]))
         .collect();
-    let loc = interp.literal_arg_loc(list_obj, compiled);
+    let list_origin = interp.list_origin(list_obj, compiled);
 
     // The list-form patterns are sub-strings of the literal (no `Tcl_Obj` of their
     // own), so mint temporary objects for the shared `select`, then free them — it
@@ -257,16 +257,10 @@ fn switch_list_form(
     // Source-track only a literal body in a located list (a body with backslash
     // collapse, or a dynamic list, reverts to body-relative — C sets such lines
     // to -1).
-    let code = match (&loc, body_elem.literal) {
-        (Some((file, bline)), true) => {
-            let line = bline + count_newlines(&list_str[..body_elem.start()]);
-            if compiled {
-                interp.eval_shared_located_body(&body, line)
-            } else {
-                interp.eval_located_body(file.clone(), line, &body)
-            }
-        }
-        _ => interp.eval_unlocated_body(&body),
+    let code = match list_origin.and_then(|list| list.list_element(&list_str, b * 2 + 1)) {
+        Some(origin) if compiled => interp.eval_shared_located_body(&body, origin.place),
+        Some(origin) => interp.eval_located_body(origin, &body),
+        None => interp.eval_unlocated_body(&body),
     };
     if code == Code::Error {
         arm_error_info(interp, &pat_bytes[matched], compiled);
@@ -279,6 +273,9 @@ fn switch_list_form(
 /// own `invoked from within` frame ([`tcl_cmd_core::switch::arm_frame_text`]).
 fn arm_error_info(interp: &mut Interp, pattern: &[u8], compiled: bool) {
     if compiled {
+        if interp.error_is_body_fault() {
+            interp.clear_error_logged();
+        }
         return;
     }
     let text = tcl_cmd_core::switch::arm_frame_text(pattern, interp.runtime_version());
@@ -356,11 +353,6 @@ fn element_value(src: &[u8], e: &Elem) -> Vec<u8> {
             tcl_syntax::backslash::runtime_escapes(),
         )
     }
-}
-
-/// Count the newlines in `s` (line delta between two offsets).
-fn count_newlines(s: &[u8]) -> u32 {
-    s.iter().filter(|&&b| b == b'\n').count() as u32
 }
 
 #[cfg(test)]

@@ -16,6 +16,14 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+// The Tcl procedures below are not under that licence. They are copied from
+// `library/{parray,readfile,writefile,foreachline}.tcl` of Tcl 8.4.20, 8.5.19
+// and 9.0.5, under the terms in `licences/tcl-8.4.20.terms`,
+// `licences/tcl-8.5.19.terms` and `licences/tcl-9.0.5.terms`:
+// Copyright (c) 1991-1993 The Regents of the University of California.
+// Copyright (c) 1994 Sun Microsystems, Inc.
+// Copyright (c) 2023 Donal K Fellows.
+
 //! The procedures of Tcl's script library that a runtime defines on their first
 //! call without a library on disk, spelled as the library spells them (`info
 //! body` shows it).

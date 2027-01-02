@@ -34,6 +34,8 @@ use crate::platform::bad_force_option;
 use crate::prefix::OptionTable;
 use crate::switch::wide_int;
 
+pub(crate) mod finder;
+
 /// The permission bits `file attributes -permissions` keeps (`0x00007FFF`).
 const MODE_BITS: u32 = 0o77777;
 
@@ -43,8 +45,42 @@ fn low_word(value: i64) -> u32 {
     u32::from_le_bytes([a, b, c, d])
 }
 
-const ATTRIBUTES: OptionTable<'static> =
-    OptionTable::abbreviating("option", &["-group", "-owner", "-permissions"]);
+const ATTRIBUTES: OptionTable<'static> = OptionTable::abbreviating(
+    "option",
+    if cfg!(windows) {
+        &[
+            "-archive",
+            "-hidden",
+            "-longname",
+            "-readonly",
+            "-shortname",
+            "-system",
+        ]
+    } else {
+        &["-group", "-owner", "-permissions"]
+    },
+);
+
+/// The bits of [`Filesystem::attribute_bits`].
+pub(crate) mod attribute {
+    pub(crate) const READONLY: u32 = 0x1;
+    pub(crate) const HIDDEN: u32 = 0x2;
+    pub(crate) const SYSTEM: u32 = 0x4;
+    pub(crate) const DIRECTORY: u32 = 0x10;
+    pub(crate) const ARCHIVE: u32 = 0x20;
+    pub(crate) const REPARSE_POINT: u32 = 0x400;
+
+    /// The bit that an option of `file attributes` shows.
+    pub(crate) fn of_option(option: &str) -> Option<u32> {
+        Some(match option {
+            "-archive" => ARCHIVE,
+            "-hidden" => HIDDEN,
+            "-readonly" => READONLY,
+            "-system" => SYSTEM,
+            _ => return None,
+        })
+    }
+}
 
 /// Which of a file's times `file atime` and `file mtime` mean.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -233,9 +269,9 @@ impl<'h> Files<'h> {
     pub fn link<W: AsRef<str>>(&self, words: &[W]) -> Result<String, CmdError> {
         let (hard, link, target) = match words {
             [link] => return self.read_link(link.as_ref(), "read link"),
-            [link, target] => (false, link.as_ref(), target.as_ref()),
+            [link, target] => (None, link.as_ref(), target.as_ref()),
             [kind, link, target] => (
-                self.link_is_hard(kind.as_ref())?,
+                Some(self.link_is_hard(kind.as_ref())?),
                 link.as_ref(),
                 target.as_ref(),
             ),
@@ -388,7 +424,7 @@ impl<'h> Files<'h> {
     }
 
     /// `file attributes name ?option? ?value? ?option value ...?` with the
-    /// options Unix has.
+    /// options of Unix, macOS or Windows.
     ///
     /// # Errors
     /// The release's arity, option, value or permission error.
@@ -401,27 +437,31 @@ impl<'h> Files<'h> {
             }));
         };
         let name = name.as_ref();
-        let option = |word: &W| {
+        let options = if self.release >= TclVersion::V8_5 && self.fs.finder().is_some() {
+            finder::ATTRIBUTES
+        } else {
             ATTRIBUTES
+        };
+        let option = |word: &W| {
+            options
                 .index_of_in(word.as_ref().as_bytes(), self.release)
-                .map(|index| ATTRIBUTES.names()[index])
+                .map(|index| options.names()[index])
         };
         match words {
             [] => {
-                let meta = self.metadata(name)?;
+                let value = self.attributes_of(name)?;
+                // An option that the file doesn't have is left out.
                 Ok(Attributes::All(
-                    ATTRIBUTES
+                    options
                         .names()
                         .iter()
-                        .map(|&option| (option, self.attribute(&meta, option)))
+                        .filter_map(|&option| Some((option, value(option).ok()?)))
                         .collect(),
                 ))
             }
             [word] => {
                 let option = option(word)?;
-                Ok(Attributes::One(
-                    self.attribute(&self.metadata(name)?, option),
-                ))
+                self.attributes_of(name)?(option).map(Attributes::One)
             }
             _ => {
                 for pair in words.chunks(2) {
@@ -462,13 +502,13 @@ impl<'h> Files<'h> {
         Ok("native")
     }
 
-    /// `file volumes`: the root directory.
+    /// `file volumes`: the root directory, or the drives as a list.
     ///
     /// # Errors
     /// Wrong arity.
-    pub fn volumes<W: AsRef<str>>(&self, words: &[W]) -> Result<&'static str, CmdError> {
+    pub fn volumes<W: AsRef<str>>(&self, words: &[W]) -> Result<String, CmdError> {
         if words.is_empty() {
-            Ok("/")
+            Ok(tcl_syntax::list::join_list(self.fs.volumes()))
         } else {
             Err(CmdError::wrong_args("file volumes"))
         }
@@ -488,6 +528,15 @@ impl<'h> Files<'h> {
         }
         let template = words.get(1).map_or("", AsRef::as_ref);
         let reading = PathReading::of_release(self.release);
+        let variable = words.first().map(AsRef::as_ref);
+        if matches!(reading, PathReading::Windows(_)) {
+            // Only the template's base counts (`TclpOpenTemporaryFile`).
+            let base = text(&path::tail(template.as_bytes(), reading)).into_owned();
+            let base = text(path::rootname(base.as_bytes(), reading));
+            let base = if base.is_empty() { "TCL" } else { &base };
+            let path = self.temporary(None, base, ".TMP", false)?;
+            return Ok((path, variable));
+        }
         let directory = template
             .contains('/')
             .then(|| text(&path::dirname(template.as_bytes(), reading)).into_owned());
@@ -496,10 +545,10 @@ impl<'h> Files<'h> {
         } else {
             text(&path::tail(template.as_bytes(), reading)).into_owned()
         };
-        let suffix = text(path::extension(tail.as_bytes())).into_owned();
+        let suffix = text(path::extension(tail.as_bytes(), reading)).into_owned();
         let base = &tail[..tail.len() - suffix.len()];
         let path = self.temporary(directory.as_deref(), base, &suffix, false)?;
-        Ok((path, words.first().map(AsRef::as_ref)))
+        Ok((path, variable))
     }
 
     /// `file tempdir ?template?`: the directory made.
@@ -512,9 +561,13 @@ impl<'h> Files<'h> {
         }
         let template = words.first().map_or("", AsRef::as_ref);
         let reading = PathReading::of_release(self.release);
-        let (directory, base) = if template.ends_with('/') {
+        let separators: &[char] = match reading {
+            PathReading::Windows(_) => &['/', '\\'],
+            _ => &['/'],
+        };
+        let (directory, base) = if template.ends_with(separators) {
             (Some(template.to_owned()), String::new())
-        } else if template.contains('/') {
+        } else if template.contains(separators) {
             (
                 Some(text(&path::dirname(template.as_bytes(), reading)).into_owned()),
                 text(&path::tail(template.as_bytes(), reading)).into_owned(),
@@ -634,7 +687,14 @@ impl<'h> Files<'h> {
             Err(error) => return Err(onto_target(&error)),
             Ok(_) if !force => return Err(onto_target(&HostError::AlreadyExists)),
             Ok(existing) => {
-                let same = if meta.ino != 0 && existing.ino != 0 {
+                let same = if cfg!(windows) {
+                    // A rename may change the letters' case, and a copy finds
+                    // the file in use.
+                    if transfer == Transfer::Copy && self.is_same_name(&from, &to) {
+                        return Err(onto_target(&HostError::Permission));
+                    }
+                    false
+                } else if meta.ino != 0 && existing.ino != 0 {
                     (meta.ino, meta.dev) == (existing.ino, existing.dev)
                 } else {
                     from == to
@@ -702,8 +762,23 @@ impl<'h> Files<'h> {
         Ok(())
     }
 
+    /// Whether two names lead to one file where case is no difference.
+    fn is_same_name(&self, one: &str, other: &str) -> bool {
+        let normal = |name: &str| {
+            path::normalize(name.as_bytes(), self.release, self.env, Some(self.fs))
+                .map(|name| text(&name).to_lowercase())
+                .ok()
+        };
+        normal(one) == normal(other)
+    }
+
     /// Whether `path` is the root directory, by that or another name.
     fn is_root(&self, path: &str, meta: &Metadata) -> bool {
+        let reading = PathReading::of_release(self.release);
+        if matches!(reading, PathReading::Windows(_)) {
+            return path::normalize(path.as_bytes(), self.release, self.env, Some(self.fs))
+                .is_ok_and(|path| path::split(&path, reading).len() == 1);
+        }
         path == "/"
             || meta.is_dir
                 && meta.ino != 0
@@ -790,15 +865,28 @@ impl<'h> Files<'h> {
 
     /// `TclpObjLink`: a relative symbolic link must reach its target from the
     /// directory it is in. 8.4 looks from the working directory, and makes
-    /// the link absolute.
+    /// the link absolute. Windows makes a hard link to a file and a symbolic
+    /// one to a directory, unless the script says which.
     fn make_link(
         &self,
         link: &str,
         target: &str,
-        hard: bool,
+        hard: Option<bool>,
     ) -> Result<Result<(), HostError>, CmdError> {
         let at = self.native(link)?;
         let to = self.native(target)?;
+        let hard = if cfg!(windows) {
+            let is_directory = self.fs.metadata(&to).is_ok_and(|meta| meta.is_dir);
+            if is_directory && hard == Some(true) {
+                return Ok(Err(HostError::IsADirectory));
+            }
+            if !is_directory && hard == Some(false) && self.release < TclVersion::V8_6 {
+                return Ok(Err(HostError::NotADirectory));
+            }
+            hard.unwrap_or(!is_directory)
+        } else {
+            hard.unwrap_or(false)
+        };
         if self.release < TclVersion::V8_5 {
             let absolute =
                 path::normalize(target.as_bytes(), self.release, self.env, Some(self.fs))?;
@@ -893,8 +981,55 @@ impl<'h> Files<'h> {
         fields
     }
 
-    fn attribute(&self, meta: &Metadata, option: &str) -> String {
+    /// The value of each option of `file attributes name`.
+    fn attributes_of(
+        &self,
+        name: &str,
+    ) -> Result<impl Fn(&str) -> Result<String, CmdError>, CmdError> {
+        let meta = self.metadata(name)?;
+        let bits = if cfg!(windows) {
+            self.attribute_bits(name)?
+        } else {
+            0
+        };
+        Ok(move |option: &str| {
+            if let Some(value) = self.finder_attribute(name, &meta, option)? {
+                return Ok(value);
+            }
+            Ok(match attribute::of_option(option) {
+                Some(bit) => u8::from(bits & bit != 0).to_string(),
+                None => self.attribute(name, &meta, option),
+            })
+        })
+    }
+
+    fn attribute_bits(&self, name: &str) -> Result<u32, CmdError> {
+        self.fs
+            .attribute_bits(&self.native(name)?)
+            .map_err(|error| self.posix(format!("could not read \"{name}\""), &error))
+    }
+
+    /// `-longname`, each element as its directory spells it. The host does
+    /// not tell the 8.3 name, so `-shortname` is the same, as on a volume
+    /// without such names.
+    fn name_on_disk(&self, name: &str) -> String {
+        let reading = PathReading::of_release(self.release);
+        let given = path::split(name.as_bytes(), reading);
+        let mut elements = given.clone();
+        for index in 0..given.len() {
+            let path = path::join(&given[..=index], reading);
+            if let Some(found) = self.fs.name_on_disk(&text(&path)) {
+                elements[index] = Cow::Owned(found.into_bytes());
+            } else if let Some(first) = elements[index].to_mut().first_mut() {
+                first.make_ascii_uppercase();
+            }
+        }
+        text(&path::join(&elements, reading)).into_owned()
+    }
+
+    fn attribute(&self, name: &str, meta: &Metadata, option: &str) -> String {
         match option {
+            "-longname" | "-shortname" => self.name_on_disk(name),
             "-group" => self.principal_name(Principal::Group, meta.gid),
             "-owner" => self.principal_name(Principal::User, meta.uid),
             _ => {
@@ -916,7 +1051,34 @@ impl<'h> Files<'h> {
             .unwrap_or_else(|| id.to_string())
     }
 
+    /// `SetWinFileAttributes`. The host can change no other than `-readonly`.
+    fn set_attribute_bit(&self, name: &str, bit: u32, value: &str) -> Result<(), CmdError> {
+        let present = self.attribute_bits(name)?;
+        let wanted = tcl_syntax::boolean::parse_boolean_strict(value).ok_or_else(|| {
+            CmdError::new(tcl_syntax::value::ValueError::NotBoolean(value.to_owned()).to_string())
+        })?;
+        let done = if (present & bit != 0) == wanted {
+            Ok(())
+        } else if bit == attribute::READONLY {
+            self.fs.set_read_only(&self.native(name)?, wanted)
+        } else {
+            Err(HostError::Unsupported)
+        };
+        done.map_err(|error| self.posix(format!("could not read \"{name}\""), &error))
+    }
+
     fn set_attribute(&self, name: &str, option: &str, value: &str) -> Result<(), CmdError> {
+        if self.set_finder_attribute(name, option, value)? {
+            return Ok(());
+        }
+        if let Some(bit) = attribute::of_option(option) {
+            return self.set_attribute_bit(name, bit, value);
+        }
+        if option.ends_with("name") {
+            return Err(CmdError::new(format!(
+                "cannot set attribute \"{option}\" for file \"{name}\": attribute is readonly"
+            )));
+        }
         let native = self.native(name)?;
         let failed = |noun: &str, error: &HostError| {
             self.posix(format!("could not set {noun} for file \"{name}\""), error)
@@ -998,7 +1160,12 @@ impl<'h> Files<'h> {
             None => self.temporary_root(),
         };
         let base = if base.is_empty() { "tcl" } else { base };
-        let prefix = format!("{}/{base}_", directory.trim_end_matches('/'));
+        let mark = if is_directory || !cfg!(windows) {
+            "_"
+        } else {
+            ""
+        };
+        let prefix = format!("{}/{base}{mark}", directory.trim_end_matches('/'));
         self.fs
             .create_temporary(&prefix, suffix, is_directory)
             .map_err(|error| {
@@ -1010,6 +1177,13 @@ impl<'h> Files<'h> {
     /// `DefaultTempDir`: `TMPDIR` where it is a directory that can be
     /// written, else `/tmp`.
     fn temporary_root(&self) -> String {
+        if cfg!(windows) {
+            // `GetTempPath`.
+            let found = ["TMP", "TEMP", "USERPROFILE"]
+                .into_iter()
+                .find_map(|name| self.env.get(name));
+            return found.map_or_else(|| "C:/Windows".to_owned(), |path| path.replace('\\', "/"));
+        }
         self.env
             .get("TMPDIR")
             .filter(|directory| {

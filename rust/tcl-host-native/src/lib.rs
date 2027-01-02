@@ -34,26 +34,43 @@
 //! (thread-unsafe), and this crate is `forbid(unsafe)`. A per-interp env view is
 //! the correct model anyway.
 
+use std::borrow::Cow;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::ffi::{OsStr, OsString};
+use std::fs::{File, OpenOptions};
 use std::io::Write;
 #[cfg(unix)]
 use std::os::unix::ffi::{OsStrExt as _, OsStringExt as _};
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
+use std::sync::{Mutex, PoisonError};
 #[cfg(windows)]
 use std::time::Duration;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+#[cfg(target_os = "macos")]
+mod finder;
 mod process;
+#[cfg(windows)]
+mod windows;
+#[cfg(any(windows, test))]
+mod windows_command;
+#[cfg(windows)]
+mod windows_keys;
 
+#[cfg(any(unix, windows))]
+use tcl_platform::Access;
 #[cfg(unix)]
-use tcl_platform::{Access, Principal};
+use tcl_platform::Principal;
 use tcl_platform::{
     Capabilities, Clock, Env, Filesystem, Host, HostError, Metadata, Process, StdIo, SystemEncoding,
 };
 
 use process::NativeProcess;
+
+/// The process's directory and the name a script entered it by.
+static CWD_NAME: Mutex<Option<(PathBuf, String)>> = Mutex::new(None);
 
 /// The native, std-backed host. Holds its capability objects so the `Host`
 /// accessors can hand out `&dyn` references.
@@ -72,6 +89,8 @@ impl NativeHost {
     #[must_use]
     pub fn new() -> Self {
         let env = NativeEnv::default();
+        #[cfg(windows)]
+        windows::set_home(&env);
         Self {
             clock: NativeClock,
             stdio: NativeStdIo,
@@ -125,11 +144,19 @@ impl Host for NativeHost {
     }
 
     fn system_encoding(&self) -> SystemEncoding {
+        if cfg!(windows) {
+            return SystemEncoding::Utf8;
+        }
         let locale = ["LC_ALL", "LC_CTYPE", "LANG"]
             .into_iter()
             .filter_map(|key| self.env.get(key))
             .find(|value| !value.is_empty());
         locale_system_encoding(locale.as_deref())
+    }
+
+    #[cfg(windows)]
+    fn code_page(&self) -> Option<u32> {
+        windows::code_page()
     }
 
     fn filesystem(&self) -> Option<&dyn Filesystem> {
@@ -138,6 +165,12 @@ impl Host for NativeHost {
 
     fn process(&self) -> Option<&dyn Process> {
         self.allow_process.then_some(&self.process as &dyn Process)
+    }
+
+    #[cfg(windows)]
+    fn registry(&self) -> Option<&dyn tcl_platform::Registry> {
+        self.allow_process
+            .then_some(&windows_keys::NativeRegistry as &dyn tcl_platform::Registry)
     }
 }
 
@@ -163,6 +196,30 @@ fn locale_system_encoding(locale: Option<&str>) -> SystemEncoding {
     SystemEncoding::Utf8
 }
 
+/// Let a write beyond the process's file size limit (`ulimit -f`) fail with
+/// `EFBIG`, where the system would otherwise end the process.
+///
+/// The setting is process-wide, so it is for a program to make as it starts,
+/// not for a library. It catches `SIGXFSZ`, and doesn't ignore it, because a
+/// caught signal has its default again in the programs this one runs.
+///
+/// # Errors
+/// The system refuses the handler.
+#[cfg(unix)]
+pub fn report_oversized_writes() -> std::io::Result<()> {
+    let caught = std::sync::Arc::default();
+    signal_hook::flag::register(signal_hook::consts::SIGXFSZ, caught).map(drop)
+}
+
+/// Other systems have no such signal.
+///
+/// # Errors
+/// None.
+#[cfg(not(unix))]
+pub fn report_oversized_writes() -> std::io::Result<()> {
+    Ok(())
+}
+
 /// Map a `std::io::Error` onto the host-neutral [`HostError`].
 /// The host failure a standard library error stands for.
 #[must_use]
@@ -170,6 +227,10 @@ pub fn map_io(e: &std::io::Error) -> HostError {
     use std::io::ErrorKind;
     if let Some(errno) = named_errno(e) {
         return HostError::Posix(errno);
+    }
+    #[cfg(windows)]
+    if let Some(error) = windows::converted(e) {
+        return error;
     }
     match e.kind() {
         ErrorKind::NotFound => HostError::NotFound,
@@ -203,6 +264,7 @@ fn named_errno(e: &std::io::Error) -> Option<&'static str> {
         Errno::EPIPE => "EPIPE",
         Errno::EPERM => "EPERM",
         Errno::EROFS => "EROFS",
+        Errno::ESPIPE => "ESPIPE",
         Errno::ETXTBSY => "ETXTBSY",
         Errno::EXDEV => "EXDEV",
         _ => return None,
@@ -216,6 +278,7 @@ fn named_errno(e: &std::io::Error) -> Option<&'static str> {
         ErrorKind::BrokenPipe => Some("EPIPE"),
         ErrorKind::CrossesDevices => Some("EXDEV"),
         ErrorKind::InvalidInput => Some("EINVAL"),
+        ErrorKind::NotSeekable => Some("ESPIPE"),
         ErrorKind::ReadOnlyFilesystem => Some("EROFS"),
         ErrorKind::StorageFull => Some("ENOSPC"),
         _ => None,
@@ -286,21 +349,42 @@ struct NativeEnv {
 }
 
 impl NativeEnv {
+    /// The one spelling of a variable's name that the overrides use.
+    #[cfg(not(windows))]
+    fn stored_name<'a>(&self, key: &'a OsStr) -> Cow<'a, OsStr> {
+        let _ = self;
+        Cow::Borrowed(key)
+    }
+
+    /// As the process or an earlier write spells it, which Windows finds
+    /// whatever its case, and a new name as it is given.
+    #[cfg(windows)]
+    fn stored_name<'a>(&self, key: &'a OsStr) -> Cow<'a, OsStr> {
+        std::env::vars_os()
+            .map(|(name, _)| listed_name(name))
+            .chain(self.overrides.borrow().keys().cloned())
+            .find(|name| name.eq_ignore_ascii_case(key))
+            .map_or(Cow::Borrowed(key), Cow::Owned)
+    }
+
     fn value(&self, key: &OsStr) -> Option<OsString> {
-        if let Some(value) = self.overrides.borrow().get(key) {
+        if let Some(value) = self.overrides.borrow().get(&*self.stored_name(key)) {
             return value.clone();
         }
         std::env::var_os(key)
     }
 
     fn replace(&self, key: &OsStr, value: Option<&OsStr>) {
+        let key = self.stored_name(key).into_owned();
         self.overrides
             .borrow_mut()
-            .insert(key.to_owned(), value.map(OsStr::to_owned));
+            .insert(key, value.map(OsStr::to_owned));
     }
 
     fn entries(&self) -> HashMap<OsString, OsString> {
-        let mut entries: HashMap<OsString, OsString> = std::env::vars_os().collect();
+        let mut entries: HashMap<OsString, OsString> = std::env::vars_os()
+            .map(|(key, value)| (listed_name(key), value))
+            .collect();
         for (key, value) in self.overrides.borrow().iter() {
             match value {
                 Some(value) => entries.insert(key.clone(), value.clone()),
@@ -309,6 +393,21 @@ impl NativeEnv {
         }
         entries
     }
+}
+
+/// The name `env` gives a variable of the process.
+#[cfg(not(windows))]
+const fn listed_name(key: OsString) -> OsString {
+    key
+}
+
+/// `TclSetupEnv`: these two are always in capitals.
+#[cfg(windows)]
+fn listed_name(key: OsString) -> OsString {
+    ["PATH", "COMSPEC"]
+        .into_iter()
+        .find(|name| key.eq_ignore_ascii_case(name))
+        .map_or(key, OsString::from)
 }
 
 #[cfg(unix)]
@@ -360,19 +459,45 @@ impl Env for NativeEnv {
     }
 
     fn cwd(&self) -> Result<String, HostError> {
-        std::env::current_dir()
-            .map(|p| p.to_string_lossy().into_owned())
-            .map_err(|e| map_io(&e))
+        let current = std::env::current_dir().map_err(|e| map_io(&e))?;
+        let named = CWD_NAME.lock().unwrap_or_else(PoisonError::into_inner);
+        Ok(match &*named {
+            Some((directory, name)) if *directory == current => name.clone(),
+            _ => shown(&current),
+        })
     }
 
     fn chdir(&self, path: &str) -> Result<(), HostError> {
-        std::env::set_current_dir(path).map_err(|e| map_io(&e))
+        std::env::set_current_dir(native_path(path)).map_err(|e| map_io(&e))?;
+        *CWD_NAME.lock().unwrap_or_else(PoisonError::into_inner) = None;
+        Ok(())
+    }
+
+    fn chdir_as(&self, path: &str, name: &str) -> Result<(), HostError> {
+        let before = std::env::current_dir().ok();
+        std::env::set_current_dir(native_path(path)).map_err(|e| map_io(&e))?;
+        let current = std::env::current_dir().ok();
+        if current != before {
+            *CWD_NAME.lock().unwrap_or_else(PoisonError::into_inner) =
+                current.map(|current| (current, name.to_owned()));
+        }
+        Ok(())
     }
 
     fn current_exe(&self) -> Option<String> {
-        std::env::current_exe()
-            .ok()
-            .map(|p| p.to_string_lossy().into_owned())
+        std::env::current_exe().ok().map(|p| shown(&p))
+    }
+
+    #[cfg(windows)]
+    fn os_version(&self) -> Option<String> {
+        let version = windows_version::OsVersion::current();
+        Some(format!("{}.{}", version.major, version.minor))
+    }
+
+    #[cfg(unix)]
+    fn os_version(&self) -> Option<String> {
+        let name = nix::sys::utsname::uname().ok()?;
+        Some(name.release().to_string_lossy().into_owned())
     }
 
     fn process_id(&self) -> Option<u32> {
@@ -383,6 +508,17 @@ impl Env for NativeEnv {
     fn host_name(&self) -> Option<String> {
         let name = nix::unistd::gethostname().ok()?;
         Some(name.to_string_lossy().into_owned())
+    }
+
+    /// `InitializeHostName`: in small letters.
+    #[cfg(windows)]
+    fn host_name(&self) -> Option<String> {
+        Some(self.get("COMPUTERNAME")?.to_lowercase())
+    }
+
+    #[cfg(windows)]
+    fn user_name(&self) -> Option<String> {
+        self.get("USERNAME")
     }
 
     /// The real user's name (`getpwuid(getuid())`).
@@ -425,6 +561,41 @@ impl Env for NativeEnv {
     }
 }
 
+/// On a system that ignores case: the last element of `path` as its directory lists it.
+#[cfg(any(windows, target_os = "macos"))]
+fn name_on_disk(path: &Path) -> Option<String> {
+    let Some(std::path::Component::Normal(given)) = path.components().next_back() else {
+        return None;
+    };
+    let text = |name: &OsStr| name.to_string_lossy().into_owned();
+    let meta = std::fs::symlink_metadata(path).ok()?;
+    if !meta.is_symlink()
+        && let Ok(full) = std::fs::canonicalize(path)
+    {
+        return full.file_name().map(text);
+    }
+    let directory = match path.parent() {
+        Some(parent) if parent.as_os_str().is_empty() => Path::new("."),
+        Some(parent) => parent,
+        None => return None,
+    };
+    let given = text(given);
+    let wanted = given.to_lowercase();
+    let names = std::fs::read_dir(directory)
+        .ok()?
+        .filter_map(|entry| Some(text(&entry.ok()?.file_name())));
+    let mut found = None;
+    for name in names {
+        if name == given {
+            return Some(name);
+        }
+        if name.to_lowercase() == wanted {
+            found = Some(name);
+        }
+    }
+    found
+}
+
 #[cfg(unix)]
 fn user_home(user: &str) -> Option<String> {
     if user.is_empty() {
@@ -434,9 +605,56 @@ fn user_home(user: &str) -> Option<String> {
     Some(entry.dir.to_string_lossy().into_owned())
 }
 
-#[cfg(not(unix))]
+#[cfg(windows)]
+fn user_home(user: &str) -> Option<String> {
+    windows::user_home(user)
+}
+
+#[cfg(not(any(unix, windows)))]
 fn user_home(_user: &str) -> Option<String> {
     None
+}
+
+/// `path` for the standard library: on Windows with `\`, which a name that
+/// starts `\\?\` needs (`TclNativeCreateNativeRep`).
+#[must_use]
+pub fn native_path(path: &str) -> Cow<'_, Path> {
+    if cfg!(windows) && path.contains('/') {
+        return Cow::Owned(path.replace('/', "\\").into());
+    }
+    Cow::Borrowed(Path::new(path))
+}
+
+/// Open the file that Tcl calls `path`.
+///
+/// # Errors
+/// As [`OpenOptions::open`].
+pub fn open_file(options: &OpenOptions, path: &str) -> std::io::Result<File> {
+    let path = native_path(path);
+    let opened = options.open(&path);
+    #[cfg(windows)]
+    if opened.is_err() && windows::is_device(&path) {
+        // There is nothing to create or to cut off.
+        return options.clone().create(false).truncate(false).open(&path);
+    }
+    opened
+}
+
+/// `path` as Tcl writes it: on Windows with `/`, and without the `\\?\` of a
+/// long name (`TclpGetCwd`, `tclWinProcessPath`).
+fn shown(path: &Path) -> String {
+    let text = path.to_string_lossy();
+    if !cfg!(windows) {
+        return text.into_owned();
+    }
+    let text = text.replace('\\', "/");
+    match text.strip_prefix("//?/") {
+        Some(rest) => match rest.strip_prefix("UNC/") {
+            Some(share) => format!("//{share}"),
+            None => rest.to_owned(),
+        },
+        None => text,
+    }
 }
 
 struct NativeFs;
@@ -446,31 +664,36 @@ impl Filesystem for NativeFs {
         cfg!(target_os = "macos")
     }
 
+    #[cfg(target_os = "macos")]
+    fn finder(&self) -> Option<&dyn tcl_platform::FinderFiles> {
+        Some(&finder::Finder)
+    }
+
     fn exists(&self, path: &str) -> bool {
-        std::path::Path::new(path).exists()
+        self.metadata(path).is_ok()
     }
 
     fn metadata(&self, path: &str) -> Result<Metadata, HostError> {
-        let m = std::fs::metadata(path).map_err(|e| map_io(&e))?;
-        Ok(meta_from(&m))
+        let path = native_path(path);
+        described(&path, std::fs::metadata(&path))
     }
 
     fn symlink_metadata(&self, path: &str) -> Result<Metadata, HostError> {
-        let m = std::fs::symlink_metadata(path).map_err(|e| map_io(&e))?;
-        Ok(meta_from(&m))
+        let path = native_path(path);
+        described(&path, std::fs::symlink_metadata(&path))
     }
 
     fn read(&self, path: &str) -> Result<Vec<u8>, HostError> {
-        std::fs::read(path).map_err(|e| map_io(&e))
+        std::fs::read(native_path(path)).map_err(|e| map_io(&e))
     }
 
     fn write(&self, path: &str, data: &[u8]) -> Result<(), HostError> {
-        std::fs::write(path, data).map_err(|e| map_io(&e))
+        std::fs::write(native_path(path), data).map_err(|e| map_io(&e))
     }
 
     fn read_dir(&self, path: &str) -> Result<Vec<String>, HostError> {
         let mut names = Vec::new();
-        for entry in std::fs::read_dir(path).map_err(|e| map_io(&e))? {
+        for entry in std::fs::read_dir(native_path(path)).map_err(|e| map_io(&e))? {
             let entry = entry.map_err(|e| map_io(&e))?;
             names.push(entry.file_name().to_string_lossy().into_owned());
         }
@@ -478,23 +701,35 @@ impl Filesystem for NativeFs {
     }
 
     fn create_dir_all(&self, path: &str) -> Result<(), HostError> {
-        std::fs::create_dir_all(path).map_err(|e| map_io(&e))
+        std::fs::create_dir_all(native_path(path)).map_err(|e| map_io(&e))
     }
 
     fn create_dir(&self, path: &str) -> Result<(), HostError> {
-        std::fs::create_dir(path).map_err(|e| map_io(&e))
+        std::fs::create_dir(native_path(path)).map_err(|e| map_io(&e))
     }
 
     fn remove(&self, path: &str, recursive: bool) -> Result<(), HostError> {
-        let meta = std::fs::symlink_metadata(path).map_err(|e| map_io(&e))?;
+        let meta = std::fs::symlink_metadata(native_path(path)).map_err(|e| map_io(&e))?;
+        #[cfg(windows)]
+        if windows::is_link_to_directory(&meta) {
+            return std::fs::remove_dir(native_path(path)).map_err(|e| map_io(&e));
+        }
         if meta.is_dir() {
             if recursive {
-                std::fs::remove_dir_all(path)
+                // On Windows a read-only file would stop `remove_dir_all`.
+                if cfg!(windows) {
+                    for name in self.read_dir(path)? {
+                        self.remove(&format!("{path}/{name}"), true)?;
+                    }
+                    std::fs::remove_dir(native_path(path))
+                } else {
+                    std::fs::remove_dir_all(native_path(path))
+                }
             } else {
-                std::fs::remove_dir(path)
+                std::fs::remove_dir(native_path(path))
             }
         } else {
-            although_read_only(path, || std::fs::remove_file(path))
+            although_read_only(path, || std::fs::remove_file(native_path(path)))
         }
         .map_err(|e| map_io(&e))
     }
@@ -510,8 +745,64 @@ impl Filesystem for NativeFs {
         nix::unistd::access(path, flags).is_ok()
     }
 
+    #[cfg(windows)]
+    fn accessible(&self, path: &str, access: Access) -> bool {
+        windows::accessible(&native_path(path), access)
+    }
+
+    #[cfg(any(windows, target_os = "macos"))]
+    fn name_on_disk(&self, path: &str) -> Option<String> {
+        name_on_disk(&native_path(path))
+    }
+
+    #[cfg(unix)]
+    fn follows_links(&self) -> bool {
+        true
+    }
+
+    #[cfg(unix)]
+    fn real_path(&self, path: &str) -> Option<String> {
+        let path = std::fs::canonicalize(native_path(path)).ok()?;
+        Some(shown(&path))
+    }
+
+    #[cfg(windows)]
+    fn drive_directory(&self, letter: char) -> Option<String> {
+        let directory = std::path::absolute(format!("{letter}:")).ok()?;
+        Some(shown(&directory))
+    }
+
+    #[cfg(windows)]
+    fn volumes(&self) -> Vec<String> {
+        windows::volumes()
+    }
+
+    #[cfg(windows)]
+    fn attribute_bits(&self, path: &str) -> Result<u32, HostError> {
+        use std::os::windows::fs::MetadataExt;
+        std::fs::symlink_metadata(native_path(path))
+            .map(|meta| meta.file_attributes())
+            .map_err(|e| map_io(&e))
+    }
+
+    #[cfg(windows)]
+    fn set_read_only(&self, path: &str, read_only: bool) -> Result<(), HostError> {
+        let path = native_path(path);
+        std::fs::metadata(&path)
+            .and_then(|meta| {
+                let mut permissions = meta.permissions();
+                permissions.set_readonly(read_only);
+                std::fs::set_permissions(&path, permissions)
+            })
+            .map_err(|e| map_io(&e))
+    }
+
     fn rename(&self, source: &str, target: &str) -> Result<(), HostError> {
-        although_read_only(target, || std::fs::rename(source, target)).map_err(|e| map_io(&e))
+        although_read_only(target, || {
+            std::fs::rename(native_path(source), native_path(target))
+        })
+        .map_err(|e| map_io(&e))
+        .or_else(|error| renamed_otherwise(&native_path(source), &native_path(target), error))
     }
 
     fn copy(&self, source: &str, target: &str) -> Result<(), HostError> {
@@ -541,7 +832,7 @@ impl Filesystem for NativeFs {
                     .map_err(|errno| map_io(&errno.into()));
             }
         }
-        std::fs::copy(source, target)
+        std::fs::copy(native_path(source), native_path(target))
             .map(|_| ())
             .map_err(|e| map_io(&e))
     }
@@ -559,13 +850,13 @@ impl Filesystem for NativeFs {
                 let mut builder = std::fs::DirBuilder::new();
                 #[cfg(unix)]
                 std::os::unix::fs::DirBuilderExt::mode(&mut builder, 0o700);
-                builder.create(&path)
+                builder.create(native_path(&path))
             } else {
-                let mut options = std::fs::OpenOptions::new();
+                let mut options = OpenOptions::new();
                 options.write(true).create_new(true);
                 #[cfg(unix)]
                 std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
-                options.open(&path).map(|_| ())
+                options.open(native_path(&path)).map(|_| ())
             };
             match made {
                 Ok(()) => return Ok(path),
@@ -592,17 +883,19 @@ impl Filesystem for NativeFs {
     }
 
     fn readlink(&self, path: &str) -> Result<String, HostError> {
-        std::fs::read_link(path)
-            .map(|p| p.to_string_lossy().into_owned())
-            .map_err(|e| map_io(&e))
+        std::fs::read_link(native_path(path))
+            .map(|p| shown(&p))
+            .map_err(|e| {
+                const NOT_A_REPARSE_POINT: i32 = 4390;
+                if cfg!(windows) && e.raw_os_error() == Some(NOT_A_REPARSE_POINT) {
+                    return HostError::NotADirectory;
+                }
+                map_io(&e)
+            })
     }
 
     fn link(&self, link: &str, target: &str, hard: bool) -> Result<(), HostError> {
-        create_link(
-            std::path::Path::new(link),
-            std::path::Path::new(target),
-            hard,
-        )
+        create_link(&native_path(link), &native_path(target), hard)
     }
 
     /// Through the path, since a file its owner cannot read has times to set
@@ -628,14 +921,26 @@ impl Filesystem for NativeFs {
         let times = std::fs::FileTimes::new()
             .set_accessed(epoch_time(atime_secs))
             .set_modified(epoch_time(mtime_secs));
-        std::fs::OpenOptions::new()
+        OpenOptions::new()
             .access_mode(FILE_WRITE_ATTRIBUTES)
             .custom_flags(FILE_FLAG_BACKUP_SEMANTICS)
-            .open(path)
+            .open(native_path(path))
             .and_then(|file| file.set_times(times))
             .map_err(|e| map_io(&e))
     }
 }
+
+#[cfg(not(windows))]
+const fn renamed_otherwise(
+    _source: &Path,
+    _target: &Path,
+    error: HostError,
+) -> Result<(), HostError> {
+    Err(error)
+}
+
+#[cfg(windows)]
+use windows::renamed_otherwise;
 
 /// Replace or delete the file `path` through `action`, which a file's own mode
 /// does not prevent on Unix.
@@ -655,7 +960,8 @@ fn although_read_only(
     path: &str,
     action: impl FnOnce() -> std::io::Result<()>,
 ) -> std::io::Result<()> {
-    let permissions = match std::fs::symlink_metadata(path) {
+    let path = native_path(path);
+    let permissions = match std::fs::symlink_metadata(&path) {
         Ok(meta) if meta.is_file() && meta.permissions().readonly() => meta.permissions(),
         _ => return action(),
     };
@@ -665,9 +971,9 @@ fn although_read_only(
         reason = "clears a single attribute on Windows"
     )]
     writable.set_readonly(false);
-    std::fs::set_permissions(path, writable)?;
+    std::fs::set_permissions(&path, writable)?;
     action().inspect_err(|_| {
-        let _ = std::fs::set_permissions(path, permissions);
+        let _ = std::fs::set_permissions(&path, permissions);
     })
 }
 
@@ -721,6 +1027,45 @@ fn create_link(
             Err(HostError::Unsupported)
         }
     }
+}
+
+#[cfg(not(windows))]
+fn described(
+    _path: &Path,
+    found: std::io::Result<std::fs::Metadata>,
+) -> Result<Metadata, HostError> {
+    found.map(|meta| meta_from(&meta)).map_err(|e| map_io(&e))
+}
+
+/// `NativeStat`: with the mode and device number that C makes up.
+#[cfg(windows)]
+fn described(
+    path: &Path,
+    found: std::io::Result<std::fs::Metadata>,
+) -> Result<Metadata, HostError> {
+    let meta = match found {
+        Ok(meta) => meta,
+        Err(_) if windows::is_device(path) => return Ok(windows::device_metadata()),
+        Err(error) => return Err(map_io(&error)),
+    };
+    let mode = windows::mode(path, &meta);
+    let dev = windows::drive_number(path);
+    Ok(Metadata {
+        mode,
+        executable: mode & 0o111 != 0,
+        dev,
+        rdev: dev,
+        ctime_secs: meta.created().map_or(0, epoch_seconds),
+        ..meta_from(&meta)
+    })
+}
+
+#[cfg(not(unix))]
+fn epoch_seconds(time: SystemTime) -> i64 {
+    time.duration_since(UNIX_EPOCH)
+        .ok()
+        .and_then(|since| i64::try_from(since.as_secs()).ok())
+        .unwrap_or(0)
 }
 
 /// Project a `std::fs::Metadata` onto the portable [`Metadata`]. `is_symlink`
@@ -784,12 +1129,7 @@ fn meta_from(m: &std::fs::Metadata) -> Metadata {
         mtime_secs,
         ctime_secs,
     ) = {
-        let seconds = |time: std::io::Result<SystemTime>| {
-            time.ok()
-                .and_then(|time| time.duration_since(UNIX_EPOCH).ok())
-                .and_then(|since| i64::try_from(since.as_secs()).ok())
-                .unwrap_or(0)
-        };
+        let seconds = |time: std::io::Result<SystemTime>| time.map_or(0, epoch_seconds);
         (
             0,
             0,
@@ -829,8 +1169,10 @@ fn meta_from(m: &std::fs::Metadata) -> Metadata {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(unix)]
     use tcl_platform::{ErrorStream, Pipeline, PipelineCommand};
 
+    #[cfg(unix)]
     fn command(words: &[&str]) -> Pipeline {
         Pipeline {
             commands: vec![PipelineCommand {

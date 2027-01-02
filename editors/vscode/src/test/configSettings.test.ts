@@ -488,6 +488,11 @@ suite("Configuration Settings", () => {
     ["blankLinesBetweenBlocks", 1],
     ["maxConsecutiveBlankLines", 2],
     ["docstringDecorationWidth", 70],
+    ["alignmentMinRows", 2],
+    ["alignmentMajority", 50],
+    ["alignmentMaxGap", 4],
+    ["alignmentMaxWiden", 20],
+    ["alignmentNumberRows", 4],
   ];
 
   for (const [key, defaultValue] of formattingIntKeys) {
@@ -533,6 +538,14 @@ suite("Configuration Settings", () => {
 
   test("formatting.docstringStyle defaults to none", () => {
     assert.strictEqual(cfg().get<string>("formatting.docstringStyle"), "none");
+  });
+
+  test("formatting.alignment defaults to collapse", () => {
+    assert.strictEqual(cfg().get<string>("formatting.alignment"), "collapse");
+  });
+
+  test("formatting.alignmentNumbers defaults to auto", () => {
+    assert.strictEqual(cfg().get<string>("formatting.alignmentNumbers"), "auto");
   });
 
   test("formatting.docstringTagStyle defaults to doxygen", () => {

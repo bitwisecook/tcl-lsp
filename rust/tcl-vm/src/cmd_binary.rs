@@ -161,7 +161,7 @@ fn binary_format(rest: &[Value]) -> Completion<Value> {
     let mut held = |arg: usize, element: Option<usize>| match element {
         None => held_of(&args[arg]),
         Some(index) => args[arg]
-            .list_items_rep()
+            .existing_list()
             .and_then(|items| items.get(index).map(held_of))
             .unwrap_or_default(),
     };

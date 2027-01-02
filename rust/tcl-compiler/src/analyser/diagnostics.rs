@@ -90,6 +90,7 @@ pub(super) use super::{class_hierarchy, confusables_table, dispatch, state, type
 pub(in crate::analyser) use dataflow::NamespaceVariables;
 #[cfg(test)]
 pub(in crate::analyser::diagnostics) use dataflow::{body_references_param, find_ipv6_candidates};
+pub(in crate::analyser) use dataflow::{destroys_variable, spellings_of, variables_read_first};
 #[cfg(test)]
 pub(in crate::analyser::diagnostics) use helpers::find_dotted_quads;
 #[cfg(test)]
@@ -111,19 +112,23 @@ pub(in crate::analyser) use usage::{BodyPosition, W110Anchor};
 mod const_dispatch;
 mod dataflow;
 mod delivered;
+mod destroyed_object;
 pub(in crate::analyser) mod helpers;
 mod interp_existence;
 mod irules_advisory;
 mod oo_load;
 mod oo_next_chain;
 mod path_normalization;
+mod prefix_operand;
 mod proven;
 mod regex;
 mod security;
 mod unresolved;
+mod unset_members;
 mod usage;
 mod validity;
 mod var_command;
+pub(in crate::analyser) use var_command::ComputedDefinition;
 pub(in crate::analyser) mod version_gate;
 pub(in crate::analyser) mod widget_command;
 pub(crate) use widget_command::is_universal_widget_method;
@@ -1105,6 +1110,8 @@ impl Analyser {
             in_procedure: ir_proc.is_some(),
             unread_arguments: &unread_arguments,
             command_mutations: module.map(ModuleProcedures::command_mutations),
+            joint_paths: std::cell::OnceCell::new(),
+            running_bodies: std::cell::OnceCell::new(),
         };
         check(self, &read_frame)
     }
@@ -1294,6 +1301,8 @@ mod oo_property_tests;
 mod oo_receiver_frame_tests;
 #[cfg(test)]
 mod oo_refusal_tests;
+#[cfg(test)]
+mod oo_unseen_definition_tests;
 #[cfg(test)]
 mod oo_w307_tests;
 #[cfg(test)]

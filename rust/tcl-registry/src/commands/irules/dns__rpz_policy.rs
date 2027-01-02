@@ -22,6 +22,8 @@ use tcl_dialect::model::SpecSurface;
 pub const fn spec() -> CommandSpec {
     CommandSpec {
         name: "DNS::rpz_policy",
+        // NEVER_NUMERIC: empty, `NXDOMAIN` or `WG <name>`.
+        traits: Traits::NEVER_NUMERIC,
         surface: Some(SpecSurface::IRULES),
         arity: Arity::at_least(0),
         hover: Some(HoverSnippet {

@@ -35,6 +35,7 @@ use crate::encoding::{EncodeState, Encoding, encode_point};
 use crate::prefix::OptionTable;
 
 pub mod input;
+pub mod source;
 
 /// Tcl's structured POSIX identity for a channel conversion failure.
 pub const EILSEQ_ERROR_CODE: &str =
@@ -214,6 +215,13 @@ pub fn decode_stdin(bytes: &[u8], version: TclVersion, system: Encoding) -> Opti
     let profile = default_profile(version);
     let converted = crate::encoding::convert_text_from(bytes, system, version, profile);
     converted.failure.is_none().then_some(converted.value)
+}
+
+/// Decode a word of the command line, which every release reads in the system
+/// encoding, keeping the bytes the encoding has no character for.
+#[must_use]
+pub fn decode_argument(bytes: &[u8], version: TclVersion, system: Encoding) -> TclText {
+    crate::encoding::convert_text_from(bytes, system, version, EncodingProfile::Tcl8).value
 }
 
 /// The profile a file channel starts with.
@@ -550,7 +558,7 @@ impl ChannelConfig {
             default_profile(version)
         };
         Self {
-            encoding: ChannelEncoding::Named(system.into()),
+            encoding: ChannelEncoding::Named(console_encoding(name).unwrap_or(system.into())),
             profile,
             direction: if name == "stdin" {
                 ChannelDirection::Input
@@ -563,7 +571,7 @@ impl ChannelConfig {
             } else {
                 platform_translation()
             },
-            input_end: None,
+            input_end: platform_end(version),
             output_end: None,
             blocking: true,
             buffering: if name == "stderr" {
@@ -590,7 +598,7 @@ impl ChannelConfig {
             direction,
             input_translation: OutputTranslation::Auto,
             translation: platform_translation(),
-            input_end: None,
+            input_end: platform_end(version),
             output_end: None,
             blocking: true,
             buffering: Buffering::Full,
@@ -1291,6 +1299,25 @@ fn bad_translation() -> CmdError {
     CmdError::new(
         "bad value for -translation: must be one of auto, binary, cr, lf, crlf, or platform",
     )
+}
+
+/// The character that ends a file on Windows, before 9.0.
+fn platform_end(version: TclVersion) -> Option<u8> {
+    const CONTROL_Z: u8 = 0x1A;
+    (cfg!(windows) && version < TclVersion::V9_0).then_some(CONTROL_Z)
+}
+
+/// What a standard handle uses on a Windows console, which takes characters
+/// whatever the system encoding is; the standard library gives them as UTF-8.
+fn console_encoding(name: &str) -> Option<Encoding> {
+    use std::io::IsTerminal as _;
+    let on_console = cfg!(windows)
+        && match name {
+            "stdin" => std::io::stdin().is_terminal(),
+            "stdout" => std::io::stdout().is_terminal(),
+            _ => std::io::stderr().is_terminal(),
+        };
+    on_console.then_some(Encoding::UTF8)
 }
 
 const fn platform_translation() -> OutputTranslation {

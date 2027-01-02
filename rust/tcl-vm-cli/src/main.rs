@@ -43,13 +43,14 @@
 //! recursion surfaces as a catchable Tcl error rather than a native stack
 //! overflow.
 
+use std::ffi::{OsStr, OsString};
 use std::io::{IsTerminal, Write};
 use std::sync::{Arc, Mutex};
 
 use tcl_compiler::compile_service::BytecodeCompileService;
 use tcl_dialect::TclVersion;
 use tcl_lexer::script_is_complete_in;
-use tcl_vm::{CompileService, Value, Vm};
+use tcl_vm::{CompileService, InputSource, Value, Vm};
 
 #[cfg(not(target_family = "wasm"))]
 mod warmup;
@@ -78,6 +79,10 @@ impl Write for Stdout {
 const STACK_BYTES: usize = 512 * 1024 * 1024;
 
 fn main() {
+    #[cfg(not(target_family = "wasm"))]
+    if let Err(error) = tcl_host_native::report_oversized_writes() {
+        eprintln!("tclvm: cannot catch the file size signal: {error}");
+    }
     let code = std::thread::Builder::new()
         .stack_size(STACK_BYTES)
         .spawn(run)
@@ -91,9 +96,9 @@ fn main() {
 #[derive(Debug, PartialEq, Eq)]
 enum Mode {
     /// Run a script file with the given trailing `argv`.
-    File { path: String, argv: Vec<String> },
+    File { path: OsString, argv: Vec<OsString> },
     /// Evaluate an inline script string.
-    Command(String),
+    Command(OsString),
     /// No script given: REPL if stdin is a TTY, else run piped stdin.
     Stdin,
     /// Force the interactive REPL even when stdin is not a TTY (`-i`).
@@ -114,18 +119,18 @@ struct Options {
     persist_warmup: bool,
 }
 
-/// Parse `std::env::args` into a [`Mode`] plus the [`Options`]. Recognises
+/// Parse `std::env::args_os` into a [`Mode`] plus the [`Options`]. Recognises
 /// `--tcl-version <x.y>` (select 8.4–9.1 variable / resolution semantics, like
 /// picking a `tclsh<x.y>` binary), `--static-extensions`, `-c <script>`, `-i`
 /// (force REPL), `-h` / `--help`, and otherwise treats the first non-flag
 /// argument as a script file (everything after it is the script's `argv`,
 /// `tclsh`-style).
 fn parse_args() -> (Mode, Options) {
-    parse_args_from(std::env::args().skip(1))
+    parse_args_from(std::env::args_os().skip(1))
 }
 
 /// [`parse_args`] over an explicit argument list (without the program name).
-fn parse_args_from(mut args: impl Iterator<Item = String>) -> (Mode, Options) {
+fn parse_args_from(mut args: impl Iterator<Item = OsString>) -> (Mode, Options) {
     let mut options = Options::default();
     loop {
         return match args.next() {
@@ -144,6 +149,7 @@ fn parse_args_from(mut args: impl Iterator<Item = String>) -> (Mode, Options) {
                 match args
                     .next()
                     .as_deref()
+                    .and_then(OsStr::to_str)
                     .and_then(TclVersion::from_package_version)
                 {
                     Some(v) => {
@@ -185,10 +191,12 @@ fn usage() {
     );
 }
 
-/// Build a VM with the compiler-backed `CompileService` and stdout host
-/// output, as `options` ask.
+/// Build a VM with the compiler-backed `CompileService` and the process's own
+/// standard input and output, as `options` ask.
 fn new_vm(options: &Options) -> Vm {
-    build_vm(Box::new(Stdout), options)
+    let mut vm = build_vm(Box::new(Stdout), options);
+    vm.set_input(InputSource::process());
+    vm
 }
 
 /// [`configure_vm`] over a fresh VM writing to `output`, with the `load` the
@@ -303,12 +311,10 @@ fn init_script_library(vm: &mut Vm) {
 }
 
 /// Seed `argv0` / `argv` / `argc` the way `tclsh` does before running a file.
-fn set_argv(vm: &mut Vm, argv0: &str, argv: &[String]) {
-    let _ = vm.set_var("argv0", Value::string(argv0));
-    let _ = vm.set_var(
-        "argv",
-        Value::list(argv.iter().map(|s| Value::string(s.as_str())).collect()),
-    );
+fn set_argv(vm: &mut Vm, argv0: &OsStr, argv: &[OsString]) {
+    let _ = vm.set_var("argv0", vm.argument(argv0));
+    let words = argv.iter().map(|word| vm.argument(word)).collect();
+    let _ = vm.set_var("argv", Value::list(words));
     let _ = vm.set_var(
         "argc",
         Value::int(i64::try_from(argv.len()).unwrap_or(i64::MAX)),
@@ -378,55 +384,45 @@ fn run() -> i32 {
         }
         Mode::Command(script) => {
             let mut vm = new_vm(&options);
+            let script = vm.argument(&script).to_str();
             run_script(&mut vm, &script)
         }
         Mode::Repl => {
-            let stdin = std::io::stdin();
             let mut out = std::io::stdout();
-            repl_loop(&mut new_vm(&options), &mut stdin.lock(), &mut out, true)
+            repl_loop(&mut new_vm(&options), &mut out, true)
         }
         Mode::File { path, argv } => {
             let src = match std::fs::read(&path) {
                 Ok(s) => s,
                 Err(e) => {
-                    eprintln!("tclvm: cannot read {path}: {e}");
+                    eprintln!("tclvm: cannot read {}: {e}", path.display());
                     return 1;
                 }
             };
             let mut vm = new_vm(&options);
             set_argv(&mut vm, &path, &argv);
+            let path = vm.argument(&path).to_str();
             run_file(&mut vm, &path, &src)
         }
         Mode::Stdin => {
             // Like `tclsh`, read stdin a command at a time; only a terminal
             // gets prompts and has results echoed.
-            let stdin = std::io::stdin();
-            let interactive = stdin.is_terminal();
+            let interactive = std::io::stdin().is_terminal();
             let mut out = std::io::stdout();
-            repl_loop(
-                &mut new_vm(&options),
-                &mut stdin.lock(),
-                &mut out,
-                interactive,
-            )
+            repl_loop(&mut new_vm(&options), &mut out, interactive)
         }
     }
 }
 
-/// Interactive REPL loop over an arbitrary reader/writer (so it is testable
-/// without a real terminal). Accumulates input lines until they form a complete
+/// Interactive REPL loop over the VM's `stdin`, which the commands it runs can
+/// read too, and an arbitrary writer. Accumulates input lines until they form a complete
 /// command (`tcl_lexer::script_is_complete_in`, the `info complete` oracle),
 /// evaluates it in the persistent global frame, and writes a non-empty result.
 /// Variables and procs persist across evaluations because each line runs in the
 /// same VM, with no command active, as `Tcl_Main` evaluates them. When
 /// `interactive`, prompts (`% ` primary, `> ` continuation) and results go to
 /// `out`; errors go to stderr. Always returns 0 (EOF is a clean exit).
-fn repl_loop<R: std::io::BufRead, W: Write>(
-    vm: &mut Vm,
-    reader: &mut R,
-    out: &mut W,
-    interactive: bool,
-) -> i32 {
+fn repl_loop<W: Write>(vm: &mut Vm, out: &mut W, interactive: bool) -> i32 {
     let prompt = |out: &mut W, text: &str| {
         if interactive {
             let _ = write!(out, "{text}");
@@ -436,16 +432,7 @@ fn repl_loop<R: std::io::BufRead, W: Write>(
     let mut buffer = String::new();
     prompt(out, "% ");
 
-    let mut bytes = Vec::new();
-    loop {
-        bytes.clear();
-        match reader.read_until(b'\n', &mut bytes) {
-            Ok(0) | Err(_) => break, // EOF (Ctrl-D) or read error
-            Ok(_) => {}
-        }
-        let Some(line) = vm.decode_stdin(&bytes) else {
-            break;
-        };
+    while let Some(line) = vm.read_script_line() {
         buffer.push_str(&line);
 
         // A blank buffer on its own just re-prompts; otherwise keep reading
@@ -529,9 +516,10 @@ mod tests {
         let bytes = Rc::new(RefCell::new(Vec::new()));
         let capture = Capture(Rc::clone(&bytes));
         let mut vm = build_vm(Box::new(capture.clone()), options);
-        let mut reader = std::io::Cursor::new(input.as_bytes().to_vec());
+        let input = std::io::Cursor::new(input.as_bytes().to_vec());
+        vm.set_input(InputSource::Reader(Box::new(input)));
         let mut out = capture;
-        repl_loop(&mut vm, &mut reader, &mut out, true);
+        repl_loop(&mut vm, &mut out, true);
         let output = bytes.borrow().clone();
         String::from_utf8(output).expect("utf-8")
     }
@@ -661,13 +649,13 @@ mod tests {
     }
 
     fn parse(args: &[&str]) -> (Mode, Options) {
-        parse_args_from(args.iter().map(|arg| (*arg).to_owned()))
+        parse_args_from(args.iter().map(OsString::from))
     }
 
     #[test]
     fn the_static_extensions_flag_is_an_option_and_not_a_script_argument() {
         let (mode, options) = parse(&["--static-extensions", "-c", "puts hi"]);
-        assert_eq!(mode, Mode::Command("puts hi".to_owned()));
+        assert_eq!(mode, Mode::Command("puts hi".into()));
         assert!(options.static_extensions);
 
         // `tclsh`-style: after the script file, everything is the script's argv.
@@ -675,8 +663,8 @@ mod tests {
         assert_eq!(
             mode,
             Mode::File {
-                path: "script.tcl".to_owned(),
-                argv: vec!["--static-extensions".to_owned()],
+                path: "script.tcl".into(),
+                argv: vec!["--static-extensions".into()],
             }
         );
         assert!(!options.static_extensions);

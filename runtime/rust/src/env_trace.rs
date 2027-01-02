@@ -61,12 +61,15 @@ const GLOBAL_ENV: &[u8] = b"::env";
 /// Whether a variable spelling's simple tail is a natively traced global's —
 /// the only spellings that can reach one without going through a link.
 fn tail_is_native(name: &[u8]) -> bool {
+    is_native(variable_tail(name))
+}
+
+/// The simple name of the variable a spelling names, without any element.
+fn variable_tail(name: &[u8]) -> &[u8] {
     let base = tcl_syntax::naming::split_element_ref_bytes(name).map_or(name, |(base, _)| base);
-    let tail = base
-        .iter()
+    base.iter()
         .rposition(|&byte| byte == b':')
-        .map_or(base, |colon| &base[colon + 1..]);
-    is_native(tail)
+        .map_or(base, |colon| &base[colon + 1..])
 }
 
 fn is_native(name: &[u8]) -> bool {
@@ -129,12 +132,17 @@ impl Interp {
     }
 
     /// Whether any variable trace could fire for an access spelt `name`: a
-    /// script trace anywhere, or a native trace for a spelling that may
-    /// resolve to its variable. A `false` lets the access skip trace
+    /// script trace anywhere, or a native trace or a running `vwait`'s for a
+    /// spelling that may resolve to its variable. A `false` lets the access skip trace
     /// resolution altogether, as it does in an interpreter with no traces.
     pub(crate) fn traces_may_observe(&self, name: &[u8]) -> bool {
         let traces = self.traces.borrow();
-        !traces.traces.is_empty()
+        if traces.has_script_var_trace() || traces.wait_aliased {
+            return true;
+        }
+        traces
+            .waited_names()
+            .any(|waited| waited == variable_tail(name))
             || ((traces.native_aliased || tail_is_native(name))
                 && (traces.env.is_some() || self.precision_is_traced()))
     }
@@ -144,6 +152,12 @@ impl Interp {
     /// may reach it through a chain of links, so [`Self::traces_may_observe`]
     /// stops filtering on the spelling.
     pub(crate) fn note_variable_link(&self, local: &[u8], target: &[u8]) {
+        let renames_wait =
+            local != target && self.traces.borrow().waited_names().any(|n| n == target);
+        if renames_wait {
+            self.traces.borrow_mut().wait_aliased = true;
+            self.invalidate_guard_domain(GuardDomain::VariableTrace);
+        }
         if !is_native(target) || tail_is_native(local) || self.traces.borrow().native_aliased {
             return;
         }

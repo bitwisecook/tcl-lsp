@@ -46,6 +46,7 @@ path = "src/main.rs"
 tcl-dialect = { path = "../tcl-dialect" }
 tcl-lexer = { path = "../tcl-lexer" }
 tcl-vm = { path = "../tcl-vm" }
+tcl-host-native = { path = "../tcl-host-native" }
 tcl-compiler = { path = "../tcl-compiler" }
 tcl-registry = { path = "../tcl-registry" }
 tcl-bytecode = { path = "../tcl-bytecode" }

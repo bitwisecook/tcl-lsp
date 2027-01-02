@@ -188,6 +188,53 @@ fn the_clock_of_the_library_does_not_replace_ours() {
     }
 }
 
+/// The library of 8.6 puts loaders of `clock.tcl` at three members of `clock`,
+/// which a script can call directly (#3769), or source the file itself.
+#[test]
+fn the_clock_members_of_the_library_do_not_replace_ours() {
+    let scratch = Scratch::new("clock-members");
+    scratch.write(
+        "library/init.tcl",
+        "namespace eval ::tcl::clock [list variable TclLibDir $::tcl_library]\n\
+         foreach cmd {add format scan} {\n\
+             proc ::tcl::clock::$cmd args {\n\
+                 variable TclLibDir\n\
+                 source [file join $TclLibDir clock.tcl]\n\
+                 return [uplevel 1 [info level 0]]\n\
+             }\n\
+         }\n",
+    );
+    scratch.write(
+        "library/clock.tcl",
+        "proc ::tcl::clock::format args {ParseFormatArgs; GetSystemTimeZone}\n\
+         proc ::tcl::clock::scan args {GetSystemTimeZone}\n\
+         proc ::tcl::clock::add args {GetSystemTimeZone}\n\
+         proc ::tcl::clock::GetSystemTimeZone {} {getenv}\n",
+    );
+    let script = scratch.write(
+        "script.tcl",
+        "proc all {} {\n\
+             foreach c {::tcl::clock:: {clock }} {\n\
+                 puts [eval ${c}format 0 -gmt 1]\n\
+                 puts [eval ${c}scan {{1 Jan 2000}} -gmt 1],[eval ${c}add 0 1 day -gmt 1]\n\
+             }\n\
+         }\n\
+         all\n\
+         source [file join [info library] clock.tcl]\n\
+         all\n\
+         proc ::tcl::clock::format args {return mine}\n\
+         puts [clock format 0]\n",
+    );
+    let pair = "Thu Jan 01 00:00:00 GMT 1970\n946684800,86400\n";
+    for release in ["8.6", "9.0", "9.1"] {
+        assert_eq!(
+            run(release, &scratch.0.join("library"), &script),
+            (pair.repeat(4) + "mine\n", String::new(), 0),
+            "{release}"
+        );
+    }
+}
+
 /// `clock` with the library of each release that is fetched into `tmp/`, and
 /// without one. A `tclsh` built there has to
 /// give the same answers.
@@ -236,5 +283,35 @@ fn clock_answers_the_same_with_and_without_the_library() {
                 "{name}: tclsh"
             );
         }
+    }
+}
+
+/// The `clock.tcl` of 9.x, sourced by a script, stores its settings with
+/// `::tcl::unsupported::clock::configure` (#3805) and leaves `clock` working.
+#[test]
+fn a_script_can_source_the_clock_file_of_the_library() {
+    let scratch = Scratch::new("clock-file");
+    let script = scratch.write(
+        "script.tcl",
+        "puts [catch {source [file join $tcl_library clock.tcl]} m]:$m\n\
+         puts [clock format 1000000000 -format {%Y-%m-%d %H:%M:%S} -gmt 1]\n\
+         puts [clock scan {2001-09-09 01:46:40} -gmt 1]\n",
+    );
+    let trees = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tmp");
+    for release in [TclVersion::V9_0, TclVersion::V9_1] {
+        let library = trees.join(format!("tcl{}/library", release.patchlevel()));
+        if !library.join("clock.tcl").is_file() {
+            continue;
+        }
+        let name = release.version_string();
+        assert_eq!(
+            run(name, &library, &script),
+            (
+                "0:\n2001-09-09 01:46:40\n1000000000\n".to_owned(),
+                String::new(),
+                0
+            ),
+            "{name}"
+        );
     }
 }

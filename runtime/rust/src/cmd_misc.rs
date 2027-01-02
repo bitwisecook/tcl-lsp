@@ -29,9 +29,6 @@ use crate::obj::TclObj;
 /// Register the misc bootstrap commands.
 pub fn install(interp: &mut Interp) {
     interp.register_builtin(b"encoding", encoding_cmd);
-    // init.tcl calls this clock configuration helper during startup. The
-    // runtime has no clock configuration state, so the helper is a no-op.
-    interp.register_builtin(b"::tcl::unsupported::clock::configure", noop);
     // `tcl::build-info` — build metadata; the tcltest helper (`tcltests.tcl`)
     // queries it for the `debug`/`purify`/`memdebug`/`deprecated` constraints.
     interp.register_builtin(b"::tcl::build-info", build_info_cmd);
@@ -114,13 +111,6 @@ fn build_info_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     Code::Ok
 }
 
-/// A no-op command (returns the empty string) — a placeholder for a C subsystem
-/// hook the bootstrap invokes but doesn't depend on the result of.
-fn noop(interp: &mut Interp, _argv: &[*mut TclObj]) -> Code {
-    interp.set_result_bytes(b"");
-    Code::Ok
-}
-
 /// `encoding`'s subcommand set, alphabetical as `TclMakeEnsemble` sorts it.
 /// `dirs` arrives in 8.5, `profiles` and `user` in 9.0, so the table is
 /// filtered to the emulated release before the scan.
@@ -196,8 +186,9 @@ pub(crate) fn encoding_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             Code::Ok
         }
         b"user" => {
-            let user = interp.host().system_encoding();
-            interp.set_result_bytes(user.as_str().as_bytes());
+            let user =
+                tcl_cmd_core::encoding::user_encoding(interp.runtime_version(), &*interp.host());
+            interp.set_result_bytes(user.name().as_bytes());
             Code::Ok
         }
         b"names" => {

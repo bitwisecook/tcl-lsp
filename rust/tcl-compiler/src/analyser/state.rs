@@ -1452,6 +1452,13 @@ pub struct Analyser {
     /// resolved in the same post-walk pass as [`Self::pending_arity`]
     /// ([`Self::flush_ctor_arity_diagnostics`]).
     pub pending_ctor_arity: Vec<super::types::PendingCtorArity>,
+    /// The classes that a call in [`Self::pending_ctor_arity`] made an object
+    /// of, kept when that queue is drained.
+    pub(in crate::analyser) instantiated_classes: HashSet<String>,
+    /// The definitions that computed commands make, collected once for the
+    /// object-dispatch checks.
+    pub(in crate::analyser) computed_definitions:
+        std::sync::OnceLock<Vec<super::diagnostics::ComputedDefinition>>,
     /// `TclOO` `next` / `nextto` call-site arity candidates — see
     /// [`super::types::PendingNextArity`]. Queued whenever such a call
     /// sits inside a method body and resolved in the same post-walk pass
@@ -1733,6 +1740,10 @@ pub struct Analyser {
     ///
     /// Cleared at the top of each `analyse` run.
     pub(super) deferred_class_creations: Vec<super::types::DeferredClassCreation>,
+    /// The caller's variables that scripts read in a procedure's frame.
+    pub(super) script_argument_reads: Vec<super::script_argument_reads::ScriptArgumentReads>,
+    /// The braced scripts that procedures run in their own frames.
+    pub(super) own_frame_scripts: Vec<super::script_argument_reads::OwnFrameScript>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -2205,6 +2216,8 @@ impl Analyser {
             pending_arity: Vec::new(),
             pending_user_call_arity: Vec::new(),
             pending_ctor_arity: Vec::new(),
+            instantiated_classes: HashSet::new(),
+            computed_definitions: std::sync::OnceLock::new(),
             pending_next_arity: Vec::new(),
             non_ascii_mode: NonAsciiMode::Default,
             structure_only: false,
@@ -2241,6 +2254,8 @@ impl Analyser {
             irules_event_bodies: None,
             irules_debug_flags: None,
             deferred_class_creations: Vec::new(),
+            script_argument_reads: Vec::new(),
+            own_frame_scripts: Vec::new(),
         }
     }
 
@@ -2882,6 +2897,7 @@ impl Analyser {
                 &segments,
                 body_config,
                 registry,
+                crate::realm::Reading::Reports,
             )
         } else {
             crate::realm::document_realm_bindings_with_config(source, body_config, registry)
@@ -3874,6 +3890,8 @@ impl Analyser {
         self.emit_w159_nothing_to_call_next();
         self.emit_tcloo_load_errors();
         self.flush_ctor_arity_diagnostics();
+        self.emit_destroyed_object_calls();
+        self.emit_unset_member_reads();
         self.flush_next_arity_diagnostics();
         self.emit_missing_package_require_diagnostics(&diag_registry);
         // Q8's assistance half. Disjoint from W120 by construction — that
@@ -4151,6 +4169,8 @@ impl Analyser {
         // entries behind, and a reused analyser must not carry one document's
         // deferred calls into the next.
         self.deferred_class_creations.clear();
+        self.script_argument_reads.clear();
+        self.own_frame_scripts.clear();
         self.proven_sites.clear();
         self.interval_index_sites.clear();
         self.deferred_diagnostics.loop_candidates.clear();

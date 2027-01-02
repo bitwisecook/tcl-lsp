@@ -104,6 +104,11 @@ fn takes_as_text(command: &str, args: &[&str], index: usize, ctx: TaintCtx<'_>) 
     let caller = ctx.caller_qname.unwrap_or("::top");
     let known = ctx.known_procs;
     let Some(target) = known.and_then(|known| known.resolve(command, caller)) else {
+        // `makeFile` is `tcltest::makeFile` after an import.
+        let imported = ctx
+            .instance_classes
+            .and_then(|classes| classes.imports.get(command));
+        let command = imported.map_or(command, String::as_str);
         return ctx.registry.takes_braced_word_as_text(command, args, index);
     };
     match ctx.taint_summaries {
@@ -143,32 +148,46 @@ pub(crate) fn runs_text(
             word.substituted && !registry.takes_braced_word_as_text(&head.text, &refs, index)
         })
     };
-    let any_runs = |found: &EvaluatedCommandSubstitutions| {
-        found.opaque || found.all_commands().any(|words| runs(words))
-    };
-    let in_text =
-        |text: &str| text.contains('[') && any_runs(&text_command_substitutions(text, registry));
-    let in_expr = |expr: &ExprNode| {
-        let is_computed = matches!(expr, ExprNode::Raw { text } if text.contains('$'));
-        is_computed || any_runs(&expression_command_substitutions(expr, registry, None))
-    };
     let in_statement = |stmt: &Statement| {
         matches!(stmt, Statement::UpFrame { .. })
-            || matches!(stmt, Statement::AssignExpr { expr, .. } | Statement::ExprEval { expr, .. }
-                if in_expr(expr))
             || statement_command_words(stmt).is_some_and(|words| runs(&words))
-            || any_runs(&evaluated_command_substitutions(stmt, registry))
     };
     fu.complexity_guarded
         || !fu.cfg.opaque_scripts.is_empty()
-        || fu.cfg.blocks.values().any(|block| {
-            block.statements.iter().any(in_statement)
-                || match &block.terminator {
-                    Some(Terminator::Return { value, expr, .. }) => {
-                        value.as_deref().is_some_and(in_text) || expr.as_ref().is_some_and(in_expr)
-                    }
-                    Some(Terminator::Branch { condition, .. }) => in_expr(condition),
-                    _ => false,
-                }
+        || statements(fu).any(in_statement)
+        || any_substituted(fu, registry, &|found| {
+            found.opaque || found.all_commands().any(|words| runs(words))
+        })
+}
+
+pub(super) fn statements(fu: &FunctionUnit) -> impl Iterator<Item = &Statement> {
+    fu.cfg.blocks.values().flat_map(|block| &block.statements)
+}
+
+/// Whether `test` holds for the commands that a statement or an expression of
+/// `fu` substitutes, or an expression can't be read.
+pub(super) fn any_substituted(
+    fu: &FunctionUnit,
+    registry: &CommandRegistry,
+    test: &dyn Fn(&EvaluatedCommandSubstitutions) -> bool,
+) -> bool {
+    let in_text =
+        |text: &str| text.contains('[') && test(&text_command_substitutions(text, registry));
+    let in_expr = |expr: &ExprNode| {
+        let is_computed = matches!(expr, ExprNode::Raw { text } if text.contains('$'));
+        is_computed || test(&expression_command_substitutions(expr, registry, None))
+    };
+    let in_statement = |stmt: &Statement| {
+        matches!(stmt, Statement::AssignExpr { expr, .. } | Statement::ExprEval { expr, .. }
+            if in_expr(expr))
+            || test(&evaluated_command_substitutions(stmt, registry))
+    };
+    statements(fu).any(in_statement)
+        || (fu.cfg.blocks.values()).any(|block| match &block.terminator {
+            Some(Terminator::Return { value, expr, .. }) => {
+                value.as_deref().is_some_and(in_text) || expr.as_ref().is_some_and(in_expr)
+            }
+            Some(Terminator::Branch { condition, .. }) => in_expr(condition),
+            _ => false,
         })
 }

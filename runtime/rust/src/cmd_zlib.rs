@@ -92,10 +92,17 @@ fn adler32(init: u32, data: &[u8]) -> u32 {
 
 // codec (flate2 / miniz_oxide)
 
-/// zlib's `zError` string for a decompression failure — corrupt or truncated
-/// input surfaces as `Z_DATA_ERROR`, whose message is `data error` (`tclZlib.c`
-/// `ConvertError`).
-const DATA_ERROR: &[u8] = b"data error";
+/// Report a decompression failure as C's `ConvertError` does (`tclZlib.c`).
+///
+/// Input that stops early is a `stream error`, as in 9.0.5. Other releases read
+/// one byte past the input (ticket 1b803e), so their answer depends on it.
+fn report_failure(interp: &mut Interp, error: &std::io::Error) -> Code {
+    if error.kind() == std::io::ErrorKind::UnexpectedEof {
+        interp.error_with_code(b"stream error", b"TCL ZLIB STREAM")
+    } else {
+        interp.error_with_code(b"data error", b"TCL ZLIB DATA")
+    }
+}
 
 fn compress_zlib(data: &[u8], level: Compression) -> Vec<u8> {
     let mut e = ZlibEncoder::new(Vec::new(), level);
@@ -116,22 +123,22 @@ fn compress_gzip(data: &[u8], level: Compression) -> Vec<u8> {
     e.finish().unwrap_or_default()
 }
 
-fn decompress_zlib(data: &[u8]) -> Option<Vec<u8>> {
+fn decompress_zlib(data: &[u8]) -> std::io::Result<Vec<u8>> {
     let mut out = Vec::new();
-    ZlibDecoder::new(data).read_to_end(&mut out).ok()?;
-    Some(out)
+    ZlibDecoder::new(data).read_to_end(&mut out)?;
+    Ok(out)
 }
 
-fn decompress_raw(data: &[u8]) -> Option<Vec<u8>> {
+fn decompress_raw(data: &[u8]) -> std::io::Result<Vec<u8>> {
     let mut out = Vec::new();
-    DeflateDecoder::new(data).read_to_end(&mut out).ok()?;
-    Some(out)
+    DeflateDecoder::new(data).read_to_end(&mut out)?;
+    Ok(out)
 }
 
-fn decompress_gzip(data: &[u8]) -> Option<Vec<u8>> {
+fn decompress_gzip(data: &[u8]) -> std::io::Result<Vec<u8>> {
     let mut out = Vec::new();
-    GzDecoder::new(data).read_to_end(&mut out).ok()?;
-    Some(out)
+    GzDecoder::new(data).read_to_end(&mut out)?;
+    Ok(out)
 }
 
 // argument helpers
@@ -299,11 +306,11 @@ fn decompress(interp: &mut Interp, argv: &[*mut TclObj], format: Format) -> Code
         Format::Raw => decompress_raw(&data),
     };
     match out {
-        Some(bytes) => {
+        Ok(bytes) => {
             interp.set_result_byte_array(&bytes);
             Code::Ok
         }
-        None => interp.set_error(DATA_ERROR),
+        Err(error) => report_failure(interp, &error),
     }
 }
 
@@ -384,11 +391,11 @@ fn gunzip(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         Err(code) => return code,
     };
     match decompress_gzip(&data) {
-        Some(bytes) => {
+        Ok(bytes) => {
             interp.set_result_byte_array(&bytes);
             Code::Ok
         }
-        None => interp.set_error(DATA_ERROR),
+        Err(error) => report_failure(interp, &error),
     }
 }
 
@@ -396,6 +403,28 @@ fn gunzip(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 mod tests {
     use super::{adler32, crc32};
     use crate::interp::{Code, Interp};
+
+    #[test]
+    fn a_failed_decompression_says_why() {
+        let mut interp = Interp::new();
+        for (pack, unpack) in [
+            ("compress", "decompress"),
+            ("deflate", "inflate"),
+            ("gzip", "gunzip"),
+        ] {
+            let script = format!("set z [zlib {pack} [string repeat {{hello }} 500]]");
+            ok(&mut interp, script.as_bytes());
+            for (input, code) in [
+                ("[string range $z 0 end-6]", "TCL ZLIB STREAM"),
+                ("[string replace $z 12 14 \\xff\\xff\\xff]", "TCL ZLIB DATA"),
+            ] {
+                let script = format!("catch {{zlib {unpack} {input}}}; set errorCode");
+                assert_eq!(ok(&mut interp, script.as_bytes()), code.as_bytes());
+            }
+            let script = format!("string length [zlib {unpack} ${{z}}junk]");
+            assert_eq!(ok(&mut interp, script.as_bytes()), b"3000");
+        }
+    }
 
     #[test]
     fn inflate_buffer_size_validation_matches_tcl_9() {

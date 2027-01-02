@@ -36,6 +36,8 @@
 //!   line, with a convert-to-per-line-comments quick-fix.
 //! * **W118** — inconsistent line endings, a single file-level
 //!   diagnostic.
+//! * **W162** — a comment that sets formatting options says something the
+//!   formatter can't follow.
 //!
 //! [`style_diagnostics`] additionally runs the byte-backed integrity checks in
 //! [`crate::source_decode`] — **W107** (the source is not valid UTF-8) and
@@ -101,7 +103,7 @@ pub struct StyleDiagnostic {
     pub message: String,
     /// Severity.
     pub severity: StyleSeverity,
-    /// Diagnostic code (`W111` / `W112` / `W115` / `W118`, or the byte-integrity
+    /// Diagnostic code (`W111` / `W112` / `W115` / `W118` / `W162`, or the byte-integrity
     /// pass's `W107` / `W109`).
     pub code: DiagCode,
     /// Optional quick-fix (W112 / W115 carry one; W111 / W118 do
@@ -357,6 +359,41 @@ fn check_comment_continuation_with_commands(
     out
 }
 
+/// W162: flag what the formatter can't follow in a `# tcl-lsp: format`
+/// comment ([`crate::formatting::directive_problems`]).
+#[must_use]
+pub fn check_formatting_comments(
+    source: &str,
+    dialect: &'static tcl_dialect::DialectProfile,
+    registry: &tcl_registry::CommandRegistry,
+) -> Vec<StyleDiagnostic> {
+    let config = crate::formatting::FormatterConfig::for_profile(dialect);
+    let problems = crate::formatting::directive_problems(source, &config, registry);
+    if problems.is_empty() {
+        return Vec::new();
+    }
+    let index = tcl_lexer::LineIndex::new(source);
+    problems
+        .into_iter()
+        .map(|problem| {
+            let start = index.position_at_utf16(problem.span.start(), source);
+            let end = index.position_at_utf16(problem.span.end(), source);
+            StyleDiagnostic {
+                range: LspRange {
+                    start_line: start.line,
+                    start_character: start.character.get(),
+                    end_line: end.line,
+                    end_character: end.character.get(),
+                },
+                message: format!("Formatting comment: {}", problem.message),
+                severity: StyleSeverity::Warning,
+                code: DiagCode::W162,
+                fix: None,
+            }
+        })
+        .collect()
+}
+
 /// Return the exclusive physical-line end of a backslash-continued Tcl
 /// comment beginning at `start_line`.
 ///
@@ -450,6 +487,11 @@ pub(crate) fn style_diagnostics_with_commands(
         dialect,
         commands,
     ));
+    out.extend(check_formatting_comments(
+        &lines_source,
+        dialect,
+        commands.commands(),
+    ));
     out.extend(check_line_endings(source, line_ending));
 
     // Source-text *integrity*.  These run on `source`, not
@@ -510,6 +552,31 @@ mod tests {
         assert_eq!(fix.range.start_character, 7);
         assert_eq!(fix.range.end_character, 10);
         assert_eq!(fix.description, "Remove trailing whitespace");
+    }
+
+    #[test]
+    fn w162_flags_a_formatting_comment_the_formatter_cannot_follow() {
+        let source = "puts é\r\n  # tcl-lsp: format-begin indentSize=x\r\n";
+        let dialect = crate::profile_for_dialect("tcl9.0");
+        let found = check_formatting_comments(
+            source,
+            dialect,
+            crate::registry_for_dialect_profile(dialect),
+        );
+        assert_eq!(found.len(), 2, "{found:?}");
+        for one in &found {
+            assert_eq!(one.code, DiagCode::W162);
+            assert_eq!((one.range.start_line, one.range.start_character), (1, 2));
+            assert_eq!((one.range.end_line, one.range.end_character), (1, 39));
+        }
+        assert!(
+            check_formatting_comments(
+                "# tcl-lsp: format indentSize=2\n# tcl-lsp: disable=W111\nputs 1\n",
+                dialect,
+                crate::registry_for_dialect_profile(dialect),
+            )
+            .is_empty()
+        );
     }
 
     #[test]

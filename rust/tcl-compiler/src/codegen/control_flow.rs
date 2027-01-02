@@ -296,9 +296,14 @@ impl CodegenCtx<'_> {
             Some(LoweringHookId::For) => matches!(words.as_slice(), [_, test, next, body]
                     if test.simple() && next.simple() && body.simple())
             .then_some(0),
-            // `TclCompileWhileCmd` compiles a braced test with any body.
             Some(LoweringHookId::While) => {
-                matches!(words.as_slice(), [test, _] if test.simple()).then_some(0)
+                matches!(words.as_slice(), [test, body] if test.simple() && body.simple())
+                    .then_some(0)
+            }
+            // One the release compiles is left to the command for a body that
+            // cannot be parsed.
+            Some(LoweringHookId::If) => {
+                (words.len() >= 2 && words.iter().all(|word| word.simple())).then_some(0)
             }
             _ => {
                 in_procedure_only = self.release_each_loop_needs_proc(command, &words)?;
@@ -569,6 +574,7 @@ impl CodegenCtx<'_> {
 
         let last_complete = segmented.commands.len().saturating_sub(1);
         let outer_line = self.inline_line;
+        let start = self.body_start(body, line);
         for (index, command) in segmented.commands.iter().enumerate() {
             let execution_span = command.execution_span(body);
             let command_text = body
@@ -582,7 +588,14 @@ impl CodegenCtx<'_> {
             self.inline_line = outer_line
                 .saturating_add(line)
                 .saturating_add(u32::try_from(prefix_lines).unwrap_or(u32::MAX));
+            let outer_command = self.inline_command.replace(command_text.into());
+            let command_start = start.map(|start| start + execution_span.start() as usize);
+            let outer_start = std::mem::replace(&mut self.inline_start, command_start);
+            let outer_word = std::mem::take(&mut self.word_place);
             self.emit_catch_body(command_text);
+            self.inline_command = outer_command;
+            self.inline_start = outer_start;
+            self.word_place = outer_word;
             let line = self.span_line().saturating_add(self.inline_line);
             self.inline_line = outer_line;
             self.restamp_emitted_inline_command_boundaries(emitted_start, command_text, line);
@@ -591,7 +604,17 @@ impl CodegenCtx<'_> {
             }
         }
 
-        if let Some((tail_start, _, _)) = segmented.fatal_tail {
+        if let Some((tail_start, message, fault)) = segmented.fatal_tail {
+            let release = self.vm_release();
+            if release != tcl_dialect::TclVersion::V8_4 {
+                let tail = crate::compile_service::fatal_tail_frame(
+                    body, tail_start, message, fault, release,
+                );
+                if !tail.command_text.is_empty() {
+                    self.emit_syntax_error(&tail);
+                    return;
+                }
+            }
             // The enclosing body word was braced and is already a resolved Tcl
             // value. Push the malformed command suffix verbatim so none of its
             // substitutions occur before EVAL_STK reports the parse error.
@@ -601,6 +624,31 @@ impl CodegenCtx<'_> {
             self.push_lit_verbatim(tail);
             self.emit(Op::EVAL_STK, vec![]);
         }
+    }
+
+    /// `TclCompileSyntaxError`: raise a script's parse error where it is, the
+    /// command that cannot be parsed already logged.
+    fn emit_syntax_error(&mut self, tail: &tcl_runtime_api::FatalTail) {
+        let info = format!(
+            "{}\n    while executing\n\"{}\"",
+            tail.message,
+            tcl_runtime_api::logged_command_text(&tail.command_text)
+        );
+        let options = tcl_syntax::list::join_list([
+            "-code",
+            "1",
+            "-level",
+            "0",
+            "-errorcode",
+            "NONE",
+            "-errorinfo",
+            &info,
+            "-errorline",
+            &tail.line.to_string(),
+        ]);
+        self.push_lit_exact(&tail.message);
+        self.push_lit_exact(&options);
+        self.emit(Op::SYNTAX, vec![Operand::Imm(1), Operand::Imm(0)]);
     }
 
     /// Emit `dict map`'s catch error epilogue (dead in our VM; present for
@@ -2087,7 +2135,7 @@ mod tests {
     }
 
     #[test]
-    fn catch_inline_incomplete_body_uses_catchable_script_path() {
+    fn catch_inline_incomplete_body_raises_inside_its_catch() {
         let registry = CommandRegistry::build_default();
         let mut ctx = CodegenCtx::new(true, &[], &registry);
         ctx.emit_catch_inline("set x {", Some("result"), None);
@@ -2097,7 +2145,11 @@ mod tests {
             .iter()
             .map(|instruction| instruction.op)
             .collect();
-        assert!(ops.contains(&Op::EVAL_STK), "{ops:?}");
+        let at = |op| ops.iter().position(|held| *held == op);
+        let begin = at(Op::BEGIN_CATCH4).expect("the catch begins");
+        let fault = at(Op::SYNTAX).expect("the malformed body raises its parse error");
+        let end = at(Op::END_CATCH).expect("the catch ends");
+        assert!(begin < fault && fault < end, "{ops:?}");
     }
 
     #[test]
@@ -2115,25 +2167,19 @@ mod tests {
             .iter()
             .position(|op| matches!(op, Op::INVOKE_STK1 | Op::INVOKE_STK4))
             .expect("complete prefix command is emitted");
-        let tail_eval = ops
+        let fault = ops
             .iter()
-            .position(|op| *op == Op::EVAL_STK)
-            .expect("malformed tail reaches runtime eval");
-        assert!(prefix_invoke < tail_eval, "{ops:?}");
+            .position(|op| *op == Op::SYNTAX)
+            .expect("the malformed tail raises its parse error");
+        assert!(prefix_invoke < fault, "{ops:?}");
+        assert!(!ops.contains(&Op::EVAL_STK), "{ops:?}");
+        let options = "-code 1 -level 0 -errorcode NONE -errorinfo {missing \"\n    while executing\n\"set x \"\"} -errorline 1";
         assert!(
             ctx.literals
                 .entries()
                 .iter()
-                .any(|literal| literal == "set x \""),
-            "only the malformed command suffix reaches runtime eval: {:?}",
-            ctx.literals.entries()
-        );
-        assert!(
-            ctx.literals
-                .entries()
-                .iter()
-                .all(|literal| literal != "incr side; set x \""),
-            "the complete prefix must not be replayed by runtime eval: {:?}",
+                .any(|literal| literal == options),
+            "{:?}",
             ctx.literals.entries()
         );
     }

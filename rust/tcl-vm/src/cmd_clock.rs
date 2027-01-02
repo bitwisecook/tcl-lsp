@@ -22,9 +22,10 @@
 //! into the host-free core.
 
 use tcl_cmd_core::clock as core_clock;
+use tcl_cmd_core::error::CmdError;
 use tcl_runtime_api::Completion;
 
-use crate::interp::{Vm, err, ok};
+use crate::interp::{Vm, ok};
 use crate::value::Value;
 
 pub(crate) fn register(vm: &mut Vm) {
@@ -44,13 +45,22 @@ pub(crate) fn register(vm: &mut Vm) {
     vm.register("::tcl::clock::format", |vm, a| member(vm, "format", a));
     vm.register("::tcl::clock::add", |vm, a| member(vm, "add", a));
     vm.register("::tcl::clock::scan", |vm, a| member(vm, "scan", a));
-    vm.register(
-        "::tcl::unsupported::clock::configure",
-        |_vm, args| match args {
-            [option] if &*option.to_str() == "-init-complete" => ok(Value::empty()),
-            _ => err("unsupported clock configuration option"),
-        },
-    );
+    vm.register("::tcl::clock::ClearCaches", |vm, args| match args {
+        [] => ok(Value::empty()),
+        _ => vm.cmd_error(CmdError::wrong_args("::tcl::clock::ClearCaches")),
+    });
+    vm.register("::tcl::unsupported::clock::configure", configure);
+}
+
+fn configure(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+    let release = vm.runtime_version();
+    let mut settings = std::mem::take(&mut vm.clock_settings);
+    let result = settings.configure(vm, args, release);
+    vm.clock_settings = settings;
+    match result {
+        Ok(value) => ok(value),
+        Err(error) => vm.cmd_error(error),
+    }
 }
 
 /// Dispatch an `::tcl::clock::<sub>` ensemble member by prepending `sub`.
@@ -69,7 +79,16 @@ fn cmd_clock(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         micros: i64::try_from(host.clock().now_micros()).unwrap_or(i64::MAX),
     };
     let release = vm.runtime_version();
-    match core_clock::dispatch(vm, args, &now, host.clock(), release) {
+    let zones = core_clock::ZoneHost {
+        clock: host.clock(),
+        files: if vm.is_safe() {
+            None
+        } else {
+            host.filesystem()
+        },
+    };
+    let limits = vm.clock_settings.limits();
+    match core_clock::dispatch(vm, args, &now, &zones, release, limits) {
         Ok(v) => ok(v),
         Err(e) => vm.cmd_error(e),
     }

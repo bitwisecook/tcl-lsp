@@ -1086,7 +1086,7 @@ mod tests {
         let listed: Vec<String> = entries.iter().map(ToString::to_string).collect();
         assert_eq!(
             listed,
-            ["Doors_Init (doors.c:261)", "Pkga_Init (pkga.c:303)"]
+            ["Doors_Init (doors.c:261)", "Pkga_Init (pkga.c:309)"]
         );
 
         let pkga = import_c_sources(&files, Some("Pkga")).expect("Pkga is defined");
@@ -1103,7 +1103,7 @@ mod tests {
             ]
         );
         assert!(pkga.warnings.is_empty(), "{:?}", pkga.warnings);
-        assert_eq!(pkga.entry.as_ref().map(|entry| entry.line), Some(303));
+        assert_eq!(pkga.entry.as_ref().map(|entry| entry.line), Some(309));
 
         let doors = import_c_sources(&files, Some("Doors")).expect("Doors is defined");
         assert_eq!(doors.package.as_deref(), Some("doors"));

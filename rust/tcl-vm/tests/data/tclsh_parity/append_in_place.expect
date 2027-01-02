@@ -1,0 +1,410 @@
+==== 8.4 file ====
+build: <ababababab> | <300>
+alias: <xyz13> | <xyz24>
+self: <xyz13xyz13xyz13xyz13xyz24xyz13xyz13>
+inlist: <xyz13xyz13xyz13xyz13xyz24xyz13xyz13 xyz24> | <xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail>
+result: <xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail!> | <xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail!?>
+nested: <xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail!xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail!?1xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail!?12> | <xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail!?12>
+nothing: <xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail!?12>
+new: <firstsecondthird>
+empty: <>
+number: <123> | <124>
+number: <12400> | <12401> | <5>
+list: <4> | <d e>
+list: <a b c {d e} f>
+mixed: <a b c {d e} f ghi j> | <7>
+double: <3.05>
+bool: <yes>
+bool: <truex>
+string: <c> | <bcde> | <3> | <1>
+compare: <0> | <1> | <1> | <1>
+split: <abcdefgh 1 2> | <ABCDEFGH 1 2>
+script: <7> | <7>
+script: <78>
+format: <a-3>
+format: <a-34>
+unicode: <3> | <8364>
+nul: <7> | <3>
+bytes: <6> | <1 2 3 -56 -55 -54>
+wide: <8>
+places: <g123> | <a12345> | <a1234>
+link: <a12345678> | <a12345678>
+loop: <1ab2ab3ab>
+computed: <1ab2ab3ab!!?>
+traced: <W W> | <abcdefg>
+changed: <<abcdefgh>> | <<abcdefgh>>
+blocked: <1> | <can't set "s": refused> | <abcd>
+array: <1> | <can't set "arr": variable is array>
+arg: <abc12> | <literal12> | <literal12> | <abc>
+unset: <c>
+==== 8.4 stdin ====
+build: <ababababab> | <300>
+alias: <xyz13> | <xyz24>
+self: <xyz13xyz13xyz13xyz13xyz24xyz13xyz13>
+inlist: <xyz13xyz13xyz13xyz13xyz24xyz13xyz13 xyz24> | <xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail>
+result: <xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail!> | <xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail!?>
+nested: <xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail!xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail!?1xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail!?12> | <xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail!?12>
+nothing: <xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail!?12>
+new: <firstsecondthird>
+empty: <>
+number: <123> | <124>
+number: <12400> | <12401> | <5>
+list: <4> | <d e>
+list: <a b c {d e} f>
+mixed: <a b c {d e} f ghi j> | <7>
+double: <3.05>
+bool: <yes>
+bool: <truex>
+string: <c> | <bcde> | <3> | <1>
+compare: <0> | <1> | <1> | <1>
+split: <abcdefgh 1 2> | <ABCDEFGH 1 2>
+script: <7> | <7>
+script: <78>
+format: <a-3>
+format: <a-34>
+unicode: <3> | <8364>
+nul: <7> | <3>
+bytes: <6> | <1 2 3 -56 -55 -54>
+wide: <8>
+places: <g123> | <a12345> | <a1234>
+link: <a12345678> | <a12345678>
+loop: <1ab2ab3ab>
+computed: <1ab2ab3ab!!?>
+traced: <W W> | <abcdefg>
+changed: <<abcdefgh>> | <<abcdefgh>>
+blocked: <1> | <can't set "s": refused> | <abcd>
+array: <1> | <can't set "arr": variable is array>
+arg: <abc12> | <literal12> | <literal12> | <abc>
+unset: <c>
+==== 8.5 file ====
+build: <ababababab> | <300>
+alias: <xyz13> | <xyz24>
+self: <xyz13xyz13xyz13xyz13xyz24xyz13xyz13>
+inlist: <xyz13xyz13xyz13xyz13xyz24xyz13xyz13 xyz24> | <xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail>
+result: <xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail!> | <xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail!?>
+nested: <xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail!xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail!?1xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail!?12> | <xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail!?12>
+nothing: <xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail!?12>
+new: <firstsecondthird>
+empty: <>
+number: <123> | <124>
+number: <12400> | <12401> | <5>
+list: <4> | <d e>
+list: <a b c {d e} f>
+mixed: <a b c {d e} f ghi j> | <7>
+double: <3.05>
+bool: <yes>
+bool: <truex>
+string: <c> | <bcde> | <3> | <1>
+compare: <0> | <1> | <1> | <1>
+split: <abcdefgh 1 2> | <ABCDEFGH 1 2>
+script: <7> | <7>
+script: <78>
+format: <a-3>
+format: <a-34>
+unicode: <3> | <8364>
+nul: <7> | <3>
+bytes: <6> | <1 2 3 -56 -55 -54>
+wide: <8>
+places: <g123> | <a12345> | <a1234>
+link: <a12345678> | <a12345678>
+loop: <1ab2ab3ab>
+computed: <1ab2ab3ab!!?>
+traced: <W W> | <abcdefg>
+changed: <<abcdefgh>> | <<abcdefgh>>
+blocked: <1> | <can't set "s": refused> | <abcd>
+array: <1> | <can't set "arr": variable is array>
+arg: <abc12> | <literal12> | <literal12> | <abc>
+dict: <k abcde> | <k abc>
+with: <k abcdefg>
+unset: <c>
+==== 8.5 stdin ====
+build: <ababababab> | <300>
+alias: <xyz13> | <xyz24>
+self: <xyz13xyz13xyz13xyz13xyz24xyz13xyz13>
+inlist: <xyz13xyz13xyz13xyz13xyz24xyz13xyz13 xyz24> | <xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail>
+result: <xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail!> | <xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail!?>
+nested: <xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail!xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail!?1xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail!?12> | <xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail!?12>
+nothing: <xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail!?12>
+new: <firstsecondthird>
+empty: <>
+number: <123> | <124>
+number: <12400> | <12401> | <5>
+list: <4> | <d e>
+list: <a b c {d e} f>
+mixed: <a b c {d e} f ghi j> | <7>
+double: <3.05>
+bool: <yes>
+bool: <truex>
+string: <c> | <bcde> | <3> | <1>
+compare: <0> | <1> | <1> | <1>
+split: <abcdefgh 1 2> | <ABCDEFGH 1 2>
+script: <7> | <7>
+script: <78>
+format: <a-3>
+format: <a-34>
+unicode: <3> | <8364>
+nul: <7> | <3>
+bytes: <6> | <1 2 3 -56 -55 -54>
+wide: <8>
+places: <g123> | <a12345> | <a1234>
+link: <a12345678> | <a12345678>
+loop: <1ab2ab3ab>
+computed: <1ab2ab3ab!!?>
+traced: <W W> | <abcdefg>
+changed: <<abcdefgh>> | <<abcdefgh>>
+blocked: <1> | <can't set "s": refused> | <abcd>
+array: <1> | <can't set "arr": variable is array>
+arg: <abc12> | <literal12> | <literal12> | <abc>
+dict: <k abcde> | <k abc>
+with: <k abcdefg>
+unset: <c>
+==== 8.6 file ====
+build: <ababababab> | <300>
+alias: <xyz13> | <xyz24>
+self: <xyz13xyz13xyz13xyz13xyz24xyz13xyz13>
+inlist: <xyz13xyz13xyz13xyz13xyz24xyz13xyz13 xyz24> | <xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail>
+result: <xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail!> | <xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail!?>
+nested: <xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail!xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail!?1xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail!?12> | <xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail!?12>
+nothing: <xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail!?12>
+new: <firstsecondthird>
+empty: <>
+number: <123> | <124>
+number: <12400> | <12401> | <5>
+list: <4> | <d e>
+list: <a b c {d e} f>
+mixed: <a b c {d e} f ghi j> | <7>
+double: <3.05>
+bool: <yes>
+bool: <truex>
+string: <c> | <bcde> | <3> | <1>
+compare: <0> | <1> | <1> | <1>
+split: <abcdefgh 1 2> | <ABCDEFGH 1 2>
+script: <7> | <7>
+script: <78>
+format: <a-3>
+format: <a-34>
+unicode: <3> | <8364>
+nul: <7> | <3>
+bytes: <6> | <1 2 3 -56 -55 -54>
+wide: <8>
+places: <g123> | <a12345> | <a1234>
+link: <a12345678> | <a12345678>
+loop: <1ab2ab3ab>
+computed: <1ab2ab3ab!!?>
+traced: <W W> | <abcdefg>
+changed: <<abcdefgh>> | <<abcdefgh>>
+blocked: <1> | <can't set "s": refused> | <abcd>
+array: <1> | <can't set "arr": variable is array>
+arg: <abc12> | <literal12> | <literal12> | <abc>
+dict: <k abcde> | <k abc>
+with: <k abcdefg>
+unset: <c>
+==== 8.6 stdin ====
+build: <ababababab> | <300>
+alias: <xyz13> | <xyz24>
+self: <xyz13xyz13xyz13xyz13xyz24xyz13xyz13>
+inlist: <xyz13xyz13xyz13xyz13xyz24xyz13xyz13 xyz24> | <xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail>
+result: <xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail!> | <xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail!?>
+nested: <xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail!xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail!?1xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail!?12> | <xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail!?12>
+nothing: <xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail!?12>
+new: <firstsecondthird>
+empty: <>
+number: <123> | <124>
+number: <12400> | <12401> | <5>
+list: <4> | <d e>
+list: <a b c {d e} f>
+mixed: <a b c {d e} f ghi j> | <7>
+double: <3.05>
+bool: <yes>
+bool: <truex>
+string: <c> | <bcde> | <3> | <1>
+compare: <0> | <1> | <1> | <1>
+split: <abcdefgh 1 2> | <ABCDEFGH 1 2>
+script: <7> | <7>
+script: <78>
+format: <a-3>
+format: <a-34>
+unicode: <3> | <8364>
+nul: <7> | <3>
+bytes: <6> | <1 2 3 -56 -55 -54>
+wide: <8>
+places: <g123> | <a12345> | <a1234>
+link: <a12345678> | <a12345678>
+loop: <1ab2ab3ab>
+computed: <1ab2ab3ab!!?>
+traced: <W W> | <abcdefg>
+changed: <<abcdefgh>> | <<abcdefgh>>
+blocked: <1> | <can't set "s": refused> | <abcd>
+array: <1> | <can't set "arr": variable is array>
+arg: <abc12> | <literal12> | <literal12> | <abc>
+dict: <k abcde> | <k abc>
+with: <k abcdefg>
+unset: <c>
+==== 9.0 file ====
+build: <ababababab> | <300>
+alias: <xyz13> | <xyz24>
+self: <xyz13xyz13xyz13xyz13xyz24xyz13xyz13>
+inlist: <xyz13xyz13xyz13xyz13xyz24xyz13xyz13 xyz24> | <xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail>
+result: <xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail!> | <xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail!?>
+nested: <xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail!xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail!?1xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail!?12> | <xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail!?12>
+nothing: <xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail!?12>
+new: <firstsecondthird>
+empty: <>
+number: <123> | <124>
+number: <12400> | <12401> | <5>
+list: <4> | <d e>
+list: <a b c {d e} f>
+mixed: <a b c {d e} f ghi j> | <7>
+double: <3.05>
+bool: <yes>
+bool: <truex>
+string: <c> | <bcde> | <3> | <1>
+compare: <0> | <1> | <1> | <1>
+split: <abcdefgh 1 2> | <ABCDEFGH 1 2>
+script: <7> | <7>
+script: <78>
+format: <a-3>
+format: <a-34>
+unicode: <3> | <8364>
+nul: <7> | <3>
+bytes: <6> | <1 2 3 -56 -55 -54>
+wide: <8>
+places: <g123> | <a12345> | <a1234>
+link: <a12345678> | <a12345678>
+loop: <1ab2ab3ab>
+computed: <1ab2ab3ab!!?>
+traced: <W W> | <abcdefg>
+changed: <<abcdefgh>> | <<abcdefgh>>
+blocked: <1> | <can't set "s": refused> | <abcd>
+array: <1> | <can't set "arr": variable is array>
+arg: <abc12> | <literal12> | <literal12> | <abc>
+dict: <k abcde> | <k abc>
+with: <k abcdefg>
+const: <1> | <can't set "c": variable is a constant> | <abc> | <abcd>
+unset: <c>
+==== 9.0 stdin ====
+build: <ababababab> | <300>
+alias: <xyz13> | <xyz24>
+self: <xyz13xyz13xyz13xyz13xyz24xyz13xyz13>
+inlist: <xyz13xyz13xyz13xyz13xyz24xyz13xyz13 xyz24> | <xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail>
+result: <xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail!> | <xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail!?>
+nested: <xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail!xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail!?1xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail!?12> | <xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail!?12>
+nothing: <xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail!?12>
+new: <firstsecondthird>
+empty: <>
+number: <123> | <124>
+number: <12400> | <12401> | <5>
+list: <4> | <d e>
+list: <a b c {d e} f>
+mixed: <a b c {d e} f ghi j> | <7>
+double: <3.05>
+bool: <yes>
+bool: <truex>
+string: <c> | <bcde> | <3> | <1>
+compare: <0> | <1> | <1> | <1>
+split: <abcdefgh 1 2> | <ABCDEFGH 1 2>
+script: <7> | <7>
+script: <78>
+format: <a-3>
+format: <a-34>
+unicode: <3> | <8364>
+nul: <7> | <3>
+bytes: <6> | <1 2 3 -56 -55 -54>
+wide: <8>
+places: <g123> | <a12345> | <a1234>
+link: <a12345678> | <a12345678>
+loop: <1ab2ab3ab>
+computed: <1ab2ab3ab!!?>
+traced: <W W> | <abcdefg>
+changed: <<abcdefgh>> | <<abcdefgh>>
+blocked: <1> | <can't set "s": refused> | <abcd>
+array: <1> | <can't set "arr": variable is array>
+arg: <abc12> | <literal12> | <literal12> | <abc>
+dict: <k abcde> | <k abc>
+with: <k abcdefg>
+const: <1> | <can't set "c": variable is a constant> | <abc> | <abcd>
+unset: <c>
+==== 9.1 file ====
+build: <ababababab> | <300>
+alias: <xyz13> | <xyz24>
+self: <xyz13xyz13xyz13xyz13xyz24xyz13xyz13>
+inlist: <xyz13xyz13xyz13xyz13xyz24xyz13xyz13 xyz24> | <xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail>
+result: <xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail!> | <xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail!?>
+nested: <xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail!xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail!?1xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail!?12> | <xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail!?12>
+nothing: <xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail!?12>
+new: <firstsecondthird>
+empty: <>
+number: <123> | <124>
+number: <12400> | <12401> | <5>
+list: <4> | <d e>
+list: <a b c {d e} f>
+mixed: <a b c {d e} f ghi j> | <7>
+double: <3.05>
+bool: <yes>
+bool: <truex>
+string: <c> | <bcde> | <3> | <1>
+compare: <0> | <1> | <1> | <1>
+split: <abcdefgh 1 2> | <ABCDEFGH 1 2>
+script: <7> | <7>
+script: <78>
+format: <a-3>
+format: <a-34>
+unicode: <3> | <8364>
+nul: <7> | <3>
+bytes: <6> | <1 2 3 -56 -55 -54>
+wide: <8>
+places: <g123> | <a12345> | <a1234>
+link: <a12345678> | <a12345678>
+loop: <1ab2ab3ab>
+computed: <1ab2ab3ab!!?>
+traced: <W W> | <abcdefg>
+changed: <<abcdefgh>> | <<abcdefgh>>
+blocked: <1> | <can't set "s": refused> | <abcd>
+array: <1> | <can't set "arr": variable is array>
+arg: <abc12> | <literal12> | <literal12> | <abc>
+dict: <k abcde> | <k abc>
+with: <k abcdefg>
+const: <1> | <can't set "c": variable is a constant> | <abc> | <abcd>
+unset: <c>
+==== 9.1 stdin ====
+build: <ababababab> | <300>
+alias: <xyz13> | <xyz24>
+self: <xyz13xyz13xyz13xyz13xyz24xyz13xyz13>
+inlist: <xyz13xyz13xyz13xyz13xyz24xyz13xyz13 xyz24> | <xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail>
+result: <xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail!> | <xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail!?>
+nested: <xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail!xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail!?1xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail!?12> | <xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail!?12>
+nothing: <xyz13xyz13xyz13xyz13xyz24xyz13xyz13tail!?12>
+new: <firstsecondthird>
+empty: <>
+number: <123> | <124>
+number: <12400> | <12401> | <5>
+list: <4> | <d e>
+list: <a b c {d e} f>
+mixed: <a b c {d e} f ghi j> | <7>
+double: <3.05>
+bool: <yes>
+bool: <truex>
+string: <c> | <bcde> | <3> | <1>
+compare: <0> | <1> | <1> | <1>
+split: <abcdefgh 1 2> | <ABCDEFGH 1 2>
+script: <7> | <7>
+script: <78>
+format: <a-3>
+format: <a-34>
+unicode: <3> | <8364>
+nul: <7> | <3>
+bytes: <6> | <1 2 3 -56 -55 -54>
+wide: <8>
+places: <g123> | <a12345> | <a1234>
+link: <a12345678> | <a12345678>
+loop: <1ab2ab3ab>
+computed: <1ab2ab3ab!!?>
+traced: <W W> | <abcdefg>
+changed: <<abcdefgh>> | <<abcdefgh>>
+blocked: <1> | <can't set "s": refused> | <abcd>
+array: <1> | <can't set "arr": variable is array>
+arg: <abc12> | <literal12> | <literal12> | <abc>
+dict: <k abcde> | <k abc>
+with: <k abcdefg>
+const: <1> | <can't set "c": variable is a constant> | <abc> | <abcd>
+unset: <c>

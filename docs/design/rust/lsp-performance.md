@@ -124,11 +124,15 @@ properties:
   `DiagCode::refined_by_workspace`, which the LSP layer only asks. The deep pass
   otherwise only *adds* diagnostics, so the fast tier is a strict subset and no
   fast-tier diagnostic is ever contradicted.
-- **Currency and ordering.** The fast tier publishes strictly before the deep
-  tier within a run (the deep future cannot publish until it is polled, after
-  the fast publish), both are currency-guarded on the run's revision under the
-  `documents` lock, and the per-document scheduler runs one worker at a time —
-  so no edit can invert them and no cross-run interleaving is possible.
+- **Currency and ordering.** Both tiers of a run are deposited under the
+  `documents` lock and currency-guarded on the run's revision there. The deep
+  tier marks the run's complete set as sent under that lock, and the fast tier
+  is not deposited after it. The per-document scheduler runs one worker at a
+  time, so no edit can invert them and no cross-run interleaving is possible.
+- **Both tiers stay polled.** The deep pass queues for the database and other
+  fair locks. Tokio hands such a lock to the oldest waiter even when nobody
+  polls it, so a deep pass parked behind the fast tier would keep the lock from
+  the whole server (#3827).
 - **Push-only, deep-only pull.** The fast tier is push-only and never primes the
   pull cache; `textDocument/diagnostic` always serves or computes the complete
   deep set. A pull-capable client skips the fast tier entirely.
@@ -165,6 +169,26 @@ package resolver) is unconditional rather than gated on an opt-in toggle, so
 `initialized` workspace scan and on workspace-folder or watched-file changes. An
 editor that restores tabs before the scan completes does not keep a stale
 false-positive W120 until the next edit.
+
+## Many open documents at once
+
+Restoring hundreds of tabs, or changing a spec pack under them, makes every open
+document's index analysis out of date together (#2546).
+
+**Turns.** `OpenAnalysisTurns` runs one such analysis per core. A turn is taken
+before the analysis reads its inputs, so none is spent on settings that changed
+while the document queued, and never while holding a lock. An edit takes no
+turn. A document that a request waits for passes the others through a second set
+of the same size, so a hover doesn't wait for every tab.
+
+**Writes wait elsewhere.** A Salsa setter cancels the readers and then blocks its
+thread until the last one has stopped. The transport polls all handlers on one
+task, so a setter that waits there stops every answer. `TrackedMutex::write`
+runs a change in place when there are no readers and otherwise on a thread of
+its own, never on the blocking pool, where the readers it waits for may still be
+queued. The change owns the guards it relies on: nobody sees half of it, it is
+finished even if its handler is dropped, and a panic releases them. The
+WebAssembly build has no threads and always runs it in place.
 
 ## Document snapshots are shared, not copied
 

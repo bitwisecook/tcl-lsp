@@ -27,7 +27,9 @@ The check only fires when the receiver's class is statically known and the
 class defines no `method unknown` catch-all — a snit-typed receiver, a
 forwarded method, or an object of an unknown class is left alone to avoid
 false positives. So is a class that can get methods the analyser has not read:
-from a loop, a string, or a procedure that defines them.
+from a loop, a string, a procedure that defines them, a definer held in a
+variable (`set define oo::define; $define Point …`), or another name of the
+class.
 
 "Statically known" includes every flow the compiler's object-type lattice
 proves, not just a direct `set p [Point new]` assignment: a handle returned
@@ -78,6 +80,15 @@ oo::class create Widget {
 
 The analyser reports **`W308`** on `[self] paint` — `Widget` has no
 `paint` method — exactly as it would for `my paint`.
+
+## Methods that a helper names
+
+In Tcl 9.0 and later, the method in `callback m`, `mymethod m` and `link m` is
+checked as `my m` is. `myclass m` calls the class of the object, so it is
+reported only when neither the class nor any subclass in the file has a class
+method `m`.
+
+An `oo::singleton` class has no `create`, so `Single create x` is reported too.
 
 ## Methods the class system generates for you
 

@@ -1125,7 +1125,7 @@ impl Analyser {
         };
         let base_offset = body_tok.span.start() + u32::from(body_tok.content_offset);
         let cmds = crate::segmenter::segment_commands_with_offset_and_config(
-            body_text,
+            self.text_in_region(body_text, body_tok),
             base_offset,
             self.lexer_config(),
         );
@@ -2092,7 +2092,7 @@ impl Analyser {
         let grammar = definer.grammar;
         let base_offset = body_tok.span.start() + u32::from(body_tok.content_offset);
         let cmds = crate::segmenter::segment_commands_with_offset_and_config(
-            body,
+            self.text_in_region(body, body_tok),
             base_offset,
             self.lexer_config(),
         );
@@ -2763,7 +2763,7 @@ impl Analyser {
         }
         let base_offset = body_tok.span.start() + u32::from(body_tok.content_offset);
         let cmds = crate::segmenter::segment_commands_with_offset_and_config(
-            body,
+            self.text_in_region(body, body_tok),
             base_offset,
             self.lexer_config(),
         );

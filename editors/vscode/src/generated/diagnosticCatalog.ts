@@ -401,6 +401,20 @@ export const DIAGNOSTICS: DiagnosticDef[] = [
     defaultEnabled: true,
   },
   {
+    code: "W161",
+    section: "warning",
+    description:
+      "Class or object introspection, or `oo::copy`, names a command that is no class or object — Tcl raises an error.",
+    defaultEnabled: true,
+  },
+  {
+    code: "W162",
+    section: "warning",
+    description:
+      "A `# tcl-lsp: format` comment says something the formatter cannot follow — an unknown option, a value the option does not take, or a block without its `format-begin` or `format-end`.",
+    defaultEnabled: true,
+  },
+  {
     code: "W200",
     section: "warning",
     description:
@@ -445,6 +459,13 @@ export const DIAGNOSTICS: DiagnosticDef[] = [
     section: "warning",
     description:
       "Division or modulo by a provably-zero divisor — raises 'divide by zero' at runtime.",
+    defaultEnabled: true,
+  },
+  {
+    code: "W234",
+    section: "warning",
+    description:
+      "Operand of a prefix operator (`!`, `not`, `-`, `+`, `~`) is a string that is no number or boolean — raises an error at run time.",
     defaultEnabled: true,
   },
   {

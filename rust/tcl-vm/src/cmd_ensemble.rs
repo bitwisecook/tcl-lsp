@@ -70,6 +70,7 @@ pub(crate) fn register(vm: &mut Vm) {
         "info",
         "namespace",
         "string",
+        "timer",
     ] {
         let Some(Command::Builtin(ensemble)) = vm.lookup_command(name) else {
             continue;

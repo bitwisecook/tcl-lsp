@@ -720,8 +720,11 @@ set x [gets stdin]
 
     #[test]
     fn socket_taints() {
+        // Tcl makes up the handle's name; the peer chooses what it sends.
         let ws = of_code("set s [socket localhost 80]\neval $s", D, "T100");
-        assert!(!ws.is_empty());
+        assert!(ws.is_empty(), "{ws:?}");
+        let read = "set s [socket localhost 80]\nset line [gets $s]\neval $line";
+        assert!(!of_code(read, D, "T100").is_empty());
     }
 
     #[test]
@@ -1469,12 +1472,28 @@ mod object_instance_taint_sources {
     }
 
     #[test]
-    fn dynamic_parameter_receiver_configure_abstains() {
-        let source = "entry .user\nproc link_input {widget} {\n    $widget configure -textvariable ::value\n}\nlink_input .user\neval $::value";
+    fn a_parameter_receiver_needs_one_class_from_every_call() {
+        let source = |calls: &str| {
+            format!(
+                "entry .user\nlabel .text\nproc link_input {{widget}} {{\n    \
+                 $widget configure -textvariable ::value\n}}\n{calls}\neval $::value"
+            )
+        };
         assert!(
-            of_code(source, D, "T100").is_empty(),
-            "a parameter receiver has no uniform class proof and must not be guessed"
+            !of_code(&source("link_input .user"), D, "T100").is_empty(),
+            "the only call passes an entry"
         );
+        for calls in [
+            "link_input .text",
+            "link_input $any",
+            "link_input .user\nlink_input $any",
+            "link_input .user\nlink_input .text",
+        ] {
+            assert!(
+                of_code(&source(calls), D, "T100").is_empty(),
+                "a parameter receiver without a uniform class must not be guessed: {calls}"
+            );
+        }
     }
 
     #[test]

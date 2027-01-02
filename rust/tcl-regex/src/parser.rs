@@ -16,6 +16,11 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+// The names in `collating_element` are the table `cnames` in
+// `generic/regc_locale.c` of Tcl 9.0.5, under the terms in
+// `licences/tcl-9.0.5.terms`:
+// Copyright (c) 1998 Scriptics Corporation.
+
 //! Lexer + recursive-descent parser, an idiomatic re-expression of the C
 //! engine's `regc_lex.c` + the `parse`/`parsebranch`/`parseqatom` machinery in
 //! `regcomp.c`. It consumes a `&[Chr]` and produces a [`Node`] AST, while

@@ -1256,6 +1256,11 @@ impl Namespaces {
         &self.arena[ns].vars
     }
 
+    /// Every namespace's variable table.
+    pub(crate) fn var_tables(&self) -> impl Iterator<Item = &VarTable> {
+        self.arena.iter().map(|namespace| &namespace.vars)
+    }
+
     /// Namespace `ns`'s variable table (mutable).
     pub(crate) fn var_table_mut(&mut self, ns: NsId) -> &mut VarTable {
         &mut self.arena[ns].vars

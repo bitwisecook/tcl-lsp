@@ -42,8 +42,8 @@ use tcl_registry::CommandRegistry;
 use tcl_registry::model::{KeyedVersions, OverlayMiss};
 use tcl_runtime_api::{
     CommandEvaluation, CompileError, CompileService, ExecutableArtifactStore, FatalTail,
-    FileCompileInput, ProcedureCompileTarget, ProcedureDispatch, ScriptCommandPlan,
-    ScriptCompileTarget,
+    FileCompileInput, ProcedureCompilation, ProcedureCompileTarget, ProcedureDispatch,
+    ScriptCommandPlan, ScriptCompileTarget,
 };
 
 enum RegistryTarget {
@@ -318,6 +318,12 @@ impl BytecodeCompileService {
         let registry = self.registry.registry_for_profile(profile)?;
         let dispatch =
             2 * u8::from(plain) + u8::from(target.evaluation == CommandEvaluation::Direct);
+        // A stored module serves later runs, so it holds its procedures too.
+        let procedures = if store.is_some_and(ExecutableArtifactStore::enabled) {
+            ProcedureCompilation::WithScript
+        } else {
+            target.procedures
+        };
         Self::cached_module(
             store,
             profile,
@@ -327,7 +333,10 @@ impl BytecodeCompileService {
             &[],
             || {
                 Self::compile_target_with(
-                    target,
+                    ScriptCompileTarget {
+                        procedures,
+                        ..target
+                    },
                     plain,
                     registry.as_ref(),
                     LexerConfig::from_grammar(profile.grammar),
@@ -348,6 +357,7 @@ impl BytecodeCompileService {
                 source,
                 namespace: "",
                 evaluation: CommandEvaluation::Compiled,
+                procedures: ProcedureCompilation::WithScript,
             },
             plain_command_dispatch,
             registry.as_ref(),
@@ -368,6 +378,7 @@ impl BytecodeCompileService {
                 source,
                 namespace: "",
                 evaluation: CommandEvaluation::Compiled,
+                procedures: ProcedureCompilation::WithScript,
             },
             plain_command_dispatch,
             registry.as_ref(),
@@ -393,6 +404,7 @@ impl BytecodeCompileService {
             config,
             profile,
             plain_command_dispatch,
+            target.procedures,
         );
         let mut ir = crate::inlining::inline_reference_bodies(ir, registry, config, profile);
         ir.top_level_evaluation = target.evaluation;
@@ -645,7 +657,7 @@ fn term_opens_the_named_construct(source: &str, term: usize, message: &str) -> b
     source.as_bytes().get(term) == Some(&opener)
 }
 
-fn fatal_tail_frame(
+pub(crate) fn fatal_tail_frame(
     source: &str,
     start: usize,
     message: String,
@@ -757,6 +769,35 @@ mod tests {
         assert!(std::ptr::eq(warm.profile, sandbox));
         assert_eq!(cold.top_level.instructions, warm.top_level.instructions);
         assert_eq!(artifacts.0.lock().unwrap().len(), 4);
+    }
+
+    #[test]
+    fn only_a_module_that_is_not_stored_leaves_procedures_to_their_first_calls() {
+        struct Discard;
+        impl ExecutableArtifactStore for Discard {
+            fn restore(&self, _: u128) -> Option<Vec<u8>> {
+                None
+            }
+
+            fn queue(&self, _: u128, _: u64, _: Box<dyn FnOnce() -> Option<Vec<u8>> + Send>) {}
+        }
+
+        let profile = DialectProfile::find("tcl9.0").unwrap();
+        let held = |service: &BytecodeCompileService, procedures| {
+            let target = ScriptCompileTarget {
+                source: "proc p {} {return 1}\nproc n::q {} {return 2}\np",
+                namespace: "",
+                evaluation: CommandEvaluation::Compiled,
+                procedures,
+            };
+            let module = service.compile_script_for_profile(target, profile).unwrap();
+            module.procedures.len()
+        };
+        let service = BytecodeCompileService::for_profile(profile);
+        assert_eq!(held(&service, ProcedureCompilation::WithScript), 2);
+        assert_eq!(held(&service, ProcedureCompilation::AtFirstCall), 0);
+        let stored = service.with_executable_artifacts(Arc::new(Discard));
+        assert_eq!(held(&stored, ProcedureCompilation::AtFirstCall), 2);
     }
 
     /// The registry a profile-backed service compiles `profile` against.
@@ -1347,6 +1388,7 @@ mod tests {
             source,
             namespace: "",
             evaluation: CommandEvaluation::Compiled,
+            procedures: ProcedureCompilation::WithScript,
         };
         let parameters = Vec::new();
         let procedure = ProcedureCompileTarget {
@@ -1417,6 +1459,7 @@ mod tests {
                 source: "set x 1",
                 namespace: "",
                 evaluation: CommandEvaluation::Compiled,
+                procedures: ProcedureCompilation::WithScript,
             };
             let procedure = ProcedureCompileTarget {
                 source: "set x 1",

@@ -16,6 +16,10 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+// Many descriptions in this directory quote the manual pages of Tcllib 2.0,
+// under the terms in `licences/tcllib-2.0.terms`. Their copyright notices are in
+// `licences/tcllib-2.0.copyright`.
+
 //! `tcllib` command specifications.
 
 #![allow(non_snake_case)]

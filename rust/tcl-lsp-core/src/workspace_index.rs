@@ -81,7 +81,7 @@ mod program;
 mod schema;
 
 use std::cell::LazyCell;
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 
 use crate::namespace_import::ExportVerdict;
@@ -2361,11 +2361,15 @@ fn defined_between(analysis: &AnalysisResult, qualified: &str, from: u32, to: u3
 /// immediately followed by an add — takes the most recently freed slot back, so
 /// a document keeps its position across a re-index and the slot vector stays
 /// bounded by the workspace's peak document count.
+///
+/// The slots depend on which file was read first, so a query goes through the
+/// documents by URI ([`Self::records`]). Otherwise the answer to the same
+/// question could change from one start of the server to the next.
 #[derive(Debug, Clone, Default)]
 pub struct WorkspaceIndex {
     docs: Vec<Arc<DocumentRecords>>,
     document_revisions: Vec<u64>,
-    slots: std::collections::HashMap<String, usize>,
+    slots: BTreeMap<String, usize>,
     free_slots: Vec<usize>,
     generation: u64,
     /// Last index-wide document revision allocated. Tokens must not live on a
@@ -2762,17 +2766,17 @@ impl WorkspaceIndex {
 
     /// Every indexed qualified variable **occurrence**.
     fn variable_refs(&self) -> impl Iterator<Item = &WorkspaceVariableRef> {
-        self.docs.iter().flat_map(|doc| doc.variable_refs.iter())
+        self.records().flat_map(|doc| doc.variable_refs.iter())
     }
 
     /// Every indexed **alias** of a qualified variable cell.
     fn variable_aliases(&self) -> impl Iterator<Item = &WorkspaceVariableAlias> {
-        self.docs.iter().flat_map(|doc| doc.variable_aliases.iter())
+        self.records().flat_map(|doc| doc.variable_aliases.iter())
     }
 
     /// Every indexed wildcard `namespace import NS::*`.
     fn glob_imports(&self) -> impl Iterator<Item = &WorkspaceGlobImport> {
-        self.docs.iter().flat_map(|doc| doc.glob_imports.iter())
+        self.records().flat_map(|doc| doc.glob_imports.iter())
     }
 
     /// Every indexed `namespace export` declaration.
@@ -3638,6 +3642,16 @@ impl WorkspaceIndex {
         self.invalidate(true, slot);
     }
 
+    /// The records of every document with its slot, by URI.
+    fn slotted_records(&self) -> impl Iterator<Item = (usize, &DocumentRecords)> {
+        (self.slots.values()).map(|&slot| (slot, &*self.docs[slot]))
+    }
+
+    /// The records of every document, by URI.
+    fn records(&self) -> impl Iterator<Item = &DocumentRecords> {
+        self.slotted_records().map(|(_, doc)| doc)
+    }
+
     /// `uri`'s slot, allocating one — the most recently freed, else a fresh
     /// one — if it has none. Also whether it had none: the views that hold an
     /// entry for each slot, or know the names of the files, are then outdated,
@@ -3711,6 +3725,14 @@ impl WorkspaceIndex {
             .map(|&slot| self.document_revisions[slot])
     }
 
+    /// [`Self::document_revision`] of every document.
+    #[must_use]
+    pub fn document_revisions(&self) -> HashMap<String, u64> {
+        (self.slots.iter())
+            .map(|(uri, &slot)| (uri.clone(), self.document_revisions[slot]))
+            .collect()
+    }
+
     /// Drop every entry that came from `uri` (used before
     /// re-indexing a changed document, or on `did_close`).
     ///
@@ -3748,7 +3770,7 @@ impl WorkspaceIndex {
 
     /// Every indexed `source FILE` reference.
     pub fn sources(&self) -> impl Iterator<Item = &WorkspaceSource> {
-        self.docs.iter().flat_map(|doc| doc.sources.iter())
+        self.records().flat_map(|doc| doc.sources.iter())
     }
 
     /// `uri`'s raw single-assignment path-constant candidates
@@ -3768,12 +3790,12 @@ impl WorkspaceIndex {
 
     /// Every indexed `package require NAME` declaration.
     pub fn package_requires(&self) -> impl Iterator<Item = &WorkspacePackageRequire> {
-        self.docs.iter().flat_map(|doc| doc.package_requires.iter())
+        self.records().flat_map(|doc| doc.package_requires.iter())
     }
 
     /// Every indexed `package provide NAME` declaration.
     pub fn package_provides(&self) -> impl Iterator<Item = &WorkspacePackageProvide> {
-        self.docs.iter().flat_map(|doc| doc.package_provides.iter())
+        self.records().flat_map(|doc| doc.package_provides.iter())
     }
 
     /// Every indexed `package ifneeded NAME VERSION SCRIPT` registration.
@@ -3785,7 +3807,7 @@ impl WorkspaceIndex {
 
     /// Every indexed unconditional `package prefer latest`.
     pub fn package_prefers(&self) -> impl Iterator<Item = &WorkspacePackagePrefer> {
-        self.docs.iter().flat_map(|doc| doc.package_prefers.iter())
+        self.records().flat_map(|doc| doc.package_prefers.iter())
     }
 
     /// The package names `uri` `package require`s, de-duplicated. Used to seed
@@ -3991,7 +4013,7 @@ impl WorkspaceIndex {
         // workspace's cross-document retractions, which no single document's
         // records can answer for themselves.
         let retractions = self.retraction_index_excluding(&excluded_slots);
-        for (slot, doc) in self.docs.iter().enumerate() {
+        for (slot, doc) in self.slotted_records() {
             if out.len() >= limit {
                 break;
             }
@@ -4005,7 +4027,7 @@ impl WorkspaceIndex {
 
     /// Every indexed proc.
     pub fn procs(&self) -> impl Iterator<Item = &WorkspaceProc> {
-        self.docs.iter().flat_map(|doc| doc.procs.iter())
+        self.records().flat_map(|doc| doc.procs.iter())
     }
 
     /// Every proc whose name was not later retired at load level in its own
@@ -4043,7 +4065,7 @@ impl WorkspaceIndex {
 
     /// Every indexed class.
     pub fn classes(&self) -> impl Iterator<Item = &WorkspaceClass> {
-        self.docs.iter().flat_map(|doc| doc.classes.iter())
+        self.records().flat_map(|doc| doc.classes.iter())
     }
 
     /// Every class whose command name was not later retired at load level in
@@ -4140,7 +4162,7 @@ impl WorkspaceIndex {
 
     /// Every indexed `namespace import` / `interp alias` / `rename` link.
     pub fn command_links(&self) -> impl Iterator<Item = &WorkspaceCommandLink> {
-        self.docs.iter().flat_map(|doc| doc.command_links.iter())
+        self.records().flat_map(|doc| doc.command_links.iter())
     }
 
     /// Workspace classes whose qualified name matches `name` exactly or via
@@ -4361,7 +4383,7 @@ impl WorkspaceIndex {
     #[must_use]
     pub fn subclass_provided_methods(
         &self,
-    ) -> std::collections::BTreeMap<String, std::collections::BTreeSet<String>> {
+    ) -> BTreeMap<String, std::collections::BTreeSet<String>> {
         let (known, tail_index) = self.class_name_universe();
         let mut supers_map: std::collections::HashMap<String, Vec<String>> =
             std::collections::HashMap::new();
@@ -4393,8 +4415,7 @@ impl WorkspaceIndex {
             String,
             std::collections::BTreeSet<String>,
         > = std::collections::HashMap::new();
-        let mut map: std::collections::BTreeMap<String, std::collections::BTreeSet<String>> =
-            std::collections::BTreeMap::new();
+        let mut map: BTreeMap<String, std::collections::BTreeSet<String>> = BTreeMap::new();
         for d in &qnames {
             let lin =
                 tcl_syntax::mro::tcloo_linearise(d, &supers_map, &mixins_map).unwrap_or_default();
@@ -4825,9 +4846,7 @@ impl WorkspaceIndex {
     /// a later live retraction for the same member.
     fn retraction_index_excluding(&self, excluded_slots: &HashSet<usize>) -> RetractionIndex<'_> {
         let mut records: Vec<&WorkspaceClass> = self
-            .docs
-            .iter()
-            .enumerate()
+            .slotted_records()
             .filter(|(slot, _)| !excluded_slots.contains(slot))
             .flat_map(|(_, doc)| doc.classes.iter())
             .filter(|c| !c.retracted_members.is_empty())
@@ -5184,12 +5203,12 @@ impl WorkspaceIndex {
 
     /// Every indexed invocation site.
     pub fn invocations(&self) -> impl Iterator<Item = &WorkspaceInvocation> {
-        self.docs.iter().flat_map(|doc| doc.invocations.iter())
+        self.records().flat_map(|doc| doc.invocations.iter())
     }
 
     /// Every indexed namespace-qualified variable declaration.
     pub fn variables(&self) -> impl Iterator<Item = &WorkspaceVariable> {
-        self.docs.iter().flat_map(|doc| doc.variables.iter())
+        self.records().flat_map(|doc| doc.variables.iter())
     }
 
     /// Declaration sites of the namespace variable whose `::`-rooted
@@ -5332,7 +5351,7 @@ impl WorkspaceIndex {
 
     /// Every indexed namespace-name occurrence.
     pub fn namespace_refs(&self) -> impl Iterator<Item = &WorkspaceNamespaceRef> {
-        self.docs.iter().flat_map(|doc| doc.namespace_refs.iter())
+        self.records().flat_map(|doc| doc.namespace_refs.iter())
     }
 
     /// **Declaring** sites of the namespace `qualified_name` — the name word
@@ -5402,7 +5421,7 @@ impl WorkspaceIndex {
     #[must_use]
     pub fn test_names_by_document(&self) -> HashMap<&str, Vec<&TestNameUse>> {
         let mut names: HashMap<&str, Vec<&TestNameUse>> = HashMap::new();
-        for row in self.docs.iter().flat_map(|doc| doc.test_names.iter()) {
+        for row in self.records().flat_map(|doc| doc.test_names.iter()) {
             names.entry(&row.uri).or_default().push(&row.name);
         }
         names
@@ -5474,7 +5493,7 @@ impl WorkspaceIndex {
             let call = || doc.invocations.first().map(|i| &i.uri);
             proc.or_else(class).or_else(call).cloned()
         };
-        let mut uris: Vec<String> = self.docs.iter().filter_map(|doc| first(doc)).collect();
+        let mut uris: Vec<String> = self.records().filter_map(first).collect();
         uris.sort();
         uris.dedup();
         uris
@@ -5560,12 +5579,13 @@ impl WorkspaceIndex {
         follow_links: bool,
     ) -> Vec<&'a WorkspaceInvocation> {
         let target = qualified_name.trim_start_matches("::");
-        let sites = self.settled_sites(target, follow_links);
-        sites
-            .iter()
-            .map(|(slot, idx)| &self.docs[*slot].invocations[*idx])
-            .filter(|i| i.uri != exclude_uri)
-            .collect()
+        let mut calls: Vec<&WorkspaceInvocation> =
+            (self.settled_sites(target, follow_links).iter())
+                .map(|(slot, idx)| &self.docs[*slot].invocations[*idx])
+                .filter(|i| i.uri != exclude_uri)
+                .collect();
+        calls.sort_by(|a, b| a.uri.cmp(&b.uri));
+        calls
     }
 
     /// Return the sites settled to `target`, incrementally repairing the
@@ -5920,7 +5940,7 @@ impl WorkspaceIndex {
                 classes.contains(name) || classes.contains(name.trim_start_matches("::"))
             };
             let mut found = ProceduresByName::new();
-            for (slot, doc) in self.docs.iter().enumerate() {
+            for (slot, doc) in self.slotted_records() {
                 let mut calls = doc.invocations.iter();
                 if !calls.any(|call| call.resolution_candidates.iter().any(is_class)) {
                     continue;
@@ -7229,20 +7249,34 @@ impl ForeignClassLookup<'_> {
     /// `uri` itself holds a record of it, or when it is a superclass or mixin
     /// of a relevant class (resolved owner-aware). Every record of a relevant
     /// class from another document is returned, `oo::define` stubs included,
-    /// so the analyser can join them; `None` when there is none.
+    /// so the analyser can join them; `None` when there is none. A stub that
+    /// extends a class of `uri` and can't run with it has no members, and a
+    /// class may have more members than its record when `uri` loads a file the
+    /// index can't name (#3754).
     #[must_use]
     pub fn defs_for(&self, uri: &str) -> Option<WorkspaceClassDefs> {
         let mut out = WorkspaceClassDefs::new();
-        for (qname, records, evident) in self.classes_met_by(uri, &[]) {
+        let program = LazyCell::new(|| self.index.program_of(uri));
+        for (qname, records, evident) in self.classes_met_by(uri, &[], &program) {
+            let made_here = records.iter().any(|c| c.uri == uri && !c.via_define);
             let foreign: Vec<Arc<ClassDef>> = records
                 .iter()
                 .filter(|c| c.uri != uri)
                 .map(|c| {
-                    if evident || c.via_define {
-                        Arc::clone(&c.record)
-                    } else {
-                        Arc::new(without_verdicts(&c.record))
+                    let placed = program.as_ref().filter(|program| !program.loads_unplaced());
+                    let runs_here = || placed.is_none_or(|p| self.index.in_program(p, &c.uri));
+                    if c.via_define {
+                        if made_here && !runs_here() {
+                            return Arc::new(without_members(&c.record));
+                        }
+                    } else if !evident {
+                        return Arc::new(without_verdicts(&c.record));
+                    } else if program.is_some() && placed.is_none() {
+                        let mut open = (*c.record).clone();
+                        open.member_set_incomplete = true;
+                        return Arc::new(open);
                     }
+                    Arc::clone(&c.record)
                 })
                 .collect();
             if !foreign.is_empty() {
@@ -7256,7 +7290,8 @@ impl ForeignClassLookup<'_> {
     /// names, in the order of their names.
     #[must_use]
     pub fn foreign_records(&self, uri: &str, also: &[String]) -> Vec<&WorkspaceClass> {
-        let mut classes = self.classes_met_by(uri, also);
+        let program = LazyCell::new(|| self.index.program_of(uri));
+        let mut classes = self.classes_met_by(uri, also, &program);
         classes.sort_unstable_by(|a, b| a.0.cmp(&b.0));
         classes
             .into_iter()
@@ -7271,12 +7306,12 @@ impl ForeignClassLookup<'_> {
         &self,
         uri: &str,
         also: &[String],
+        program: &LazyCell<Option<Program>, impl FnOnce() -> Option<Program>>,
     ) -> Vec<(String, Vec<&WorkspaceClass>, bool)> {
         let Some(&slot) = self.index.slots.get(uri) else {
             return Vec::new();
         };
         let doc = &self.index.docs[slot];
-        let program = LazyCell::new(|| self.index.program_of(uri));
         let mut wanted: BTreeSet<String> = doc
             .invocations
             .iter()
@@ -7289,7 +7324,7 @@ impl ForeignClassLookup<'_> {
         let mut queue: Vec<String> = wanted.iter().cloned().collect();
         let mut found = Vec::new();
         while let Some(qname) = queue.pop() {
-            let (records, evident) = self.records_for(uri, &qname, &program);
+            let (records, evident) = self.records_for(uri, &qname, program);
             for c in &records {
                 for written in c.superclasses.iter().chain(&c.mixins) {
                     let resolved = resolve_class_name(
@@ -7355,10 +7390,11 @@ impl ForeignClassLookup<'_> {
             .filter(|(holder, _)| *holder != slot)
             .collect();
         found.sort_unstable();
-        found
-            .into_iter()
+        let mut procs: Vec<&WorkspaceProc> = (found.into_iter())
             .map(|(holder, at)| &self.index.docs[holder].procs[at])
-            .collect()
+            .collect();
+        procs.sort_by(|a, b| a.uri.cmp(&b.uri));
+        procs
     }
 
     /// The records of `qname` that `uri` can meet, and whether a creation
@@ -7391,6 +7427,19 @@ impl ForeignClassLookup<'_> {
         }
         (records, program.is_unstated())
     }
+}
+
+/// `record` of an `oo::define` that says only that the class has an extension.
+fn without_members(record: &ClassDef) -> ClassDef {
+    let mut bare = record.clone();
+    bare.methods.clear();
+    bare.class_methods.clear();
+    bare.exports.clear();
+    bare.class_exports.clear();
+    bare.properties.clear();
+    bare.superclasses.clear();
+    bare.mixins.clear();
+    bare
 }
 
 /// `record` as a class that may not be the one a call meets: its members are
@@ -7447,6 +7496,36 @@ mod tests {
             ["::Base", "::Store"]
         );
         assert!(index.foreign_class_defs("file:///lib.tcl").is_none());
+    }
+
+    /// #3754: `oo::define` in another file extends a class made here only when
+    /// both files can run in one interpreter.
+    #[test]
+    fn a_foreign_definition_extends_a_class_of_its_own_program() {
+        let extension = analyse("oo::define C method h {} {}\n");
+        let made = "oo::class create C {method k {} {}}\n";
+        for (app, main, extended) in [
+            ("[C new] h\n", "", false),
+            ("source ext.tcl\n[C new] h\n", "", true),
+            ("[C new] h\n", "source ext.tcl\nsource app.tcl\n", true),
+            ("[C new] h\n", "source app.tcl\n", false),
+            ("source [lindex $argv 0]\n[C new] h\n", "", true),
+        ] {
+            let app_file = analyse(&format!("{made}{app}"));
+            let main_file = analyse(main);
+            let index = WorkspaceIndex::from_documents([
+                ("file:///ext.tcl", &extension),
+                ("file:///app.tcl", &app_file),
+                ("file:///main.tcl", &main_file),
+            ]);
+            let found = index.foreign_class_defs("file:///app.tcl");
+            let adds = found.is_some_and(|defs| {
+                defs["::C"]
+                    .iter()
+                    .any(|class| class.methods.contains_key("h"))
+            });
+            assert_eq!(adds, extended, "{app}{main}");
+        }
     }
 
     #[test]

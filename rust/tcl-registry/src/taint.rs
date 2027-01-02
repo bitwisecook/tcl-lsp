@@ -424,7 +424,35 @@ pub fn taint_source_colour(
     } else {
         TaintColour::TAINTED
     };
+    // Tcl makes up the name of the handle a network source gives.
+    let handle = registry
+        .get(command)
+        .is_some_and(|spec| spec.traits.contains(Traits::OPENS_CHANNEL))
+        && is_core(registry, command);
+    let base = if handle {
+        base | TaintColour::CHANNEL
+    } else {
+        base
+    };
     Some(augment_source_colours(base | TaintColour::TAINTED))
+}
+
+fn is_core(registry: &CommandRegistry, command: &str) -> bool {
+    registry
+        .get(command)
+        .is_some_and(|spec| spec.tcllib_package.is_none())
+}
+
+/// Whether the result holds no more than the text of the arguments, so that a
+/// channel handle in them stays one. An unknown command may read from it.
+#[must_use]
+pub fn only_rearranges_text(registry: &CommandRegistry, command: &str, args: &[&str]) -> bool {
+    let Some(spec) = registry.get(command).filter(|_| is_core(registry, command)) else {
+        return false;
+    };
+    let sub = args.first().and_then(|word| spec.resolve_subcommand(word));
+    spec.traits.contains(Traits::PURE)
+        || sub.is_some_and(|sub| sub.pure || sub.traits.contains(Traits::PURE))
 }
 
 /// Whether this invocation writes external input to the named variable.
@@ -550,6 +578,38 @@ pub fn is_sanitiser(registry: &CommandRegistry, command: &str, args: &[&str]) ->
         // `socket` is a source itself.
         Some(TclType::Channel) => !is_taint_source(registry, command, args, None),
         _ => false,
+    }
+}
+
+/// What is known of word `position` of a call that asks a socket for its peer:
+/// Tcl gives an address, a host name that the peer may choose, and a port.
+#[must_use]
+pub fn peer_field_colour(
+    registry: &CommandRegistry,
+    command: &str,
+    args: &[&str],
+    position: usize,
+) -> Option<TaintColour> {
+    let spec = registry.get(command)?;
+    if !reads_socket_option(spec, args, "-peername") {
+        return None;
+    }
+    let colour = match position {
+        0 => TaintColour::IP_ADDRESS,
+        2 => TaintColour::PORT,
+        _ => return None,
+    };
+    Some(augment_source_colours(colour | TaintColour::TAINTED))
+}
+
+/// The first argument of `command` that it puts, like every later one, as one
+/// element in the list it returns (`list a b`, `linsert $l 0 a b`).
+#[must_use]
+pub fn words_kept_as_elements(registry: &CommandRegistry, command: &str) -> Option<usize> {
+    let spec = registry.get(command)?;
+    match spec.return_elements {
+        Some(crate::ReturnElements::ListOfArgs { from }) => Some(usize::from(from)),
+        _ => (spec.codegen_hook == Some(crate::hooks::CodegenHookId::Linsert)).then_some(2),
     }
 }
 

@@ -131,7 +131,7 @@ jobs:
         run: rustup target add wasm32-unknown-unknown
 
       - name: Install wasm-pack + wasm-bindgen-cli
-        uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
+        uses: taiki-e/install-action@72c3ce8c13229c05980c8b8d810f42bc12148908 # v2.91.12
         with:
           # wasm-bindgen-cli must match the wasm-bindgen crate version pinned in
           tool: wasm-pack@0.15.1,wasm-bindgen-cli@0.2.130

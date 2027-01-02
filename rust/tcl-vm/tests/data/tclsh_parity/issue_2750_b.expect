@@ -1,0 +1,156 @@
+==== 8.4 file ====
+set f [open "|cat" w]; flush $f; close $f -> 0 <>
+set f [open "|echo a" r]; flush $f -> 1 <channel "FILE" wasn't opened for writing>
+read $f -> 0 <a
+>
+close $f -> 0 <>
+==== 8.4 stdin ====
+set f [open "|cat" w]; flush $f; close $f -> 0 <>
+set f [open "|echo a" r]; flush $f -> 1 <channel "FILE" wasn't opened for writing>
+read $f -> 0 <a
+>
+close $f -> 0 <>
+==== 8.5 file ====
+set f [open "|cat" w]; flush $f; close $f -> 0 <>
+set f [open "|echo a" r]; flush $f -> 1 <channel "FILE" wasn't opened for writing>
+read $f -> 0 <a
+>
+close $f -> 0 <>
+==== 8.5 stdin ====
+set f [open "|cat" w]; flush $f; close $f -> 0 <>
+set f [open "|echo a" r]; flush $f -> 1 <channel "FILE" wasn't opened for writing>
+read $f -> 0 <a
+>
+close $f -> 0 <>
+==== 8.6 file ====
+set f [open "|cat" w]; flush $f; close $f -> 0 <>
+set f [open "|echo a" r]; flush $f -> 1 <channel "FILE" wasn't opened for writing>
+read $f -> 0 <a
+>
+close $f -> 0 <>
+set f [open "|cat" r+]; puts $f [string repeat x 20000]; close $f write; string length [read $f] -> 0 <20001>
+puts $f x -> 1 <channel "FILE" wasn't opened for writing>
+flush $f -> 1 <channel "FILE" wasn't opened for writing>
+close $f write -> 1 <Half-close of write-side not possible, side not opened or already closed>
+close $f read -> 0 <>
+close $f -> 1 <can not find channel named "FILE">
+set f [open "|cat" r+]; close $f read -> 0 <>
+gets $f -> 1 <channel "FILE" wasn't opened for reading>
+read $f -> 1 <channel "FILE" wasn't opened for reading>
+close $f read -> 1 <Half-close of read-side not possible, side not opened or already closed>
+close $f write -> 0 <>
+close $f -> 1 <can not find channel named "FILE">
+set f [open "|cat" w]; close $f write -> 0 <>
+close $f -> 1 <can not find channel named "FILE">
+set f [open "|cat" r+]; puts $f one; close $f w; list [gets $f] [gets $f] [eof $f] -> 0 <one {} 1>
+close $f -> 0 <>
+==== 8.6 stdin ====
+set f [open "|cat" w]; flush $f; close $f -> 0 <>
+set f [open "|echo a" r]; flush $f -> 1 <channel "FILE" wasn't opened for writing>
+read $f -> 0 <a
+>
+close $f -> 0 <>
+set f [open "|cat" r+]; puts $f [string repeat x 20000]; close $f write; string length [read $f] -> 0 <20001>
+puts $f x -> 1 <channel "FILE" wasn't opened for writing>
+flush $f -> 1 <channel "FILE" wasn't opened for writing>
+close $f write -> 1 <Half-close of write-side not possible, side not opened or already closed>
+close $f read -> 0 <>
+close $f -> 1 <can not find channel named "FILE">
+set f [open "|cat" r+]; close $f read -> 0 <>
+gets $f -> 1 <channel "FILE" wasn't opened for reading>
+read $f -> 1 <channel "FILE" wasn't opened for reading>
+close $f read -> 1 <Half-close of read-side not possible, side not opened or already closed>
+close $f write -> 0 <>
+close $f -> 1 <can not find channel named "FILE">
+set f [open "|cat" w]; close $f write -> 0 <>
+close $f -> 1 <can not find channel named "FILE">
+set f [open "|cat" r+]; puts $f one; close $f w; list [gets $f] [gets $f] [eof $f] -> 0 <one {} 1>
+close $f -> 0 <>
+==== 9.0 file ====
+set f [open "|cat" w]; flush $f; close $f -> 0 <>
+set f [open "|echo a" r]; flush $f -> 1 <channel "FILE" wasn't opened for writing>
+read $f -> 0 <a
+>
+close $f -> 0 <>
+set f [open "|cat" r+]; puts $f [string repeat x 20000]; close $f write; string length [read $f] -> 0 <20001>
+puts $f x -> 1 <channel "FILE" wasn't opened for writing>
+flush $f -> 1 <channel "FILE" wasn't opened for writing>
+close $f write -> 1 <Half-close of write-side not possible, side not opened or already closed>
+close $f read -> 0 <>
+close $f -> 1 <can not find channel named "FILE">
+set f [open "|cat" r+]; close $f read -> 0 <>
+gets $f -> 1 <channel "FILE" wasn't opened for reading>
+read $f -> 1 <channel "FILE" wasn't opened for reading>
+close $f read -> 1 <Half-close of read-side not possible, side not opened or already closed>
+close $f write -> 0 <>
+close $f -> 1 <can not find channel named "FILE">
+set f [open "|cat" w]; close $f write -> 0 <>
+close $f -> 1 <can not find channel named "FILE">
+set f [open "|cat" r+]; puts $f one; close $f w; list [gets $f] [gets $f] [eof $f] -> 0 <one {} 1>
+close $f -> 0 <>
+==== 9.0 stdin ====
+set f [open "|cat" w]; flush $f; close $f -> 0 <>
+set f [open "|echo a" r]; flush $f -> 1 <channel "FILE" wasn't opened for writing>
+read $f -> 0 <a
+>
+close $f -> 0 <>
+set f [open "|cat" r+]; puts $f [string repeat x 20000]; close $f write; string length [read $f] -> 0 <20001>
+puts $f x -> 1 <channel "FILE" wasn't opened for writing>
+flush $f -> 1 <channel "FILE" wasn't opened for writing>
+close $f write -> 1 <Half-close of write-side not possible, side not opened or already closed>
+close $f read -> 0 <>
+close $f -> 1 <can not find channel named "FILE">
+set f [open "|cat" r+]; close $f read -> 0 <>
+gets $f -> 1 <channel "FILE" wasn't opened for reading>
+read $f -> 1 <channel "FILE" wasn't opened for reading>
+close $f read -> 1 <Half-close of read-side not possible, side not opened or already closed>
+close $f write -> 0 <>
+close $f -> 1 <can not find channel named "FILE">
+set f [open "|cat" w]; close $f write -> 0 <>
+close $f -> 1 <can not find channel named "FILE">
+set f [open "|cat" r+]; puts $f one; close $f w; list [gets $f] [gets $f] [eof $f] -> 0 <one {} 1>
+close $f -> 0 <>
+==== 9.1 file ====
+set f [open "|cat" w]; flush $f; close $f -> 0 <>
+set f [open "|echo a" r]; flush $f -> 1 <channel "FILE" wasn't opened for writing>
+read $f -> 0 <a
+>
+close $f -> 0 <>
+set f [open "|cat" r+]; puts $f [string repeat x 20000]; close $f write; string length [read $f] -> 0 <20001>
+puts $f x -> 1 <channel "FILE" wasn't opened for writing>
+flush $f -> 1 <channel "FILE" wasn't opened for writing>
+close $f write -> 1 <Half-close of write-side not possible, side not opened or already closed>
+close $f read -> 0 <>
+close $f -> 1 <can not find channel named "FILE">
+set f [open "|cat" r+]; close $f read -> 0 <>
+gets $f -> 1 <channel "FILE" wasn't opened for reading>
+read $f -> 1 <channel "FILE" wasn't opened for reading>
+close $f read -> 1 <Half-close of read-side not possible, side not opened or already closed>
+close $f write -> 0 <>
+close $f -> 1 <can not find channel named "FILE">
+set f [open "|cat" w]; close $f write -> 0 <>
+close $f -> 1 <can not find channel named "FILE">
+set f [open "|cat" r+]; puts $f one; close $f w; list [gets $f] [gets $f] [eof $f] -> 0 <one {} 1>
+close $f -> 0 <>
+==== 9.1 stdin ====
+set f [open "|cat" w]; flush $f; close $f -> 0 <>
+set f [open "|echo a" r]; flush $f -> 1 <channel "FILE" wasn't opened for writing>
+read $f -> 0 <a
+>
+close $f -> 0 <>
+set f [open "|cat" r+]; puts $f [string repeat x 20000]; close $f write; string length [read $f] -> 0 <20001>
+puts $f x -> 1 <channel "FILE" wasn't opened for writing>
+flush $f -> 1 <channel "FILE" wasn't opened for writing>
+close $f write -> 1 <Half-close of write-side not possible, side not opened or already closed>
+close $f read -> 0 <>
+close $f -> 1 <can not find channel named "FILE">
+set f [open "|cat" r+]; close $f read -> 0 <>
+gets $f -> 1 <channel "FILE" wasn't opened for reading>
+read $f -> 1 <channel "FILE" wasn't opened for reading>
+close $f read -> 1 <Half-close of read-side not possible, side not opened or already closed>
+close $f write -> 0 <>
+close $f -> 1 <can not find channel named "FILE">
+set f [open "|cat" w]; close $f write -> 0 <>
+close $f -> 1 <can not find channel named "FILE">
+set f [open "|cat" r+]; puts $f one; close $f w; list [gets $f] [gets $f] [eof $f] -> 0 <one {} 1>
+close $f -> 0 <>

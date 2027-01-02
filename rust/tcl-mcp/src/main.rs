@@ -258,6 +258,10 @@ const WORKER_STACK_SIZE: usize = 64 * 1024 * 1024;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let options = <http::Options as clap::Parser>::parse();
+    if options.licences {
+        tcl_cli::print_third_party_notices()?;
+        return Ok(());
+    }
     let config = options.validate()?;
     tokio::runtime::Builder::new_multi_thread()
         .enable_all()

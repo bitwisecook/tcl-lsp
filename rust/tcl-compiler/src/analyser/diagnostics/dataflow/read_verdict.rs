@@ -104,6 +104,11 @@ pub(in crate::analyser::diagnostics) struct ReadFrame<'a> {
     pub unread_arguments: UnreadArguments<'a>,
     /// Whole-module mutations that can invalidate a result-dependent write.
     pub command_mutations: Option<&'a crate::command_binding::ModuleCommandMutations>,
+    /// The paths of the function, for a variable that exists with another.
+    pub joint_paths: std::cell::OnceCell<super::JointPaths>,
+    /// The statements that run a body in this frame, collected at the first
+    /// read that asks.
+    pub running_bodies: std::cell::OnceCell<Vec<super::body_writes::RunningBodies>>,
 }
 
 /// One read put to the verdict.
@@ -436,8 +441,7 @@ impl Analyser {
             same_frame_links::ReadFacts::build(
                 fu,
                 self.registry.as_deref(),
-                &frame.params,
-                frame.extra_known_defined,
+                frame,
                 &self.head_identities,
             )
         } else {
@@ -485,6 +489,7 @@ impl Analyser {
         }
         if self.rebound_name_read(fu, read)
             || self.only_in_unread_arguments(frame, read)
+            || self.only_where_a_procedure_has_it(read.span, read.name, frame.in_procedure)
             || self.only_where_a_handler_binds_it(read)
         {
             return Verdict::Silent;
@@ -554,6 +559,8 @@ impl Analyser {
                         fu,
                         (read.block, read.index),
                         read.name,
+                    ) && !super::joint_existence::exists_beside_a_guarded_name(
+                        fu, frame, read, &code,
                     ) =>
             {
                 Verdict::ReadBeforeSet(fact)
@@ -699,6 +706,8 @@ impl Analyser {
         read: &Read<'_>,
     ) -> Option<NameFacts> {
         let reached = version_read_in(fu, read.name, read.version, read.block);
+        let failed = &frame.supp.failed_catches;
+        let reached = failed.version_read_in(fu, read.name, reached, read.block);
         let key = (
             read.name.to_owned(),
             read.version,
@@ -933,7 +942,7 @@ impl Analyser {
                     fu,
                     (read.name, read.version),
                     (read.block, read.index),
-                    registry,
+                    (frame, registry),
                 )
             })
             || (unseen_may_supply_entry(fu, frame, facts, read)

@@ -147,6 +147,87 @@ impl DocstringTagStyle {
             Self::None => "none",
         }
     }
+
+    /// Parse the editor-settings spelling, whatever its case. An unknown one
+    /// is the default, [`Self::Doxygen`].
+    #[must_use]
+    pub fn parse(value: &str) -> Self {
+        [Self::Plain, Self::None]
+            .into_iter()
+            .find(|style| style.setting_name().eq_ignore_ascii_case(value))
+            .unwrap_or(Self::Doxygen)
+    }
+}
+
+/// What the formatter does with words that were padded into columns.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Alignment {
+    /// One blank between two words.
+    #[default]
+    Collapse,
+    /// Words that stand under each other stay so. Nothing is repaired.
+    Preserve,
+    /// Find the columns, and put into them what is out of place.
+    Align,
+}
+
+impl Alignment {
+    /// The `tclLsp.formatting.alignment` spelling.
+    #[must_use]
+    pub const fn setting_name(self) -> &'static str {
+        match self {
+            Self::Collapse => "collapse",
+            Self::Preserve => "preserve",
+            Self::Align => "align",
+        }
+    }
+
+    /// Parse the editor-settings spelling, whatever its case. An unknown one
+    /// is the default.
+    #[must_use]
+    pub fn parse(value: &str) -> Self {
+        [Self::Preserve, Self::Align]
+            .into_iter()
+            .find(|mode| mode.setting_name().eq_ignore_ascii_case(value))
+            .unwrap_or_default()
+    }
+}
+
+/// How the numbers of a column stand under each other.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum NumberAlignment {
+    /// As most of them do.
+    #[default]
+    Auto,
+    /// Their first characters.
+    Left,
+    /// Their last digits.
+    Right,
+    /// Their decimal points.
+    Decimal,
+}
+
+impl NumberAlignment {
+    /// The `tclLsp.formatting.alignmentNumbers` spelling.
+    #[must_use]
+    pub const fn setting_name(self) -> &'static str {
+        match self {
+            Self::Auto => "auto",
+            Self::Left => "left",
+            Self::Right => "right",
+            Self::Decimal => "decimal",
+        }
+    }
+
+    /// Parse the editor-settings spelling, whatever its case. An unknown one
+    /// is the default.
+    #[must_use]
+    pub fn parse(value: &str) -> Self {
+        [Self::Left, Self::Right, Self::Decimal]
+            .into_iter()
+            .find(|mode| mode.setting_name().eq_ignore_ascii_case(value))
+            .unwrap_or_default()
+    }
 }
 
 /// Which spelling pair every boolean-consumed word is normalised to.
@@ -256,7 +337,9 @@ pub struct FormatterConfig {
     /// `ArgRole::Expr` marks the expression argument(s); a command flagged
     /// `EXPR_CONCATENATES_ARGS` (`expr`) has its whole tail braced as one
     /// group, while a bounded condition (`if`/`while`/`for`) is braced in
-    /// place.
+    /// place. Text that is no expression before substitution (`$a $op 2`) and
+    /// a lone `$e` or `[…]`, which may hold a whole expression, stay as they
+    /// are.
     pub enforce_braced_expr: bool,
     /// Align comments to the surrounding code's indentation. When `true` (the
     /// default) a standalone comment is re-indented to the code column; when
@@ -273,6 +356,34 @@ pub struct FormatterConfig {
     pub ensure_final_newline: bool,
     /// Expand single-line command bodies onto multiple lines.
     pub expand_single_line_bodies: bool,
+    /// What happens to words padded into columns.
+    pub alignment: Alignment,
+    /// How many rows must line up to make a column.
+    pub alignment_min_rows: usize,
+    /// More than this percentage of the rows must line up.
+    pub alignment_majority: usize,
+    /// An even gap up to this many blanks stays. A wider one closes to one.
+    pub alignment_max_gap: usize,
+    /// How far a long word may push a column to the right. A longer one
+    /// stays outside of it.
+    pub alignment_max_widen: usize,
+    /// So many rows of nothing but numbers are a table without any padding.
+    /// 0 turns this off.
+    pub alignment_number_rows: usize,
+    /// How numbers stand under each other.
+    pub alignment_numbers: NumberAlignment,
+    /// Words of a comment above the rows move with the column they stand over.
+    pub alignment_headings: bool,
+    /// The comments behind neighbouring commands are a column.
+    pub alignment_comments: bool,
+    /// A command on several lines keeps them where they are a table.
+    pub alignment_continuations: bool,
+    /// Lists in braces are aligned too. That changes a string of the program,
+    /// so only the comment around a block can ask for it.
+    pub alignment_braced: bool,
+    /// A comment asked for the alignment of this block, so neighbouring rows
+    /// are a table without any padding.
+    pub alignment_marked: bool,
     /// Minimum number of commands a body must contain before
     /// `expand_single_line_bodies` forces it onto multiple lines. A body with
     /// fewer commands stays inline even when expansion is enabled.
@@ -342,6 +453,17 @@ pub struct FormatterConfig {
     /// that must *also* keep working on a release the profile does not
     /// imply — a backward range no single profile can express.
     pub target_range_override: Option<&'static [&'static str]>,
+    /// Where the indentation below a marked block starts: the levels above
+    /// keep the one the script around the block has. Only a
+    /// `format-begin` comment sets it ([`super::directives`]).
+    pub indent_base: IndentBase,
+}
+
+/// A level of nesting, and its indentation.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct IndentBase {
+    level: usize,
+    text: String,
 }
 
 /// The formatter's hard line-length limit when nothing configures one: the
@@ -368,6 +490,18 @@ impl Default for FormatterConfig {
             line_ending: LINE_ENDING_AUTO.to_owned(),
             ensure_final_newline: true,
             expand_single_line_bodies: false,
+            alignment: Alignment::Collapse,
+            alignment_min_rows: 2,
+            alignment_majority: 50,
+            alignment_max_gap: 4,
+            alignment_max_widen: 20,
+            alignment_number_rows: 4,
+            alignment_numbers: NumberAlignment::Auto,
+            alignment_headings: true,
+            alignment_comments: true,
+            alignment_continuations: true,
+            alignment_braced: false,
+            alignment_marked: false,
             min_body_commands_for_expansion: 2,
             replace_semicolons_with_newlines: true,
             blank_lines_between_procs: 1,
@@ -383,6 +517,7 @@ impl Default for FormatterConfig {
             // The "no dialect stated" ingress, through the one seam.
             profile: crate::profile_for_dialect(""),
             target_range_override: None,
+            indent_base: IndentBase::default(),
         }
     }
 }
@@ -498,10 +633,21 @@ impl FormatterConfig {
     /// Build the indentation string for nesting `level`.
     #[must_use]
     pub fn make_indent(&self, level: usize) -> String {
-        match self.indent_style {
-            IndentStyle::Tabs => "\t".repeat(level),
-            IndentStyle::Spaces => " ".repeat(self.indent_size * level),
-        }
+        let below = level.saturating_sub(self.indent_base.level);
+        let own = match self.indent_style {
+            IndentStyle::Tabs => "\t".repeat(below),
+            IndentStyle::Spaces => " ".repeat(self.indent_size * below),
+        };
+        format!("{}{own}", self.indent_base.text)
+    }
+
+    /// Keep the indentation of `level` from now on, whatever the indentation
+    /// options become.
+    pub(super) fn rebase_indent(&mut self, level: usize) {
+        self.indent_base = IndentBase {
+            text: self.make_indent(level),
+            level,
+        };
     }
 }
 

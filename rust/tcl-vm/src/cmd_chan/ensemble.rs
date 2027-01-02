@@ -116,6 +116,7 @@ fn cmd_pending(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     }
     let pending = match vm.channel(&id) {
         Some(channel) if mode == ChannelDirection::Input => channel.borrow_mut().pending(),
+        None if &*id == "stdin" => vm.standard_input.borrow().source.waiting() as u64,
         _ => 0,
     };
     ok(Value::int(i64::try_from(pending).unwrap_or(i64::MAX)))

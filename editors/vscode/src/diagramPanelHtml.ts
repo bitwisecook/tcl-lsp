@@ -19,10 +19,12 @@
 /**
  * Generates the HTML content for the iRule diagram webview panel.
  *
- * Renders a Mermaid flowchart inside a VS Code webview tab using the
- * Mermaid library loaded from CDN.  Falls back to showing the raw
- * Mermaid source if the library cannot be loaded (e.g. offline).
+ * Renders a Mermaid flowchart inside a VS Code webview tab.  Falls back to
+ * showing the raw Mermaid source if the library cannot be loaded, or for the
+ * diagrams that Mermaid's small build leaves out (mindmap, architecture).
  */
+const MERMAID_CDN = "https://cdn.jsdelivr.net/npm/@mermaid-js/tiny@12.4.1/dist/mermaid.tiny.js";
+
 /**
  * @param mermaidUri  webview URI for the bundled Mermaid build, or undefined to
  *                    fall back to the CDN (dev builds where the asset is absent).
@@ -164,23 +166,17 @@ btnCopy.addEventListener('click', () => {
   }
 });
 
-// Load the bundled Mermaid when the extension shipped one (offline, no CDN),
-// otherwise fall back to the CDN ESM build so a dev build without the asset
-// still renders.
-const MERMAID_SRC = ${mermaidUri ? JSON.stringify(mermaidUri) : "null"};
+// The bundled Mermaid, or the same file from the CDN in a dev build without it.
+const MERMAID_SRC = ${JSON.stringify(mermaidUri ?? MERMAID_CDN)};
 let mermaidPromise;
 function loadMermaid() {
-  mermaidPromise ??= MERMAID_SRC
-    ? new Promise((resolve, reject) => {
-        const el = document.createElement('script');
-        el.src = MERMAID_SRC;
-        el.onload = () => resolve(window.mermaid);
-        el.onerror = () => reject(new Error('failed to load bundled mermaid'));
-        document.head.appendChild(el);
-      })
-    : import('https://cdn.jsdelivr.net/npm/mermaid@12.4.1/dist/mermaid.esm.min.mjs').then(
-        (m) => m.default,
-      );
+  mermaidPromise ??= new Promise((resolve, reject) => {
+    const el = document.createElement('script');
+    el.src = MERMAID_SRC;
+    el.onload = () => resolve(window.mermaid);
+    el.onerror = () => reject(new Error('failed to load mermaid'));
+    document.head.appendChild(el);
+  });
   return mermaidPromise;
 }
 
@@ -199,6 +195,7 @@ async function renderDiagram(source) {
                    document.body.classList.contains('vscode-high-contrast');
     mermaid.initialize({
       startOnLoad: false,
+      layout: 'layered',
       theme: isDark ? 'dark' : 'default',
       securityLevel: 'strict',
       flowchart: { useMaxWidth: true, htmlLabels: true, curve: 'basis' },

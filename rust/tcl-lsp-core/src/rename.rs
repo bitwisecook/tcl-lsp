@@ -1663,7 +1663,12 @@ pub fn method_spans_in_document(
         // A document that only extends the class (`oo::define Cls export m`
         // apart from `m`'s declaration) still names the member (#2595).
         None => crate::references::member_reference_spans_for_class(
-            source, dialect, analysis, class_q, method,
+            source,
+            dialect,
+            analysis,
+            class_q,
+            method,
+            is_classmethod,
         ),
     }
 }

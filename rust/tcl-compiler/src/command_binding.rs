@@ -56,7 +56,7 @@ use crate::ir_helpers::{evaluated_command_substitutions_with_replay, nested_bodi
 use crate::naming::is_dynamic_word;
 use crate::naming::normalise_qualified_name as nqn;
 use crate::read_scripts::ReadScripts;
-use crate::sharded::{ShardedMap, ShardedSet};
+use crate::shared_map::{SharedMap, SharedSet};
 use crate::var_escape::helpers::invocation_facts;
 use tcl_registry::{
     CommandBindingDefinitionKind, CommandBindingTransition, CommandRegistry,
@@ -257,8 +257,8 @@ impl Hash for BindingBaseline {
 struct NamespaceResolutionProjection {
     changed: bool,
     dynamic: bool,
-    rebound_names: ShardedSet,
-    opaque_namespaces: ShardedSet,
+    rebound_names: SharedSet,
+    opaque_namespaces: SharedSet,
 }
 
 /// Compact identity for every mutable observation axis other than the live
@@ -308,7 +308,8 @@ impl NamespaceResolutionProjection {
         self.opaque_namespaces.extend(opaque);
     }
 
-    fn join(&mut self, other: &Self) -> bool {
+    /// Join `other`, where `self` holds every name of `held` already.
+    fn join(&mut self, other: &Self, held: Option<&Self>) -> bool {
         let mut joined = false;
         if other.changed && !self.changed {
             self.changed = true;
@@ -318,8 +319,13 @@ impl NamespaceResolutionProjection {
             self.dynamic = true;
             joined = true;
         }
-        joined |= self.rebound_names.union(&other.rebound_names);
-        joined |= self.opaque_namespaces.union(&other.opaque_namespaces);
+        let held = held.map(|held| (&held.rebound_names, &held.opaque_namespaces));
+        joined |= self
+            .rebound_names
+            .union(&other.rebound_names, held.map(|held| held.0));
+        joined |= self
+            .opaque_namespaces
+            .union(&other.opaque_namespaces, held.map(|held| held.1));
         joined
     }
 }
@@ -338,14 +344,14 @@ pub struct ModuleCommandBindings {
     /// every executable root, while most roots leave the command table
     /// unchanged. Copy-on-write keeps those forks allocation-cheap and
     /// detaches only at the centralised replacement/join seams below.
-    bindings: ShardedMap<BTreeSet<MayBinding>>,
+    bindings: SharedMap<BTreeSet<MayBinding>>,
     /// Binding state reachable between executable roots. Unlike `bindings`,
     /// this excludes transient pre/post states within a top-level or body
     /// execution and is therefore safe to replay as another root's entry. It
     /// is published once after the fixpoint and then cloned into each
     /// per-script analysis, so allocation sharing is the natural ownership
     /// model.
-    root_boundary_bindings: ShardedMap<BTreeSet<MayBinding>>,
+    root_boundary_bindings: SharedMap<BTreeSet<MayBinding>>,
     /// The loop jumps of the module's commands that a call does not name.
     jumps: ModuleJumps,
     /// Code the module does not show may have stored an event handler.
@@ -407,11 +413,11 @@ pub struct ModuleCommandBindings {
     /// move/delete/alias transition. Unlike `bindings`, this is historical:
     /// restoring the final binding does not restore trust in the intervening
     /// procedure identity.
-    rebound_names: ShardedSet,
+    rebound_names: SharedSet,
     /// Flow-insensitive, namespace-candidate rebound names for procedure
     /// call-site trust: a conservative local-or-global interpretation, kept
     /// separate so it cannot weaken the exact binding resolver above.
-    proc_rebound_names: ShardedSet,
+    proc_rebound_names: SharedSet,
     /// `Module` records a duplicate procedure declaration even when each
     /// source body was readable and could be replayed. The optimiser's trust
     /// contract deliberately treats that metadata as a whole-domain mutation.
@@ -420,6 +426,10 @@ pub struct ModuleCommandBindings {
     /// source-order view advances. User calls join this proven effect state
     /// instead of inventing whole-domain mutation for every retained body.
     source_order_user_call_effects: Option<Arc<Self>>,
+    /// What the last join with a user call's effects left. A later call of the
+    /// same walk joins only the names bound anew since. This is no fact about
+    /// the module, so equality and hashing leave it out.
+    joined_effects: Option<JoinedEffects>,
     /// Namespaces other than `::` that exist on every path here: the fresh
     /// interpreter's, and those a `namespace eval` or a `rename` into a
     /// qualified name created since, less any `namespace delete` removed.
@@ -433,6 +443,13 @@ pub struct ModuleCommandBindings {
     stored_rebindings: Arc<stored_text::StoredRebindings>,
     /// The variables that a computed word may name, published with it.
     variables_spelled_as_data: Arc<BTreeSet<String>>,
+}
+
+/// The bindings of a state that holds all of `effects`.
+#[derive(Debug, Clone)]
+struct JoinedEffects {
+    effects: SharedMap<BTreeSet<MayBinding>>,
+    joined: SharedMap<BTreeSet<MayBinding>>,
 }
 
 /// The builtins that a module may replace.
@@ -739,7 +756,7 @@ impl ModuleCommandBindings {
     pub(crate) fn mark_source_order_user_procedure_call(&mut self) {
         if let Some(effects) = self.source_order_user_call_effects.clone() {
             let namespaces = self.namespaces_surviving(&effects);
-            self.join(&effects);
+            self.join_effects(&effects);
             self.existing_namespaces = namespaces;
         } else {
             self.mark_opaque_binding_mutation();
@@ -1357,7 +1374,7 @@ impl ModuleCommandBindings {
     /// Build the closed may-binding state for every retained executable root.
     #[must_use]
     pub(crate) fn analyse(module: &Module, registry: &CommandRegistry) -> Self {
-        Self::analyse_inner(module, registry, None, &ReadScripts::default())
+        Self::analyse_inner(module, registry, None, &ReadScripts::of(module))
     }
 
     /// Collect trace registrations across resolved paths for caller-alias writes.
@@ -1365,7 +1382,7 @@ impl ModuleCommandBindings {
         module: &Module,
         registry: &CommandRegistry,
     ) -> (Self, bool) {
-        Self::analyse_with_alias_trace_reading(module, registry, &ReadScripts::default())
+        Self::analyse_with_alias_trace_reading(module, registry, &ReadScripts::of(module))
     }
 
     /// [`Self::analyse_with_alias_trace`], reading only text `read` has not.
@@ -1465,6 +1482,7 @@ impl ModuleCommandBindings {
             let root_count_before = retained_roots.len();
             let body_roots = retained_roots.snapshot();
             let mut next = live.clone();
+            let observed_live = observed.holds(&live);
             for root in &body_roots {
                 let outcome = {
                     let mut context = BindingWalkContext {
@@ -1479,7 +1497,7 @@ impl ModuleCommandBindings {
                     collect_binding_states(&root.script, &mut context, &live, &root.namespace)
                 };
                 if !next.same_state(&outcome.post) {
-                    next.join(&outcome.post);
+                    next.join_beside(&outcome.post, &live);
                 }
                 // An effect-free root observes only its unchanged entry state.
                 // That state is already represented by the top-level history
@@ -1489,7 +1507,11 @@ impl ModuleCommandBindings {
                 // lasting transition produces a distinct observed state and
                 // still takes the ordinary lattice join below.
                 if !live.same_state(&outcome.observed) && !observed.same_state(&outcome.observed) {
-                    observed.join(&outcome.observed);
+                    if observed_live {
+                        observed.join_beside(&outcome.observed, &live);
+                    } else {
+                        observed.join(&outcome.observed);
+                    }
                 }
             }
             if next.same_state(&before) && retained_roots.len() == root_count_before {
@@ -1549,8 +1571,8 @@ impl ModuleCommandBindings {
             initial.source_order_user_call_effects = Some(self.source_order_call_boundary());
         }
         if top_level_root {
-            initial.bindings = ShardedMap::default();
-            initial.root_boundary_bindings = ShardedMap::default();
+            initial.bindings = SharedMap::default();
+            initial.root_boundary_bindings = SharedMap::default();
             initial.opaque_domain = false;
             initial.opaque_binding_mutation = false;
             initial.opaque_except_computed_heads = false;
@@ -1559,8 +1581,8 @@ impl ModuleCommandBindings {
             initial.unnameable_definition = false;
             initial.external_file_may_rebind = false;
             initial.namespace_resolution = NamespaceResolutionProjection::default();
-            initial.rebound_names = ShardedSet::default();
-            initial.proc_rebound_names = ShardedSet::default();
+            initial.rebound_names = SharedSet::default();
+            initial.proc_rebound_names = SharedSet::default();
             initial.existing_namespaces = initial.baseline.interpreter_namespaces();
         }
         Self::source_binding_timeline_from_initial(
@@ -2706,12 +2728,31 @@ impl ModuleCommandBindings {
         }
     }
 
+    /// Whether joining `other` adds no binding and no name.
+    fn holds(&self, other: &Self) -> bool {
+        let names = |state: &Self| {
+            [
+                state.rebound_names.clone(),
+                state.proc_rebound_names.clone(),
+                state.namespace_resolution.rebound_names.clone(),
+                state.namespace_resolution.opaque_namespaces.clone(),
+            ]
+        };
+        self.bindings
+            .differing_keys(&other.bindings)
+            .all(|key| self.absorbs(other, key))
+            && names(self)
+                .iter_mut()
+                .zip(&names(other))
+                .all(|(ours, theirs)| !ours.union(theirs, None))
+    }
+
     /// Join two sparse states sharing one immutable registry baseline.
     ///
     /// The boolean lets callers avoid publishing an observational history
     /// entry when a transition's alternatives made no lattice change.
     fn join(&mut self, other: &Self) -> bool {
-        let changed = self.join_facts(other);
+        let changed = self.join_facts(other, None);
         let joined = self.joined_entries(other, self.bindings.differing_keys(&other.bindings));
         self.replace_bindings(joined) || changed
     }
@@ -2719,9 +2760,34 @@ impl ModuleCommandBindings {
     /// [`Self::join`] where `self` holds all of `held` already: only the names
     /// `other` binds differently from `held` can add anything.
     fn join_beside(&mut self, other: &Self, held: &Self) {
-        self.join_facts(other);
+        self.join_facts(other, Some(held));
         let joined = self.joined_entries(other, other.bindings.differing_keys(&held.bindings));
         self.replace_bindings(joined);
+    }
+
+    /// [`Self::join`] with the effects of the module's procedures, which every
+    /// user call joins again.
+    fn join_effects(&mut self, effects: &Self) {
+        match self.joined_effects.take() {
+            Some(last) if last.effects.shares_all_with(&effects.bindings) => {
+                self.join_facts(effects, None);
+                let joined =
+                    self.joined_entries(effects, self.bindings.differing_keys(&last.joined));
+                self.replace_bindings(joined);
+            }
+            _ => {
+                self.join(effects);
+            }
+        }
+        self.holds_effects(effects);
+    }
+
+    /// Note that this state holds all of `effects`.
+    fn holds_effects(&mut self, effects: &Self) {
+        self.joined_effects = Some(JoinedEffects {
+            effects: effects.bindings.clone(),
+            joined: self.bindings.clone(),
+        });
     }
 
     fn joined_entries<'k>(
@@ -2738,8 +2804,9 @@ impl ModuleCommandBindings {
             .collect()
     }
 
-    /// The part of [`Self::join`] beside the binding entries.
-    fn join_facts(&mut self, other: &Self) -> bool {
+    /// The part of [`Self::join`] beside the binding entries. `self` holds the
+    /// names of `held` already.
+    fn join_facts(&mut self, other: &Self, held: Option<&Self>) -> bool {
         debug_assert!(
             Arc::ptr_eq(&self.baseline, &other.baseline),
             "a binding analysis may only join states from one registry baseline"
@@ -2773,14 +2840,22 @@ impl ModuleCommandBindings {
             self.external_file_may_rebind = true;
             changed = true;
         }
-        changed |= self.namespace_resolution.join(&other.namespace_resolution);
+        changed |= self.namespace_resolution.join(
+            &other.namespace_resolution,
+            held.map(|held| &held.namespace_resolution),
+        );
         if !Arc::ptr_eq(&self.procedure_bodies, &other.procedure_bodies)
             && self.procedure_bodies != other.procedure_bodies
         {
             changed |= self.extend_procedure_bodies(other.procedure_bodies.iter().cloned());
         }
-        changed |= self.rebound_names.union(&other.rebound_names);
-        changed |= self.proc_rebound_names.union(&other.proc_rebound_names);
+        changed |= self
+            .rebound_names
+            .union(&other.rebound_names, held.map(|held| &held.rebound_names));
+        changed |= self.proc_rebound_names.union(
+            &other.proc_rebound_names,
+            held.map(|held| &held.proc_rebound_names),
+        );
         if other.has_redefined_procedures && !self.has_redefined_procedures {
             self.has_redefined_procedures = true;
             changed = true;
@@ -2887,6 +2962,10 @@ fn discarded_procedure_history(
     }
 
     let mut history = DiscardedProcedureHistory::default();
+    if module.procedure_compilation == crate::ir::ProcedureCompilation::AtFirstCall {
+        history.opaque = true;
+        return history;
+    }
     let retained_procedures = module
         .procedures
         .iter()
@@ -3146,7 +3225,7 @@ impl SourceBindingTimeline {
         let mut boundary = module.clone();
         boundary.bindings.clone_from(&module.root_boundary_bindings);
         let mut joined = post.clone();
-        joined.join(&boundary);
+        joined.join_effects(&boundary);
         let completed = joined.clone();
 
         let mut by_start: BTreeMap<u32, Vec<&StatementBindingStates>> = BTreeMap::new();
@@ -3164,6 +3243,7 @@ impl SourceBindingTimeline {
                     held = state;
                 }
             }
+            joined.holds_effects(&boundary);
             from_start.push((start, joined.clone()));
         }
         from_start.reverse();
@@ -3423,19 +3503,28 @@ impl RetainedBindingRoots {
     }
 }
 
-fn observe_binding_state(
-    observed: &mut Option<ModuleCommandBindings>,
-    current: &ModuleCommandBindings,
-) {
-    if let Some(state) = observed {
+/// The union of the states a walk observed.
+struct ObservedStates {
+    union: ModuleCommandBindings,
+    /// The last of them. The union holds it, so the next adds only the names
+    /// it binds differently.
+    last: ModuleCommandBindings,
+}
+
+fn observe_binding_state(observed: &mut Option<ObservedStates>, current: &ModuleCommandBindings) {
+    if let Some(observed) = observed {
         // A call with no command-table transition is still an executable
         // observation (the caller's final fallback covers that state), but
         // it must not repeatedly merge an identical sparse lattice point.
-        if !state.same_state(current) {
-            state.join(current);
+        if !observed.last.same_state(current) {
+            observed.union.join_beside(current, &observed.last);
+            observed.last.clone_from(current);
         }
     } else {
-        *observed = Some(current.clone());
+        *observed = Some(ObservedStates {
+            union: current.clone(),
+            last: current.clone(),
+        });
     }
 }
 
@@ -3453,7 +3542,7 @@ fn collect_binding_states(
         script: &Script,
         context: &mut BindingWalkContext<'_>,
         current: &mut ModuleCommandBindings,
-        observed: &mut Option<ModuleCommandBindings>,
+        observed: &mut Option<ObservedStates>,
         namespace: &crate::ir_helpers::ExecutionNamespace,
         depth: u32,
     ) {
@@ -3685,7 +3774,7 @@ fn collect_binding_states(
     let mut observed = None;
     walk(script, context, &mut current, &mut observed, namespace, 0);
     BindingWalkOutcome {
-        observed: observed.unwrap_or_else(|| current.clone()),
+        observed: observed.map_or_else(|| current.clone(), |observed| observed.union),
         post: current,
     }
 }
@@ -3889,7 +3978,7 @@ fn apply_may_invocation_transitions(
     stmt: &Statement,
     registry: &CommandRegistry,
     bindings: &mut ModuleCommandBindings,
-    observed: &mut Option<ModuleCommandBindings>,
+    observed: &mut Option<ObservedStates>,
     command_namespace: &str,
     execution_namespace: &crate::ir_helpers::ExecutionNamespace,
     context: &mut InvocationBindingContext<'_>,
@@ -4009,7 +4098,7 @@ fn apply_may_invocation_transitions(
 /// lattice join. Returns whether the caller's ordinary observation is already
 /// complete.
 fn observe_exact_procedure_definition(
-    observed: &mut Option<ModuleCommandBindings>,
+    observed: &mut Option<ObservedStates>,
     bindings: &ModuleCommandBindings,
     key: Option<String>,
 ) -> bool {
@@ -4017,7 +4106,7 @@ fn observe_exact_procedure_definition(
         return false;
     };
     if let Some(history) = observed {
-        history.join_binding_from(bindings, &key);
+        history.union.join_binding_from(bindings, &key);
         return true;
     }
 
@@ -4034,7 +4123,10 @@ fn observe_exact_procedure_definition(
             .unwrap_or_else(|| ModuleCommandBindings::unmodified_bindings(&key, &history.baseline)),
     );
     history.replace(key, historical);
-    *observed = Some(history);
+    *observed = Some(ObservedStates {
+        union: history,
+        last: bindings.clone(),
+    });
     true
 }
 
@@ -4312,12 +4404,14 @@ fn recover_procedure_definition(
             .is_some_and(|proc| {
                 proc.params_raw == params && proc.body_source.as_deref() == Some(body)
             });
-    let module = context.retained_roots.read.procedure(
+    let Some(module) = context.retained_roots.read.procedure(
         &qname,
         body,
         registry,
         lower_recovered_procedure_body,
-    );
+    ) else {
+        return ProcedureDefinitionReplay::Unavailable;
+    };
     ProcedureDefinitionReplay::Recovered {
         qname,
         module,
@@ -4335,7 +4429,7 @@ fn apply_readable_evaluated_body(
     invocation: &ResolvedBindingInvocation,
     registry: &CommandRegistry,
     bindings: &mut ModuleCommandBindings,
-    observed: &mut Option<ModuleCommandBindings>,
+    observed: &mut Option<ObservedStates>,
     namespace: &crate::ir_helpers::ExecutionNamespace,
     context: &mut InvocationBindingContext<'_>,
 ) -> bool {
@@ -4590,6 +4684,9 @@ fn apply_readable_evaluated_body(
             });
         let mut lowerer = crate::lowering::Lowerer::with_config(registry, config)
             .with_dialect(registry.profile());
+        if context.retained_roots.read.leaves_procedures_unread() {
+            lowerer = lowerer.procedures_at_first_call();
+        }
         let unrooted_namespace = body_namespace.strip_prefix("::").unwrap_or(&body_namespace);
         if procedure_target {
             lowerer.lower_procedure_target(&source, unrooted_namespace);
@@ -4834,6 +4931,24 @@ fn joined_words(
     (!words.is_empty()).then_some(words)
 }
 
+/// The words of the command that `linsert` makes of the list, the index and the
+/// elements in `arguments`.
+fn words_with_inserted(
+    arguments: &[Option<String>],
+    rules: tcl_syntax::word_rules::WordValueRules,
+) -> Option<Vec<Option<String>>> {
+    let [list, index, elements @ ..] = arguments else {
+        return None;
+    };
+    let mut words = joined_words(std::slice::from_ref(list), rules)?;
+    let at = match index.as_deref()? {
+        "end" => words.len(),
+        index => index.parse::<usize>().ok()?.min(words.len()),
+    };
+    words.splice(at..at, elements.iter().cloned());
+    Some(words)
+}
+
 /// The words of the value a [`tcl_registry::Traits::WRAPS_COMMAND_PREFIX`]
 /// command gives for `script`.
 fn wrapped_prefix(namespace: &str, script: Option<String>) -> Vec<Option<String>> {
@@ -4870,6 +4985,13 @@ fn projected_words(
     {
         let rules = tcl_syntax::word_rules::WordValueRules::of_profile(registry.profile());
         return joined_words(&arguments, rules);
+    }
+    if matches!(trust, ConstructorTrust::SeenScripts(_))
+        && invocation.semantics.operation
+            == tcl_registry::SemanticOperationId::Intrinsic(tcl_registry::IntrinsicId::ListInsert)
+    {
+        let rules = tcl_syntax::word_rules::WordValueRules::of_profile(registry.profile());
+        return words_with_inserted(&arguments, rules);
     }
     let Some(tcl_registry::ReturnElements::ListOfArgs { from }) =
         invocation.semantics.return_elements
@@ -5192,7 +5314,7 @@ impl Binding {
 /// ⊤ from here" after a dynamic mutation.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 struct State {
-    map: HashMap<String, Binding>,
+    map: SharedMap<Binding>,
     wildcard: bool,
 }
 
@@ -5623,7 +5745,7 @@ fn merge_preds(pred_exits: &[&State], registry: &CommandRegistry) -> State {
     }
     if pred_exits.iter().any(|pe| pe.wildcard) {
         return State {
-            map: HashMap::new(),
+            map: SharedMap::default(),
             wildcard: true,
         };
     }
@@ -5703,20 +5825,26 @@ impl CommandBinding<'_> {
         let mut names = HashSet::new();
         for block in &self.ordered_blocks {
             let mut state = self.block_entry.get(block).cloned().unwrap_or_default();
-            self.collect_rebound(&state, &mut names);
+            self.collect_rebound(&State::default(), &state, &mut names);
             if let Some(blk) = self.cfg.blocks.get(block) {
                 for stmt in &blk.statements {
+                    let before = state.clone();
                     stmt_gen(stmt, &mut state, self.registry);
-                    self.collect_rebound(&state, &mut names);
+                    self.collect_rebound(&before, &state, &mut names);
                 }
             }
         }
         names
     }
 
-    fn collect_rebound(&self, state: &State, names: &mut HashSet<String>) {
-        for (name, binding) in &state.map {
-            if *binding != default_binding(name, self.registry) {
+    /// The names `state` binds otherwise than `before` and than the default.
+    fn collect_rebound(&self, before: &State, state: &State, names: &mut HashSet<String>) {
+        for name in state.map.differing_keys(&before.map) {
+            if state
+                .map
+                .get(name)
+                .is_some_and(|binding| *binding != default_binding(name, self.registry))
+            {
                 names.insert(name.clone());
             }
         }
@@ -5768,10 +5896,10 @@ pub fn analyse_command_binding<'a>(
     }
 
     let order = cfg.reverse_postorder();
-    let seed = State {
-        map: initial.iter().cloned().collect(),
-        wildcard: false,
-    };
+    let mut seed = State::default();
+    for (name, binding) in initial.iter().cloned() {
+        seed.map.insert(name, binding);
+    }
 
     let mut block_entry: HashMap<BlockId, State> = cfg
         .blocks
@@ -6536,9 +6664,10 @@ impl CommandTrustSnapshot {
 /// A freshly-defined user proc (default `Opaque` → `Proc`) untrusts no
 /// builtin unless it shadows one by its tail or replaces an ensemble's
 /// implementation command (`proc ::tcl::string::length` changes what
-/// `string length` runs, #2423). What a changed name untrusts follows from the
-/// name alone, so each is read once in a walk.
+/// `string length` runs, #2423). Only the names bound anew since `before` are
+/// read: the walk read the others as it reached that state.
 fn collect_tampered_builtins(
+    before: &State,
     state: &State,
     registry: &CommandRegistry,
     rebind: &mut RebindState<'_>,
@@ -6546,14 +6675,14 @@ fn collect_tampered_builtins(
     if state.wildcard {
         *rebind.dynamic = true;
     }
-    for (name, binding) in &state.map {
-        if rebind.collected.contains(name) {
-            continue;
-        }
+    for name in state.map.differing_keys(&before.map) {
         let default = default_binding(name, registry);
-        if *binding != default {
+        if state
+            .map
+            .get(name)
+            .is_some_and(|binding| *binding != default)
+        {
             untrusted_names_for(name, default.kind, registry, rebind.names);
-            rebind.collected.insert(name.clone());
         }
     }
 }
@@ -6645,6 +6774,49 @@ fn defines_a_computed_name(transition: &StateTransition) -> bool {
     )
 }
 
+/// The names that `stmt` imports into its own namespace, where only the
+/// namespaces they come from are computed: `[namespace parent]::extract`.
+fn imported_by_computed_path<'a>(
+    stmt: &'a Statement,
+    transitions: &tcl_registry::StateTransitions,
+) -> Option<Vec<&'a str>> {
+    let (Statement::Call {
+        tokens: Some(tokens),
+        ..
+    }
+    | Statement::Barrier {
+        tokens: Some(tokens),
+        ..
+    }) = stmt
+    else {
+        return None;
+    };
+    let patterns = transitions.facts().iter().find_map(|fact| {
+        let StateTransition::Namespace(NamespaceTransition::Import {
+            namespace: tcl_registry::NamespaceTransitionTarget::Current,
+            patterns,
+            ..
+        }) = &fact.transition
+        else {
+            return None;
+        };
+        Some(patterns)
+    })?;
+    let name = |pattern: &TransitionSubject| {
+        let TransitionSubject::Unknown {
+            argument_index,
+            word_kind: tcl_registry::InvocationWordKind::Dynamic,
+        } = pattern
+        else {
+            return None;
+        };
+        let (path, name) = (tokens.argv_texts.get(argument_index + 1)?).rsplit_once("::")?;
+        (path.ends_with([']', '}']) && crate::interprocedural::is_literal_var_name(name))
+            .then_some(name)
+    };
+    patterns.iter().map(name).collect()
+}
+
 /// Record the proc-binding-relevant names touched by a `rename` or `interp
 /// alias` statement: the *source* name (vacated — no longer denotes what it
 /// used to) and, for a static target, the *destination* name (now denoting
@@ -6676,6 +6848,11 @@ fn collect_proc_rebindings(
     if let Some(facts) = invocation_facts(stmt, registry)
         && let Some(transitions) = facts.state_transitions.declared()
     {
+        if let Some(names) = imported_by_computed_path(stmt, transitions) {
+            *resolution = true;
+            rebound.extend((names.iter()).map(|name| nqn(&join_ns(ns_of_site, name))));
+            return;
+        }
         for fact in transitions.facts() {
             match &fact.transition {
                 StateTransition::CommandBinding(transition) => {
@@ -6802,8 +6979,6 @@ fn insert_rebound_candidates(name: &str, namespace: &str, rebound: &mut impl Ext
 /// threshold.
 struct RebindState<'a> {
     names: &'a mut std::collections::HashSet<String>,
-    /// The changed names whose builtins are in `names` already.
-    collected: rustc_hash::FxHashSet<String>,
     rebound: &'a mut std::collections::HashSet<String>,
     dynamic: &'a mut bool,
     /// See [`ModuleCommandMutations::rebinding_subjects`]. Set only by
@@ -6842,8 +7017,9 @@ fn walk_body_calls(
         match stmt {
             Statement::Call { .. } | Statement::Barrier { .. } => {
                 collect_proc_rebindings(stmt, namespace, registry, rebind);
+                let before = state.clone();
                 stmt_gen(stmt, state, registry);
-                collect_tampered_builtins(state, registry, rebind);
+                collect_tampered_builtins(&before, state, registry, rebind);
             }
             Statement::If {
                 clauses, else_body, ..
@@ -7011,7 +7187,6 @@ pub(crate) fn scan_module_command_mutations_with_bindings(
             let mut state = State::default();
             let mut rebind = RebindState {
                 names: &mut names,
-                collected: rustc_hash::FxHashSet::default(),
                 rebound: &mut rebound,
                 dynamic: &mut dynamic,
                 rebinding_subjects: &mut rebinding_subjects,
@@ -9453,6 +9628,61 @@ mod head_verdict_tests {
             expected.join(&boundary);
             assert!(entries.after(after).same_state(&expected), "after {after}");
         }
+    }
+
+    /// A later call in a walk, and a later observation, look only at what has
+    /// changed since the one before, and give what joining everything does
+    /// (#2978).
+    #[test]
+    fn repeated_joins_look_at_changes_and_give_the_whole_join() {
+        let registry = CommandRegistry::build_default();
+        let module = lower(
+            "proc a {} {rename b c}\nproc b {} {interp alias {} d {} puts}\nproc e {} {proc set args {}}\n\
+             a; proc f {} {}; b; rename f g; e; proc f {} {a; proc h {} {}; b; rename h i; e}\n\
+             proc b {} {}; a; if {$x} {b; rename a z; e} else {proc y {} {}; f}; f\n",
+            &registry,
+        );
+        let bindings = ModuleCommandBindings::analyse(&module, &registry);
+        let effects = bindings.source_order_call_boundary();
+        let mut fast = bindings.clone();
+        fast.bindings = SharedMap::default();
+        let mut plain = fast.clone();
+        let mut observed = None;
+        let mut union = fast.clone();
+        observe_binding_state(&mut observed, &fast);
+        let names: Vec<&String> = module.procedures.keys().collect();
+        assert!(names.len() > 4);
+        for round in 0..3 {
+            for (at, name) in names.iter().enumerate() {
+                let binding = match (at + round) % 3 {
+                    0 => MayBinding::Missing,
+                    1 => MayBinding::Unknown,
+                    _ => effects
+                        .bindings
+                        .iter()
+                        .next()
+                        .map_or(MayBinding::Missing, |entry| {
+                            entry.1.iter().next().expect("a binding").clone()
+                        }),
+                };
+                for side in [&mut fast, &mut plain] {
+                    side.replace((*name).clone(), BTreeSet::from([binding.clone()]));
+                    side.rebound_names.insert(format!("::r{round}{at}"), ());
+                }
+                observe_binding_state(&mut observed, &fast);
+                union.join(&fast);
+                if at % 2 == 0 {
+                    fast.join_effects(&effects);
+                    plain.join(&effects);
+                }
+                assert!(fast.same_state(&plain), "{round} {name}");
+                observe_binding_state(&mut observed, &fast);
+                union.join(&fast);
+                let all = &observed.as_ref().expect("observed").union;
+                assert!(all.same_state(&union), "{round} {name}");
+            }
+        }
+        assert!(fast.joined_effects.is_some() && plain.joined_effects.is_none());
     }
 
     /// Who `head` is after `source` runs at the top level, read off the

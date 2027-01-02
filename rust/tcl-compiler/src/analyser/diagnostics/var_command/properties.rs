@@ -113,6 +113,36 @@ impl Analyser {
         self.class_property_diagnostic(&site.arg_words, (&class_q, method), hierarchy)
     }
 
+    /// Whether `OBJECT method -name` on an object of `class_q` reads the
+    /// variable `name` of the object, with no code of the program between.
+    pub(in crate::analyser::diagnostics) fn reads_a_plain_property(
+        &self,
+        class_q: &str,
+        (method, name): (&str, &str),
+        hierarchy: &ClassHierarchy,
+    ) -> bool {
+        let reach = tcl_registry::definer::MethodReach::SelfDispatch;
+        if !hierarchy.is_property_accessor(self.registry.as_deref(), class_q, method)
+            || self.method_set_unknowable(class_q, Some(hierarchy), reach)
+            || !self.property_accessor_available(class_q, method, hierarchy)
+            || self.written_method_may_run(class_q, method, hierarchy)
+            || self.is_created_twice(class_q, hierarchy)
+            || self.unread_definition_may_add([class_q], method, hierarchy)
+        {
+            return false;
+        }
+        let declared: Vec<_> = (hierarchy.mro_or_self(class_q).iter())
+            .filter_map(|class| self.result.all_classes.get(class)?.properties.get(name))
+            .collect();
+        matches!(declared.as_slice(), [property] if !property.has_getter && !property.has_setter)
+            && self
+                .declared_properties(class_q, hierarchy)
+                .is_some_and(|all| {
+                    (all.iter())
+                        .any(|one| one.readable && one.option.strip_prefix('-') == Some(name))
+                })
+    }
+
     /// [`Self::property_option_diagnostic`] for the words after `method` in a
     /// call on a new object of `class_q`.
     pub(super) fn class_property_diagnostic(

@@ -148,23 +148,20 @@ internal fun renderDiagramMermaid(data: JsonElement): String? {
     val edges = mutableSetOf<String>()
     val ids = MermaidIds()
 
-    fun label(value: String): String = value
-        .replace('"', '\'')
-        .replace('[', '(')
-        .replace(']', ')')
-        // Mermaid uses a literal `|` to terminate an edge caption.  Numeric
-        // HTML entities are decoded in the rendered label but cannot close
-        // that delimiter while Mermaid parses the flowchart source.
-        .replace("|", "&#124;")
-        .replace('\n', ' ')
+    // A quoted label may hold any text. Mermaid reads `#NN;` in it as the
+    // character with that number, and refuses an empty one.
+    fun label(value: String): String {
+        val text = if (value.isBlank()) "\"$value\"" else value.replace('\n', ' ')
+        return '"' + text.replace(MERMAID_SPECIAL) { "#${it.value[0].code};" } + '"'
+    }
 
     fun node(text: String, shape: String = "box"): String {
         val id = ids.next()
-        val escaped = label(text)
+        val quoted = label(text)
         out += when (shape) {
-            "decision" -> "$id{$escaped}"
-            "round" -> "$id([$escaped])"
-            else -> "$id[\"$escaped\"]"
+            "decision" -> "$id{$quoted}"
+            "round" -> "$id([$quoted])"
+            else -> "$id[$quoted]"
         }
         return id
     }
@@ -628,6 +625,8 @@ internal fun renderDiagramMermaid(data: JsonElement): String? {
     }
     return out.joinToString("\n")
 }
+
+private val MERMAID_SPECIAL = Regex("""["#&<>|`\\]|\$(?=\$)""")
 
 private class MermaidIds {
     private var value = 0

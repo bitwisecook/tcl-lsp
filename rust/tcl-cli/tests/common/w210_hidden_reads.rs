@@ -643,3 +643,115 @@ fn a_stored_script_of_unknown_effect_leaves_a_helpers_write_set() {
         .collect();
     check(&cases);
 }
+
+/// A link made after the read, and a global unset behind its link (#3677).
+#[test]
+fn a_link_does_not_hide_a_read_of_an_unset_name() {
+    let program = |body: &str| format!("proc q args {{set ::g 2}}\nproc p {{}} {{\n{body}\n}}\np");
+    let traced = "trace add variable ::g unset q\nproc q args {set ::g 2}\n\
+                  proc p {} {set ::g 1; upvar #0 g w; unset ::g; puts $w}\np";
+    check(&[
+        (&program("puts $w; set v 1; upvar 0 v w"), &[(3, 6)]),
+        (&program("set v 1; upvar 0 v w; puts $w"), &[]),
+        (
+            &program("puts [info exists w]; set v 1; upvar 0 v w; puts $w"),
+            &[],
+        ),
+        (
+            &program("set ::g 1; upvar #0 g w; unset ::g; puts $w"),
+            &[(3, 42)],
+        ),
+        (&program("set ::g 1; upvar #0 g w; puts $w"), &[]),
+        (
+            &program("set ::g 1; upvar #0 g w; unset ::g; set ::g 2; puts $w"),
+            &[],
+        ),
+        (
+            &program("set ::g 1; upvar #0 g w; unset ::g; q; puts $w"),
+            &[],
+        ),
+        (traced, &[]),
+    ]);
+}
+
+/// `dict with` reads its variable, which nothing has set (#3677). A key of
+/// another dictionary may have.
+#[test]
+fn dict_with_reads_its_dictionary() {
+    check(&[
+        ("proc p {} {dict with missing {puts ok}}\np", &[(1, 12)]),
+        ("proc p {d} {dict with d {puts ok}}\np {k 1}", &[]),
+        ("proc p {} {global d; dict with d {}}\nset d {k 1}\np", &[]),
+        (
+            "proc p {x} {dict with x {}; dict with d {puts ok}}\np {d {k 1}}",
+            &[],
+        ),
+        (
+            "proc p {} {if {[info exists d]} {dict with d {puts ok}}}\np",
+            &[],
+        ),
+    ]);
+}
+
+/// A write through a link changes the dictionary that `dict with` opens.
+#[test]
+fn dict_with_opens_a_linked_dictionary_3819() {
+    let program = |body: &str| format!("proc p {{}} {{\n{body}\n}}\np");
+    check(&[
+        (
+            &program("set d {k 1}; upvar 0 d e; dict set e z 1; dict with d {puts $z}"),
+            &[],
+        ),
+        (&program("set d {k 1}; dict with d {puts $z}"), &[(2, 14)]),
+        // `dict update` sets only the variable it names.
+        (
+            &program("set d {}; upvar 0 d e\ndict update d k q {set q 1}\nputs $b"),
+            &[(4, 6)],
+        ),
+        (
+            &program("set d {}; upvar 0 d e; dict set e k 1\ndict update d k q {puts $q}"),
+            &[],
+        ),
+    ]);
+}
+
+/// A read before `global` or `variable` finds no variable, and one after the
+/// namespace variable is unset finds none either.
+#[test]
+fn a_link_to_a_namespace_variable_hides_no_unset_3819() {
+    let program = |body: &str| format!("proc q {{}} {{set ::g 2}}\nproc p {{}} {{\n{body}\n}}\np");
+    let inside =
+        |body: &str| format!("namespace eval n {{\nvariable w 5\nproc p {{}} {{{body}}}\n}}\nn::p");
+    check(&[
+        (&program("puts $g; global g"), &[(3, 6)]),
+        (&program("puts $g; variable g"), &[(3, 6)]),
+        (
+            &program("set ::g 1; global g; unset ::g; puts $g"),
+            &[(3, 38)],
+        ),
+        (&program("set ::g 1; global g; unset ::g; q; puts $g"), &[]),
+        (
+            &program("set ::g 1; global g; unset ::g; set g 2; puts $g"),
+            &[],
+        ),
+        (&program("set ::g 1; global g; puts $g"), &[]),
+        (&program("variable g 1; puts $g"), &[]),
+        (&inside("variable w; unset ::n::w; puts $w"), &[(3, 43)]),
+        (&inside("variable w; set ::w 1; unset ::w; puts $w"), &[]),
+    ]);
+}
+
+/// What the linked variable holds is not known, so neither is a read of it in
+/// the words of a test.
+#[test]
+fn a_linked_variable_in_the_words_of_a_test_3819() {
+    for link in ["variable e", "global e", "upvar #0 e e"] {
+        check(&[(
+            &format!(
+                "package require tcltest\nnamespace import ::tcltest::*\n\
+                 proc p {{}} {{\n{link}\ntest a b -body {{}} -result $e\n}}"
+            ),
+            &[],
+        )]);
+    }
+}

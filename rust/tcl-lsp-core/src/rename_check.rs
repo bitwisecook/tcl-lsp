@@ -31,7 +31,9 @@
 //! A comment and a text that is only printed can keep the old name. A name
 //! that the program builds at run time (`"wo$x"`) is not found.
 
+mod callers;
 mod flow;
+mod indirect;
 mod leftovers;
 mod measured;
 mod moved;
@@ -47,6 +49,7 @@ use tcl_lexer::{LineIndex, Span};
 
 use crate::definition::{LspRange, byte_offset_at};
 use crate::rename_safety::RenameRefusal;
+use flow::LazyFlow;
 use program::{Kind, Program};
 
 /// One file of the program and what the rename changes in it.
@@ -75,6 +78,38 @@ pub fn has_a_pattern_for_one(source: &str, old_name: &str, new_name: &str) -> bo
             let pattern = tcl_syntax::naming::key_tail(word);
             tcl_syntax::glob::string_match(pattern, old_name)
                 != tcl_syntax::glob::string_match(pattern, new_name)
+        })
+}
+
+/// Whether a file can call the procedure `name` although it doesn't hold the
+/// name: it has a word such as `cmd_$c` whose written start or end fits. It
+/// reads the text alone, so it also says yes to words that are no call.
+#[must_use]
+pub fn has_a_built_name(source: &str, name: &str) -> bool {
+    let is_end = |c: char| c.is_whitespace() || ";\"{}[]$".contains(c);
+    let fits_before = |at: usize| {
+        let front = source[..at].rsplit(is_end).next().unwrap_or_default();
+        let front = tcl_syntax::naming::key_tail(front);
+        !front.is_empty() && name.starts_with(front)
+    };
+    let fits_after = |at: usize| {
+        let back = source[at..].split(is_end).next().unwrap_or_default();
+        !back.is_empty() && name.ends_with(back)
+    };
+    source
+        .match_indices(['$', '[', ']', '}'])
+        .any(|(at, found)| match found {
+            "$" => {
+                let after = &source[at + 1..];
+                let rest = after.trim_start_matches(|c: char| c.is_alphanumeric() || c == '_');
+                let rest = match rest.split_once(')') {
+                    Some((key, rest)) if key.starts_with('(') => rest,
+                    _ => rest,
+                };
+                fits_before(at) || fits_after(source.len() - rest.len())
+            }
+            "[" => fits_before(at),
+            _ => fits_after(at + 1),
         })
 }
 
@@ -186,7 +221,8 @@ pub fn refusal_while(
     goes_on: &dyn Fn() -> bool,
 ) -> Option<RenameRefusal> {
     let program = Program::of(documents, goes_on)?;
-    let steps: [Step<'_>; 20] = [
+    let flow = LazyFlow::of(&program);
+    let steps: [Step<'_>; 32] = [
         &|program| new_name::taken(program, new_name),
         &|program| new_name::changes_export(program, new_name),
         &ordinary::edits_another_name,
@@ -202,11 +238,23 @@ pub fn refusal_while(
         &ordinary::edits_a_call_of_an_ensemble,
         &ordinary::is_listed_beside_a_map,
         &|program| ordinary::pattern_loses_it(program, new_name),
-        &leftovers::find,
+        &callers::handles_a_channel,
+        &callers::written_with_a_backslash,
+        &leftovers::edits_the_other_side,
+        &|_| leftovers::find(&flow),
         &moved::find,
-        &leftovers::uncertain_edit,
-        &|program| ordinary::compared_pattern_loses_it(program, new_name),
-        &measured::find,
+        &|_| leftovers::uncertain_edit(&flow),
+        &|_| ordinary::compared_pattern_loses_it(&flow, new_name),
+        &|_| measured::find(&flow, new_name),
+        &|_| callers::reached_by_a_value(&flow),
+        &|_| callers::shortened_for_an_ensemble(&flow),
+        &indirect::through_a_moved_ensemble,
+        &indirect::behind_an_empty_value,
+        &indirect::for_a_channel_made_elsewhere,
+        &|program| indirect::listed_by_a_pattern(program, new_name),
+        &indirect::joined_from_parts,
+        &indirect::called_by_a_built_name,
+        &|_| indirect::called_by_a_method_name(&flow),
     ];
     let finding = steps
         .into_iter()
@@ -324,6 +372,48 @@ mod tests {
         };
         assert!(checked(1000, &goes_on).is_none());
         assert!(asked.get() < 20, "{}", asked.get());
+    }
+
+    #[test]
+    fn a_text_tells_that_it_can_build_a_name() {
+        for text in [
+            "cmd_$c",
+            "return [::n::cmd_[string tolower $c] 1]",
+            "eval \"cmd_$c 1\"",
+            "${n}_work 1",
+            "$n-work",
+            "$n(a b)rk",
+            "[first $n]work",
+        ] {
+            assert!(has_a_built_name(text, "cmd_work") || has_a_built_name(text, "cmd-work"));
+        }
+        for text in [
+            "$c",
+            "act_$c",
+            "cmd_${n}::$c",
+            "[list cmd $c]",
+            "if {$a} {b}",
+        ] {
+            assert!(!has_a_built_name(text, "help_work"), "{text}");
+        }
+    }
+
+    #[test]
+    fn a_check_ends_wherever_it_is_stopped() {
+        let stopped_after = |most: usize| {
+            let asked = std::cell::Cell::new(0);
+            let refusal = checked(100, &|| {
+                asked.set(asked.get() + 1);
+                asked.get() < most
+            });
+            assert!(refusal.is_none());
+            asked.get()
+        };
+        let all = stopped_after(usize::MAX);
+        for most in (1..all).step_by(all / 60) {
+            let asked = stopped_after(most);
+            assert!(asked < most + 60, "{most} {asked}");
+        }
     }
 
     #[test]

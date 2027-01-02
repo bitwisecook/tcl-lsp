@@ -81,14 +81,14 @@ class TclLspActionsTest {
         val mermaid = assertNotNull(renderDiagramMermaid(payload))
         assertContains(mermaid, "pool a")
         assertContains(mermaid, "pool b")
-        assertContains(mermaid, "|false|")
+        assertContains(mermaid, "|\"false\"|")
         assertContains(mermaid, "after")
         assertContains(mermaid, "if join")
-        assertContains(mermaid, "n1 -->|a| n2")
-        assertContains(mermaid, "n1 -->|b| n4")
+        assertContains(mermaid, "n1 -->|\"a\"| n2")
+        assertContains(mermaid, "n1 -->|\"b\"| n4")
         assertContains(mermaid, "n3 --> n6")
         assertContains(mermaid, "n5 --> n6")
-        assertContains(mermaid, "n1 -->|false| n6")
+        assertContains(mermaid, "n1 -->|\"false\"| n6")
         assertContains(mermaid, "n6 --> n7")
     }
 
@@ -102,14 +102,14 @@ class TclLspActionsTest {
             ]},{"kind":"action","label":"after"}]}],"procedures":[]}""".trimIndent()
         )
         val mermaid = assertNotNull(renderDiagramMermaid(payload))
-        assertContains(mermaid, "n1 -->|a| n2")
-        assertContains(mermaid, "n1 -->|b| n4")
-        assertContains(mermaid, "n1 -->|else| n6")
+        assertContains(mermaid, "n1 -->|\"a\"| n2")
+        assertContains(mermaid, "n1 -->|\"b\"| n4")
+        assertContains(mermaid, "n1 -->|\"else\"| n6")
         assertContains(mermaid, "n3 --> n8")
         assertContains(mermaid, "n5 --> n8")
         assertContains(mermaid, "n7 --> n8")
         assertContains(mermaid, "n8 --> n9")
-        kotlin.test.assertFalse(mermaid.contains("|false|"))
+        kotlin.test.assertFalse(mermaid.contains("|\"false\"|"))
     }
 
     @Test
@@ -138,7 +138,7 @@ class TclLspActionsTest {
         )
         val mermaid = assertNotNull(renderDiagramMermaid(payload))
         assertContains(mermaid, "n5 --> n6")
-        assertContains(mermaid, "n3 -->|false| n6")
+        assertContains(mermaid, "n3 -->|\"false\"| n6")
         assertContains(mermaid, "n6 --> n9")
         assertContains(mermaid, "n8 --> n9")
         assertContains(mermaid, "n9 --> n10")
@@ -153,11 +153,11 @@ class TclLspActionsTest {
             ]},{"kind":"action","label":"after"}]}],"procedures":[]}"""
         )
         val mermaid = assertNotNull(renderDiagramMermaid(payload))
-        assertContains(mermaid, "n1 -->|a| n2")
-        assertContains(mermaid, "n1 -->|b| n4")
+        assertContains(mermaid, "n1 -->|\"a\"| n2")
+        assertContains(mermaid, "n1 -->|\"b\"| n4")
         assertContains(mermaid, "n3 --> n6")
         assertContains(mermaid, "n5 --> n6")
-        assertContains(mermaid, "n1 -->|no match| n6")
+        assertContains(mermaid, "n1 -->|\"no match\"| n6")
         assertContains(mermaid, "n6 --> n7")
     }
 
@@ -177,7 +177,7 @@ class TclLspActionsTest {
         // The inner switch has no default, but the outer one does.  This is
         // a mutation guard: deleting the per-switch default check adds a
         // second no-match edge from the outer decision.
-        kotlin.test.assertEquals(1, Regex("\\|no match\\|").findAll(mermaid).count(), mermaid)
+        kotlin.test.assertEquals(1, Regex("\\|\"no match\"\\|").findAll(mermaid).count(), mermaid)
     }
 
     @Test
@@ -203,29 +203,57 @@ class TclLspActionsTest {
         )))
 
         val defaultArm = render("default")
-        kotlin.test.assertFalse(defaultArm.contains("|no match|"), defaultArm)
+        kotlin.test.assertFalse(defaultArm.contains("|\"no match\"|"), defaultArm)
 
         // Mutation guard: a case-insensitive default check wrongly removes
         // this edge for normal Tcl patterns such as `Default` and `DEFAULT`.
         for (ordinaryPattern in listOf("Default", "DEFAULT")) {
             val mermaid = render(ordinaryPattern)
-            assertContains(mermaid, "|no match|")
+            assertContains(mermaid, "|\"no match\"|")
             assertContains(mermaid, "switch join")
         }
     }
 
+    /** The labels of `mermaid`, as Mermaid shows them. Every line must be a node or an edge. */
+    private fun shownLabels(mermaid: String): List<String> {
+        val label = "\"([^\"|&<>`\\\\]+)\""
+        val line = Regex("""n\d+(?:\[$label]|\{$label\}|\(\[$label]\)| -->(?:\|$label\|)? n\d+)""")
+        val lines = mermaid.lines()
+        assertEquals("flowchart TD", lines.first())
+        return lines.drop(1).flatMap { text ->
+            assertNotNull(line.matchEntire(text), text).groupValues.drop(1).filter(String::isNotEmpty)
+        }.map { text ->
+            kotlin.test.assertFalse(Regex("#(?!\\d+;)").containsMatchIn(text), text)
+            Regex("#(\\d+);").replace(text) { it.groupValues[1].toInt().toChar().toString() }
+        }
+    }
+
     @Test
-    fun edgeCaptionPipesAreHtmlEscaped() {
-        val payload = JsonParser.parseString(
-            """{"events":[{"name":"E","flow":[{"kind":"switch","subject":"kind","arms":[
-              {"pattern":"a | b","body":[{"kind":"action","label":"first"}]},
-              {"pattern":"foo|bar","body":[{"kind":"action","label":"second"}]}
-            ]}]}],"procedures":[]}"""
+    fun everyLabelIsQuotedAndKeepsItsText() {
+        val labels = listOf(
+            "[HTTP::uri] eq \"/a\"",
+            "[string match {*[0-9]*} \$x] && !(\$a || \$b)",
+            "^/(a|b)\\.php\$\$",
+            "<b>#35;&amp;`x`",
+            "a | b",
+            "end",
         )
-        val mermaid = assertNotNull(renderDiagramMermaid(payload))
-        assertContains(mermaid, "|a &#124; b|")
-        assertContains(mermaid, "|foo&#124;bar|")
-        kotlin.test.assertFalse(mermaid.contains("|a | b|"), mermaid)
+        for (label in labels + "") {
+            val text = com.google.gson.JsonPrimitive(label)
+            val mermaid = assertNotNull(renderDiagramMermaid(JsonParser.parseString(
+                """{"events":[{"name":"HTTP_REQUEST","priority":400,"multiplicity":"once","flow":[
+                  {"kind":"if","branches":[{"condition":$text,"body":[{"kind":"action","label":$text}]}]},
+                  {"kind":"switch","subject":$text,"arms":[{"pattern":$text,"body":[]}]},
+                  {"kind":"loop","label":$text,"exit":$text,"body":[]}
+                ]}],"procedures":[{"name":"helper","params":["a"],"flow":[]}]}"""
+            )))
+            val shown = shownLabels(mermaid)
+            val expected = label.ifEmpty { "\"\"" }
+            assertEquals(7, shown.count { it == expected }, mermaid)
+            assertContains(shown, "switch $label")
+            assertContains(shown, "when HTTP_REQUEST (priority 400, once)")
+            assertContains(shown, "proc helper(a)")
+        }
     }
 
     @Test
@@ -239,7 +267,7 @@ class TclLspActionsTest {
 
         val mermaid = assertNotNull(renderDiagramMermaid(payload))
         assertContains(mermaid, "n1 --> n2")
-        assertContains(mermaid, "n2 -->|on| n3")
+        assertContains(mermaid, "n2 -->|\"on\"| n3")
         assertContains(mermaid, "n3 --> n4")
         kotlin.test.assertFalse(mermaid.contains("n2 --> n5"), mermaid)
         assertContains(mermaid, "n4 --> n5")
@@ -288,8 +316,8 @@ class TclLspActionsTest {
         // The typed union supplies exactly one catchable branch. Its sibling
         // process-exit branch is deliberately not connected to finally or
         // after, while the on-error branch remains visible through both.
-        assertEquals(1, mermaid.lines().count { it.contains("-->|on|") }, mermaid)
-        assertContains(mermaid, "n2 -->|on| n3")
+        assertEquals(1, mermaid.lines().count { it.contains("-->|\"on\"|") }, mermaid)
+        assertContains(mermaid, "n2 -->|\"on\"| n3")
         assertContains(mermaid, "n4 --> n5")
         kotlin.test.assertFalse(mermaid.contains("n2 --> n5"), mermaid)
         assertContains(mermaid, "handled status error")
@@ -310,7 +338,7 @@ class TclLspActionsTest {
         // `UINT_MAX` ceiling as an ordinary error. It therefore takes the
         // on-error branch, runs finally, and reaches the following statement
         // through the handled path.
-        assertContains(mermaid, "n2 -->|on| n3")
+        assertContains(mermaid, "n2 -->|\"on\"| n3")
         assertContains(mermaid, "n4 --> n5")
         kotlin.test.assertFalse(mermaid.contains("n2 --> n5"), mermaid)
         assertContains(mermaid, "handled range error")
@@ -360,8 +388,8 @@ class TclLspActionsTest {
         assertContains(mermaid, "after")
         kotlin.test.assertFalse(mermaid.contains("shadowed trap body"), mermaid)
         kotlin.test.assertFalse(mermaid.contains("shadowed on body"), mermaid)
-        assertEquals(1, mermaid.lines().count { it.contains("-->|trap|") }, mermaid)
-        assertEquals(0, mermaid.lines().count { it.contains("-->|on|") }, mermaid)
+        assertEquals(1, mermaid.lines().count { it.contains("-->|\"trap\"|") }, mermaid)
+        assertEquals(0, mermaid.lines().count { it.contains("-->|\"on\"|") }, mermaid)
     }
 
     @Test
@@ -379,8 +407,8 @@ class TclLspActionsTest {
         assertContains(mermaid, "return body")
         kotlin.test.assertFalse(mermaid.contains("shadowed trap body"), mermaid)
         kotlin.test.assertFalse(mermaid.contains("shadowed on body"), mermaid)
-        assertEquals(1, mermaid.lines().count { it.contains("-->|trap|") }, mermaid)
-        assertEquals(1, mermaid.lines().count { it.contains("-->|on|") }, mermaid)
+        assertEquals(1, mermaid.lines().count { it.contains("-->|\"trap\"|") }, mermaid)
+        assertEquals(1, mermaid.lines().count { it.contains("-->|\"on\"|") }, mermaid)
     }
 
     @Test
@@ -393,7 +421,7 @@ class TclLspActionsTest {
             ],"finally":[{"kind":"action","label":"cleanup"}]},{"kind":"action","label":"after"}]}],"procedures":[]}"""
         )))
         kotlin.test.assertFalse(mermaid.contains("wrong"), mermaid)
-        assertContains(mermaid, "n2 -->|on| n4")
+        assertContains(mermaid, "n2 -->|\"on\"| n4")
         assertContains(mermaid, "handled")
         assertContains(mermaid, "after")
     }
@@ -425,7 +453,7 @@ class TclLspActionsTest {
               {"kind_handler":"on","match":"ok","completion_code":0,"fallthrough":false,"body":[{"kind":"action","label":"ok path"}]}
             ],"finally":[{"kind":"action","label":"cleanup"}]},{"kind":"action","label":"after"}]}],"procedures":[]}"""
         )))
-        assertEquals(1, mermaid.lines().count { it == "n2 -->|on| n3" }, mermaid)
+        assertEquals(1, mermaid.lines().count { it == "n2 -->|\"on\"| n3" }, mermaid)
         assertEquals(1, mermaid.lines().count { it == "n4 --> n5" }, mermaid)
         assertEquals(1, mermaid.lines().count { it == "n5 --> n6" }, mermaid)
         assertEquals(1, mermaid.lines().count { it == "n6 --> n7" }, mermaid)
@@ -484,7 +512,7 @@ class TclLspActionsTest {
         )))
         // Handler nodes are retained for source context, but only the first
         // matching on-clause for error and return receives a body edge.
-        assertEquals(2, mermaid.lines().count { it.startsWith("n2 -->|on|") }, mermaid)
+        assertEquals(2, mermaid.lines().count { it.startsWith("n2 -->|\"on\"|") }, mermaid)
     }
 
     @Test
@@ -500,7 +528,7 @@ class TclLspActionsTest {
         )))
         // 42, 43, and custom are independently possible; only duplicate 42
         // is shadowed by Tcl's first matching on-clause rule.
-        assertEquals(3, mermaid.lines().count { it.startsWith("n2 -->|on|") }, mermaid)
+        assertEquals(3, mermaid.lines().count { it.startsWith("n2 -->|\"on\"|") }, mermaid)
     }
 
     @Test
@@ -513,7 +541,7 @@ class TclLspActionsTest {
               {"kind_handler":"on","match":"2147483648","completion_code":-2147483648,"fallthrough":false,"body":[{"kind":"action","label":"minimum"}]}
             ]}]}],"procedures":[]}"""
         )))
-        assertEquals(2, mermaid.lines().count { it.startsWith("n2 -->|on|") }, mermaid)
+        assertEquals(2, mermaid.lines().count { it.startsWith("n2 -->|\"on\"|") }, mermaid)
     }
 
     @Test
@@ -583,7 +611,7 @@ class TclLspActionsTest {
             Triple("A C:\\\\tmp", "A {C:\\tmp}", listOf("A", "C:\\tmp")),
         )) {
             val mermaid = render(first, second, pattern)
-            assertEquals(1, mermaid.lines().count { it.contains("-->|trap|") }, mermaid)
+            assertEquals(1, mermaid.lines().count { it.contains("-->|\"trap\"|") }, mermaid)
             assertContains(mermaid, "first trap")
             kotlin.test.assertFalse(mermaid.contains("second trap"), mermaid)
         }
@@ -593,7 +621,7 @@ class TclLspActionsTest {
             "${'$'}pattern" to "A ${'$'}pattern",
         )) {
             val mermaid = render(first, second, null)
-            assertEquals(2, mermaid.lines().count { it.contains("-->|trap|") }, mermaid)
+            assertEquals(2, mermaid.lines().count { it.contains("-->|\"trap\"|") }, mermaid)
             assertContains(mermaid, "first trap")
             assertContains(mermaid, "second trap")
         }
@@ -615,13 +643,13 @@ class TclLspActionsTest {
         }
 
         val shadowed = render(listOf("A"), listOf("A", "B"))
-        assertEquals(1, shadowed.lines().count { it.contains("-->|trap|") }, shadowed)
+        assertEquals(1, shadowed.lines().count { it.contains("-->|\"trap\"|") }, shadowed)
         assertContains(shadowed, "first trap")
         kotlin.test.assertFalse(shadowed.contains("second trap"), shadowed)
         assertContains(shadowed, "on error")
 
         val nonOverlapping = render(listOf("A", "B"), listOf("A"))
-        assertEquals(2, nonOverlapping.lines().count { it.contains("-->|trap|") }, nonOverlapping)
+        assertEquals(2, nonOverlapping.lines().count { it.contains("-->|\"trap\"|") }, nonOverlapping)
         assertContains(nonOverlapping, "first trap")
         assertContains(nonOverlapping, "second trap")
         assertContains(nonOverlapping, "on error")
@@ -656,8 +684,8 @@ class TclLspActionsTest {
         )
 
         val mermaid = assertNotNull(renderDiagramMermaid(payload))
-        assertContains(mermaid, "n2 -->|on| n3")
-        assertContains(mermaid, "n3 -->|fall through| n4")
+        assertContains(mermaid, "n2 -->|\"on\"| n3")
+        assertContains(mermaid, "n3 -->|\"fall through\"| n4")
         assertContains(mermaid, "n4 --> n5")
         assertContains(mermaid, "n5 --> n6")
         kotlin.test.assertFalse(mermaid.contains("n3 --> n6"), mermaid)
@@ -677,8 +705,8 @@ class TclLspActionsTest {
             val mermaid = render(label, exit)
             assertContains(mermaid, "n0 --> n1")
             assertContains(mermaid, "n1 --> n2")
-            assertContains(mermaid, "n2 -->|repeat| n1")
-            assertContains(mermaid, "n1 -->|$exit| n3")
+            assertContains(mermaid, "n2 -->|\"repeat\"| n1")
+            assertContains(mermaid, "n1 -->|\"$exit\"| n3")
             assertContains(mermaid, "n3 --> n4")
         }
     }
@@ -689,8 +717,8 @@ class TclLspActionsTest {
             """{"events":[{"name":"E","flow":[{"kind":"loop","label":"while ready","exit":"false","body":[{"kind":"switch","label":"mode","arms":[{"pattern":"skip","body":[{"kind":"action","label":"continue","completion":"continue"}]},{"pattern":"stop","body":[{"kind":"action","label":"break","completion":"break"}]}]}]},{"kind":"action","label":"after"}]}],"procedures":[]}"""
         )
         val mermaid = assertNotNull(renderDiagramMermaid(payload))
-        assertContains(mermaid, "-->|continue|")
-        assertContains(mermaid, "-->|break|")
+        assertContains(mermaid, "-->|\"continue\"|")
+        assertContains(mermaid, "-->|\"break\"|")
         assertContains(mermaid, "loop exit")
         assertContains(mermaid, "after")
     }

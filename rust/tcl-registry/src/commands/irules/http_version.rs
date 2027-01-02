@@ -22,6 +22,8 @@ use tcl_dialect::model::SpecSurface;
 pub const fn spec() -> CommandSpec {
     CommandSpec {
         name: "http_version",
+        // Not NEVER_NUMERIC: F5 documents `HTTP/1.1`, but also calls it the
+        // equivalent of `HTTP::version`, which is `1.1`.
         surface: Some(SpecSurface::IRULES),
         arity: Arity::at_least(0),
         hover: Some(HoverSnippet {

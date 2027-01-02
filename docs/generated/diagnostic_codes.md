@@ -71,6 +71,8 @@
 | W153 | warning | A `# tcl-lsp:` stub declaration is written outside a `stubs-begin` / `stubs-end` block, so it declares nothing. | ✓ |
 | W159 | warning | `next` or `nextto` has nothing to call — no superclass or mixin of any class that runs the method defines it, so Tcl raises an error. | ✓ |
 | W160 | warning | Object or class created under a name that is a command already — Tcl raises an error instead of replacing it. | ✓ |
+| W161 | warning | Class or object introspection, or `oo::copy`, names a command that is no class or object — Tcl raises an error. | ✓ |
+| W162 | warning | A `# tcl-lsp: format` comment says something the formatter cannot follow — an unknown option, a value the option does not take, or a block without its `format-begin` or `format-end`. | ✓ |
 | W200 | warning | Unsigned (`u`) suffix on a `binary format`/`binary scan` field requires a newer Tcl release. | ✓ |
 | W201 | warning | Manual path concatenation — use `file join` instead. | ✓ |
 | W202 | warning | `binary format`/`binary scan` field letter requires a newer Tcl release — `t`, `n`, `m`, `r`, `R`, `q` and `Q` arrive in Tcl 8.5. | ✓ |
@@ -78,6 +80,7 @@
 | W231 | warning | Constant list index out of range — lset raises a runtime error. | ✓ |
 | W232 | warning | Constant string index out of range — string index/range/replace/insert silently return empty or no-op. | ✓ |
 | W233 | warning | Division or modulo by a provably-zero divisor — raises 'divide by zero' at runtime. | ✓ |
+| W234 | warning | Operand of a prefix operator (`!`, `not`, `-`, `+`, `~`) is a string that is no number or boolean — raises an error at run time. | ✓ |
 | W240 | warning | Loop condition is a constant false — body never executes. | ✓ |
 | W241 | warning | Loop is provably infinite — constant-true condition with no break/return, zero/wrong-direction counter step. | ✓ |
 | W250 | warning | Instantiating an `oo::abstract` class — abstract classes cannot be created directly; use a concrete subclass. | ✓ |

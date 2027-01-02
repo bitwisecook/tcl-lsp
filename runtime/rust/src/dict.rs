@@ -283,31 +283,30 @@ pub enum DictError {
 }
 
 impl DictError {
-    /// Canonical public message bytes for this dictionary conversion failure.
+    /// Canonical public message bytes for this dictionary conversion failure,
+    /// which calls the value `noun` ([`tcl_cmd_core::dict::parse_noun`]).
     #[must_use]
-    pub fn message_bytes(&self) -> Vec<u8> {
+    pub fn message_bytes(&self, noun: &str) -> Vec<u8> {
+        let junk = |word: &str, fragment: &[u8]| {
+            let mut message = format!("{noun} element in {word} followed by \"").into_bytes();
+            message.extend_from_slice(fragment);
+            message.extend_from_slice(b"\" instead of space");
+            message
+        };
         match self {
             Self::MissingValue | Self::NotUtf8 => b"missing value to go with key".to_vec(),
-            Self::BraceJunk(fragment) | Self::QuoteJunk(fragment) => {
-                let kind = if matches!(self, Self::BraceJunk(_)) {
-                    b"dict element in braces followed by \"".as_slice()
-                } else {
-                    b"dict element in quotes followed by \"".as_slice()
-                };
-                let mut message = kind.to_vec();
-                message.extend_from_slice(fragment);
-                message.extend_from_slice(b"\" instead of space");
-                message
-            }
-            Self::UnmatchedBrace => b"unmatched open brace in dict".to_vec(),
-            Self::UnmatchedQuote => b"unmatched open quote in dict".to_vec(),
+            Self::BraceJunk(fragment) => junk("braces", fragment),
+            Self::QuoteJunk(fragment) => junk("quotes", fragment),
+            Self::UnmatchedBrace => format!("unmatched open brace in {noun}").into_bytes(),
+            Self::UnmatchedQuote => format!("unmatched open quote in {noun}").into_bytes(),
         }
     }
 
-    /// Canonical public message for this dictionary conversion failure.
+    /// [`message_bytes`](Self::message_bytes) as text, in the words of `release`.
     #[must_use]
-    pub fn message(&self) -> String {
-        String::from_utf8_lossy(&self.message_bytes()).into_owned()
+    pub fn message(&self, release: tcl_dialect::TclVersion) -> String {
+        let noun = tcl_cmd_core::dict::parse_noun(release);
+        String::from_utf8_lossy(&self.message_bytes(noun)).into_owned()
     }
 
     /// The `-errorcode` C sets beside the message.

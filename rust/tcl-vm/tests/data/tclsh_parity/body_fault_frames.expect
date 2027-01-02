@@ -1,0 +1,3254 @@
+==== 8.4 file ====
+missing "
+    while compiling
+"append x "b"
+    ("foreach" body line 1)
+    while compiling
+"foreach a 1 {append x a; append x "b}"
+    (compiling body of proc "q", line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while compiling
+"append x "b"
+    ("foreach" body line 2)
+    while compiling
+"foreach a 1 {
+   append x "b}"
+    (compiling body of proc "q", line 2)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while compiling
+"append x "b"
+    ("foreach" body line 1)
+    while compiling
+"foreach b 1 {append x a; append x "b}"
+    ("foreach" body line 1)
+    while compiling
+"foreach a 1 {foreach b 1 {append x a; append x "b}}"
+    (compiling body of proc "q", line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while compiling
+"append x "b"
+    ("if" then script line 1)
+    while compiling
+"if 1 {append x a; append x "b}"
+    ("foreach" body line 1)
+    while compiling
+"foreach a 1 {if 1 {append x a; append x "b}}"
+    (compiling body of proc "q", line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while compiling
+"append x "b"
+    ("foreach" body line 1)
+    while compiling
+"foreach a 1 {error e; append x "b}"
+    (compiling body of proc "q", line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while compiling
+"append x "b"
+    ("foreach" body line 1)
+    invoked from within
+"foreach a 1 {append x a; append x "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+==== 8.4 stdin ====
+missing "
+    while compiling
+"append x "b"
+    ("foreach" body line 1)
+    while compiling
+"foreach a 1 {append x a; append x "b}"
+    (compiling body of proc "q", line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while compiling
+"append x "b"
+    ("foreach" body line 2)
+    while compiling
+"foreach a 1 {
+   append x "b}"
+    (compiling body of proc "q", line 2)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while compiling
+"append x "b"
+    ("foreach" body line 1)
+    while compiling
+"foreach b 1 {append x a; append x "b}"
+    ("foreach" body line 1)
+    while compiling
+"foreach a 1 {foreach b 1 {append x a; append x "b}}"
+    (compiling body of proc "q", line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while compiling
+"append x "b"
+    ("if" then script line 1)
+    while compiling
+"if 1 {append x a; append x "b}"
+    ("foreach" body line 1)
+    while compiling
+"foreach a 1 {if 1 {append x a; append x "b}}"
+    (compiling body of proc "q", line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while compiling
+"append x "b"
+    ("foreach" body line 1)
+    while compiling
+"foreach a 1 {error e; append x "b}"
+    (compiling body of proc "q", line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while compiling
+"append x "b"
+    ("foreach" body line 1)
+    invoked from within
+"foreach a 1 {append x a; append x "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+==== 8.5 file ====
+missing "
+    while executing
+"append x "b"
+    invoked from within
+"foreach a 1 {append x a; append x "b}"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while executing
+"append x "b"
+    invoked from within
+"foreach a 1 {
+   append x "b}"
+    (procedure "q" line 2)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while executing
+"append x "b"
+    invoked from within
+"foreach b 1 {append x a; append x "b}"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while executing
+"append x "b"
+    invoked from within
+"if 1 {append x a; append x "b}"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while executing
+"append x "b"
+    ("foreach" body line 1)
+    invoked from within
+"foreach a 1 {append x a; append x "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while executing
+"append x "b"
+    invoked from within
+"dict for {k w} {a 1} {append x a; append x "b}"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while executing
+"append x "b"
+    invoked from within
+"dict for {k w} {a 1} {append x "b}"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while executing
+"append x "b"
+    invoked from within
+"catch {append x a
+   append x "b} m"
+--
+==== 8.5 stdin ====
+missing "
+    while executing
+"append x "b"
+    invoked from within
+"foreach a 1 {append x a; append x "b}"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while executing
+"append x "b"
+    invoked from within
+"foreach a 1 {
+   append x "b}"
+    (procedure "q" line 2)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while executing
+"append x "b"
+    invoked from within
+"foreach b 1 {append x a; append x "b}"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while executing
+"append x "b"
+    invoked from within
+"if 1 {append x a; append x "b}"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while executing
+"append x "b"
+    ("foreach" body line 1)
+    invoked from within
+"foreach a 1 {append x a; append x "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while executing
+"append x "b"
+    invoked from within
+"dict for {k w} {a 1} {append x a; append x "b}"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while executing
+"append x "b"
+    invoked from within
+"dict for {k w} {a 1} {append x "b}"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while executing
+"append x "b"
+    invoked from within
+"catch {append x a
+   append x "b} m"
+--
+==== 8.6 file ====
+missing "
+    while executing
+"append x ""
+    invoked from within
+"foreach a 1 {append x a; append x "b}"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"foreach a 1 {
+   append x "b}"
+    (procedure "q" line 2)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"foreach b 1 {append x a; append x "b}"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"if 1 {append x a; append x "b}"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while executing
+"append x ""
+    ("foreach" body line 1)
+    invoked from within
+"foreach a 1 {append x a; append x "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"dict for {k w} {a 1} {append x a; append x "b}"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"dict for {k w} {a 1} {append x "b}"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"lmap a 1 {append x a; append x "b}"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {append x a; append x "b} finally {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {append x a; append x "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    ("try" body line 1)
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+z
+    while executing
+"error z"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    ("try ... on" handler line 1)
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    ("try ... on" handler line 1)
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {set y 1} finally {append x a; append x "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {error y} finally {append x a; append x "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {append x a; append x "b} finally {}"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {error g} on error {a b} {
+ append x a; append x "b} finally {}"
+    (procedure "q" line 2)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {append x "b} finally {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {append x "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    ("try" body line 1)
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+z
+    while executing
+"error z"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    ("try ... on" handler line 1)
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    ("try ... on" handler line 1)
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {set y 1} finally {append x "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {error y} finally {append x "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {append x "b} finally {}"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {error g} on error {a b} {
+ append x "b} finally {}"
+    (procedure "q" line 2)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+e
+    while executing
+"error e"
+    ("try" body line 1)
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+z
+    while executing
+"error z"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+e
+    while executing
+"error e"
+    ("try ... on" handler line 1)
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+e
+    while executing
+"error e"
+    ("try ... on" handler line 1)
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+e
+    while executing
+"error e"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+e
+    while executing
+"error e"
+    (procedure "q" line 3)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {append x "b} finally {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {append x "b} finally {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+e
+    while executing
+"error e"
+    invoked from within
+"try $b finally {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try $b finally {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"catch {append x a
+   append x "b} m"
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {append x a
+   append x "b} on ok {} {}"
+    (procedure "q" line 3)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {append x a
+   error c} on error {a b} {
+     append x "b}"
+    (procedure "q" line 3)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+==== 8.6 stdin ====
+missing "
+    while executing
+"append x ""
+    invoked from within
+"foreach a 1 {append x a; append x "b}"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"foreach a 1 {
+   append x "b}"
+    (procedure "q" line 2)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"foreach b 1 {append x a; append x "b}"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"if 1 {append x a; append x "b}"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while executing
+"append x ""
+    ("foreach" body line 1)
+    invoked from within
+"foreach a 1 {append x a; append x "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"dict for {k w} {a 1} {append x a; append x "b}"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"dict for {k w} {a 1} {append x "b}"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"lmap a 1 {append x a; append x "b}"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {append x a; append x "b} finally {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {append x a; append x "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    ("try" body line 1)
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+z
+    while executing
+"error z"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    ("try ... on" handler line 1)
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    ("try ... on" handler line 1)
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {set y 1} finally {append x a; append x "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {error y} finally {append x a; append x "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {append x a; append x "b} finally {}"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {error g} on error {a b} {
+ append x a; append x "b} finally {}"
+    (procedure "q" line 2)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {append x "b} finally {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {append x "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    ("try" body line 1)
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+z
+    while executing
+"error z"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    ("try ... on" handler line 1)
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    ("try ... on" handler line 1)
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {set y 1} finally {append x "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {error y} finally {append x "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {append x "b} finally {}"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {error g} on error {a b} {
+ append x "b} finally {}"
+    (procedure "q" line 2)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+e
+    while executing
+"error e"
+    ("try" body line 1)
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+z
+    while executing
+"error z"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+e
+    while executing
+"error e"
+    ("try ... on" handler line 1)
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+e
+    while executing
+"error e"
+    ("try ... on" handler line 1)
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+e
+    while executing
+"error e"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+e
+    while executing
+"error e"
+    (procedure "q" line 3)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {append x "b} finally {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {append x "b} finally {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+e
+    while executing
+"error e"
+    invoked from within
+"try $b finally {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try $b finally {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"catch {append x a
+   append x "b} m"
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {append x a
+   append x "b} on ok {} {}"
+    (procedure "q" line 3)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {append x a
+   error c} on error {a b} {
+     append x "b}"
+    (procedure "q" line 3)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+==== 9.0 file ====
+missing "
+    while executing
+"append x ""
+    invoked from within
+"foreach a 1 {append x a; append x "b}"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"foreach a 1 {
+   append x "b}"
+    (procedure "q" line 2)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"foreach b 1 {append x a; append x "b}"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"if 1 {append x a; append x "b}"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while executing
+"append x ""
+    ("foreach" body line 1)
+    invoked from within
+"foreach a 1 {append x a; append x "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"dict for {k w} {a 1} {append x a; append x "b}"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"dict for {k w} {a 1} {append x "b}"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"lmap a 1 {append x a; append x "b}"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {append x a; append x "b} finally {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {append x a; append x "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    ("try" body line 1)
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+z
+    while executing
+"error z"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    ("try ... on" handler line 1)
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    ("try ... on" handler line 1)
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {set y 1} finally {append x a; append x "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {error y} finally {append x a; append x "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {append x a; append x "b} finally {}"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {error g} on error {a b} {
+ append x a; append x "b} finally {}"
+    (procedure "q" line 2)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {append x "b} finally {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {append x "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    ("try" body line 1)
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+z
+    while executing
+"error z"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    ("try ... on" handler line 1)
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    ("try ... on" handler line 1)
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {set y 1} finally {append x "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {error y} finally {append x "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {append x "b} finally {}"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {error g} on error {a b} {
+ append x "b} finally {}"
+    (procedure "q" line 2)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+e
+    while executing
+"error e"
+    ("try" body line 1)
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+z
+    while executing
+"error z"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+e
+    while executing
+"error e"
+    ("try ... on" handler line 1)
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+e
+    while executing
+"error e"
+    ("try ... on" handler line 1)
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+e
+    while executing
+"error e"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+e
+    while executing
+"error e"
+    (procedure "q" line 3)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {append x "b} finally {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {append x "b} finally {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+e
+    while executing
+"error e"
+    invoked from within
+"try $b finally {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try $b finally {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"catch {append x a
+   append x "b} m"
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {append x a
+   append x "b} on ok {} {}"
+    (procedure "q" line 3)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {append x a
+   error c} on error {a b} {
+     append x "b}"
+    (procedure "q" line 3)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+==== 9.0 stdin ====
+missing "
+    while executing
+"append x ""
+    invoked from within
+"foreach a 1 {append x a; append x "b}"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"foreach a 1 {
+   append x "b}"
+    (procedure "q" line 2)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"foreach b 1 {append x a; append x "b}"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"if 1 {append x a; append x "b}"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while executing
+"append x ""
+    ("foreach" body line 1)
+    invoked from within
+"foreach a 1 {append x a; append x "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"dict for {k w} {a 1} {append x a; append x "b}"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"dict for {k w} {a 1} {append x "b}"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"lmap a 1 {append x a; append x "b}"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {append x a; append x "b} finally {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {append x a; append x "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    ("try" body line 1)
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+z
+    while executing
+"error z"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    ("try ... on" handler line 1)
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    ("try ... on" handler line 1)
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {set y 1} finally {append x a; append x "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {error y} finally {append x a; append x "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {append x a; append x "b} finally {}"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {error g} on error {a b} {
+ append x a; append x "b} finally {}"
+    (procedure "q" line 2)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {append x "b} finally {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {append x "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    ("try" body line 1)
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+z
+    while executing
+"error z"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    ("try ... on" handler line 1)
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    ("try ... on" handler line 1)
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {set y 1} finally {append x "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {error y} finally {append x "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {append x "b} finally {}"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {error g} on error {a b} {
+ append x "b} finally {}"
+    (procedure "q" line 2)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+e
+    while executing
+"error e"
+    ("try" body line 1)
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+z
+    while executing
+"error z"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+e
+    while executing
+"error e"
+    ("try ... on" handler line 1)
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+e
+    while executing
+"error e"
+    ("try ... on" handler line 1)
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+e
+    while executing
+"error e"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+e
+    while executing
+"error e"
+    (procedure "q" line 3)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {append x "b} finally {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {append x "b} finally {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+e
+    while executing
+"error e"
+    invoked from within
+"try $b finally {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try $b finally {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"catch {append x a
+   append x "b} m"
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {append x a
+   append x "b} on ok {} {}"
+    (procedure "q" line 3)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {append x a
+   error c} on error {a b} {
+     append x "b}"
+    (procedure "q" line 3)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+==== 9.1 file ====
+missing "
+    while executing
+"append x ""
+    invoked from within
+"foreach a 1 {append x a; append x "b}"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"foreach a 1 {
+   append x "b}"
+    (procedure "q" line 2)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"foreach b 1 {append x a; append x "b}"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"if 1 {append x a; append x "b}"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while executing
+"append x ""
+    ("foreach" body line 1)
+    invoked from within
+"foreach a 1 {append x a; append x "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"dict for {k w} {a 1} {append x a; append x "b}"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"dict for {k w} {a 1} {append x "b}"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"lmap a 1 {append x a; append x "b}"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {append x a; append x "b} finally {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {append x a; append x "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    ("try" body line 1)
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+z
+    while executing
+"error z"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    ("try ... on" handler line 1)
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    ("try ... on" handler line 1)
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {set y 1} finally {append x a; append x "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {error y} finally {append x a; append x "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {append x a; append x "b} finally {}"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {error g} on error {a b} {
+ append x a; append x "b} finally {}"
+    (procedure "q" line 2)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {append x "b} finally {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {append x "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    ("try" body line 1)
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+z
+    while executing
+"error z"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    ("try ... on" handler line 1)
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    ("try ... on" handler line 1)
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {set y 1} finally {append x "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {error y} finally {append x "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {append x "b} finally {}"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {error g} on error {a b} {
+ append x "b} finally {}"
+    (procedure "q" line 2)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+e
+    while executing
+"error e"
+    ("try" body line 1)
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+z
+    while executing
+"error z"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+e
+    while executing
+"error e"
+    ("try ... on" handler line 1)
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+e
+    while executing
+"error e"
+    ("try ... on" handler line 1)
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+e
+    while executing
+"error e"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+e
+    while executing
+"error e"
+    (procedure "q" line 3)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {append x "b} finally {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {append x "b} finally {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+e
+    while executing
+"error e"
+    invoked from within
+"try $b finally {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try $b finally {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"catch {append x a
+   append x "b} m"
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {append x a
+   append x "b} on ok {} {}"
+    (procedure "q" line 3)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {append x a
+   error c} on error {a b} {
+     append x "b}"
+    (procedure "q" line 3)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+==== 9.1 stdin ====
+missing "
+    while executing
+"append x ""
+    invoked from within
+"foreach a 1 {append x a; append x "b}"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"foreach a 1 {
+   append x "b}"
+    (procedure "q" line 2)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"foreach b 1 {append x a; append x "b}"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"if 1 {append x a; append x "b}"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+e
+    while executing
+"error e"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while executing
+"append x ""
+    ("foreach" body line 1)
+    invoked from within
+"foreach a 1 {append x a; append x "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"dict for {k w} {a 1} {append x a; append x "b}"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"dict for {k w} {a 1} {append x "b}"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"lmap a 1 {append x a; append x "b}"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {append x a; append x "b} finally {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {append x a; append x "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    ("try" body line 1)
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+z
+    while executing
+"error z"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    ("try ... on" handler line 1)
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    ("try ... on" handler line 1)
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {set y 1} finally {append x a; append x "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {error y} finally {append x a; append x "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {append x a; append x "b} finally {}"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {error g} on error {a b} {
+ append x a; append x "b} finally {}"
+    (procedure "q" line 2)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {append x "b} finally {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {append x "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    ("try" body line 1)
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+z
+    while executing
+"error z"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    ("try ... on" handler line 1)
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    ("try ... on" handler line 1)
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {set y 1} finally {append x "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {error y} finally {append x "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {append x "b} finally {}"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {error g} on error {a b} {
+ append x "b} finally {}"
+    (procedure "q" line 2)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+e
+    while executing
+"error e"
+    ("try" body line 1)
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+z
+    while executing
+"error z"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+e
+    while executing
+"error e"
+    ("try ... on" handler line 1)
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+e
+    while executing
+"error e"
+    ("try ... on" handler line 1)
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+e
+    while executing
+"error e"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+e
+    while executing
+"error e"
+    (procedure "q" line 3)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {append x "b} finally {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {append x "b} finally {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+e
+    while executing
+"error e"
+    invoked from within
+"try $b finally {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try $b finally {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 1
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"catch {append x a
+   append x "b} m"
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {append x a
+   append x "b} on ok {} {}"
+    (procedure "q" line 3)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--
+missing "
+    while executing
+"append x ""
+    invoked from within
+"try {append x a
+   error c} on error {a b} {
+     append x "b}"
+    (procedure "q" line 3)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+--

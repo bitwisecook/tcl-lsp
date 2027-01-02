@@ -337,7 +337,20 @@ impl VarArena {
     }
 
     pub(crate) fn has_link_refs(&self, id: VarId) -> bool {
-        self.cells.get(&id).is_some_and(|cell| cell.link_refs != 0)
+        self.link_refs(id) != 0
+    }
+
+    /// How many links name this cell directly.
+    pub(crate) fn link_refs(&self, id: VarId) -> u64 {
+        self.cells.get(&id).map_or(0, |cell| cell.link_refs)
+    }
+
+    /// The cell a link names directly.
+    pub(crate) fn link_target(&self, id: VarId) -> Option<VarId> {
+        match self.cells.get(&id)?.state {
+            VarState::Link(target) => Some(target),
+            _ => None,
+        }
     }
 
     pub(crate) fn element_parent(&self, id: VarId) -> Option<(VarId, &str)> {

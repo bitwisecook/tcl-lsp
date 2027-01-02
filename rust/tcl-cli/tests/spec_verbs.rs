@@ -1635,7 +1635,7 @@ fn spec_import_describes_a_c_extension_from_its_source() {
         "the other extension's commands are not pkga's:\n{stdout}"
     );
     assert!(
-        stdout.contains("c-scan: the extension entered at Pkga_Init (pkga.c:303)"),
+        stdout.contains("c-scan: the extension entered at Pkga_Init (pkga.c:309)"),
         "the pack says which entry point it describes:\n{stdout}"
     );
     for name in [
@@ -1690,7 +1690,7 @@ fn spec_import_describes_one_extension_per_entry_point() {
     assert!(
         stderr.contains(
             "the sources hold 2 extensions, one per entry point: Doors_Init (doors.c:261), \
-             Pkga_Init (pkga.c:303); describe one at a time with --entry PREFIX"
+             Pkga_Init (pkga.c:309); describe one at a time with --entry PREFIX"
         ),
         "{stderr}"
     );
@@ -1713,7 +1713,7 @@ fn spec_import_describes_one_extension_per_entry_point() {
     assert!(
         stderr.contains(
             "--entry Nosuch: the sources define no Nosuch_Init; their entry points are \
-             Doors_Init (doors.c:261), Pkga_Init (pkga.c:303)"
+             Doors_Init (doors.c:261), Pkga_Init (pkga.c:309)"
         ),
         "{stderr}"
     );

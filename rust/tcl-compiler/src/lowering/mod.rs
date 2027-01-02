@@ -40,7 +40,7 @@ use crate::alias::{
 use crate::expr_parser::parse_expr_for_profile;
 use crate::ir::{
     CommandBindingSite, CommandTokens, ForeachIterator, MethodDef, MethodKind, Module, Procedure,
-    Script, Statement,
+    Script, Statement, StructureNames,
 };
 use crate::lowering_hooks::{
     ArgTokenKind, LoweringCommand, ResolvedLowering, extract_single_expr_arg_with_config,
@@ -49,9 +49,12 @@ use crate::lowering_hooks::{
 use crate::naming::{is_dynamic_word, normalise_var_name};
 use crate::segmenter::{SegmentedCommand, segment_commands_with_offset_and_config};
 use tcl_dialect::model::surface_admits;
+use tcl_runtime_api::ProcedureCompilation;
 use tcl_syntax::word_rules::WordValueRules;
 
+mod handed_out;
 pub(crate) mod hooks;
+mod linked_traces;
 mod loop_constants;
 // `pub(crate)` for one item: `structured::parse_switch_options`, which the
 // dispatch chain's lowering asks where a `switch`'s options end, and whether
@@ -744,6 +747,7 @@ fn set_literal_body(seg: &SegmentedCommand) -> Option<(String, String)> {
 /// re-braced in the synthesised body so list-canonicalisation
 /// stays correct (we trust the segmenter's `single_token_word`
 /// flag plus the absence of `$` / `[` in `Esc` text).
+/// An expanded word gives its elements.
 fn eval_list_literal_body(cmd_text: &str, config: tcl_lexer::LexerConfig) -> Option<String> {
     let inner = segment_commands_with_offset_and_config(cmd_text, 0, config);
     if inner.len() != 1 {
@@ -778,7 +782,16 @@ fn eval_list_literal_body(cmd_text: &str, config: tcl_lexer::LexerConfig) -> Opt
     let mut parts: Vec<String> = Vec::with_capacity(argv.len());
     for (i, tok) in argv.iter().enumerate() {
         let text = &texts[i];
-        if tok.kind == TokenType::Str {
+        if inner_cmd.expand_word.as_ref().is_some_and(|e| e[i + 1]) {
+            let value = match tok.kind {
+                TokenType::Esc if text.contains('\\') => return None,
+                _ => text,
+            };
+            let elements = WordValueRules::from_config(&config).split_list(value);
+            parts.extend(
+                (elements.ok()?.iter()).map(|element| tcl_syntax::list::list_element(element)),
+            );
+        } else if tok.kind == TokenType::Str {
             parts.push(format!("{{{text}}}"));
         } else {
             parts.push(text.clone());
@@ -998,14 +1011,25 @@ impl CompileTarget {
     }
 }
 
+/// When the bodies of procedures are lowered.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ProcedureBodies {
+    /// With the definition.
+    AtOnce,
+    /// At the first call: the definition keeps the text.
+    AtFirstCall,
+}
+
 /// The lowering engine — accumulates procedures and IR statements.
 pub struct Lowerer<'r> {
     /// Output module being built.
     pub module: Module,
     /// Command alias table built during lowering.
     aliases: CommandAliasMap,
-    /// Binding facts for the root script's ordered command dispatch.
-    root_bindings: crate::realm::CommandBindingRealm,
+    /// The document's command-binding facts.
+    bindings: crate::realm::CommandBindingRealm,
+    /// Whether the module is for rewrites, see [`Self::for_rewrites`].
+    for_rewrites: bool,
     /// `class qualified name -> every instance variable declared for it`,
     /// accumulated across **all** of that class's definition blocks.
     ///
@@ -1119,6 +1143,7 @@ pub struct Lowerer<'r> {
     /// into one three-state enum (`clippy::struct_excessive_bools`); see
     /// [`CompileTarget`].
     pub(crate) target: CompileTarget,
+    procedure_bodies: ProcedureBodies,
     /// Optional memoised per-procedure body lowering.
     /// When set, a **top-level** `proc`'s static literal body is lowered through
     /// this callback `(offset-0 body text, namespace) -> offset-0 body Script`
@@ -1277,6 +1302,7 @@ impl<'r> Lowerer<'r> {
             dialect: None,
             dialect_context: None,
             target: CompileTarget::Analysis,
+            procedure_bodies: ProcedureBodies::AtOnce,
             body_cache: None,
             procedure_definers: Vec::new(),
             nest_depth: 0,
@@ -1284,7 +1310,8 @@ impl<'r> Lowerer<'r> {
             source_base: 0,
             next_carried: crate::carried::CARRIED_BASE,
             word_space: WordSpace::new("", 0),
-            root_bindings: crate::realm::CommandBindingRealm::default(),
+            bindings: crate::realm::CommandBindingRealm::default(),
+            for_rewrites: false,
         }
     }
 
@@ -1339,6 +1366,14 @@ impl<'r> Lowerer<'r> {
         self
     }
 
+    /// Lower for rewrites: a call whose name the document has given to another
+    /// command is no control flow inside a procedure either.
+    #[must_use]
+    pub(crate) fn for_rewrites(mut self) -> Self {
+        self.for_rewrites = true;
+        self
+    }
+
     /// Mark this as the bytecode/VM compile path, barriering constructs the
     /// backend can't compile (see [`CompileTarget::Bytecode`]). A no-op if
     /// [`Self::trace_visible`] already upgraded this to
@@ -1358,6 +1393,14 @@ impl<'r> Lowerer<'r> {
     #[must_use]
     pub fn trace_visible(mut self) -> Self {
         self.target = CompileTarget::BytecodeTraced;
+        self
+    }
+
+    /// Leave the body of each `proc` unread: the runtime compiles it at its
+    /// first call ([`Module::procedure_compilation`]).
+    #[must_use]
+    pub(crate) fn procedures_at_first_call(mut self) -> Self {
+        self.procedure_bodies = ProcedureBodies::AtFirstCall;
         self
     }
 
@@ -1541,12 +1584,32 @@ impl<'r> Lowerer<'r> {
     fn lower_script_inner(&mut self, source: &str, base: u32, namespace: &str) -> Script {
         let commands = segment_commands_with_offset_and_config(source, base, self.config);
         if self.is_root_analysis_script(namespace) {
-            self.root_bindings = crate::realm::document_realm_bindings_from_segments(
+            let reading = if self.for_rewrites {
+                crate::realm::Reading::Rewrites
+            } else {
+                crate::realm::Reading::Reports
+            };
+            self.bindings = crate::realm::document_realm_bindings_from_segments(
                 source,
                 &commands,
                 self.config,
                 self.registry,
+                reading,
             );
+            let rebinds_structure = self.bindings.names().any(|name| {
+                let tail = tcl_syntax::naming::key_tail(name);
+                let spec = self.registry.get(tail);
+                spec.and_then(|spec| spec.lowering_hook)
+                    .is_some_and(is_structure)
+            });
+            if rebinds_structure {
+                self.module.structure_names = StructureNames::Rebound;
+            } else if !self.for_rewrites
+                && (self.bindings.cut_off
+                    || crate::realm::may_rebind_a_computed_name(source, self.registry))
+            {
+                self.module.structure_names = StructureNames::Computed;
+            }
         }
         self.const_map_stack.push(HashMap::new());
         self.command_binding_site_stack.push(Vec::new());
@@ -2331,19 +2394,22 @@ impl<'r> Lowerer<'r> {
         Some(lowered)
     }
 
-    /// `{*}[list unset b]`: one command, whose words `list` spells, for
-    /// analysis. The bytecode expands the word at run time.
+    /// `{*}[list unset b]` or `{*}{unset b}`: one command, whose words the list
+    /// spells, for analysis. The bytecode expands the word at run time.
     fn try_lower_spelled_command(
         &mut self,
         seg: &SegmentedCommand,
         namespace: &str,
     ) -> Option<Statement> {
-        if self.target != CompileTarget::Analysis || seg.expand_word.as_deref() != Some(&[true]) {
+        let expanded = seg.expand_word.as_deref()?;
+        if self.target != CompileTarget::Analysis || !*expanded.first()? {
             return None;
         }
-        let word =
-            (seg.texts.first()?.strip_prefix('[')).and_then(|text| text.strip_suffix(']'))?;
-        let script = eval_list_literal_body(word, self.config)?;
+        let script = if let ([true], Some(word)) = (expanded, seg.texts[0].strip_prefix('[')) {
+            eval_list_literal_body(word.strip_suffix(']')?, self.config)?
+        } else {
+            self.spelled_words(seg, expanded)?
+        };
         Some(Statement::Block {
             span: seg.span,
             body: self.lower_carried_script(&script, namespace),
@@ -2351,6 +2417,27 @@ impl<'r> Lowerer<'r> {
             tokens: Some(self.cmd_tokens(seg)),
             error_context: None,
         })
+    }
+
+    /// The command of `seg`, whose words are all literals, with the elements of
+    /// each word that `expanded` marks.
+    fn spelled_words(&self, seg: &SegmentedCommand, expanded: &[bool]) -> Option<String> {
+        let rules = WordValueRules::from_config(&self.config);
+        let mut words = Vec::with_capacity(seg.texts.len());
+        for (index, text) in seg.texts.iter().enumerate() {
+            if !seg_word_is_simple(seg, index) {
+                return None;
+            }
+            if *expanded.get(index)? {
+                let elements = rules.split_list(text).ok()?;
+                words.extend(
+                    (elements.iter()).map(|element| tcl_syntax::list::list_element(element)),
+                );
+            } else {
+                words.push(tcl_syntax::list::list_element(text));
+            }
+        }
+        Some(words.join(" "))
     }
 
     fn lower_eval_structured(
@@ -2576,7 +2663,7 @@ impl<'r> Lowerer<'r> {
         let cmd_name = seg.name();
         let args = seg.args();
 
-        if self.is_rebound_root_command(seg, namespace) {
+        if self.is_rebound_structure(seg, namespace) {
             return Some(self.lower_rebound_call(seg));
         }
 
@@ -2655,27 +2742,18 @@ impl<'r> Lowerer<'r> {
         Some(self.lower_default(seg, namespace))
     }
 
-    fn is_rebound_root_command(&self, seg: &SegmentedCommand, namespace: &str) -> bool {
-        self.is_root_analysis_script(namespace)
-            && !self.root_bindings.is_empty()
-            // The current command's own transition has yet to execute.
-            && seg.argv[0].span.start().checked_sub(1).is_some_and(|before| {
-                self.root_bindings.resolve(seg.name(), before).is_rebound()
-            })
-            && self.structured_dispatch(seg.name(), seg.args()).is_some_and(|(hook, _, _)| {
-                matches!(
-                    hook,
-                    LoweringHookId::If
-                        | LoweringHookId::Switch
-                        | LoweringHookId::For
-                        | LoweringHookId::While
-                        | LoweringHookId::Foreach
-                        | LoweringHookId::ForeachLine
-                        | LoweringHookId::Lmap
-                        | LoweringHookId::Catch
-                        | LoweringHookId::Try
-                )
-            })
+    /// Whether the document gives the name of this `if` or `while` to another
+    /// command by the time the call runs. Inside a body, only a module for
+    /// rewrites asks.
+    fn is_rebound_structure(&self, seg: &SegmentedCommand, namespace: &str) -> bool {
+        self.module.structure_names == StructureNames::Rebound
+            && (self.for_rewrites || self.is_root_analysis_script(namespace))
+            && self
+                .bindings
+                .is_rebound_before(seg.name(), seg.argv[0].span.start())
+            && self
+                .structured_dispatch(seg.name(), seg.args())
+                .is_some_and(|(hook, _, _)| is_structure(hook))
     }
 
     fn is_root_analysis_script(&self, namespace: &str) -> bool {
@@ -2842,6 +2920,10 @@ impl<'r> Lowerer<'r> {
                 tokens: Some(self.cmd_tokens(seg)),
             };
         };
+        if self.procedure_bodies == ProcedureBodies::AtFirstCall {
+            self.leave_procedure_unread();
+            return self.procedure_definition(seg, args);
+        }
         let qualified = qualify_proc_name(namespace, proc_name);
         // The body's own command/variable resolution namespace is the one the
         // proc is *defined in* — the qualifier prefix of its own qualified
@@ -2886,6 +2968,11 @@ impl<'r> Lowerer<'r> {
             }
         }
 
+        self.procedure_definition(seg, args)
+    }
+
+    /// The command that defines a procedure when it runs.
+    fn procedure_definition(&self, seg: &SegmentedCommand, args: &[String]) -> Statement {
         Statement::Call {
             span: seg.span,
             command: "proc".into(),
@@ -2898,6 +2985,14 @@ impl<'r> Lowerer<'r> {
             tokens: Some(self.cmd_tokens(seg)),
             foreach_groups: None,
         }
+    }
+
+    /// Code that nobody read may move any command and trace any variable.
+    fn leave_procedure_unread(&mut self) {
+        self.module.procedure_compilation = ProcedureCompilation::AtFirstCall;
+        self.module.oo_evidence.unretained_executable_roots = true;
+        self.module.has_dynamic_trace = true;
+        self.module.has_dynamic_variable_trace = true;
     }
 
     /// Lower one procedure body in its fresh procedure frame.
@@ -3379,6 +3474,11 @@ impl<'r> Lowerer<'r> {
             }
             body
         } else if body_tok.kind == TokenType::Cmd {
+            // Like a variable's script above, the list is no part of the
+            // document: a procedure it defines has positions of its own.
+            if self.target.is_bytecode() {
+                return None;
+            }
             // ``eval [list lit1 lit2 ...]`` — synthesise the
             // body by joining the list's literal arguments and
             // re-lowering. The bracket-substitution text retains
@@ -3867,7 +3967,7 @@ impl<'r> Lowerer<'r> {
         if self.target == CompileTarget::Analysis
             && canonical.is_none()
             && let crate::realm::HeadVerdict::Builtin(target) =
-                self.root_bindings.verdict_at(cmd_name, seg.span.start())
+                self.bindings.verdict_at(cmd_name, seg.span.start())
             && target != cmd_name
             && self.registry.get(&target).is_some_and(|spec| {
                 spec.test_call.is_some()
@@ -5037,6 +5137,22 @@ fn pure_declaration_words<'s>(
 
 // Public API
 
+/// Whether a command with `hook` is lowered as control flow around its bodies.
+const fn is_structure(hook: LoweringHookId) -> bool {
+    matches!(
+        hook,
+        LoweringHookId::If
+            | LoweringHookId::Switch
+            | LoweringHookId::For
+            | LoweringHookId::While
+            | LoweringHookId::Foreach
+            | LoweringHookId::ForeachLine
+            | LoweringHookId::Lmap
+            | LoweringHookId::Catch
+            | LoweringHookId::Try
+    )
+}
+
 /// Lower Tcl source to an IR module.
 ///
 /// This is the main entry point for the lowering phase.  Lexes with the
@@ -5141,6 +5257,7 @@ pub fn lower_script_module_for_bytecode(
         config,
         dialect,
         plain_command_dispatch,
+        ProcedureCompilation::WithScript,
     );
     module.deferred_writes = crate::deferred_writes::scan_module(&module, registry, None);
     module
@@ -5154,12 +5271,16 @@ pub(crate) fn lower_script_module_before_callbacks(
     config: tcl_lexer::LexerConfig,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     plain_command_dispatch: bool,
+    procedures: ProcedureCompilation,
 ) -> Module {
     let mut lowerer = Lowerer::with_config(registry, config)
         .with_dialect(dialect)
         .for_bytecode_backend();
     if plain_command_dispatch {
         lowerer = lowerer.trace_visible();
+    }
+    if procedures == ProcedureCompilation::AtFirstCall {
+        lowerer = lowerer.procedures_at_first_call();
     }
     lowerer.lower_script_target(source, namespace);
     lowerer.finish_module_before_callbacks(source)
@@ -5759,6 +5880,10 @@ fn populate_trace_facts(module: &mut Module, registry: &CommandRegistry) {
         links |= links_a_name_of(body, &module.traced_variables, registry);
         module.traced_variables.extend(others);
     }
+    if module.stated_variable_traces.any && !module.stated_variable_traces.any_frame {
+        module.stated_variable_traces.shared = handed_out::shared_names(module, registry);
+    }
+    module.stated_variable_traces.linked = linked_traces::handed_names(module, registry);
     written_traces::scan(module, registry);
     module.has_dynamic_variable_trace |= links;
 }
@@ -5827,8 +5952,14 @@ fn walk_for_trace(script: &Script, module: &mut Module, registry: &CommandRegist
             Statement::While { body, .. }
             | Statement::Foreach { body, .. }
             | Statement::Catch { body, .. }
-            | Statement::Block { body, .. }
-            | Statement::UpFrame { body, .. } => walk_for_trace(body, module, registry, depth + 1),
+            | Statement::Block { body, .. } => walk_for_trace(body, module, registry, depth + 1),
+            Statement::UpFrame { body, .. } => {
+                let any = std::mem::take(&mut module.stated_variable_traces.any);
+                walk_for_trace(body, module, registry, depth + 1);
+                let traces = &mut module.stated_variable_traces;
+                traces.any_frame |= traces.any;
+                traces.any |= any;
+            }
             Statement::Switch {
                 arms, default_body, ..
             } => {
@@ -5893,7 +6024,7 @@ pub(crate) fn variable_trace_write_indices(
 }
 
 /// The traces the registry says `command` installs or removes.
-fn trace_transitions(
+pub(crate) fn trace_transitions(
     command: &str,
     args: &[String],
     registry: &CommandRegistry,

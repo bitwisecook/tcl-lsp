@@ -112,7 +112,11 @@ fn dispatch_member(interp: &mut Interp, argv: &[*mut TclObj], sub: &str, usage: 
             // one of them would report the list noun.
             Err(e) => {
                 let (message, portable_code) = e.into_parts();
-                let msg = dict_worded(&message);
+                let msg = if tcl_cmd_core::dict::parse_noun(release) == "list" {
+                    message
+                } else {
+                    dict_worded(&message)
+                };
                 match dict_parse_error_code(&msg) {
                     Some(code) => interp.error_with_code(msg.as_bytes(), code),
                     None => match portable_code {
@@ -1218,7 +1222,8 @@ fn dict_parse_error_code(msg: &str) -> Option<&'static [u8]> {
 /// Map a dict string-parse failure to its C-faithful message + `-errorcode`
 /// (`SetDictFromAny`/`FindElement`, type strings `dict`/`DICTIONARY`).
 fn bad_dict(interp: &mut Interp, e: crate::dict::DictError) -> Code {
-    interp.error_with_code(&e.message_bytes(), e.error_code())
+    let noun = tcl_cmd_core::dict::parse_noun(interp.runtime_version());
+    interp.error_with_code(&e.message_bytes(noun), e.error_code())
 }
 
 /// `key "…" not known in dictionary` with `TCL LOOKUP DICT <key>`.

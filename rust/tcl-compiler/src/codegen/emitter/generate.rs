@@ -1276,8 +1276,25 @@ fn finalize_function(
                 && span.end() <= eval.region.end()
         })
     };
+    // A command of a script an `eval` evaluates directly is run, not compiled.
+    let eval_runs_directly =
+        tcl_registry::release_compilation::evaluates_script_directly(ctx.vm_release(), "eval", 1);
+    let run_by_eval = |span: tcl_lexer::Span| {
+        eval_runs_directly
+            && cfg
+                .inline_body_error_sites
+                .iter()
+                .filter(|site| {
+                    site.span != span
+                        && site.region.start() <= span.start()
+                        && span.end() <= site.region.end()
+                })
+                .max_by_key(|site| site.region.start())
+                .is_some_and(|site| matches!(site.context, BodyErrorContext::Registry(_)))
+    };
     let compiled_here = |site: &crate::cfg::InlineBodyErrorSite| {
-        !ctx.direct_commands.contains(&site.span)
+        !run_by_eval(site.span)
+            && !ctx.direct_commands.contains(&site.span)
             && !ctx.direct_body_commands.contains(&site.span)
             && if ctx.compiles_locals() && !compiled_apart(site.span) {
                 site.compiled.in_procedure

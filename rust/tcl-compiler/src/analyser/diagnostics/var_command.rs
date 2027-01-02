@@ -35,12 +35,18 @@
 use std::collections::{HashMap, HashSet};
 use tcl_core_types::DiagCode;
 
+pub(in crate::analyser) use unseen_definitions::ComputedDefinition;
+use unseen_definitions::Receivers;
+
 mod class_object;
 mod foreign_classes;
+mod helpers;
 mod method_result;
 mod properties;
 mod registry_class;
 mod self_arity;
+mod unseen_changes;
+mod unseen_definitions;
 mod visibility;
 
 use rustc_hash::{FxHashMap, FxHashSet};
@@ -487,6 +493,8 @@ impl Analyser {
         {
             return None;
         }
+        let object_answers = objdefined_vars.contains(&site.var_name)
+            && self.redefined_object_may_answer(method_name);
         let mut found = false;
         let mut has_local_class = false;
         let mut hidden: Option<visibility::HiddenMethod> = None;
@@ -512,7 +520,7 @@ impl Analyser {
                 // runtime argument count is unknowable, is left
                 // unchecked rather than risk a false positive.
                 if class_names.len() == 1
-                    && !site.has_expand
+                    && !(site.has_expand || object_answers)
                     && let Some(diag) = self.method_arity_diagnostic(
                         MethodCall::of_site(site),
                         method_name,
@@ -553,8 +561,7 @@ impl Analyser {
                 has_local_class,
             );
         }
-        found |= objdefined_vars.contains(&site.var_name)
-            && self.redefined_object_may_answer(method_name);
+        found |= object_answers;
         // Some class systems have open-ended dispatch (for example wildcard
         // delegation).  The registry declares that property, so method
         // validation abstains without recognising the family by name.
@@ -847,6 +854,7 @@ impl Analyser {
         let mut method_def = class_def.methods.get(method_name)?;
         let mut prepended_total: u16 = 0;
         let mut arity = None;
+        let mut runs_a_member = false;
         for _ in 0..MAX_HOPS {
             if method_def.kind != "forward" {
                 arity = Some(method_def.arity());
@@ -891,7 +899,23 @@ impl Analyser {
             if !bare.contains("::")
                 && let Some(sig) = self.registry.as_deref().and_then(|r| r.get(bare))
             {
-                arity = Some(sig.arity);
+                if !sig.options.is_empty() && prepended.iter().any(|word| word.starts_with('-')) {
+                    return None;
+                }
+                let Some(word) = prepended.first().filter(|_| !sig.subcommands.is_empty()) else {
+                    arity = Some(sig.arity);
+                    break;
+                };
+                // `forward m string length` runs one member of an ensemble,
+                // whose arity counts the words after its name.
+                let member = sig.resolve_subcommand(word).filter(|member| {
+                    member.options.is_empty()
+                        && member.sub_subcommands.is_empty()
+                        && member.arity_windows.is_empty()
+                })?;
+                prepended_total = prepended_total.saturating_sub(1);
+                arity = Some(member.arity);
+                runs_a_member = true;
                 break;
             }
             return None;
@@ -910,6 +934,15 @@ impl Analyser {
             None,
             None,
         )
+        .filter(|_| !runs_a_member || self.methods_are_settled(receiver_class, hierarchy))
+        .filter(|_| {
+            !self.unread_definition_may_add([receiver_class], method_name, hierarchy)
+                && !self.unseen_definition_may_add(
+                    Receivers::ObjectsOf(&[receiver_class]),
+                    method_name,
+                    hierarchy,
+                )
+        })
     }
 
     /// Build the [`W307KnownNames`] universe: registry command names, user proc
@@ -1045,6 +1078,11 @@ impl Analyser {
         inherited_fallback
             || unknowable
             || self.unread_definition_may_add(class_names, method_name, hierarchy)
+            || self.unseen_definition_may_add(
+                Receivers::ObjectsOf(&class_names.iter().map(String::as_str).collect::<Vec<_>>()),
+                method_name,
+                hierarchy,
+            )
             || class_names.iter().any(|cls| {
                 hierarchy.is_property_accessor(self.registry.as_deref(), cls, method_name)
                     || self.exports_unlisted_method(cls, method_name, Some(hierarchy))
@@ -1824,6 +1862,7 @@ impl Analyser {
         self.emit_cmd_command_diagnostics(&all_object_types, registry, hierarchy.as_ref());
         // ``Cls method`` sites — W308 on a class object.
         self.emit_class_command_diagnostics(hierarchy.as_ref());
+        self.emit_helper_dispatch_diagnostics(hierarchy.as_ref());
         self.restore_local_classes(displaced);
     }
 
@@ -2130,8 +2169,20 @@ impl Analyser {
                             ReceiverKind::Instance,
                         ),
                     );
+                    if verdict.is_ok()
+                        && let Some(diag) =
+                            self.new_object_arity_diagnostic(site, method, &cls_qn, hierarchy)
+                    {
+                        self.result.diagnostics.push(diag);
+                    }
                     if let Err(hidden) = verdict
                         && Self::method_word_is_literal(method)
+                        && !self.a_nearer_class_answers(
+                            (head, site.cmd_span.start()),
+                            &cls_qn,
+                            method,
+                            hierarchy,
+                        )
                     {
                         let w308_site = W308DiagnosticSite {
                             reach: tcl_registry::definer::MethodReach::ObjectCommand,
@@ -2704,6 +2755,36 @@ impl Analyser {
             .unwrap_or_else(|| name.to_string())
     }
 
+    /// Whether `head` at `at` can also name another class than `class`, one of
+    /// the namespace there, and that one has `method`.
+    fn a_nearer_class_answers(
+        &self,
+        (head, at): (&str, u32),
+        class: &str,
+        method: &str,
+        hierarchy: Option<&super::class_hierarchy::ClassHierarchy>,
+    ) -> bool {
+        let namespace =
+            crate::analyser::scope::command_resolution_namespace_at(&self.result.global_scope, at);
+        crate::naming::bareword_resolution_candidates(&namespace, head)
+            .iter()
+            .filter(|name| *name != class)
+            .filter_map(|name| Some((name, self.result.all_classes.get(name)?)))
+            .any(|(name, definition)| {
+                self.validate_method_on_class(
+                    name,
+                    method,
+                    Some(definition),
+                    hierarchy,
+                    (
+                        tcl_registry::definer::MethodReach::ObjectCommand,
+                        ReceiverKind::Instance,
+                    ),
+                )
+                .is_ok()
+            })
+    }
+
     /// Decide whether `method` is callable on `class_name` through a
     /// dispatch of the given `reach`, consulting the class hierarchy, the
     /// class's local method tables, and the class system's own built-in
@@ -2819,6 +2900,11 @@ impl Analyser {
             || self.method_set_unknowable(class_name, hierarchy, reach)
             || hierarchy.is_some_and(|hierarchy| {
                 self.unread_definition_may_add(std::iter::once(class_name), method, hierarchy)
+                    || self.unseen_definition_may_add(
+                        Receivers::ObjectsOf(&[class_name]),
+                        method,
+                        hierarchy,
+                    )
             })
     }
 
@@ -3093,10 +3179,12 @@ impl Analyser {
     }
 
     /// Whether every block of `state` is an `oo::objdefine C …` that names a
-    /// class of this document and runs once, as the file loads.
+    /// class of this document and runs, if at all, as the file loads.
     fn defines_a_class_object(&self, receiver: &str, state: &ObjectMemberState) -> bool {
-        !state.conditional
-            && !self.command_name_disturbed(receiver)
+        let bare = receiver.rsplit("::").next().unwrap_or(receiver);
+        let names_an_object = self.result.instance_classes.contains_key(bare)
+            || self.result.created_instance_commands.contains(bare);
+        !names_an_object
             && state.block_offsets.iter().all(|&offset| {
                 let is_written = self
                     .source
@@ -3106,15 +3194,33 @@ impl Analyser {
                     &self.result.global_scope,
                     offset,
                 );
-                let class = if receiver.starts_with("::") {
+                let named = if receiver.starts_with("::") {
                     receiver.to_owned()
                 } else {
                     format!("{}::{receiver}", namespace.trim_end_matches("::"))
                 };
+                let class = self.class_moved_to(&named).unwrap_or(&named);
                 is_written
+                    && (class != named || !self.command_name_disturbed(receiver))
                     && !self.result.offset_is_inside_any_definition_body(offset)
-                    && self.class_live_for_call(&class, offset)
+                    && (class != named || self.class_live_for_call(class, offset))
             })
+    }
+
+    /// The class of this document that its only `rename` moved to `name`.
+    fn class_moved_to(&self, name: &str) -> Option<&str> {
+        let result = &self.result;
+        let (old, _) = result
+            .all_classes
+            .get_key_value(self.renamed_commands.get(name)?)?;
+        let is_only_move = self.renamed_commands.len() == 1
+            && self.deleted_commands.keys().eq([old])
+            && self.command_aliases.is_empty()
+            && !result.all_classes.contains_key(name)
+            && !result.all_procs.contains_key(name)
+            && !result.all_procs.contains_key(old)
+            && (self.command_establishments.get(old)).is_none_or(|made| made.len() == 1);
+        is_only_move.then_some(old.as_str())
     }
 
     /// Whether some `oo::objdefine` declares `method`. A later one may delete it
@@ -3152,8 +3258,8 @@ impl Analyser {
         })
     }
 
-    /// The unread `oo::objdefine` states of computed objects, such as `[self]`,
-    /// in the methods of `class`.
+    /// The unread `oo::objdefine` states of computed objects, such as `[self]`
+    /// or a variable that may hold it, in the methods of `class`.
     fn unread_states_in<'a>(
         &'a self,
         class: &'a str,
@@ -3161,8 +3267,12 @@ impl Analyser {
         self.result
             .object_member_state
             .iter()
-            .filter(|(receiver, _)| crate::naming::is_dynamic_word(receiver))
-            .flat_map(|(_, states)| states)
+            .flat_map(|(receiver, states)| states.iter().map(move |state| (receiver, state)))
+            .filter(|(receiver, state)| {
+                crate::naming::is_dynamic_word(receiver)
+                    || (self.source.as_bytes()).get(state.anchor_offset as usize) == Some(&b'$')
+            })
+            .map(|(_, state)| state)
             .filter(|state| state.members_unread)
             .filter(move |state| {
                 self.result.class_body_spans.iter().any(|(owner, body)| {

@@ -1,0 +1,304 @@
+==== 8.4 file ====
+a b c
+a b c late
+2 2
+4
+a c
+a c idle
+a b end
+a b end
+idle
+idle a
+5
+timer -> 1 <invalid command name "timer"> NONE
+timer in 1 ms {} -> 1 <invalid command name "timer"> NONE
+timer info -> 1 <invalid command name "timer"> NONE
+::tcl::timer::in -> 1 <invalid command name "::tcl::timer::in"> NONE
+==== 8.4 stdin ====
+a b c
+a b c late
+2 2
+4
+a c
+a c idle
+a b end
+a b end
+idle
+idle a
+5
+timer -> 1 <invalid command name "timer"> NONE
+timer in 1 ms {} -> 1 <invalid command name "timer"> NONE
+timer info -> 1 <invalid command name "timer"> NONE
+::tcl::timer::in -> 1 <invalid command name "::tcl::timer::in"> NONE
+==== 8.5 file ====
+a b c
+a b c late
+2 2
+4
+a c
+a c idle
+a b end
+a b end
+idle
+idle a
+5
+timer -> 1 <invalid command name "timer"> NONE
+timer in 1 ms {} -> 1 <invalid command name "timer"> NONE
+timer info -> 1 <invalid command name "timer"> NONE
+::tcl::timer::in -> 1 <invalid command name "::tcl::timer::in"> NONE
+==== 8.5 stdin ====
+a b c
+a b c late
+2 2
+4
+a c
+a c idle
+a b end
+a b end
+idle
+idle a
+5
+timer -> 1 <invalid command name "timer"> NONE
+timer in 1 ms {} -> 1 <invalid command name "timer"> NONE
+timer info -> 1 <invalid command name "timer"> NONE
+::tcl::timer::in -> 1 <invalid command name "::tcl::timer::in"> NONE
+==== 8.6 file ====
+a b c
+a b c late
+2 2
+4
+a c
+a c idle
+a b end
+a b end
+idle
+idle a
+5
+timer -> 1 <invalid command name "timer"> TCL LOOKUP COMMAND timer
+timer in 1 ms {} -> 1 <invalid command name "timer"> TCL LOOKUP COMMAND timer
+timer info -> 1 <invalid command name "timer"> TCL LOOKUP COMMAND timer
+::tcl::timer::in -> 1 <invalid command name "::tcl::timer::in"> TCL LOOKUP COMMAND ::tcl::timer::in
+==== 8.6 stdin ====
+a b c
+a b c late
+2 2
+4
+a c
+a c idle
+a b end
+a b end
+idle
+idle a
+5
+timer -> 1 <invalid command name "timer"> TCL LOOKUP COMMAND timer
+timer in 1 ms {} -> 1 <invalid command name "timer"> TCL LOOKUP COMMAND timer
+timer info -> 1 <invalid command name "timer"> TCL LOOKUP COMMAND timer
+::tcl::timer::in -> 1 <invalid command name "::tcl::timer::in"> TCL LOOKUP COMMAND ::tcl::timer::in
+==== 9.0 file ====
+a b c
+a b c late
+2 2
+4
+a c
+a c idle
+a b end
+a b end
+idle
+idle a
+5
+timer -> 1 <invalid command name "timer"> TCL LOOKUP COMMAND timer
+timer in 1 ms {} -> 1 <invalid command name "timer"> TCL LOOKUP COMMAND timer
+timer info -> 1 <invalid command name "timer"> TCL LOOKUP COMMAND timer
+::tcl::timer::in -> 1 <invalid command name "::tcl::timer::in"> TCL LOOKUP COMMAND ::tcl::timer::in
+==== 9.0 stdin ====
+a b c
+a b c late
+2 2
+4
+a c
+a c idle
+a b end
+a b end
+idle
+idle a
+5
+timer -> 1 <invalid command name "timer"> TCL LOOKUP COMMAND timer
+timer in 1 ms {} -> 1 <invalid command name "timer"> TCL LOOKUP COMMAND timer
+timer info -> 1 <invalid command name "timer"> TCL LOOKUP COMMAND timer
+::tcl::timer::in -> 1 <invalid command name "::tcl::timer::in"> TCL LOOKUP COMMAND ::tcl::timer::in
+==== 9.1 file ====
+a b c
+a b c late
+2 2
+4
+a c
+a c idle
+a b end
+a b end
+idle
+idle a
+5
+timer -> 1 <wrong # args: should be "timer subcommand ?arg ...?"> TCL WRONGARGS
+timer bogus -> 1 <unknown or ambiguous subcommand "bogus": must be at, cancel, idle, in, info, or sleep> TCL LOOKUP SUBCOMMAND bogus
+timer in -> 1 <wrong # args: should be "timer in time unit script"> TCL WRONGARGS
+timer in 1 -> 1 <wrong # args: should be "timer in time unit script"> TCL WRONGARGS
+timer in 1 ms -> 1 <wrong # args: should be "timer in time unit script"> TCL WRONGARGS
+timer in x ms {} -> 1 <expected integer but got "x"> TCL VALUE NUMBER
+timer in 1 bogus {} -> 1 <bad unit "bogus": must be us, microseconds, milliseconds, ms, s, or seconds> TCL LOOKUP INDEX unit bogus
+timer in 1 m {} -> 1 <ambiguous unit "m": must be us, microseconds, milliseconds, ms, s, or seconds> TCL LOOKUP INDEX unit m
+timer in 1 ms a b -> 1 <wrong # args: should be "timer in time unit script"> TCL WRONGARGS
+timer at -> 1 <wrong # args: should be "timer at time unit script"> TCL WRONGARGS
+timer at 1 s -> 1 <wrong # args: should be "timer at time unit script"> TCL WRONGARGS
+timer at x s {} -> 1 <expected integer but got "x"> TCL VALUE NUMBER
+timer idle -> 1 <wrong # args: should be "timer idle script"> TCL WRONGARGS
+timer idle a b -> 1 <wrong # args: should be "timer idle script"> TCL WRONGARGS
+timer sleep -> 1 <wrong # args: should be "timer sleep option time ?unit?"> TCL WRONGARGS
+timer sleep for -> 1 <wrong # args: should be "timer sleep option time ?unit?"> TCL WRONGARGS
+timer sleep bogus 1 -> 1 <bad option "bogus": must be for or until> TCL LOOKUP INDEX option bogus
+timer sleep fo 1 -> 1 <bad option "fo": must be for or until> TCL LOOKUP INDEX option fo
+timer sleep for x -> 1 <expected integer but got "x"> TCL VALUE NUMBER
+timer sleep for 1 mi -> 1 <ambiguous unit "mi": must be us, microseconds, milliseconds, ms, s, or seconds> TCL LOOKUP INDEX unit mi
+timer sleep for 1 mil -> 0 <>
+timer sleep for 1 u -> 0 <>
+timer sleep for -5 -> 0 <>
+timer sleep until 0 -> 0 <>
+timer sleep until 5 s -> 0 <>
+timer sl for 0 -> 0 <>
+timer cancel -> 1 <wrong # args: should be "timer cancel id|script"> TCL WRONGARGS
+timer cancel nosuch -> 0 <>
+timer cancel a b -> 1 <wrong # args: should be "timer cancel id|script"> TCL WRONGARGS
+timer info nosuch -> 1 <event "nosuch" doesn't exist> TCL LOOKUP EVENT nosuch
+timer info a b -> 1 <wrong # args: should be "timer info ?id?"> TCL WRONGARGS
+timer info -> 0 <>
+timer i 1 ms {} -> 1 <unknown or ambiguous subcommand "i": must be at, cancel, idle, in, info, or sleep> TCL LOOKUP SUBCOMMAND i
+timer c nosuch -> 0 <>
+timer in 9223372036854775807 s {} -> 1 <time too far away> TCL TIME OVERFLOW
+timer at 9223372036854775807 s {} -> 1 <time too far away> TCL TIME OVERFLOW
+timer in 9223372036854775807 us {} -> 1 <time too far away> TCL TIME OVERFLOW
+timer in 99999999999999999999 us {} -> 1 <integer value too large to represent> ARITH IOVERFLOW {integer value too large to represent}
+timer sleep for 9223372036854775807 s -> 1 <time too far away> TCL TIME OVERFLOW
+timer in 9223372036855 s {} -> 1 <time too far away> TCL TIME OVERFLOW
+timer at 9223372036854 s {} -> 1 <time too far away> TCL TIME OVERFLOW
+after 9223372036854775 {} -> 1 <time too far away> TCL TIME OVERFLOW
+after 9223372036854775 -> 1 <time too far away> TCL TIME OVERFLOW
+after 9223372036854775807 {} -> 1 <time too far away> TCL TIME OVERFLOW
+after 99999999999999999999 {} -> 1 <bad argument "99999999999999999999": must be cancel, idle, info, or an integer> TCL LOOKUP INDEX argument 99999999999999999999
+after [expr {(2**63 - 1 - [clock monotonic]) / 1000 + 1000}] {} -> 1 <time too far away> TCL TIME OVERFLOW
+string match after#* [after [expr {(2**63 - 1 - [clock monotonic]) / 1000 - 10000}] {}] -> 0 <1>
+neg in30000 after60 in120 before at
+neg in30000 after60 in120 before at idle
+in
+in next at
+list a b|monotonic|1|{list a b} timer
+timer info -> 0 <>
+{list a b} monotonic
+after info -> 0 <>
+later wallclock 99999999999000000
+later timer
+timer info -> 0 <>
+{set z 1} idle
+{set z 1} idle
+timer info -> 0 <>
+1
+1
+{bg boo}
+namespace ensemble exists timer -> 0 <1>
+namespace ensemble configure timer -map -> 0 <at ::tcl::timer::at in ::tcl::timer::in cancel ::tcl::timer::cancel idle ::tcl::timer::idle info ::tcl::timer::info sleep ::tcl::timer::sleep>
+info cmdtype timer -> 0 <ensemble>
+namespace exists ::tcl::timer -> 0 <1>
+lsort [info commands ::tcl::timer::*] -> 0 <::tcl::timer::at ::tcl::timer::cancel ::tcl::timer::idle ::tcl::timer::in ::tcl::timer::info ::tcl::timer::sleep>
+::tcl::timer::cancel nosuch -> 0 <>
+::tcl::timer::in 1 -> 1 <wrong # args: should be "::tcl::timer::in time unit script"> TCL WRONGARGS
+::tcl::timer::sleep for 0 -> 0 <>
+timer hi -> 0 <hello>
+timer cancel x -> 0 <>
+timer nope -> 1 <unknown or ambiguous subcommand "nope": must be at, cancel, hi, idle, in, info, or sleep> TCL LOOKUP SUBCOMMAND nope
+interp create -safe s; s eval {timer info} -> 0 <>
+==== 9.1 stdin ====
+a b c
+a b c late
+2 2
+4
+a c
+a c idle
+a b end
+a b end
+idle
+idle a
+5
+timer -> 1 <wrong # args: should be "timer subcommand ?arg ...?"> TCL WRONGARGS
+timer bogus -> 1 <unknown or ambiguous subcommand "bogus": must be at, cancel, idle, in, info, or sleep> TCL LOOKUP SUBCOMMAND bogus
+timer in -> 1 <wrong # args: should be "timer in time unit script"> TCL WRONGARGS
+timer in 1 -> 1 <wrong # args: should be "timer in time unit script"> TCL WRONGARGS
+timer in 1 ms -> 1 <wrong # args: should be "timer in time unit script"> TCL WRONGARGS
+timer in x ms {} -> 1 <expected integer but got "x"> TCL VALUE NUMBER
+timer in 1 bogus {} -> 1 <bad unit "bogus": must be us, microseconds, milliseconds, ms, s, or seconds> TCL LOOKUP INDEX unit bogus
+timer in 1 m {} -> 1 <ambiguous unit "m": must be us, microseconds, milliseconds, ms, s, or seconds> TCL LOOKUP INDEX unit m
+timer in 1 ms a b -> 1 <wrong # args: should be "timer in time unit script"> TCL WRONGARGS
+timer at -> 1 <wrong # args: should be "timer at time unit script"> TCL WRONGARGS
+timer at 1 s -> 1 <wrong # args: should be "timer at time unit script"> TCL WRONGARGS
+timer at x s {} -> 1 <expected integer but got "x"> TCL VALUE NUMBER
+timer idle -> 1 <wrong # args: should be "timer idle script"> TCL WRONGARGS
+timer idle a b -> 1 <wrong # args: should be "timer idle script"> TCL WRONGARGS
+timer sleep -> 1 <wrong # args: should be "timer sleep option time ?unit?"> TCL WRONGARGS
+timer sleep for -> 1 <wrong # args: should be "timer sleep option time ?unit?"> TCL WRONGARGS
+timer sleep bogus 1 -> 1 <bad option "bogus": must be for or until> TCL LOOKUP INDEX option bogus
+timer sleep fo 1 -> 1 <bad option "fo": must be for or until> TCL LOOKUP INDEX option fo
+timer sleep for x -> 1 <expected integer but got "x"> TCL VALUE NUMBER
+timer sleep for 1 mi -> 1 <ambiguous unit "mi": must be us, microseconds, milliseconds, ms, s, or seconds> TCL LOOKUP INDEX unit mi
+timer sleep for 1 mil -> 0 <>
+timer sleep for 1 u -> 0 <>
+timer sleep for -5 -> 0 <>
+timer sleep until 0 -> 0 <>
+timer sleep until 5 s -> 0 <>
+timer sl for 0 -> 0 <>
+timer cancel -> 1 <wrong # args: should be "timer cancel id|script"> TCL WRONGARGS
+timer cancel nosuch -> 0 <>
+timer cancel a b -> 1 <wrong # args: should be "timer cancel id|script"> TCL WRONGARGS
+timer info nosuch -> 1 <event "nosuch" doesn't exist> TCL LOOKUP EVENT nosuch
+timer info a b -> 1 <wrong # args: should be "timer info ?id?"> TCL WRONGARGS
+timer info -> 0 <>
+timer i 1 ms {} -> 1 <unknown or ambiguous subcommand "i": must be at, cancel, idle, in, info, or sleep> TCL LOOKUP SUBCOMMAND i
+timer c nosuch -> 0 <>
+timer in 9223372036854775807 s {} -> 1 <time too far away> TCL TIME OVERFLOW
+timer at 9223372036854775807 s {} -> 1 <time too far away> TCL TIME OVERFLOW
+timer in 9223372036854775807 us {} -> 1 <time too far away> TCL TIME OVERFLOW
+timer in 99999999999999999999 us {} -> 1 <integer value too large to represent> ARITH IOVERFLOW {integer value too large to represent}
+timer sleep for 9223372036854775807 s -> 1 <time too far away> TCL TIME OVERFLOW
+timer in 9223372036855 s {} -> 1 <time too far away> TCL TIME OVERFLOW
+timer at 9223372036854 s {} -> 1 <time too far away> TCL TIME OVERFLOW
+after 9223372036854775 {} -> 1 <time too far away> TCL TIME OVERFLOW
+after 9223372036854775 -> 1 <time too far away> TCL TIME OVERFLOW
+after 9223372036854775807 {} -> 1 <time too far away> TCL TIME OVERFLOW
+after 99999999999999999999 {} -> 1 <bad argument "99999999999999999999": must be cancel, idle, info, or an integer> TCL LOOKUP INDEX argument 99999999999999999999
+after [expr {(2**63 - 1 - [clock monotonic]) / 1000 + 1000}] {} -> 1 <time too far away> TCL TIME OVERFLOW
+string match after#* [after [expr {(2**63 - 1 - [clock monotonic]) / 1000 - 10000}] {}] -> 0 <1>
+neg in30000 after60 in120 before at
+neg in30000 after60 in120 before at idle
+in
+in next at
+list a b|monotonic|1|{list a b} timer
+timer info -> 0 <>
+{list a b} monotonic
+after info -> 0 <>
+later wallclock 99999999999000000
+later timer
+timer info -> 0 <>
+{set z 1} idle
+{set z 1} idle
+timer info -> 0 <>
+1
+1
+{bg boo}
+namespace ensemble exists timer -> 0 <1>
+namespace ensemble configure timer -map -> 0 <at ::tcl::timer::at in ::tcl::timer::in cancel ::tcl::timer::cancel idle ::tcl::timer::idle info ::tcl::timer::info sleep ::tcl::timer::sleep>
+info cmdtype timer -> 0 <ensemble>
+namespace exists ::tcl::timer -> 0 <1>
+lsort [info commands ::tcl::timer::*] -> 0 <::tcl::timer::at ::tcl::timer::cancel ::tcl::timer::idle ::tcl::timer::in ::tcl::timer::info ::tcl::timer::sleep>
+::tcl::timer::cancel nosuch -> 0 <>
+::tcl::timer::in 1 -> 1 <wrong # args: should be "::tcl::timer::in time unit script"> TCL WRONGARGS
+::tcl::timer::sleep for 0 -> 0 <>
+timer hi -> 0 <hello>
+timer cancel x -> 0 <>
+timer nope -> 1 <unknown or ambiguous subcommand "nope": must be at, cancel, hi, idle, in, info, or sleep> TCL LOOKUP SUBCOMMAND nope
+interp create -safe s; s eval {timer info} -> 0 <>

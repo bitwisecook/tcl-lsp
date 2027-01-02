@@ -253,8 +253,14 @@ pub(crate) fn file_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             });
             path_result(interp, part)
         }
-        b"rootname" => str_result(interp, path::rootname(&arg(2).unwrap_or_default())),
-        b"extension" => str_result(interp, path::extension(&arg(2).unwrap_or_default())),
+        b"rootname" => str_result(
+            interp,
+            path::rootname(&arg(2).unwrap_or_default(), reading(interp)),
+        ),
+        b"extension" => str_result(
+            interp,
+            path::extension(&arg(2).unwrap_or_default(), reading(interp)),
+        ),
         b"home" => file_home(interp, argv),
         b"join" => {
             let parts: Vec<Vec<u8>> = argv[2..].iter().map(|&a| obj_bytes(a)).collect();
@@ -280,12 +286,12 @@ pub(crate) fn file_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             );
             path_result(interp, normal)
         }
-        b"separator" => str_result(interp, b"/"),
+        b"separator" => str_result(interp, reading(interp).separator().as_bytes()),
         b"nativename" => {
             let name = arg(2).unwrap_or_default();
             let release = interp.runtime_version();
             let host = interp.host();
-            let native = path::translate(&name, release, host.env()).map(Cow::into_owned);
+            let native = path::native_name(&name, release, host.env());
             path_result(interp, native)
         }
         b"exists" => {
@@ -603,23 +609,15 @@ fn cd_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() > 2 {
         return interp.wrong_args(b"cd ?dirName?");
     }
-    let dir = argv
-        .get(1)
-        .map(|&a| obj_bytes(a))
-        .unwrap_or_else(|| b"/".to_vec());
-    let res = interp.host().env().chdir(as_str(&dir));
-    match res {
+    let name = argv.get(1).map(|&name| obj_bytes(name));
+    let release = interp.runtime_version();
+    let host = interp.host();
+    match path::change_directory(name.as_deref(), release, host.env(), host.filesystem()) {
         Ok(()) => {
             interp.set_result_bytes(b"");
             Code::Ok
         }
-        Err(e) => {
-            let mut m = b"couldn't change working directory to \"".to_vec();
-            m.extend_from_slice(&dir);
-            m.extend_from_slice(b"\": ");
-            m.extend_from_slice(e.reason().as_bytes());
-            interp.set_error(&m)
-        }
+        Err(error) => interp.report_cmd_error(error),
     }
 }
 

@@ -11,4 +11,4 @@ dialects []
 registrations 1
 notices 0
 commands 1
-command snit::type line 36 overrides false degraded false spec 099127644d16abf7 hooks 831154110e30ac6a grammar 715ea0deb6f6f5f9
+command snit::type line 36 overrides false degraded false spec 4ee7e21c574d6ac4 hooks 831154110e30ac6a grammar 715ea0deb6f6f5f9

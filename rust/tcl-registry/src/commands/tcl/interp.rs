@@ -65,10 +65,10 @@ const INTERP_CREATE_TRANSITION_DOMAINS: &[StateTransitionDomain] = &[
     StateTransitionDomain::InterpreterPolicy,
 ];
 
-const INTERP_DELETE_TRANSITION_DOMAINS: &[StateTransitionDomain] = &[
-    StateTransitionDomain::CommandBindings,
-    StateTransitionDomain::Interpreters,
-];
+/// Not the command bindings: the commands that go with an interpreter are its
+/// own and the aliases into it, each bound by a transition of its own.
+const INTERP_DELETE_TRANSITION_DOMAINS: &[StateTransitionDomain] =
+    &[StateTransitionDomain::Interpreters];
 
 const INTERP_POLICY_TRANSITION_DOMAINS: &[StateTransitionDomain] =
     &[StateTransitionDomain::InterpreterPolicy];

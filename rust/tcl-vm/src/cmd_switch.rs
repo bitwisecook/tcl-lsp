@@ -139,18 +139,25 @@ fn cmd_switch(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let body = &pairs[b].1;
     let evaluation = vm.script_evaluation(std::slice::from_ref(body));
     let location = if rest.len() == 1 {
-        vm.command_body_origin(args, args.len() - 1, compiled)
-            .and_then(|list| list.list_element(&rest[0].to_str(), 2 * b + 1))
+        vm.command_list_body_origin(args, 2 * b + 1, compiled)
     } else {
         vm.command_body_origin(args, opts.value_index + 2 * b + 2, compiled)
     };
     let exit = SwitchExit {
         pattern: (!compiled).then(|| pairs[index].0.clone()),
     };
-    vm.enter_script(
+    let line_base = if !compiled {
+        0
+    } else if rest.len() == 1 {
+        vm.literal_line_base(args, args.len() - 1, Some(2 * b + 1))
+    } else {
+        vm.literal_line_base(args, opts.value_index + 2 * b + 2, None)
+    };
+    vm.enter_compiled_script(
         &body.to_str(),
         evaluation,
         location,
+        line_base,
         crate::exec::CommandExit::Switch(exit),
     )
 }
@@ -172,6 +179,7 @@ impl SwitchExit {
                     let text = core_switch::arm_frame_text(pattern.to_str().as_bytes(), version);
                     vm.append_frame_line(&String::from_utf8_lossy(&text));
                 }
+                None if vm.error_is_body_fault() => {}
                 None => vm.mark_error_logged(),
             }
         }

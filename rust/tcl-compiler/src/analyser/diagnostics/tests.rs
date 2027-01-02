@@ -2341,6 +2341,42 @@ fn w127_fires_on_invalid_option_enum_value() {
 }
 
 #[test]
+fn a_closed_value_of_the_files_own_command_is_its_own_business() {
+    for (source, dialect, code, expected) in [
+        (
+            "proc ::ws::close {s code} {}\nproc ::ws::bye {s} {close $s 1001}",
+            "tcl8.6",
+            "W127",
+            false,
+        ),
+        (
+            "proc ::ws::bye {s} {close $s 1001}\nproc ::ws::close {s code} {}",
+            "tcl8.6",
+            "W127",
+            false,
+        ),
+        (
+            "proc ::ws::close {s code} {}\nproc ::other::bye {s} {close $s 1001}",
+            "tcl8.6",
+            "W127",
+            true,
+        ),
+        ("proc ::ws::bye {s} {close $s 1001}", "tcl8.6", "W127", true),
+        (
+            "proc ::ws::close {s code} {}\nproc ::ws::bye {s} {close $s read}",
+            "tcl8.5",
+            "W137",
+            false,
+        ),
+        ("proc ::ws::bye {s} {close $s read}", "tcl8.5", "W137", true),
+    ] {
+        let result = Analyser::new().analyse(source, dialect);
+        let found = (result.diagnostics.iter()).any(|found| found.code.as_str() == code);
+        assert_eq!(found, expected, "{source}");
+    }
+}
+
+#[test]
 fn w127_fires_on_invalid_subcommand_closed_value() {
     fn has_w127(src: &str) -> bool {
         Analyser::new()
@@ -4318,6 +4354,62 @@ fn procedure_arity_counts_literal_expansion_elements() {
                 );
             }
         }
+    }
+}
+
+#[test]
+fn a_command_in_an_expanded_list_is_its_first_element_3788() {
+    let procedures = "proc g x {}\nproc {g h} {} {}\n";
+    for (command, expected) in [
+        ("{*}{g 1}", None),
+        ("{*}{g} 1", None),
+        ("{*}{} g 1", None),
+        ("{*}{g {a b}}", None),
+        ("{*}{g $x}", None),
+        ("{*}{{g h}}", None),
+        ("{*}{g\\ h}", None),
+        ("{*}{g {$x}}", None),
+        ("{*}{\n  g\n  1\n}", None),
+        ("{*}{g 1 2}", Some(("E003", "2"))),
+        ("{*}{g} ", Some(("E002", "g"))),
+        ("{*}{nosuch 1}", Some(("W123", "nosuch"))),
+    ] {
+        let source = format!("{procedures}{command}\n");
+        let found = Analyser::new().analyse(&source, "tcl8.6").diagnostics;
+        let relevant: Vec<(&str, &str)> = (found.iter())
+            .filter(|d| matches!(d.code, DiagCode::E002 | DiagCode::E003 | DiagCode::W123))
+            .map(|d| {
+                let text = &source[d.span.start() as usize..d.span.end() as usize];
+                (d.code.as_str(), text)
+            })
+            .collect();
+        assert_eq!(relevant, Vec::from_iter(expected), "{command}");
+    }
+}
+
+#[test]
+fn a_builtin_found_through_the_namespace_path_is_known_3836() {
+    for (source, unknown) in [
+        (
+            "oo::class create C\nnamespace path ::oo\ndefine C {method m {} {}}\n",
+            false,
+        ),
+        ("namespace eval oo {class create D}\n", false),
+        ("namespace eval tcltest {test a-1 {} {} {}}\n", true),
+        (
+            "package require tcltest\nnamespace eval tcltest {test a-1 {} {} {}}\n",
+            false,
+        ),
+        ("oo::class create C\ndefine C {method m {} {}}\n", true),
+        ("namespace path ::oo\nnosuch C\n", true),
+        (
+            "namespace path ::oo\nrename ::oo::define {}\ndefine C {}\n",
+            true,
+        ),
+    ] {
+        let found = Analyser::new().analyse(source, "tcl8.6").diagnostics;
+        let reported = found.iter().any(|d| d.code == DiagCode::W123);
+        assert_eq!(reported, unknown, "{source}");
     }
 }
 

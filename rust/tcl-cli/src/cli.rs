@@ -34,6 +34,7 @@ use clap::builder::{
 };
 use clap::{Arg, Args, Command as ClapCommand, Parser, Subcommand};
 use tcl_dialect::model::{DEFAULT_ENVIRONMENT_ID, EnvironmentRegistry};
+use tcl_lsp_core::formatting::options::{FormatEntry, read_setting};
 use tcl_lsp_core::source_decode::{declarable, declare};
 
 /// The value parser of every `--dialect` argument: any non-empty string,
@@ -536,6 +537,10 @@ pub enum Command {
     #[command(name = "report")]
     IssueReport(IssueReportArgs),
 
+    /// Print the notices and licence terms of the third-party code in this program.
+    #[command(visible_alias = "licenses")]
+    Licences,
+
     /// Run compiler-explorer views on aggregated input.
     Explore {
         #[command(flatten)]
@@ -645,6 +650,11 @@ pub enum Command {
         /// Maximum line length before wrapping.
         #[arg(long = "max-line-length", value_name = "N")]
         max_line_length: Option<usize>,
+        /// Any formatting option, as in `--option booleanForm=yes/no`.
+        /// Repeat it for more. A `# tcl-lsp: format` comment in the source
+        /// outranks it.
+        #[arg(long = "option", value_name = "NAME=VALUE", value_parser = read_setting)]
+        options: Vec<FormatEntry>,
         #[command(flatten)]
         colour: ColourArgs,
     },

@@ -1,0 +1,276 @@
+==== 8.4 file ====
+no info frame
+==== 8.4 stdin ====
+no info frame
+==== 8.5 file ====
+4
+x
+    while executing
+"error x"
+    (procedure "q" line 5)
+    invoked from within
+"q"
+5
+a b
+    while executing
+"error {a b}"
+    ("eval" body line 1)
+    invoked from within
+"eval [list error "a b"]"
+c
+ d
+    while executing
+"error {c
+ d}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 [list error {c
+ d}]"
+    (procedure "r" line 6)
+    invoked from within
+"r"
+proc 3 ::q2 {info frame 0}
+x
+    while executing
+"error x"
+    (procedure "q2" line 4)
+    invoked from within
+"q2"
+==== 8.5 stdin ====
+4
+x
+    while executing
+"error x"
+    (procedure "q" line 5)
+    invoked from within
+"q"
+5
+a b
+    while executing
+"error {a b}"
+    ("eval" body line 1)
+    invoked from within
+"eval [list error "a b"]"
+c
+ d
+    while executing
+"error {c
+ d}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 [list error {c
+ d}]"
+    (procedure "r" line 6)
+    invoked from within
+"r"
+proc 3 ::q2 {info frame 0}
+x
+    while executing
+"error x"
+    (procedure "q2" line 4)
+    invoked from within
+"q2"
+==== 8.6 file ====
+4
+x
+    while executing
+"error x"
+    (procedure "q" line 5)
+    invoked from within
+"q"
+5
+a b
+    while executing
+"error {a b}"
+    ("eval" body line 1)
+    invoked from within
+"eval [list error "a b"]"
+c
+ d
+    while executing
+"error {c
+ d}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 [list error {c
+ d}]"
+    (procedure "r" line 6)
+    invoked from within
+"r"
+proc 3 ::q2 {info frame 0}
+x
+    while executing
+"error x"
+    (procedure "q2" line 4)
+    invoked from within
+"q2"
+==== 8.6 stdin ====
+4
+x
+    while executing
+"error x"
+    (procedure "q" line 5)
+    invoked from within
+"q"
+5
+a b
+    while executing
+"error {a b}"
+    ("eval" body line 1)
+    invoked from within
+"eval [list error "a b"]"
+c
+ d
+    while executing
+"error {c
+ d}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 [list error {c
+ d}]"
+    (procedure "r" line 6)
+    invoked from within
+"r"
+proc 3 ::q2 {info frame 0}
+x
+    while executing
+"error x"
+    (procedure "q2" line 4)
+    invoked from within
+"q2"
+==== 9.0 file ====
+4
+x
+    while executing
+"error x"
+    (procedure "q" line 5)
+    invoked from within
+"q"
+5
+a b
+    while executing
+"error {a b}"
+    ("eval" body line 1)
+    invoked from within
+"eval [list error "a b"]"
+c
+ d
+    while executing
+"error {c
+ d}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 [list error {c
+ d}]"
+    (procedure "r" line 6)
+    invoked from within
+"r"
+proc 3 ::q2 {info frame 0}
+x
+    while executing
+"error x"
+    (procedure "q2" line 4)
+    invoked from within
+"q2"
+==== 9.0 stdin ====
+4
+x
+    while executing
+"error x"
+    (procedure "q" line 5)
+    invoked from within
+"q"
+5
+a b
+    while executing
+"error {a b}"
+    ("eval" body line 1)
+    invoked from within
+"eval [list error "a b"]"
+c
+ d
+    while executing
+"error {c
+ d}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 [list error {c
+ d}]"
+    (procedure "r" line 6)
+    invoked from within
+"r"
+proc 3 ::q2 {info frame 0}
+x
+    while executing
+"error x"
+    (procedure "q2" line 4)
+    invoked from within
+"q2"
+==== 9.1 file ====
+4
+x
+    while executing
+"error x"
+    (procedure "q" line 5)
+    invoked from within
+"q"
+5
+a b
+    while executing
+"error {a b}"
+    ("eval" body line 1)
+    invoked from within
+"eval [list error "a b"]"
+c
+ d
+    while executing
+"error {c
+ d}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 [list error {c
+ d}]"
+    (procedure "r" line 6)
+    invoked from within
+"r"
+proc 3 ::q2 {info frame 0}
+x
+    while executing
+"error x"
+    (procedure "q2" line 4)
+    invoked from within
+"q2"
+==== 9.1 stdin ====
+4
+x
+    while executing
+"error x"
+    (procedure "q" line 5)
+    invoked from within
+"q"
+5
+a b
+    while executing
+"error {a b}"
+    ("eval" body line 1)
+    invoked from within
+"eval [list error "a b"]"
+c
+ d
+    while executing
+"error {c
+ d}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 [list error {c
+ d}]"
+    (procedure "r" line 6)
+    invoked from within
+"r"
+proc 3 ::q2 {info frame 0}
+x
+    while executing
+"error x"
+    (procedure "q2" line 4)
+    invoked from within
+"q2"
