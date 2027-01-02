@@ -46,6 +46,17 @@ pub(super) struct Place {
     element: Option<String>,
 }
 
+impl Place {
+    /// How every function spells it, where it is one variable or one element.
+    pub(super) fn key(&self) -> Option<String> {
+        let is_known = !self.variable.starts_with('\0');
+        is_known.then(|| match &self.element {
+            Some(element) => format!("{}({element})", self.variable),
+            None => self.variable.clone(),
+        })
+    }
+}
+
 /// How the key of an element starts and ends, as far as it is spelled out.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 struct KeyShape {

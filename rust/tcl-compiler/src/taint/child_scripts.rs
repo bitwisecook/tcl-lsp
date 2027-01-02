@@ -19,18 +19,21 @@
 //! [gets stdin]}` leaves input there for `interp eval $i {eval $y}`. They are
 //! analysed together, as the one program they are.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use tcl_core_types::DiagCode;
 use tcl_dialect::DialectProfile;
 use tcl_lexer::Span;
 use tcl_registry::{ArgRole, BodyInterpreter, CommandRegistry, CommandSpec};
 
+use super::shared::{Frame, places_of};
 use super::{TaintWarning, find_taint_warnings_for_cu, normalise_var_name, sink_message};
-use crate::compilation_unit::{CompilationUnit, FunctionUnit, UnitBuildOptions};
+use crate::compilation_unit::{
+    CompilationUnit, FunctionUnit, FunctionUnitIdentity, UnitBuildOptions,
+};
 use crate::ir::Statement;
 use crate::ir_helpers::{CommandWord, statement_command_words};
-use crate::ssa::SsaStatement;
+use crate::ssa::{SsaStatement, Symbol, Version};
 use crate::unit_scope::CallSiteEvidence;
 use crate::value_shapes::parse_command_substitution_with_config;
 
@@ -58,7 +61,9 @@ pub(super) fn find_child_script_warnings(
             continue;
         }
         scripts.sort_by_key(|script| script.span.start());
-        for (script, name) in tainted_scripts(&scripts, registry, dialect) {
+        let scripts: Vec<&Script> = scripts.iter().collect();
+        for (at, name) in tainted_scripts(&scripts, registry, dialect) {
+            let script = scripts[at];
             let warns = |warning: &TaintWarning| {
                 warning.code == DiagCode::T105
                     && warning.span.start() <= script.span.start()
@@ -99,12 +104,12 @@ fn warning_at(span: Span, name: String) -> TaintWarning {
     }
 }
 
-/// The scripts that run input, with the variable that holds it.
-fn tainted_scripts<'a>(
-    scripts: &'a [Script],
+/// The index of each script that runs input, with the variable that holds it.
+fn tainted_scripts(
+    scripts: &[&Script],
     registry: &CommandRegistry,
     dialect: Option<&'static DialectProfile>,
-) -> Vec<(&'a Script, String)> {
+) -> Vec<(usize, String)> {
     let mut source = String::new();
     let mut ends = Vec::with_capacity(scripts.len());
     for script in scripts {
@@ -134,7 +139,7 @@ fn tainted_scripts<'a>(
     let placed = warnings.into_iter().filter(runs_it).filter_map(|warning| {
         let start = warning.span.start() as usize;
         let at = ends.iter().position(|&end| start < end)?;
-        Some((&scripts[at], warning.variable))
+        Some((at, warning.variable))
     });
     placed.collect()
 }
@@ -146,21 +151,57 @@ fn scripts_by_interpreter(
     registry: &CommandRegistry,
     dialect: Option<&'static DialectProfile>,
 ) -> BTreeMap<String, Vec<Script>> {
-    let config = tcl_lexer::LexerConfig::for_profile(dialect);
-    let mut interpreters: HashMap<String, &CommandSpec> = HashMap::new();
-    let mut found: Vec<(String, Option<String>, Script)> = Vec::new();
-    for (id, block) in &unit.ssa.blocks {
-        if !unit.sccp.executable_blocks.contains(id) {
-            continue;
+    let key_of = |symbol: Symbol, version: Version| {
+        let version = unit.ssa.binding_version(symbol, version);
+        Some(format!("{}#{version}", unit.ssa.var_name(symbol)))
+    };
+    let found = ScriptCalls::of(unit, registry, dialect, &key_of);
+    let mut scripts: BTreeMap<String, Vec<Script>> = BTreeMap::new();
+    for (key, subcommand, script) in found.calls {
+        if runs_script(&found.interpreters, &key, subcommand.as_deref()) {
+            scripts.entry(key).or_default().push(script);
         }
-        for stmt in &block.statements {
+    }
+    scripts
+}
+
+/// Whether `key` stands for an interpreter and `$i eval` for `interp eval $i`.
+fn runs_script(
+    interpreters: &HashMap<String, &CommandSpec>,
+    key: &str,
+    subcommand: Option<&str>,
+) -> bool {
+    interpreters
+        .get(key)
+        .is_some_and(|spec| subcommand.is_none_or(|name| interpreter_at(spec, name).is_some()))
+}
+
+/// What a function does with interpreters, each under a key for how it names it.
+struct ScriptCalls<'a> {
+    interpreters: HashMap<String, &'a CommandSpec>,
+    /// With the subcommand of a call through the name of an interpreter.
+    calls: Vec<(String, Option<String>, Script)>,
+}
+
+impl<'a> ScriptCalls<'a> {
+    fn of(
+        unit: &FunctionUnit,
+        registry: &'a CommandRegistry,
+        dialect: Option<&'static DialectProfile>,
+        key_of: &dyn Fn(Symbol, Version) -> Option<String>,
+    ) -> Self {
+        let config = tcl_lexer::LexerConfig::for_profile(dialect);
+        let mut interpreters: HashMap<String, &CommandSpec> = HashMap::new();
+        let mut calls = Vec::new();
+        let blocks = unit.ssa.blocks.iter();
+        let blocks = blocks.filter(|(id, _)| unit.sccp.executable_blocks.contains(*id));
+        for stmt in blocks.flat_map(|(_, block)| &block.statements) {
             if let Statement::AssignValue { value, .. } = &stmt.statement
                 && let Some((command, _)) = parse_command_substitution_with_config(value, config)
                 && let Some(spec) = makes_interpreters(registry, &command)
             {
-                let places = stmt.defs.iter();
-                let keys = places
-                    .map(|(&symbol, version)| format!("{}#{version}", unit.ssa.var_name(symbol)));
+                let keys = stmt.defs.iter();
+                let keys = keys.filter_map(|(&symbol, &version)| key_of(symbol, version));
                 interpreters.extend(keys.map(|key| (key, spec)));
             }
             let Some(words) = statement_command_words(&stmt.statement) else {
@@ -173,7 +214,8 @@ fn scripts_by_interpreter(
             let (path, body, subcommand) = if let Some(spec) =
                 makes_interpreters(registry, &head.text)
             {
-                let keys = args.iter().filter_map(|word| interpreter(word, stmt, unit));
+                let keys = args.iter();
+                let keys = keys.filter_map(|word| interpreter(word, stmt, unit, key_of));
                 interpreters.extend(keys.map(|key| (key, spec)));
                 let Some(path) = texts.first().and_then(|name| interpreter_at(spec, name)) else {
                     continue;
@@ -186,7 +228,7 @@ fn scripts_by_interpreter(
             } else {
                 continue;
             };
-            let key = path.and_then(|path| interpreter(path, stmt, unit));
+            let key = path.and_then(|path| interpreter(path, stmt, unit, key_of));
             let text = args.get(body).filter(|word| word.braced_literal);
             if let (Some(key), Some(text)) = (key, text)
                 && args.len() == body + 1
@@ -195,21 +237,86 @@ fn scripts_by_interpreter(
                     text: text.text.clone(),
                     span: word_span(&stmt.statement, body),
                 };
-                found.push((key, subcommand, script));
+                calls.push((key, subcommand, script));
+            }
+        }
+        Self {
+            interpreters,
+            calls,
+        }
+    }
+}
+
+/// Where a function runs input that the scripts of another function left in an
+/// interpreter which both know by one shared variable, by the function's name.
+pub(super) fn find_shared_child_warnings(
+    cu: &CompilationUnit,
+    registry: &CommandRegistry,
+    dialect: Option<&'static DialectProfile>,
+) -> HashMap<String, Vec<TaintWarning>> {
+    let mut out: HashMap<String, Vec<TaintWarning>> = HashMap::new();
+    let mut units = Vec::new();
+    let mut interpreters = HashMap::new();
+    for (identity, unit) in cu.analysable_body_units_with_identity() {
+        let frame = match identity {
+            FunctionUnitIdentity::Procedure(_) => Frame::Local,
+            FunctionUnitIdentity::Other(name) if !cu.ir_module.body_units.contains_key(name) => {
+                Frame::Local
+            }
+            _ => Frame::Namespace,
+        };
+        let key_of = |symbol: Symbol, _| {
+            let name = unit.ssa.var_name(symbol);
+            match &places_of(name, &unit.cfg, &unit.ssa.frame_links, frame)[..] {
+                [place] => place.key(),
+                _ => None,
+            }
+        };
+        let found = ScriptCalls::of(unit, registry, dialect, &key_of);
+        interpreters.extend(found.interpreters);
+        units.push((unit, found.calls));
+    }
+    let mut scripts: BTreeMap<String, Vec<(usize, Script)>> = BTreeMap::new();
+    for (at, (_, calls)) in units.iter_mut().enumerate() {
+        for (key, subcommand, script) in calls.drain(..) {
+            if runs_script(&interpreters, &key, subcommand.as_deref()) {
+                scripts.entry(key).or_default().push((at, script));
             }
         }
     }
-    let mut scripts: BTreeMap<String, Vec<Script>> = BTreeMap::new();
-    for (key, subcommand, script) in found {
-        // `$i eval` is `interp eval $i`.
-        let runs = interpreters.get(&key).is_some_and(|spec| {
-            subcommand.is_none_or(|name| interpreter_at(spec, &name).is_some())
-        });
-        if runs {
-            scripts.entry(key).or_default().push(script);
+    for scripts in scripts.into_values() {
+        let reads: Vec<bool> = scripts
+            .iter()
+            .map(|(_, script)| may_read_input(&script.text, registry))
+            .collect();
+        let users: BTreeSet<usize> = scripts.iter().map(|&(at, _)| at).collect();
+        for user in users {
+            let is_other = |index: &usize| scripts[*index].0 != user;
+            let others: Vec<usize> = (0..scripts.len()).filter(is_other).collect();
+            // Any of the others may be the last to run: those that read input
+            // come once more after the rest.
+            let last = others.iter().filter(|&&index| reads[index]);
+            let before: Vec<&Script> = others.iter().chain(last).map(|&i| &scripts[i].1).collect();
+            if before.len() == others.len() {
+                continue;
+            }
+            let mut own: Vec<&Script> = scripts
+                .iter()
+                .filter(|(at, _)| *at == user)
+                .map(|(_, script)| script)
+                .collect();
+            own.sort_by_key(|script| script.span.start());
+            let skipped = before.len();
+            let all: Vec<&Script> = before.into_iter().chain(own).collect();
+            let found = tainted_scripts(&all, registry, dialect).into_iter();
+            let warnings = found
+                .filter(|(at, _)| *at >= skipped)
+                .map(|(at, name)| warning_at(all[at].span, name));
+            let of = out.entry(units[user].0.name.clone()).or_default();
+            of.extend(warnings);
         }
     }
-    scripts
+    out
 }
 
 /// The command, if it runs scripts in interpreters that it is given by name.
@@ -229,7 +336,12 @@ fn interpreter_at(spec: &CommandSpec, subcommand: &str) -> Option<usize> {
 }
 
 /// What tells the interpreter in `word` from others in the function.
-fn interpreter(word: &CommandWord, stmt: &SsaStatement, unit: &FunctionUnit) -> Option<String> {
+fn interpreter(
+    word: &CommandWord,
+    stmt: &SsaStatement,
+    unit: &FunctionUnit,
+    key_of: &dyn Fn(Symbol, Version) -> Option<String>,
+) -> Option<String> {
     if !word.substituted {
         return Some(word.text.clone());
     }
@@ -241,8 +353,7 @@ fn interpreter(word: &CommandWord, stmt: &SsaStatement, unit: &FunctionUnit) -> 
         .and_then(|text| text.strip_suffix('}'))
         == Some(name);
     let version = stmt.uses.get(&symbol).filter(|_| is_whole)?;
-    let version = unit.ssa.binding_version(symbol, *version);
-    Some(format!("{name}#{version}"))
+    key_of(symbol, *version)
 }
 
 /// The span of argument `index`, or of the statement.

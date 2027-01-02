@@ -119,6 +119,7 @@ pub(crate) mod code_words;
 mod embedded;
 mod hidden_writes;
 mod nested;
+mod option_words;
 mod shared;
 
 pub(crate) use embedded::{HiddenCode, code_run_by};
@@ -3487,6 +3488,7 @@ fn find_taint_warnings_for_cu_base_with_external_variable_seeds(
         dialect,
         seeds: external_variable_seeds,
         by_stores: std::cell::OnceCell::new(),
+        in_children: std::cell::OnceCell::new(),
     };
     // Include methods and synthetic bodies in addition to procedures so a
     // sink inside a TclOO method body — or an `apply` lambda / `namespace
@@ -3503,7 +3505,7 @@ fn find_taint_warnings_for_cu_base_with_external_variable_seeds(
         let taints = traced(&solved);
         let namespace = crate::optimiser::helpers::naming::namespace_from_qualified(&fu.name);
         let shadowed = shadowed_builtin_names(&namespace, proc_qnames.iter().copied(), registry);
-        let found = hidden.confirmed(|solved| {
+        let mut found = hidden.confirmed(|solved| {
             find_taint_warnings_for_function_with_identities(
                 fu,
                 &traced(solved),
@@ -3515,6 +3517,7 @@ fn find_taint_warnings_for_cu_base_with_external_variable_seeds(
                 &identities,
             )
         });
+        hidden.drop_plain_words(fu, &mut found);
         out.extend(hidden.warnings((identity, fu), &shadowed, &found));
         out.extend(found);
         out.extend(find_setter_constraint_warnings(
@@ -6162,10 +6165,18 @@ fn emit_branch_condition_nested_command_warnings<S: std::hash::BuildHasher>(
             .strip_prefix('[')
             .and_then(|text| text.strip_suffix(']'));
         let written = nested::written_names(script.unwrap_or(&text), ctx.registry);
+        let sink_call = SinkCall {
+            command: &command,
+            args: &call_args,
+            registry: ctx.registry,
+            tokens: None,
+            lexer,
+            nested_heads: None,
+        };
         // The function may know an element alone: `s(a)` of a linked `s`.
         let names = arg_var_names(&text, lexer).into_iter().flat_map(|name| {
-            if ctx.ssa.var_symbol(&name).is_some() {
-                return vec![name];
+            if let Some(array) = ctx.ssa.var_symbol(&name) {
+                return names_read(&sink_call, &name, array, ctx);
             }
             let reads = crate::ir_helpers::script_word_steps(script.unwrap_or(&text), ctx.registry);
             let element = |step| match step {
@@ -6198,16 +6209,30 @@ fn emit_branch_condition_nested_command_warnings<S: std::hash::BuildHasher>(
             quoted_uses: None,
             is_embedded: ctx.is_embedded,
         };
-        let sink_call = SinkCall {
-            command: &command,
-            args: &call_args,
-            registry: ctx.registry,
-            tokens: None,
-            lexer,
-            nested_heads: None,
-        };
         emit_sink_warnings(&env, fallback_span, code, &sink_label, &sink_call, warnings);
     }
+}
+
+/// The variable `name` and those of its elements that `call` reads, without
+/// `name` where the call reads elements alone and input went to others.
+fn names_read<S: std::hash::BuildHasher>(
+    call: &SinkCall<'_>,
+    name: &str,
+    array: Symbol,
+    ctx: &BranchTaintCtx<'_, S>,
+) -> Vec<String> {
+    let is_tainted = |key: &ValueKey| ctx.taints.get(key).is_some_and(|taint| taint.is_tainted());
+    let elements = elements_read(call, name);
+    let is_other = |element: &&str| {
+        let facts = (ctx.ssa, ctx.registry);
+        shared::holds_other_elements(element, array, facts, is_tainted)
+    };
+    if !elements.is_empty() && elements.iter().all(is_other) {
+        return Vec::new();
+    }
+    let mut names = vec![name.to_owned()];
+    names.extend(elements.into_iter().map(str::to_owned));
+    names
 }
 
 /// Emit one warning per tainted use flowing into a classified sink.

@@ -982,6 +982,7 @@ fn codegen_module_with_no_procs() {
         traced_variables: std::collections::BTreeSet::new(),
         has_dynamic_variable_trace: false,
         stated_variable_traces: tcl_compiler::ir::StatedVariableTraces::default(),
+        tracer_aliases: std::collections::BTreeMap::new(),
         deferred_writes: tcl_compiler::ir::DeferredWrites::default(),
         reference_bodies: tcl_compiler::ir::ReferenceBodies::default(),
         declared_frame_effects: std::collections::BTreeMap::new(),

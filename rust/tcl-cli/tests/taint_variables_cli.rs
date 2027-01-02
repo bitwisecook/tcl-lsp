@@ -1735,3 +1735,156 @@ fn issue_3841_input_that_a_caught_script_gives_an_interpreter_is_found() {
         assert_eq!(lines(run), 0, "{run}");
     }
 }
+
+#[test]
+fn issue_3824_a_trace_set_through_an_alias_reaches_the_variable() {
+    let source = |alias: &str, body: &str| {
+        format!(
+            "proc cb args {{uplevel 1 {{set v [gets stdin]}}}}\ninterp alias {{}} watch {{}} trace {alias}\n\
+             proc link {{n}} {{upvar 1 $n v; watch v read cb}}\nproc p {{}} {{\nset v 1; set w 1\n{body}\n}}\np"
+        )
+    };
+    for (alias, body) in [
+        ("add variable", "watch v read cb; eval $v"),
+        ("add variable", "::watch v read cb; eval $v"),
+        ("add", "watch variable v read cb; eval $v"),
+        ("add variable v", "watch read cb; eval $v"),
+        ("add variable", "link w; eval $w"),
+    ] {
+        check_line(&source(alias, body), "6");
+    }
+    for (alias, body) in [
+        ("remove variable", "watch v read cb; eval $v"),
+        ("add variable", "watch v read cb; eval $w"),
+    ] {
+        check(&source(alias, body), &[]);
+    }
+}
+
+#[test]
+fn issue_3824_input_of_another_procedure_reaches_a_shared_interpreter() {
+    let source = |read: &str, run: &str| {
+        format!(
+            "set i [interp create]\nproc r {{}} {{global i; {read}}}\nproc u {{}} {{\nglobal i\n{run}\n}}\nr\nu"
+        )
+    };
+    let lines = |source: &str| findings("T105", source, "tcl8.6");
+    let read = "$i eval {set y [gets stdin]}";
+    for (read, run) in [
+        (read, "interp eval $i {eval $y}"),
+        (read, "$i eval {eval $y}"),
+        (read, "$i eval {set z $y; eval $z}"),
+        (
+            "interp eval $i {set y [gets stdin]}",
+            "interp eval $::i {eval $y}",
+        ),
+        (
+            "$i eval {set z [gets stdin]}; $i eval {set y $z}",
+            "$i eval {eval $y}",
+        ),
+    ] {
+        let found = lines(&source(read, run));
+        assert!(
+            found.len() == 1 && found[0].starts_with("5:"),
+            "{read}; {run}: {found:?}"
+        );
+    }
+    for (read, run) in [
+        (read, "interp eval $i {puts $y}"),
+        (read, "interp eval $i {set y 1; eval $y}"),
+        (read, "interp eval $i {eval $z}"),
+        (read, "set j [interp create]; interp eval $j {eval $y}"),
+        ("$i eval {set y 1}", "interp eval $i {eval $y}"),
+        ("set y [gets stdin]", "interp eval $i {eval $y}"),
+    ] {
+        assert!(lines(&source(read, run)).is_empty(), "{read}; {run}");
+    }
+}
+
+#[test]
+fn issue_3824_the_window_of_a_binding_is_followed() {
+    let source = |calls: &str| {
+        format!("package require Tk\nproc go {{w}} {{\nset v [$w get]\neval $v\n}}\n{calls}")
+    };
+    for calls in [
+        "entry .e\nbind .e <Key> {go %W}",
+        "entry .e\nbind .e <Key> {\n  go %W\n}",
+        "entry .e\nbind .e <Key> [list go %W]",
+        "bind Entry <Key> {go %W}",
+        "bind TEntry <Key> {go %W}",
+        "proc b {} {bind Entry <Key> {go %W}}",
+    ] {
+        check_line(&source(calls), "4");
+    }
+    for calls in [
+        "bind . <Key> {go %W}",
+        "bind all <Key> {go %W}",
+        "bind Label <Key> {go %W}",
+        "label .e\nbind .e <Key> {go %W}",
+        "entry .e\nbind .e <Key> {go %W}\nbind $x <Key> {go %W}",
+        "entry .e\nbind .e <Key> {go %K}",
+    ] {
+        check(&source(calls), &[]);
+    }
+}
+
+/// `regexp` looks for no switch after a pattern that starts with no `-`.
+#[test]
+fn issue_3824_text_after_a_plain_pattern_is_no_option() {
+    let source = |run: &str, calls: &str| {
+        format!("proc get {{re}} {{\nset buff [gets stdin]\n{run}\nreturn 1\n}}\n{calls}")
+    };
+    let lines = |source: &str| findings("T102", source, "tcl8.6").len();
+    let run = "regexp $re $buff token";
+    for (run, calls) in [
+        (run, "get {^[^ ]+}"),
+        (run, "get abc; puts [get {[a-z]}]"),
+        (run, "set r {^[a-z]}; get $r"),
+        (run, "set r {^[a-z]}; set r [subst -nocommands $r]; get $r"),
+        ("regexp -nocase $re $buff token", "get abc"),
+        ("set r [regexp $re $buff]", "get abc"),
+    ] {
+        assert_eq!(lines(&source(run, calls)), 0, "{run}; {calls}");
+    }
+    for (run, calls) in [
+        (run, ""),
+        (run, "get -nocase"),
+        (run, "get abc; get -all"),
+        (run, "get abc; after 1 {get $x}"),
+        (run, "get abc; set c {get -all}"),
+        (run, "set r {[a-z]}; set r [subst $r]; get $r"),
+        (run, "set r -all; get $r"),
+        ("set re -$re; regexp $re $buff", "get abc"),
+        ("regexp $buff $re", "get abc"),
+    ] {
+        assert_eq!(lines(&source(run, calls)), 1, "{run}; {calls}");
+    }
+    // The pattern may be a switch itself.
+    assert_eq!(lines(&source(run, "get abc; get $argv")), 2);
+}
+
+#[test]
+fn issue_3824_a_condition_reads_the_element_it_names() {
+    let source = |body: &str| format!("proc p {{n}} {{\n{body}\n}}\np [gets stdin]");
+    let run = "if {[eval puts $ftp(conn)]} {}";
+    for before in [
+        "set ftp(Name) \"up $n\"",
+        "set ftp(conn) 1; set ftp(Name) \"up $n\"",
+        "global ftp; set ftp(Name) \"up $n\"",
+    ] {
+        check(&source(&format!("{before}\n{run}")), &[]);
+    }
+    for before in [
+        "set ftp(conn) $n",
+        "set ftp($n) $n",
+        "array set ftp $n",
+        "set ftp(Name) 1; append ftp(conn) $n",
+        "set ftp(Name) $n; array set ftp $n",
+    ] {
+        check_line(&source(&format!("{before}\n{run}")), "3");
+    }
+    check_line(
+        &source("set ftp(Name) $n; set k Name\nif {[eval puts $ftp($k)]} {}"),
+        "3",
+    );
+}

@@ -2347,6 +2347,10 @@ pub struct Module {
     /// [`Self::has_dynamic_variable_trace`] that the module's own commands
     /// state, see [`StatedVariableTraces`].
     pub stated_variable_traces: StatedVariableTraces,
+    /// The words that an alias of a command which sets traces puts before those
+    /// of its call (`interp alias {} watch {} trace add variable`), by the name
+    /// of the alias.
+    pub tracer_aliases: std::collections::BTreeMap<String, Vec<String>>,
     /// The variables the scripts the module stores as callbacks write — see
     /// [`DeferredWrites`]. Populated after lowering, beside
     /// [`Self::traced_variables`].

@@ -497,6 +497,7 @@ pub fn push_taint_checks(
         dialect,
         seeds: None,
         by_stores: std::cell::OnceCell::new(),
+        in_children: std::cell::OnceCell::new(),
     };
     for (identity, fu) in cu.analysable_body_units_with_identity() {
         let traced = |solved: &crate::taint_interproc::InterprocTaintResult| {
@@ -513,7 +514,7 @@ pub fn push_taint_checks(
         let namespace = crate::optimiser::helpers::naming::namespace_from_qualified(&fu.name);
         let shadowed =
             crate::taint::shadowed_builtin_names(&namespace, proc_qnames.iter().copied(), registry);
-        let found = hidden_code.confirmed(|solved| {
+        let mut found = hidden_code.confirmed(|solved| {
             find_taint_warnings_for_function(
                 fu,
                 &traced(solved),
@@ -524,6 +525,7 @@ pub fn push_taint_checks(
                 module_traces,
             )
         });
+        hidden_code.drop_plain_words(fu, &mut found);
         let hidden = hidden_code.warnings((identity, fu), &shadowed, &found);
         for mut w in found.into_iter().chain(hidden) {
             out.push(shift(fu, Diagnostic::from_taint(&w)));

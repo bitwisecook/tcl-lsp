@@ -34,7 +34,9 @@ use tcl_registry::frame_effect::FrameArgLayout;
 use tcl_registry::prelude::Traits;
 use tcl_registry::{ArgRole, CommandRegistry, VarElementsEffect};
 
+use super::child_scripts::find_shared_child_warnings;
 use super::nested::{EntryFacts, run_in_frame_of, solve_constants};
+use super::option_words::OptionWords;
 use super::{
     KnownProcs, SinkWarningContext, TaintCtx, TaintIndex, TaintLattice, TaintWarning,
     arg_var_names, classify_sink, find_taint_warnings_impl, for_each_block, returned_variable,
@@ -507,7 +509,7 @@ fn code_warning(name: String, sink: &str, span: Span) -> TaintWarning {
 }
 
 /// The variable that a word consists of (`$b`, `${b}`, `$d($t,line)`).
-fn whole_variable(word: &str) -> Option<String> {
+pub(super) fn whole_variable(word: &str) -> Option<String> {
     let name = word.strip_prefix('$')?;
     let braced = name.strip_prefix('{').filter(|name| !name.contains('('));
     let name = match braced {
@@ -966,6 +968,8 @@ pub(crate) struct HiddenCode<'a> {
     pub(crate) seeds: Option<&'a HashMap<String, TaintLattice>>,
     /// The solve that confirms a report, run for the first one.
     pub(crate) by_stores: OnceCell<InterprocTaintResult>,
+    /// The reports of [`find_shared_child_warnings`].
+    pub(crate) in_children: OnceCell<HashMap<String, Vec<TaintWarning>>>,
 }
 
 impl HiddenCode<'_> {
@@ -977,10 +981,40 @@ impl HiddenCode<'_> {
         known: &[TaintWarning],
     ) -> Vec<TaintWarning> {
         let context = (self.registry, self.dialect);
-        self.confirmed(|solved| {
+        let mut found = self.confirmed(|solved| {
             let taints = solved.taints_for(identity, &fu.taints);
             find_hidden_code_warnings(fu, taints, solved, context, shadowed_builtins, known)
-        })
+        });
+        let in_children = self
+            .in_children
+            .get_or_init(|| find_shared_child_warnings(self.cu, self.registry, self.dialect));
+        let warns_there = |warning: &TaintWarning| {
+            let mut known = known.iter();
+            known.any(|other| {
+                other.code == warning.code
+                    && other.span.start() < warning.span.end()
+                    && warning.span.start() < other.span.end()
+            })
+        };
+        let in_children = in_children.get(&fu.name).into_iter().flatten();
+        found.extend(in_children.filter(|warning| !warns_there(warning)).cloned());
+        found
+    }
+
+    /// Drops from `found` the words of `fu` that only the command itself shows
+    /// as possible switches.
+    pub(crate) fn drop_plain_words(&self, fu: &FunctionUnit, found: &mut Vec<TaintWarning>) {
+        let Some(summary) = self.solved.summaries.get(&fu.name) else {
+            return;
+        };
+        let words = OptionWords {
+            cu: self.cu,
+            registry: self.registry,
+            params: &summary.params,
+        };
+        found.retain(|warning| {
+            warning.code != DiagCode::T102 || !words.is_out_of_reach(fu, warning)
+        });
     }
 
     /// What `find` reports. The result of a procedure is no proof that a

@@ -3528,6 +3528,7 @@ pub fn function_optimisations<'db>(
         traced_variables: BTreeSet::new(),
         has_dynamic_variable_trace: false,
         stated_variable_traces: tcl_compiler::ir::StatedVariableTraces::default(),
+        tracer_aliases: std::collections::BTreeMap::new(),
         deferred_writes: tcl_compiler::ir::DeferredWrites::default(),
         reference_bodies: tcl_compiler::ir::ReferenceBodies::default(),
         ..tcl_compiler::ir::Module::default()
@@ -3823,6 +3824,7 @@ fn top_level_only_unit(
             traced_variables: cu.ir_module.traced_variables.clone(),
             has_dynamic_variable_trace: cu.ir_module.has_dynamic_variable_trace,
             stated_variable_traces: cu.ir_module.stated_variable_traces.clone(),
+            tracer_aliases: cu.ir_module.tracer_aliases.clone(),
             deferred_writes: cu.ir_module.deferred_writes.clone(),
             reference_bodies: cu.ir_module.reference_bodies.clone(),
             declared_frame_effects: cu.ir_module.declared_frame_effects.clone(),
