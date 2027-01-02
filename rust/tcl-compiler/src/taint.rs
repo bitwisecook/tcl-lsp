@@ -4400,7 +4400,7 @@ pub fn find_taint_warnings_for_function<
     shadowed_builtins: &HashSet<String, H>,
     module_traces: crate::compilation_unit::ModuleTraceFacts<'_>,
 ) -> Vec<TaintWarning> {
-    find_taint_warnings_for_function_with_identities(
+    let mut out = find_taint_warnings_for_function_with_identities(
         fu,
         taints,
         executable_blocks,
@@ -4409,11 +4409,15 @@ pub fn find_taint_warnings_for_function<
         shadowed_builtins,
         module_traces,
         crate::realm::CommandBindingRealm::none(),
-    )
+    );
+    let in_children = child_scripts::find_child_script_warnings(fu, registry, dialect, &out);
+    out.extend(in_children);
+    out
 }
 
+/// Without what [`HiddenCode::warnings`] adds.
 #[allow(clippy::too_many_arguments)]
-fn find_taint_warnings_for_function_with_identities<
+pub(crate) fn find_taint_warnings_for_function_with_identities<
     S: std::hash::BuildHasher,
     E: std::hash::BuildHasher,
     H: std::hash::BuildHasher,
@@ -4427,7 +4431,7 @@ fn find_taint_warnings_for_function_with_identities<
     module_traces: crate::compilation_unit::ModuleTraceFacts<'_>,
     identities: &crate::realm::CommandBindingRealm,
 ) -> Vec<TaintWarning> {
-    let mut out = find_taint_warnings_impl(
+    find_taint_warnings_impl(
         &fu.cfg,
         &fu.ssa,
         taints,
@@ -4444,10 +4448,7 @@ fn find_taint_warnings_for_function_with_identities<
             module_traces,
             identities,
         }),
-    );
-    let in_children = child_scripts::find_child_script_warnings(fu, registry, dialect, &out);
-    out.extend(in_children);
-    out
+    )
 }
 
 #[derive(Clone, Copy)]

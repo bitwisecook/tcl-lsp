@@ -19,6 +19,7 @@
 //! [gets stdin]}` leaves input there for `interp eval $i {eval $y}`. They are
 //! analysed together, as the one program they are.
 
+use std::cell::Cell;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use tcl_core_types::DiagCode;
@@ -36,6 +37,31 @@ use crate::ir_helpers::{CommandWord, statement_command_words};
 use crate::ssa::{SsaStatement, Symbol, Version};
 use crate::unit_scope::CallSiteEvidence;
 use crate::value_shapes::parse_command_substitution_with_config;
+
+/// The interpreters inside interpreters in which those that functions share are
+/// still followed: each level of them doubles the work.
+const MAX_SHARED_DEPTH: usize = 2;
+
+thread_local! {
+    /// How many interpreters deep the program being analysed stands.
+    static DEPTH: Cell<usize> = const { Cell::new(0) };
+}
+
+/// One level of [`DEPTH`].
+struct Inside;
+
+impl Inside {
+    fn enter() -> Self {
+        DEPTH.set(DEPTH.get() + 1);
+        Self
+    }
+}
+
+impl Drop for Inside {
+    fn drop(&mut self) {
+        DEPTH.set(DEPTH.get() - 1);
+    }
+}
 
 /// A script in braces that a call runs in another interpreter.
 struct Script {
@@ -143,7 +169,9 @@ fn tainted_scripts(
         },
     )
     .with_interprocedural(registry, dialect);
+    let inside = Inside::enter();
     let warnings = find_taint_warnings_for_cu(&cu, registry, dialect);
+    drop(inside);
     let runs_it = |warning: &TaintWarning| {
         matches!(warning.code, DiagCode::T100 | DiagCode::T105)
             && !warning.message.contains("numeric coercion")
@@ -267,6 +295,9 @@ pub(super) fn find_shared_child_warnings(
     dialect: Option<&'static DialectProfile>,
 ) -> HashMap<String, Vec<TaintWarning>> {
     let mut out: HashMap<String, Vec<TaintWarning>> = HashMap::new();
+    if DEPTH.get() >= MAX_SHARED_DEPTH {
+        return out;
+    }
     let mut units = Vec::new();
     let mut interpreters = HashMap::new();
     for (identity, unit) in cu.analysable_body_units_with_identity() {
@@ -372,7 +403,6 @@ fn word_span(stmt: &Statement, index: usize) -> Span {
 
 #[cfg(test)]
 mod tests {
-    use std::cell::Cell;
     use std::fmt::Write as _;
 
     use super::*;
@@ -408,5 +438,29 @@ mod tests {
         let alone =
             "set i [interp create]\nproc p {} {global i; interp eval $i {eval [gets stdin]}}";
         assert_eq!(count(alone).0, 0);
+    }
+
+    /// The analyses of all scripts in interpreters, each of which two
+    /// procedures share, `levels` deep.
+    fn count_nested(levels: usize) -> usize {
+        let run = "set y [gets stdin]; eval $y";
+        let mut source = run.to_owned();
+        for _ in 0..levels {
+            source = format!(
+                "set i [interp create]\nproc a {{}} {{global i; interp eval $i {{{source}}}}}\nproc b {{}} {{global i; interp eval $i {{{run}}}}}"
+            );
+        }
+        let registry = tcl_registry::default_registry();
+        let cu = CompilationUnit::build_for(&source, registry, false);
+        ANALYSES.set(0);
+        assert!(!find_taint_warnings_for_cu(&cu, registry, None).is_empty());
+        assert_eq!(DEPTH.get(), 0);
+        ANALYSES.get()
+    }
+
+    #[test]
+    fn issue_3824_interpreters_in_interpreters_are_followed_to_a_depth() {
+        let counts: Vec<usize> = (1..=8).map(count_nested).collect();
+        assert_eq!(counts, [3, 9, 17, 25, 33, 41, 49, 57]);
     }
 }

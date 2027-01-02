@@ -46,7 +46,7 @@ use crate::shimmer::{
 };
 use crate::taint::{
     TaintWarning, find_destructive_file_warnings, find_setter_constraint_warnings,
-    find_taint_warnings_for_function, is_irules_dialect,
+    find_taint_warnings_for_function_with_identities, is_irules_dialect,
 };
 use crate::uri_split::find_uri_split_suggestions_for_function_with_version;
 use tcl_registry::CommandRegistry;
@@ -515,7 +515,7 @@ pub fn push_taint_checks(
         let shadowed =
             crate::taint::shadowed_builtin_names(&namespace, proc_qnames.iter().copied(), registry);
         let mut found = hidden_code.confirmed(|solved| {
-            find_taint_warnings_for_function(
+            find_taint_warnings_for_function_with_identities(
                 fu,
                 &traced(solved),
                 &fu.sccp.executable_blocks,
@@ -523,6 +523,7 @@ pub fn push_taint_checks(
                 dialect,
                 &shadowed,
                 module_traces,
+                crate::realm::CommandBindingRealm::none(),
             )
         });
         hidden_code.drop_plain_words(fu, &mut found);

@@ -34,7 +34,7 @@ use tcl_registry::frame_effect::FrameArgLayout;
 use tcl_registry::prelude::Traits;
 use tcl_registry::{ArgRole, CommandRegistry, VarElementsEffect};
 
-use super::child_scripts::find_shared_child_warnings;
+use super::child_scripts::{find_child_script_warnings, find_shared_child_warnings};
 use super::nested::{EntryFacts, run_in_frame_of, solve_constants};
 use super::option_words::OptionWords;
 use super::{
@@ -981,6 +981,16 @@ impl HiddenCode<'_> {
         known: &[TaintWarning],
     ) -> Vec<TaintWarning> {
         let context = (self.registry, self.dialect);
+        // No solve of this file changes what these say: they are left out of
+        // `confirmed`, which would analyse the scripts twice.
+        let mut all = known.to_vec();
+        all.extend(find_child_script_warnings(
+            fu,
+            self.registry,
+            self.dialect,
+            known,
+        ));
+        let (added, known) = (known.len(), &all);
         let mut found = self.confirmed(|solved| {
             let taints = solved.taints_for(identity, &fu.taints);
             find_hidden_code_warnings(fu, taints, solved, context, shadowed_builtins, known)
@@ -998,6 +1008,7 @@ impl HiddenCode<'_> {
         };
         let in_children = in_children.get(&fu.name).into_iter().flatten();
         found.extend(in_children.filter(|warning| !warns_there(warning)).cloned());
+        found.extend_from_slice(&all[added..]);
         found
     }
 
