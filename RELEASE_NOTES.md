@@ -248,6 +248,7 @@ editors, `tcl` and the MCP server as before. (#3090)
   (#3790), `chan create`, `chan push` and `chan pipe` (#3791) or `zipfs` (#3792).
   `zlib` is missing in the bytecode VM and incomplete in the WebAssembly runtime.
   (#3793)
+- `tcl opt` can take up to twice as long as 2.2.7 on large files. (#3851)
 - Analysis of very deeply nested scripts is still slow. (#2950)
 - W308 is no longer given for an unknown method when a helper or a loop changes
   the class.
