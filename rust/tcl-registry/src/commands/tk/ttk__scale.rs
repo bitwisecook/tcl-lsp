@@ -58,7 +58,7 @@ const OPTIONS: &[OptionSpec] = &[
     },
     OptionSpec {
         name: "-variable",
-        value: OptionValue::user_input_var(),
+        value: OptionValue::global_var_name(),
         detail: "Variable linked to the scale value.",
         surface: None,
         aliases: &[],
@@ -191,7 +191,6 @@ const FORMS: &[FormSpec] = &[FormSpec {
 pub fn spec() -> CommandSpec {
     CommandSpec {
         name: "ttk::scale",
-        traits: Traits::TAINTS_VAR_WRITES,
         surface: Some(SpecSurface::TK_AND_TCL),
         arity: Arity::at_least(1),
         hover: Some(HoverSnippet {

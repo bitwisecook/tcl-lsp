@@ -71,7 +71,7 @@ const CHECKBUTTON_OPTS: &[OptionSpec] = &[
     },
     OptionSpec {
         name: "-variable",
-        value: OptionValue::user_input_var(),
+        value: OptionValue::global_var_name(),
         detail: "Global variable linked to the widget; defaults to the widget pathname when omitted.",
         ..OptionSpec::DEFAULT
     },
@@ -128,7 +128,6 @@ super::common::ttk_widget_class!(
 fn checkbutton() -> CommandSpec {
     CommandSpec {
         name: "ttk::checkbutton",
-        traits: Traits::TAINTS_VAR_WRITES,
         surface: Some(SpecSurface::TK_AND_TCL),
         arity: Arity::at_least(1),
         hover: Some(HoverSnippet {
@@ -382,7 +381,7 @@ const RADIOBUTTON_OPTS: &[OptionSpec] = &[
     },
     OptionSpec {
         name: "-variable",
-        value: OptionValue::user_input_var(),
+        value: OptionValue::global_var_name(),
         detail: "The name of a global variable whose value is linked to the widget. Default value is ::selectedButton.",
         ..OptionSpec::DEFAULT
     },
@@ -439,7 +438,6 @@ super::common::ttk_widget_class!(
 fn radiobutton() -> CommandSpec {
     CommandSpec {
         name: "ttk::radiobutton",
-        traits: Traits::TAINTS_VAR_WRITES,
         surface: Some(SpecSurface::TK_AND_TCL),
         arity: Arity::at_least(1),
         hover: Some(HoverSnippet {

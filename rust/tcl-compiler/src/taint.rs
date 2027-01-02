@@ -1661,7 +1661,8 @@ fn adds_to(ctx: TaintCtx<'_>, command: &str, args: &[&str], name: &str) -> bool 
         .arg_indices_for_role(command, args, ArgRole::VarWrite)
         .iter()
         .any(|&index| {
-            args.get(index) == Some(&name)
+            args.get(index)
+                .is_some_and(|word| *word == name || name.strip_prefix("::") == Some(word))
                 && leaves_old_value(ctx.registry, (command, args), index, ctx.depth > 0)
         })
 }
@@ -1682,14 +1683,20 @@ fn leaves_old_value(
 ) -> bool {
     let traits = registry.call_traits(command, args);
     let reads = traits.contains(Traits::READS_BEFORE_WRITE);
-    if !is_of_a_package(registry, command) {
-        return reads && (index == 0 || is_nested);
-    }
-    reads
-        || !traits.contains(Traits::UNCONDITIONAL_VARIABLE_WRITE)
-        || registry
+    let is_read_too = || {
+        registry
             .arg_indices_for_role(command, args, ArgRole::VarRead)
             .contains(&index)
+    };
+    if !is_of_a_package(registry, command) {
+        // A new widget shows what the variable it is linked to holds.
+        let links = registry
+            .get(command)
+            .is_some_and(|spec| spec.creates_instance_at.is_some())
+            && is_read_too();
+        return links || reads && (index == 0 || is_nested);
+    }
+    reads || !traits.contains(Traits::UNCONDITIONAL_VARIABLE_WRITE) || is_read_too()
 }
 
 fn is_of_a_package(registry: &CommandRegistry, command: &str) -> bool {

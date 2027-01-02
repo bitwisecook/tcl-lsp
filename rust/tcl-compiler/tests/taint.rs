@@ -1160,14 +1160,42 @@ mod object_instance_taint_sources {
         }
     }
 
+    /// The user picks among values of the program, or a number.
     #[test]
-    fn user_controlled_non_text_widget_variable_is_tainted() {
-        let source = "checkbutton .choice -variable choice\neval $choice";
-        let warnings = of_code(source, D, "T100");
-        assert!(
-            warnings.iter().any(|warning| warning.variable == "choice"),
-            "user-controlled linked widget state must be tainted: {warnings:?}"
-        );
+    fn a_picked_value_is_no_text_of_the_user() {
+        for widget in [
+            "checkbutton .w",
+            "radiobutton .w -value a",
+            "scale .w",
+            "ttk::checkbutton .w",
+            "ttk::radiobutton .w -value a",
+            "ttk::scale .w",
+            "ttk::toggleswitch .w",
+        ] {
+            for source in [
+                format!("set s a\n{widget} -variable s\neval $s"),
+                format!("{widget} -variable s\nproc p {{}} {{global s; eval $s}}\np"),
+                format!("{widget} -variable a(s)\nproc p {{}} {{eval $::a(s)}}\np"),
+                format!("{widget}\n.w configure -variable s\neval $s"),
+            ] {
+                assert!(of_code(&source, D, "T100").is_empty(), "{source}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_picked_value_keeps_the_input_that_the_program_offers() {
+        for source in [
+            "set v [gets stdin]\nradiobutton .w -value $v -variable s\neval $s",
+            "set v [gets stdin]\ncheckbutton .w -onvalue $v -variable s\neval $s",
+            "set v [gets stdin]\nttk::checkbutton .w -offvalue $v -variable s\neval $s",
+            "set s [gets stdin]\ncheckbutton .w -variable s\neval $s",
+            "set s [gets stdin]\nscale .w -variable s\neval $s",
+            "proc p {} {\nglobal s\nset s [gets stdin]\nscale .w -variable s\neval $s\n}\np",
+            "proc p {} {\nset ::s [gets stdin]\nscale .w -variable s\neval $::s\n}\np",
+        ] {
+            assert!(!of_code(source, D, "T100").is_empty(), "{source}");
+        }
     }
 
     #[test]
@@ -1189,11 +1217,11 @@ mod object_instance_taint_sources {
 
     #[test]
     fn mixed_widget_links_taint_only_the_user_editable_variable() {
-        let source = "set caption fixed\ncheckbutton .choice -textvariable caption -variable choice\neval $caption\neval $choice";
+        let source = "set caption fixed\nlabel .l -textvariable caption\nentry .choice -textvariable choice\neval $caption\neval $choice";
         let warnings = of_code(source, D, "T100");
         assert!(
             warnings.iter().any(|warning| warning.variable == "choice"),
-            "the selection variable is user controlled: {warnings:?}"
+            "the variable of the entry is typed text: {warnings:?}"
         );
         assert!(
             warnings.iter().all(|warning| warning.variable != "caption"),
