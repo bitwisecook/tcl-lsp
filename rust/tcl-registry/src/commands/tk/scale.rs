@@ -48,7 +48,7 @@ const OPTIONS: &[OptionSpec] = &[
     },
     OptionSpec {
         name: "-variable",
-        value: OptionValue::user_input_var(),
+        value: OptionValue::global_var_name(),
         detail: "Name of a variable linked to the scale's current value.",
         surface: None,
         aliases: &[],
@@ -412,7 +412,6 @@ static CLASS: ObjectClassSpec = ObjectClassSpec {
 pub fn spec() -> CommandSpec {
     CommandSpec {
         name: "scale",
-        traits: Traits::TAINTS_VAR_WRITES,
         surface: Some(SpecSurface::TK_AND_TCL),
         arity: Arity::at_least(1),
         hover: Some(HoverSnippet {

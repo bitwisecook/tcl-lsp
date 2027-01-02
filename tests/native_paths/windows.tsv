@@ -234,5 +234,5 @@ execok-
 execok-a/b/c	
 execok-system	1 {/c dir}
 execok-current	{{.\here.exe}} {}
-registry-package	Software
+registry-package	1
 delete	0

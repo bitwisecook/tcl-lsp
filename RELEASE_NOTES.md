@@ -33,9 +33,10 @@ Tcl, also on Windows.
 - **Formatting options in a comment**: `# tcl-lsp: format indentSize=2` at the
   top sets any option for the file, and `# tcl-lsp: format-begin
   booleanForm=preserve` to `# tcl-lsp: format-end` for a block. W162 reports an
-  option or value that doesn't exist. `tcl format --option NAME=VALUE` sets any
-  of them too, and `.tcl-lsp.ini` now takes them all; eleven, such as
-  `expand_abbreviations` and `docstring_style`, had no effect there. (#3742)
+  option or value that doesn't exist. In the editors, `.tcl-lsp.ini` now takes
+  them all; eleven, such as `expand_abbreviations` and `docstring_style`, had no
+  effect there. `tcl format` doesn't read that file: use a comment or
+  `--option NAME=VALUE`, such as `--option alignment=align`. (#3742)
 - **W234** reports `!`, `not`, `-`, `+` or `~` before a string that can't be a
   number, such as `! [HTTP::uri] contains "/admin"`, which raises an error at run
   time, and shows where the parentheses belong. (#3010, #3830)
@@ -175,8 +176,10 @@ editors, `tcl` and the MCP server as before. (#3090)
   - E002 and E003 after `rename`, with `{*}`, across unrelated files, and for a
     call of a namespace's own `close` that another file defines. (#3788, #3821)
   - T100 to T102 on a socket's name, on a value that a test has shown to be a
-    number, and on files from tcltest's `makeFile`. A tainted array element is
-    reported once. (#3688, #3740, #3771, #3780)
+    number, on files from tcltest's `makeFile`, and on a variable that a
+    `checkbutton`, `radiobutton` or `scale` is linked to with `-variable`, because
+    nobody types text there. A tainted array element is reported once. (#3688,
+    #3740, #3771, #3780, #3824)
   - W100, W120, W127, W138, W140 and W230.
 - **Missed warnings**:
   - W210 for reads of an unset variable near nested scripts, after `dict with`
