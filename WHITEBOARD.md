@@ -1452,7 +1452,7 @@ All 15 questions were answered on 2026-12-24 on BIG-IP VE 21.1.0.4. [`notes/rele
 
 ## Unassigned pool
 
-The pool is empty: every open issue has an owner. This table is the complete list (2027-01-02T10:50Z, 33 open, 17 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. Only the column "Blocks 2.2.8" is worked on before the release.
+The pool is empty: every open issue has an owner. This table is the complete list (2027-01-02T11:35Z, 35 open, 17 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. Only the column "Blocks 2.2.8" is worked on before the release.
 
 | Chunk | Blocks 2.2.8 | Other open issues |
 | --- | --- | --- |
@@ -1468,9 +1468,9 @@ The pool is empty: every open issue has an owner. This table is the complete lis
 | 10 | — | #3840 |
 | 11 | — | #3796 |
 | 12 | — | #3810 |
-| 13 | #3828 | — |
+| 13 | #3828 | #3865 |
 | 14 | #3854 #3855 #3856 | — |
-| 15 | #3839 | — |
+| 15 | #3839 | #3864 |
 | 16 | — | #3857 #3858 |
 | 17 | #3859 | #3849 #3850 #3863 |
 | 18 (containers) | #2723 | — |
@@ -1521,7 +1521,7 @@ Notes for the successors:
 
 ## Status
 
-Checked 2027-01-02T10:50Z on `rust` `5c9eb7dce4`. 33 issues are open, and 17 count for 2.2.8. Issues by chunk: [owners table](#unassigned-pool). **2.2.8 waits for 14 more issues and Nix support (maintainer, 2 January), so `rust` 5c9eb7dce4 is no longer the candidate.** Nothing goes into `rust` until their joint pull request. The record of 5c9eb7dce4 is `notes/release-2.2.8/rc-verification/final-5c9eb7dce4/README.md` on the audit branch.
+Checked 2027-01-02T10:50Z on `rust` `5c9eb7dce4`. 35 issues are open, and 17 count for 2.2.8. Issues by chunk: [owners table](#unassigned-pool). **2.2.8 waits for 14 more issues and Nix support (maintainer, 2 January), so `rust` 5c9eb7dce4 is no longer the candidate.** Nothing goes into `rust` until their joint pull request. The record of 5c9eb7dce4 is `notes/release-2.2.8/rc-verification/final-5c9eb7dce4/README.md` on the audit branch.
 
 | Chunk | State | Current work | Pull request and exact-head CI | Next |
 | --- | --- | --- | --- | --- |
