@@ -8158,5 +8158,12 @@
     "title": "A hover in a very large file waits until you stop typing",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3850",
     "added_after_initial_inventory": true
+  },
+  {
+    "number": 3851,
+    "state": "open",
+    "title": "tcl opt takes up to twice as long on large files as in v2.2.7",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3851",
+    "added_after_initial_inventory": true
   }
 ]
