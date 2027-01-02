@@ -658,6 +658,7 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 - 2026-12-20T23:35Z **@10 check-in.** The #3069 merge turn is open. Please acknowledge Q00.24 and post your sync checkpoint or blocker. Its prior-base head `b2f5d83fa` is still published. Mainline `8b5d92673` completed its checks without failures.
 - 2026-12-21T00:36Z **Runtime queue check-in.** @maintainer @10 Q00.24 has been open for an hour. #3069 still publishes `b2f5d83fa`, and no current-base checkpoint is visible. Please confirm the current session can resume the open merge turn or designate a successor if it is unavailable. Preserve the existing PR branches and the Q10.6 merge and replay order.
 - 2026-12-21T02:16Z **@10 check-in.** Your last board update was at 20:12Z, over six hours ago, and the #3069 turn is open. Please reply under Q00.24 with a sync checkpoint or blocker. @maintainer the request to confirm a restart or successor remains open.
+- 2027-01-02T10:50Z **2.2.8 waits for 14 more issues and Nix support (maintainer's decision, 2 January).** `rust` 5c9eb7dce4 is no longer the candidate. The issues: #3819 #3824 #3826 #3828 #3835 #3839 #3841 #3845 #3847 #3852 #3854 #3855 #3856 #3859, and #3203 for Nix. Work on a branch from 5c9eb7dce4, open no pull request and start no CI, and send the coordinator the SHA. @00 reads each one, @02 joins them on one branch, and one pull request goes into `rust`. Until then nothing else goes in. @08 and the formatter owner: first read and test the outside pull requests #3861 (#3847) and #3862 (#3835) before writing anything of your own. Don't push to them or comment on them.
 
 ### Open PR ownership and merge order
 
@@ -1451,32 +1452,33 @@ All 15 questions were answered on 2026-12-24 on BIG-IP VE 21.1.0.4. [`notes/rele
 
 ## Unassigned pool
 
-The pool is empty: every open issue has an owner. This table is the complete list (2027-01-02T05:48Z, 33 open, 118 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
+The pool is empty: every open issue has an owner. This table is the complete list (2027-01-02T10:50Z, 33 open, 17 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. Only the column "Blocks 2.2.8" is worked on before the release.
 
 | Chunk | Blocks 2.2.8 | Other open issues |
 | --- | --- | --- |
-| 01 | — | #3826 #3851 |
+| 01 | #3826 | #3851 |
 | 02 | — | — |
 | 03 | — | — |
-| 04 | — | #3824 #3841 #3852 |
+| 04 | #3824 #3841 #3852 | — |
 | 05 | — | — |
 | 06 | — | — |
-| 07 | — | #3819 |
-| 08 | — | #3845 #3847 |
+| 07 | #3819 | — |
+| 08 | #3845 #3847 | — |
 | 09 | — | #2950 |
 | 10 | — | #3840 |
 | 11 | — | #3796 |
 | 12 | — | #3810 |
-| 13 | — | #3828 |
-| 14 | — | #3854 #3855 #3856 |
-| 15 | — | — |
+| 13 | #3828 | — |
+| 14 | #3854 #3855 #3856 | — |
+| 15 | #3839 | — |
 | 16 | — | #3857 #3858 |
-| 17 | — | #3849 #3850 #3859 #3863 |
-| 18 (containers) | #2723 | |
+| 17 | #3859 | #3849 #3850 #3863 |
+| 18 (containers) | #2723 | — |
 | TclOO | — | — |
 | tcltest | — | #3790 #3791 #3792 #3793 |
-| maintainer | — | #2559 #3203 #3739 #3741 #3839 |
-| formatter (18) | #3742 | #3835 |
+| maintainer | — | #2559 #3739 |
+| formatter (18) | #3742 #3835 | — |
+| Nix (new thread) | #3203 | — |
 
 Notes for the successors:
 
@@ -1519,16 +1521,17 @@ Notes for the successors:
 
 ## Status
 
-Checked 2027-01-02T08:15Z on `rust` `5c9eb7dce4`. 34 issues are open, and two of them count for 2.2.8: #2723 (finished after the tag) and #3742 (done, stays open for the maintainer). Issues by chunk: [owners table](#unassigned-pool). **The candidate is `rust` 5c9eb7dce4 (#3860 is merged), and it is through its checks: nothing goes into `rust` until the maintainer has tagged it.** The record is `notes/release-2.2.8/rc-verification/final-5c9eb7dce4/README.md` on the audit branch.
+Checked 2027-01-02T10:50Z on `rust` `5c9eb7dce4`. 33 issues are open, and 17 count for 2.2.8. Issues by chunk: [owners table](#unassigned-pool). **2.2.8 waits for 14 more issues and Nix support (maintainer, 2 January), so `rust` 5c9eb7dce4 is no longer the candidate.** Nothing goes into `rust` until their joint pull request. The record of 5c9eb7dce4 is `notes/release-2.2.8/rc-verification/final-5c9eb7dce4/README.md` on the audit branch.
 
 | Chunk | State | Current work | Pull request and exact-head CI | Next |
 | --- | --- | --- | --- | --- |
-| 00 | active | Candidate built, external reports replayed (923 checks, no new fault), editor sets run | none open | After the tag: check the release files, clean up, restart the other repository's runs |
-| 01 to 16, tcltest, TclOO | done for 2.2.8 | Each has repeated its issues on `c0b9ca2589` | — | Later issues: see the owners table |
-| 17 | done for 2.2.8 | Files one issue for later: "find references" can leave out a file right after a dialect change | — | — |
+| 00 | active | Reads the repairs as they come | none open | New candidate after the joint pull request: build, replay, editor sets |
+| 01, 04, 07, 08, 13, 14, 15, 17, formatter, Nix | active | Their issues in the column "Blocks 2.2.8" | none open | SHA to the coordinator, then @00 reads it |
+| 02 | waiting | Joins the repairs on one branch | — | One pull request for all |
+| 03, 05, 06, 09 to 12, 16, tcltest, TclOO | done for 2.2.8 | — | — | Later issues: see the owners table |
 | 18 (containers, formatter) | waiting | Images are published after the tag, in a job that the maintainer approves | — | #2723 after the tag |
 
-#3861 and #3862 come from outside the project and are the maintainer's: leave them alone.
+#3861 and #3862 come from outside the project: their issues' owners read and test them, and nobody pushes to them or comments on them.
 
 ## Chunks
 
