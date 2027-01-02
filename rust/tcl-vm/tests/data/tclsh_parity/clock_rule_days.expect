@@ -1,0 +1,340 @@
+==== 8.4 file ====
+EST5EDT,J59/2,J300: error error error error error error error error error error error
+EST5EDT,J60,J300: error error error error error error error error error error error
+EST5EDT,59,300: error error error error error error error error error error error
+EST5EDT,60/0,J300: error error error error error error error error error error error
+FOO0BAR,M3.2.0/-1,M11.1.0: error error error error error error error error error error error
+FOO0BAR,J60/-0:30,J300/+100:30: error error error error error error error error error error error
+FOO0BAR,J60/167,J300/-167: error error error error error error error error error error error
+<-03>3<-02>,M3.5.0/-2,M10.5.0/-1: error error error error error error error error error error error
+EST5EDT,J60/2:00:00,J300/-2:30:15: error error error error error error error error error error error
+clock format 0 -timezone ~x -format %Z: 1 bad switch "-timezone": must be -format or -gmt
+clock format 0 -timezone ~root/UTC -format %Z: 1 bad switch "-timezone": must be -format or -gmt
+clock format 0 -timezone :~/UTC -format %Z: 1 bad switch "-timezone": must be -format or -gmt
+clock format 0 -timezone a/~x -format %Z: 1 bad switch "-timezone": must be -format or -gmt
+clock add -70000000000 1 years -gmt 1: 1 bad option "add": must be clicks, format, scan, or seconds
+clock add -70000000000 -1 years -gmt 1: 1 bad option "add": must be clicks, format, scan, or seconds
+clock add -70000000000 13 months -gmt 1: 1 bad option "add": must be clicks, format, scan, or seconds
+clock add -70000000000 -25 months -gmt 1: 1 bad option "add": must be clicks, format, scan, or seconds
+clock add -62167219200 1 years -gmt 1: 1 bad option "add": must be clicks, format, scan, or seconds
+clock add -62167219200 -1 years -gmt 1: 1 bad option "add": must be clicks, format, scan, or seconds
+clock add -62167219200 13 months -gmt 1: 1 bad option "add": must be clicks, format, scan, or seconds
+clock add -62167219200 -25 months -gmt 1: 1 bad option "add": must be clicks, format, scan, or seconds
+clock add -62135596801 1 years -gmt 1: 1 bad option "add": must be clicks, format, scan, or seconds
+clock add -62135596801 -1 years -gmt 1: 1 bad option "add": must be clicks, format, scan, or seconds
+clock add -62135596801 13 months -gmt 1: 1 bad option "add": must be clicks, format, scan, or seconds
+clock add -62135596801 -25 months -gmt 1: 1 bad option "add": must be clicks, format, scan, or seconds
+clock add -99999999999 1 years -gmt 1: 1 bad option "add": must be clicks, format, scan, or seconds
+clock add -99999999999 -1 years -gmt 1: 1 bad option "add": must be clicks, format, scan, or seconds
+clock add -99999999999 13 months -gmt 1: 1 bad option "add": must be clicks, format, scan, or seconds
+clock add -99999999999 -25 months -gmt 1: 1 bad option "add": must be clicks, format, scan, or seconds
+clock add 0 2128265844 days -gmt 1: 1 bad option "add": must be clicks, format, scan, or seconds
+clock add 0 2128265845 days -gmt 1: 1 bad option "add": must be clicks, format, scan, or seconds
+clock add 0 -2133147020 days -gmt 1: 1 bad option "add": must be clicks, format, scan, or seconds
+clock add 0 -2133147021 days -gmt 1: 1 bad option "add": must be clicks, format, scan, or seconds
+==== 8.4 stdin ====
+EST5EDT,J59/2,J300: error error error error error error error error error error error
+EST5EDT,J60,J300: error error error error error error error error error error error
+EST5EDT,59,300: error error error error error error error error error error error
+EST5EDT,60/0,J300: error error error error error error error error error error error
+FOO0BAR,M3.2.0/-1,M11.1.0: error error error error error error error error error error error
+FOO0BAR,J60/-0:30,J300/+100:30: error error error error error error error error error error error
+FOO0BAR,J60/167,J300/-167: error error error error error error error error error error error
+<-03>3<-02>,M3.5.0/-2,M10.5.0/-1: error error error error error error error error error error error
+EST5EDT,J60/2:00:00,J300/-2:30:15: error error error error error error error error error error error
+clock format 0 -timezone ~x -format %Z: 1 bad switch "-timezone": must be -format or -gmt
+clock format 0 -timezone ~root/UTC -format %Z: 1 bad switch "-timezone": must be -format or -gmt
+clock format 0 -timezone :~/UTC -format %Z: 1 bad switch "-timezone": must be -format or -gmt
+clock format 0 -timezone a/~x -format %Z: 1 bad switch "-timezone": must be -format or -gmt
+clock add -70000000000 1 years -gmt 1: 1 bad option "add": must be clicks, format, scan, or seconds
+clock add -70000000000 -1 years -gmt 1: 1 bad option "add": must be clicks, format, scan, or seconds
+clock add -70000000000 13 months -gmt 1: 1 bad option "add": must be clicks, format, scan, or seconds
+clock add -70000000000 -25 months -gmt 1: 1 bad option "add": must be clicks, format, scan, or seconds
+clock add -62167219200 1 years -gmt 1: 1 bad option "add": must be clicks, format, scan, or seconds
+clock add -62167219200 -1 years -gmt 1: 1 bad option "add": must be clicks, format, scan, or seconds
+clock add -62167219200 13 months -gmt 1: 1 bad option "add": must be clicks, format, scan, or seconds
+clock add -62167219200 -25 months -gmt 1: 1 bad option "add": must be clicks, format, scan, or seconds
+clock add -62135596801 1 years -gmt 1: 1 bad option "add": must be clicks, format, scan, or seconds
+clock add -62135596801 -1 years -gmt 1: 1 bad option "add": must be clicks, format, scan, or seconds
+clock add -62135596801 13 months -gmt 1: 1 bad option "add": must be clicks, format, scan, or seconds
+clock add -62135596801 -25 months -gmt 1: 1 bad option "add": must be clicks, format, scan, or seconds
+clock add -99999999999 1 years -gmt 1: 1 bad option "add": must be clicks, format, scan, or seconds
+clock add -99999999999 -1 years -gmt 1: 1 bad option "add": must be clicks, format, scan, or seconds
+clock add -99999999999 13 months -gmt 1: 1 bad option "add": must be clicks, format, scan, or seconds
+clock add -99999999999 -25 months -gmt 1: 1 bad option "add": must be clicks, format, scan, or seconds
+clock add 0 2128265844 days -gmt 1: 1 bad option "add": must be clicks, format, scan, or seconds
+clock add 0 2128265845 days -gmt 1: 1 bad option "add": must be clicks, format, scan, or seconds
+clock add 0 -2133147020 days -gmt 1: 1 bad option "add": must be clicks, format, scan, or seconds
+clock add 0 -2133147021 days -gmt 1: 1 bad option "add": must be clicks, format, scan, or seconds
+==== 8.5 file ====
+EST5EDT,J59/2,J300: error error error error error error error error error error error
+EST5EDT,J60,J300: error error error error error error error error error error error
+EST5EDT,59,300: -0500/EST -0400/EDT -0400/EDT -0400/EDT -0400/EDT -0400/EDT -0500/EST -0400/EDT -0400/EDT -0500/EST -0500/EST
+EST5EDT,60/0,J300: error error error error error error error error error error error
+FOO0BAR,M3.2.0/-1,M11.1.0: error error error error error error error error error error error
+FOO0BAR,J60/-0:30,J300/+100:30: error error error error error error error error error error error
+FOO0BAR,J60/167,J300/-167: error error error error error error error error error error error
+<-03>3<-02>,M3.5.0/-2,M10.5.0/-1: error error error error error error error error error error error
+EST5EDT,J60/2:00:00,J300/-2:30:15: error error error error error error error error error error error
+clock format 0 -timezone ~x -format %Z: 1 time zone ~x not found
+clock format 0 -timezone ~root/UTC -format %Z: 1 time zone ~root/UTC not found
+clock format 0 -timezone :~/UTC -format %Z: 1 time zone ":~/UTC" not found
+clock format 0 -timezone a/~x -format %Z: 1 time zone a/~x not found
+clock add -70000000000 1 years -gmt 1: 0 -70031536000
+clock add -70000000000 -1 years -gmt 1: 0 -69968377600
+clock add -70000000000 13 months -gmt 1: 0 -70028857600
+clock add -70000000000 -25 months -gmt 1: 0 -69939433600
+clock add -62167219200 1 years -gmt 1: 0 -62198755200
+clock add -62167219200 -1 years -gmt 1: 0 -62135596800
+clock add -62167219200 13 months -gmt 1: 0 -62196076800
+clock add -62167219200 -25 months -gmt 1: 0 -62043667200
+clock add -62135596801 1 years -gmt 1: 0 -62104060801
+clock add -62135596801 -1 years -gmt 1: 0 -62167219201
+clock add -62135596801 13 months -gmt 1: 0 -62101382401
+clock add -62135596801 -25 months -gmt 1: 0 -62201433601
+clock add -99999999999 1 years -gmt 1: 0 -100031622399
+clock add -99999999999 -1 years -gmt 1: 0 -99968463999
+clock add -99999999999 13 months -gmt 1: 0 -100029116799
+clock add -99999999999 -25 months -gmt 1: 0 -99939606399
+clock add 0 2128265844 days -gmt 1: 0 183882168921600
+clock add 0 2128265845 days -gmt 1: 0 183882169008000
+clock add 0 -2133147020 days -gmt 1: 0 -184303902528000
+clock add 0 -2133147021 days -gmt 1: 0 -184303902614400
+==== 8.5 stdin ====
+EST5EDT,J59/2,J300: error error error error error error error error error error error
+EST5EDT,J60,J300: error error error error error error error error error error error
+EST5EDT,59,300: -0500/EST -0400/EDT -0400/EDT -0400/EDT -0400/EDT -0400/EDT -0500/EST -0400/EDT -0400/EDT -0500/EST -0500/EST
+EST5EDT,60/0,J300: error error error error error error error error error error error
+FOO0BAR,M3.2.0/-1,M11.1.0: error error error error error error error error error error error
+FOO0BAR,J60/-0:30,J300/+100:30: error error error error error error error error error error error
+FOO0BAR,J60/167,J300/-167: error error error error error error error error error error error
+<-03>3<-02>,M3.5.0/-2,M10.5.0/-1: error error error error error error error error error error error
+EST5EDT,J60/2:00:00,J300/-2:30:15: error error error error error error error error error error error
+clock format 0 -timezone ~x -format %Z: 1 time zone ~x not found
+clock format 0 -timezone ~root/UTC -format %Z: 1 time zone ~root/UTC not found
+clock format 0 -timezone :~/UTC -format %Z: 1 time zone ":~/UTC" not found
+clock format 0 -timezone a/~x -format %Z: 1 time zone a/~x not found
+clock add -70000000000 1 years -gmt 1: 0 -70031536000
+clock add -70000000000 -1 years -gmt 1: 0 -69968377600
+clock add -70000000000 13 months -gmt 1: 0 -70028857600
+clock add -70000000000 -25 months -gmt 1: 0 -69939433600
+clock add -62167219200 1 years -gmt 1: 0 -62198755200
+clock add -62167219200 -1 years -gmt 1: 0 -62135596800
+clock add -62167219200 13 months -gmt 1: 0 -62196076800
+clock add -62167219200 -25 months -gmt 1: 0 -62043667200
+clock add -62135596801 1 years -gmt 1: 0 -62104060801
+clock add -62135596801 -1 years -gmt 1: 0 -62167219201
+clock add -62135596801 13 months -gmt 1: 0 -62101382401
+clock add -62135596801 -25 months -gmt 1: 0 -62201433601
+clock add -99999999999 1 years -gmt 1: 0 -100031622399
+clock add -99999999999 -1 years -gmt 1: 0 -99968463999
+clock add -99999999999 13 months -gmt 1: 0 -100029116799
+clock add -99999999999 -25 months -gmt 1: 0 -99939606399
+clock add 0 2128265844 days -gmt 1: 0 183882168921600
+clock add 0 2128265845 days -gmt 1: 0 183882169008000
+clock add 0 -2133147020 days -gmt 1: 0 -184303902528000
+clock add 0 -2133147021 days -gmt 1: 0 -184303902614400
+==== 8.6 file ====
+EST5EDT,J59/2,J300: -0500/EST -0400/EDT -0400/EDT -0400/EDT -0400/EDT -0400/EDT -0500/EST -0400/EDT -0400/EDT -0400/EDT -0500/EST
+EST5EDT,J60,J300: -0500/EST -0500/EST -0500/EST -0500/EST -0500/EST -0400/EDT -0500/EST -0500/EST -0400/EDT -0400/EDT -0500/EST
+EST5EDT,59,300: -0500/EST -0400/EDT -0400/EDT -0400/EDT -0400/EDT -0400/EDT -0500/EST -0400/EDT -0400/EDT -0500/EST -0500/EST
+EST5EDT,60/0,J300: -0500/EST -0500/EST -0500/EST -0400/EDT -0400/EDT -0400/EDT -0500/EST -0500/EST -0400/EDT -0400/EDT -0500/EST
+FOO0BAR,M3.2.0/-1,M11.1.0: +0000/FOO +0000/FOO +0000/FOO +0000/FOO +0000/FOO +0100/BAR +0000/FOO +0000/FOO +0100/BAR +0100/BAR +0100/BAR
+FOO0BAR,J60/-0:30,J300/+100:30: +0000/FOO +0000/FOO +0000/FOO +0100/BAR +0100/BAR +0100/BAR +0000/FOO +0000/FOO +0100/BAR +0100/BAR +0100/BAR
+FOO0BAR,J60/167,J300/-167: +0000/FOO +0000/FOO +0000/FOO +0000/FOO +0000/FOO +0100/BAR +0000/FOO +0000/FOO +0000/FOO +0000/FOO +0000/FOO
+<-03>3<-02>,M3.5.0/-2,M10.5.0/-1: -0300/-03 -0300/-03 -0300/-03 -0300/-03 -0300/-03 -0300/-03 -0300/-03 -0300/-03 -0200/-02 -0300/-03 -0300/-03
+EST5EDT,J60/2:00:00,J300/-2:30:15: -0500/EST -0500/EST -0500/EST -0500/EST -0500/EST -0400/EDT -0500/EST -0500/EST -0400/EDT -0500/EST -0500/EST
+clock format 0 -timezone ~x -format %Z: 1 time zone ":~x" not valid
+clock format 0 -timezone ~root/UTC -format %Z: 1 time zone ":~root/UTC" not valid
+clock format 0 -timezone :~/UTC -format %Z: 1 time zone ":~/UTC" not valid
+clock format 0 -timezone a/~x -format %Z: 1 time zone ":a/~x" not found
+clock add -70000000000 1 years -gmt 1: 0 -69968377600
+clock add -70000000000 -1 years -gmt 1: 0 -70031536000
+clock add -70000000000 13 months -gmt 1: 0 -69965699200
+clock add -70000000000 -25 months -gmt 1: 0 -70065664000
+clock add -62167219200 1 years -gmt 1: 0 -62135596800
+clock add -62167219200 -1 years -gmt 1: 0 -62198755200
+clock add -62167219200 13 months -gmt 1: 0 -62132918400
+clock add -62167219200 -25 months -gmt 1: 0 -62232969600
+clock add -62135596801 1 years -gmt 1: 0 -62104060801
+clock add -62135596801 -1 years -gmt 1: 0 -62167219201
+clock add -62135596801 13 months -gmt 1: 0 -62101382401
+clock add -62135596801 -25 months -gmt 1: 0 -62201433601
+clock add -99999999999 1 years -gmt 1: 0 -99968463999
+clock add -99999999999 -1 years -gmt 1: 0 -100031622399
+clock add -99999999999 13 months -gmt 1: 0 -99966044799
+clock add -99999999999 -25 months -gmt 1: 0 -100065836799
+clock add 0 2128265844 days -gmt 1: 0 183882168921600
+clock add 0 2128265845 days -gmt 1: 1 integer value too large to represent
+clock add 0 -2133147020 days -gmt 1: 0 -184303902528000
+clock add 0 -2133147021 days -gmt 1: 1 integer value too large to represent
+==== 8.6 stdin ====
+EST5EDT,J59/2,J300: -0500/EST -0400/EDT -0400/EDT -0400/EDT -0400/EDT -0400/EDT -0500/EST -0400/EDT -0400/EDT -0400/EDT -0500/EST
+EST5EDT,J60,J300: -0500/EST -0500/EST -0500/EST -0500/EST -0500/EST -0400/EDT -0500/EST -0500/EST -0400/EDT -0400/EDT -0500/EST
+EST5EDT,59,300: -0500/EST -0400/EDT -0400/EDT -0400/EDT -0400/EDT -0400/EDT -0500/EST -0400/EDT -0400/EDT -0500/EST -0500/EST
+EST5EDT,60/0,J300: -0500/EST -0500/EST -0500/EST -0400/EDT -0400/EDT -0400/EDT -0500/EST -0500/EST -0400/EDT -0400/EDT -0500/EST
+FOO0BAR,M3.2.0/-1,M11.1.0: +0000/FOO +0000/FOO +0000/FOO +0000/FOO +0000/FOO +0100/BAR +0000/FOO +0000/FOO +0100/BAR +0100/BAR +0100/BAR
+FOO0BAR,J60/-0:30,J300/+100:30: +0000/FOO +0000/FOO +0000/FOO +0100/BAR +0100/BAR +0100/BAR +0000/FOO +0000/FOO +0100/BAR +0100/BAR +0100/BAR
+FOO0BAR,J60/167,J300/-167: +0000/FOO +0000/FOO +0000/FOO +0000/FOO +0000/FOO +0100/BAR +0000/FOO +0000/FOO +0000/FOO +0000/FOO +0000/FOO
+<-03>3<-02>,M3.5.0/-2,M10.5.0/-1: -0300/-03 -0300/-03 -0300/-03 -0300/-03 -0300/-03 -0300/-03 -0300/-03 -0300/-03 -0200/-02 -0300/-03 -0300/-03
+EST5EDT,J60/2:00:00,J300/-2:30:15: -0500/EST -0500/EST -0500/EST -0500/EST -0500/EST -0400/EDT -0500/EST -0500/EST -0400/EDT -0500/EST -0500/EST
+clock format 0 -timezone ~x -format %Z: 1 time zone ":~x" not valid
+clock format 0 -timezone ~root/UTC -format %Z: 1 time zone ":~root/UTC" not valid
+clock format 0 -timezone :~/UTC -format %Z: 1 time zone ":~/UTC" not valid
+clock format 0 -timezone a/~x -format %Z: 1 time zone ":a/~x" not found
+clock add -70000000000 1 years -gmt 1: 0 -69968377600
+clock add -70000000000 -1 years -gmt 1: 0 -70031536000
+clock add -70000000000 13 months -gmt 1: 0 -69965699200
+clock add -70000000000 -25 months -gmt 1: 0 -70065664000
+clock add -62167219200 1 years -gmt 1: 0 -62135596800
+clock add -62167219200 -1 years -gmt 1: 0 -62198755200
+clock add -62167219200 13 months -gmt 1: 0 -62132918400
+clock add -62167219200 -25 months -gmt 1: 0 -62232969600
+clock add -62135596801 1 years -gmt 1: 0 -62104060801
+clock add -62135596801 -1 years -gmt 1: 0 -62167219201
+clock add -62135596801 13 months -gmt 1: 0 -62101382401
+clock add -62135596801 -25 months -gmt 1: 0 -62201433601
+clock add -99999999999 1 years -gmt 1: 0 -99968463999
+clock add -99999999999 -1 years -gmt 1: 0 -100031622399
+clock add -99999999999 13 months -gmt 1: 0 -99966044799
+clock add -99999999999 -25 months -gmt 1: 0 -100065836799
+clock add 0 2128265844 days -gmt 1: 0 183882168921600
+clock add 0 2128265845 days -gmt 1: 1 integer value too large to represent
+clock add 0 -2133147020 days -gmt 1: 0 -184303902528000
+clock add 0 -2133147021 days -gmt 1: 1 integer value too large to represent
+==== 9.0 file ====
+EST5EDT,J59/2,J300: -0500/EST -0400/EDT -0400/EDT -0400/EDT -0400/EDT -0400/EDT -0500/EST -0400/EDT -0400/EDT -0400/EDT -0500/EST
+EST5EDT,J60,J300: -0500/EST -0500/EST -0500/EST -0500/EST -0500/EST -0400/EDT -0500/EST -0500/EST -0400/EDT -0400/EDT -0500/EST
+EST5EDT,59,300: -0500/EST -0400/EDT -0400/EDT -0400/EDT -0400/EDT -0400/EDT -0500/EST -0400/EDT -0400/EDT -0500/EST -0500/EST
+EST5EDT,60/0,J300: -0500/EST -0500/EST -0500/EST -0400/EDT -0400/EDT -0400/EDT -0500/EST -0500/EST -0400/EDT -0400/EDT -0500/EST
+FOO0BAR,M3.2.0/-1,M11.1.0: +0000/FOO +0000/FOO +0000/FOO +0000/FOO +0000/FOO +0100/BAR +0000/FOO +0000/FOO +0100/BAR +0100/BAR +0100/BAR
+FOO0BAR,J60/-0:30,J300/+100:30: +0000/FOO +0000/FOO +0000/FOO +0100/BAR +0100/BAR +0100/BAR +0000/FOO +0000/FOO +0100/BAR +0100/BAR +0100/BAR
+FOO0BAR,J60/167,J300/-167: +0000/FOO +0000/FOO +0000/FOO +0000/FOO +0000/FOO +0100/BAR +0000/FOO +0000/FOO +0000/FOO +0000/FOO +0000/FOO
+<-03>3<-02>,M3.5.0/-2,M10.5.0/-1: -0300/-03 -0300/-03 -0300/-03 -0300/-03 -0300/-03 -0300/-03 -0300/-03 -0300/-03 -0200/-02 -0300/-03 -0300/-03
+EST5EDT,J60/2:00:00,J300/-2:30:15: -0500/EST -0500/EST -0500/EST -0500/EST -0500/EST -0400/EDT -0500/EST -0500/EST -0400/EDT -0500/EST -0500/EST
+clock format 0 -timezone ~x -format %Z: 1 time zone ":~x" not found
+clock format 0 -timezone ~root/UTC -format %Z: 1 time zone ":~root/UTC" not found
+clock format 0 -timezone :~/UTC -format %Z: 1 time zone ":~/UTC" not found
+clock format 0 -timezone a/~x -format %Z: 1 time zone ":a/~x" not found
+clock add -70000000000 1 years -gmt 1: 0 -69968377600
+clock add -70000000000 -1 years -gmt 1: 0 -70031536000
+clock add -70000000000 13 months -gmt 1: 0 -69965699200
+clock add -70000000000 -25 months -gmt 1: 0 -70065664000
+clock add -62167219200 1 years -gmt 1: 0 -62135596800
+clock add -62167219200 -1 years -gmt 1: 0 -62198755200
+clock add -62167219200 13 months -gmt 1: 0 -62132918400
+clock add -62167219200 -25 months -gmt 1: 0 -62232969600
+clock add -62135596801 1 years -gmt 1: 0 -62104060801
+clock add -62135596801 -1 years -gmt 1: 0 -62167219201
+clock add -62135596801 13 months -gmt 1: 0 -62101382401
+clock add -62135596801 -25 months -gmt 1: 0 -62201433601
+clock add -99999999999 1 years -gmt 1: 0 -99968463999
+clock add -99999999999 -1 years -gmt 1: 0 -100031622399
+clock add -99999999999 13 months -gmt 1: 0 -99966044799
+clock add -99999999999 -25 months -gmt 1: 0 -100065836799
+clock add 0 2128265844 days -gmt 1: 0 183882168921600
+clock add 0 2128265845 days -gmt 1: 0 183882169008000
+clock add 0 -2133147020 days -gmt 1: 0 -184303902528000
+clock add 0 -2133147021 days -gmt 1: 0 -184303902614400
+==== 9.0 stdin ====
+EST5EDT,J59/2,J300: -0500/EST -0400/EDT -0400/EDT -0400/EDT -0400/EDT -0400/EDT -0500/EST -0400/EDT -0400/EDT -0400/EDT -0500/EST
+EST5EDT,J60,J300: -0500/EST -0500/EST -0500/EST -0500/EST -0500/EST -0400/EDT -0500/EST -0500/EST -0400/EDT -0400/EDT -0500/EST
+EST5EDT,59,300: -0500/EST -0400/EDT -0400/EDT -0400/EDT -0400/EDT -0400/EDT -0500/EST -0400/EDT -0400/EDT -0500/EST -0500/EST
+EST5EDT,60/0,J300: -0500/EST -0500/EST -0500/EST -0400/EDT -0400/EDT -0400/EDT -0500/EST -0500/EST -0400/EDT -0400/EDT -0500/EST
+FOO0BAR,M3.2.0/-1,M11.1.0: +0000/FOO +0000/FOO +0000/FOO +0000/FOO +0000/FOO +0100/BAR +0000/FOO +0000/FOO +0100/BAR +0100/BAR +0100/BAR
+FOO0BAR,J60/-0:30,J300/+100:30: +0000/FOO +0000/FOO +0000/FOO +0100/BAR +0100/BAR +0100/BAR +0000/FOO +0000/FOO +0100/BAR +0100/BAR +0100/BAR
+FOO0BAR,J60/167,J300/-167: +0000/FOO +0000/FOO +0000/FOO +0000/FOO +0000/FOO +0100/BAR +0000/FOO +0000/FOO +0000/FOO +0000/FOO +0000/FOO
+<-03>3<-02>,M3.5.0/-2,M10.5.0/-1: -0300/-03 -0300/-03 -0300/-03 -0300/-03 -0300/-03 -0300/-03 -0300/-03 -0300/-03 -0200/-02 -0300/-03 -0300/-03
+EST5EDT,J60/2:00:00,J300/-2:30:15: -0500/EST -0500/EST -0500/EST -0500/EST -0500/EST -0400/EDT -0500/EST -0500/EST -0400/EDT -0500/EST -0500/EST
+clock format 0 -timezone ~x -format %Z: 1 time zone ":~x" not found
+clock format 0 -timezone ~root/UTC -format %Z: 1 time zone ":~root/UTC" not found
+clock format 0 -timezone :~/UTC -format %Z: 1 time zone ":~/UTC" not found
+clock format 0 -timezone a/~x -format %Z: 1 time zone ":a/~x" not found
+clock add -70000000000 1 years -gmt 1: 0 -69968377600
+clock add -70000000000 -1 years -gmt 1: 0 -70031536000
+clock add -70000000000 13 months -gmt 1: 0 -69965699200
+clock add -70000000000 -25 months -gmt 1: 0 -70065664000
+clock add -62167219200 1 years -gmt 1: 0 -62135596800
+clock add -62167219200 -1 years -gmt 1: 0 -62198755200
+clock add -62167219200 13 months -gmt 1: 0 -62132918400
+clock add -62167219200 -25 months -gmt 1: 0 -62232969600
+clock add -62135596801 1 years -gmt 1: 0 -62104060801
+clock add -62135596801 -1 years -gmt 1: 0 -62167219201
+clock add -62135596801 13 months -gmt 1: 0 -62101382401
+clock add -62135596801 -25 months -gmt 1: 0 -62201433601
+clock add -99999999999 1 years -gmt 1: 0 -99968463999
+clock add -99999999999 -1 years -gmt 1: 0 -100031622399
+clock add -99999999999 13 months -gmt 1: 0 -99966044799
+clock add -99999999999 -25 months -gmt 1: 0 -100065836799
+clock add 0 2128265844 days -gmt 1: 0 183882168921600
+clock add 0 2128265845 days -gmt 1: 0 183882169008000
+clock add 0 -2133147020 days -gmt 1: 0 -184303902528000
+clock add 0 -2133147021 days -gmt 1: 0 -184303902614400
+==== 9.1 file ====
+EST5EDT,J59/2,J300: -0500/EST -0400/EDT -0400/EDT -0400/EDT -0400/EDT -0400/EDT -0500/EST -0400/EDT -0400/EDT -0400/EDT -0500/EST
+EST5EDT,J60,J300: -0500/EST -0500/EST -0500/EST -0500/EST -0500/EST -0400/EDT -0500/EST -0500/EST -0400/EDT -0400/EDT -0500/EST
+EST5EDT,59,300: -0500/EST -0400/EDT -0400/EDT -0400/EDT -0400/EDT -0400/EDT -0500/EST -0400/EDT -0400/EDT -0500/EST -0500/EST
+EST5EDT,60/0,J300: -0500/EST -0500/EST -0500/EST -0400/EDT -0400/EDT -0400/EDT -0500/EST -0500/EST -0400/EDT -0400/EDT -0500/EST
+FOO0BAR,M3.2.0/-1,M11.1.0: +0000/FOO +0000/FOO +0000/FOO +0000/FOO +0000/FOO +0100/BAR +0000/FOO +0000/FOO +0100/BAR +0100/BAR +0100/BAR
+FOO0BAR,J60/-0:30,J300/+100:30: +0000/FOO +0000/FOO +0000/FOO +0100/BAR +0100/BAR +0100/BAR +0000/FOO +0000/FOO +0100/BAR +0100/BAR +0100/BAR
+FOO0BAR,J60/167,J300/-167: +0000/FOO +0000/FOO +0000/FOO +0000/FOO +0000/FOO +0100/BAR +0000/FOO +0000/FOO +0000/FOO +0000/FOO +0000/FOO
+<-03>3<-02>,M3.5.0/-2,M10.5.0/-1: -0300/-03 -0300/-03 -0300/-03 -0300/-03 -0300/-03 -0300/-03 -0300/-03 -0300/-03 -0200/-02 -0300/-03 -0300/-03
+EST5EDT,J60/2:00:00,J300/-2:30:15: -0500/EST -0500/EST -0500/EST -0500/EST -0500/EST -0400/EDT -0500/EST -0500/EST -0400/EDT -0500/EST -0500/EST
+clock format 0 -timezone ~x -format %Z: 1 time zone ":~x" not found
+clock format 0 -timezone ~root/UTC -format %Z: 1 time zone ":~root/UTC" not found
+clock format 0 -timezone :~/UTC -format %Z: 1 time zone ":~/UTC" not found
+clock format 0 -timezone a/~x -format %Z: 1 time zone ":a/~x" not found
+clock add -70000000000 1 years -gmt 1: 0 -70031536000
+clock add -70000000000 -1 years -gmt 1: 0 -69968377600
+clock add -70000000000 13 months -gmt 1: 0 -70028857600
+clock add -70000000000 -25 months -gmt 1: 0 -69939433600
+clock add -62167219200 1 years -gmt 1: 0 -62198755200
+clock add -62167219200 -1 years -gmt 1: 0 -62135596800
+clock add -62167219200 13 months -gmt 1: 0 -62196076800
+clock add -62167219200 -25 months -gmt 1: 0 -62043667200
+clock add -62135596801 1 years -gmt 1: 0 -62104060801
+clock add -62135596801 -1 years -gmt 1: 0 -62167219201
+clock add -62135596801 13 months -gmt 1: 0 -62101382401
+clock add -62135596801 -25 months -gmt 1: 0 -62201433601
+clock add -99999999999 1 years -gmt 1: 0 -100031622399
+clock add -99999999999 -1 years -gmt 1: 0 -99968463999
+clock add -99999999999 13 months -gmt 1: 0 -100029116799
+clock add -99999999999 -25 months -gmt 1: 0 -99939606399
+clock add 0 2128265844 days -gmt 1: 0 183882168921600
+clock add 0 2128265845 days -gmt 1: 0 183882169008000
+clock add 0 -2133147020 days -gmt 1: 0 -184303902528000
+clock add 0 -2133147021 days -gmt 1: 0 -184303902614400
+==== 9.1 stdin ====
+EST5EDT,J59/2,J300: -0500/EST -0400/EDT -0400/EDT -0400/EDT -0400/EDT -0400/EDT -0500/EST -0400/EDT -0400/EDT -0400/EDT -0500/EST
+EST5EDT,J60,J300: -0500/EST -0500/EST -0500/EST -0500/EST -0500/EST -0400/EDT -0500/EST -0500/EST -0400/EDT -0400/EDT -0500/EST
+EST5EDT,59,300: -0500/EST -0400/EDT -0400/EDT -0400/EDT -0400/EDT -0400/EDT -0500/EST -0400/EDT -0400/EDT -0500/EST -0500/EST
+EST5EDT,60/0,J300: -0500/EST -0500/EST -0500/EST -0400/EDT -0400/EDT -0400/EDT -0500/EST -0500/EST -0400/EDT -0400/EDT -0500/EST
+FOO0BAR,M3.2.0/-1,M11.1.0: +0000/FOO +0000/FOO +0000/FOO +0000/FOO +0000/FOO +0100/BAR +0000/FOO +0000/FOO +0100/BAR +0100/BAR +0100/BAR
+FOO0BAR,J60/-0:30,J300/+100:30: +0000/FOO +0000/FOO +0000/FOO +0100/BAR +0100/BAR +0100/BAR +0000/FOO +0000/FOO +0100/BAR +0100/BAR +0100/BAR
+FOO0BAR,J60/167,J300/-167: +0000/FOO +0000/FOO +0000/FOO +0000/FOO +0000/FOO +0100/BAR +0000/FOO +0000/FOO +0000/FOO +0000/FOO +0000/FOO
+<-03>3<-02>,M3.5.0/-2,M10.5.0/-1: -0300/-03 -0300/-03 -0300/-03 -0300/-03 -0300/-03 -0300/-03 -0300/-03 -0300/-03 -0200/-02 -0300/-03 -0300/-03
+EST5EDT,J60/2:00:00,J300/-2:30:15: -0500/EST -0500/EST -0500/EST -0500/EST -0500/EST -0400/EDT -0500/EST -0500/EST -0400/EDT -0500/EST -0500/EST
+clock format 0 -timezone ~x -format %Z: 1 time zone ":~x" not found
+clock format 0 -timezone ~root/UTC -format %Z: 1 time zone ":~root/UTC" not found
+clock format 0 -timezone :~/UTC -format %Z: 1 time zone ":~/UTC" not found
+clock format 0 -timezone a/~x -format %Z: 1 time zone ":a/~x" not found
+clock add -70000000000 1 years -gmt 1: 0 -70031536000
+clock add -70000000000 -1 years -gmt 1: 0 -69968377600
+clock add -70000000000 13 months -gmt 1: 0 -70028857600
+clock add -70000000000 -25 months -gmt 1: 0 -69939433600
+clock add -62167219200 1 years -gmt 1: 0 -62198755200
+clock add -62167219200 -1 years -gmt 1: 0 -62135596800
+clock add -62167219200 13 months -gmt 1: 0 -62196076800
+clock add -62167219200 -25 months -gmt 1: 0 -62043667200
+clock add -62135596801 1 years -gmt 1: 0 -62104060801
+clock add -62135596801 -1 years -gmt 1: 0 -62167219201
+clock add -62135596801 13 months -gmt 1: 0 -62101382401
+clock add -62135596801 -25 months -gmt 1: 0 -62201433601
+clock add -99999999999 1 years -gmt 1: 0 -100031622399
+clock add -99999999999 -1 years -gmt 1: 0 -99968463999
+clock add -99999999999 13 months -gmt 1: 0 -100029116799
+clock add -99999999999 -25 months -gmt 1: 0 -99939606399
+clock add 0 2128265844 days -gmt 1: 0 183882168921600
+clock add 0 2128265845 days -gmt 1: 0 183882169008000
+clock add 0 -2133147020 days -gmt 1: 0 -184303902528000
+clock add 0 -2133147021 days -gmt 1: 0 -184303902614400

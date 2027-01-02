@@ -230,12 +230,7 @@ impl Zone {
         match posix::rows(spec, release) {
             Ok(rows) => return Ok(Self::new(Source::Table(rows.into()))),
             Err(posix::Refusal::JulianDay) => {
-                let reason = "missing value to go with key";
-                return Err(if release < TclVersion::V8_6 {
-                    CmdError::new(reason)
-                } else {
-                    bad_zone(spec, format!("time zone \"{spec}\" not found: {reason}"))
-                });
+                return Err(CmdError::new("missing value to go with key"));
             }
             Err(posix::Refusal::Syntax) => {}
         }
@@ -263,7 +258,7 @@ impl Zone {
         zones: &Zoneinfo<'_>,
         release: TclVersion,
     ) -> Result<Option<Self>, CmdError> {
-        if escapes(name) {
+        if escapes(name, release) {
             return if release < TclVersion::V8_6 {
                 Ok(None)
             } else {
@@ -458,9 +453,11 @@ fn is_hours(zone: &TimeZone, name: &str) -> bool {
 
 /// Whether a name could lead out of the directory of zone files: it is
 /// absolute, has a drive, or a part that begins with `..`.
-fn escapes(name: &str) -> bool {
+fn escapes(name: &str, release: TclVersion) -> bool {
     let letters = name.bytes().take_while(u8::is_ascii_alphabetic).count();
     name.starts_with(['/', '\\'])
+        // Tcl 9 has no `~` paths.
+        || (release == TclVersion::V8_6 && name.starts_with('~'))
         || (letters > 0 && name[letters..].starts_with(':'))
         || name.split(['/', '\\']).any(|part| part.starts_with(".."))
 }
@@ -761,7 +758,7 @@ mod tests {
             .into_parts()
     }
 
-    /// tclsh 8.5.19, 8.6.18 and 9.0.5: clock format 0 -timezone <spec>
+    /// tclsh 8.5.19, 8.6.19 and 9.0.5: clock format 0 -timezone <spec>
     #[test]
     fn refusals_read_as_each_release_writes_them() {
         use TclVersion::{V8_5, V8_6};
@@ -777,12 +774,17 @@ mod tests {
             )
         );
         assert_eq!(
-            refused("EST5EDT,J60,J300", V8_6),
-            (
-                "time zone \"EST5EDT,J60,J300\" not found: missing value to go with key".to_owned(),
-                Some("CLOCK badTimeZone EST5EDT,J60,J300".to_owned())
-            )
+            refused("EST5EDT,J60,J300", V8_5),
+            ("missing value to go with key".to_owned(), None)
         );
+        for (spec, release, end) in [
+            ("~x", V8_5, "not found"),
+            ("~x", V8_6, "not valid"),
+            (":~x", V9, "not found"),
+            ("a/~x", V8_6, "not found"),
+        ] {
+            assert!(refused(spec, release).0.ends_with(end), "{spec}");
+        }
         for spec in ["/etc/localtime", ":C:/x", "a/../b"] {
             assert!(refused(spec, V9).0.ends_with("not valid"), "{spec}");
         }

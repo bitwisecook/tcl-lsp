@@ -79,8 +79,7 @@ pub(super) fn scan(
         };
         let month = low_word(items.month);
         let day = low_word(items.day);
-        let julian = low_word(julian_day(year, month, day, CHANGEOVER));
-        (julian, month)
+        (julian_day(year, month, day, CHANGEOVER), month)
     } else {
         (base.julian_day, base.month)
     };
@@ -107,6 +106,7 @@ pub(super) fn scan(
     let calendar = Calendar {
         zone: named.as_ref().unwrap_or(zone),
         changeover: CHANGEOVER,
+        release,
     };
     // `FreeScan` calls `clock add`, which has another day.
     let steps = Calendar {
@@ -114,7 +114,7 @@ pub(super) fn scan(
         ..calendar
     };
 
-    let mut seconds = calendar.instant(julian, second_of_day)?;
+    let mut seconds = calendar.instant(calendar.kept(julian), second_of_day)?;
     if items.has_relative() {
         let [months, days] = relative;
         seconds = steps.add(seconds, months, Unit::Months)?;
@@ -182,7 +182,7 @@ mod tests {
         }
     }
 
-    /// tclsh 8.6.18, 8.5.19 and 8.4.20: `clock scan <input> -base 1000000000
+    /// tclsh 8.6.19, 8.5.19 and 8.4.20: `clock scan <input> -base 1000000000
     /// -gmt 1`, where `None` is an error.
     #[test]
     fn strings_read_as_each_release_reads_them() {
@@ -214,7 +214,7 @@ mod tests {
             ("+5", Some(999_999_700), None, None),
             (
                 "17 nst",
-                Some(1_000_065_600),
+                Some(1_000_067_400),
                 Some(1_000_067_400),
                 Some(1_000_067_400),
             ),
@@ -231,7 +231,7 @@ mod tests {
         }
     }
 
-    /// tclsh 8.6.18, which gives no error code.
+    /// tclsh 8.6.19, which gives no error code.
     #[test]
     fn refusals_name_the_characters_or_the_repeated_item() {
         for (input, reason) in [
@@ -253,7 +253,7 @@ mod tests {
         }
     }
 
-    /// tclsh 8.6.18 and 8.5.19, which keeps 32 bits of the seconds.
+    /// tclsh 8.6.19 and 8.5.19, which keeps 32 bits of the seconds.
     #[test]
     fn seconds_past_32_bits_are_an_option_of_clock_add_in_86() {
         let input = "99999 hours 99999 hours 99999 hours 99999 hours \

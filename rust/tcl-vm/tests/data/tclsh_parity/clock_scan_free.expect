@@ -448,9 +448,9 @@ clock scan {est dst} -base 1000000000 -gmt 1: 1000014400
 clock scan {edt dst} -base 1000000000 -gmt 1: error: unable to convert date-time string "edt dst": syntax error (characters 3-6)
 clock scan {17 s} -base 1000000000 -gmt 1: 1000076400
 clock scan {17 s 3} -base 1000000000 -gmt 1: error: unable to convert date-time string "17 s 3": more than one time of day in string
-clock scan {17 nst} -base 1000000000 -gmt 1: 1000065600
+clock scan {17 nst} -base 1000000000 -gmt 1: 1000067400
 clock scan {17 akst} -base 1000000000 -gmt 1: 1000087200
-clock scan {17 cadt} -base 1000000000 -gmt 1: 1000018800
+clock scan {17 cadt} -base 1000000000 -gmt 1: 1000017000
 clock scan {17 x} -base 1000000000 -gmt 1: 1000094400
 clock scan {17 e.s.t.} -base 1000000000 -gmt 1: 1000072800
 clock scan {(half (done) 10:00} -base 1000000000 -gmt 1: 1000000000
@@ -477,15 +477,15 @@ clock scan {next January} -base -12219292800 -gmt 1: -12211344000
 clock scan {00 last month} -base -12219292800 -gmt 1: -12221020800
 clock scan {yesterday 10/18} -base -12219292800 -gmt 1: -12218256000
 clock scan {3 353 years ago +5 weeks} -base 1000000000 -gmt 1: -10136534220
-clock scan {1 year} -base -70000000000 -gmt 1: -70031606400
+clock scan {1 year} -base -70000000000 -gmt 1: -69968448000
 clock scan {july 4} -base -70000000000 -gmt 1: -54262051200
 clock add 1706659200 1 month -gmt 1: 1709164800
 clock add 4190083911 -2313 years -gmt 1: -68801413689
 clock add 1000000000 -5000 months -gmt 1: -12148697600
 clock add -12219292800 -1 day -gmt 1: -12219379200
 clock add -12218256000 0 months -gmt 1: -12218256000
-clock add -70000000000 1 year -gmt 1: -70031536000
-clock add 0 4294967295 days -gmt 1: 371085174288000
+clock add -70000000000 1 year -gmt 1: -69968377600
+clock add 0 4294967295 days -gmt 1: error: integer value too large to represent
 clock add 0 4294967296 days -gmt 1: error: bad option "4294967296", must be -gmt, -locale or -timezone
 clock add 0 -4294967296 seconds -gmt 1: error: bad option "-4294967296", must be -gmt, -locale or -timezone
 ==== 8.6 stdin ====
@@ -552,9 +552,9 @@ clock scan {est dst} -base 1000000000 -gmt 1: 1000014400
 clock scan {edt dst} -base 1000000000 -gmt 1: error: unable to convert date-time string "edt dst": syntax error (characters 3-6)
 clock scan {17 s} -base 1000000000 -gmt 1: 1000076400
 clock scan {17 s 3} -base 1000000000 -gmt 1: error: unable to convert date-time string "17 s 3": more than one time of day in string
-clock scan {17 nst} -base 1000000000 -gmt 1: 1000065600
+clock scan {17 nst} -base 1000000000 -gmt 1: 1000067400
 clock scan {17 akst} -base 1000000000 -gmt 1: 1000087200
-clock scan {17 cadt} -base 1000000000 -gmt 1: 1000018800
+clock scan {17 cadt} -base 1000000000 -gmt 1: 1000017000
 clock scan {17 x} -base 1000000000 -gmt 1: 1000094400
 clock scan {17 e.s.t.} -base 1000000000 -gmt 1: 1000072800
 clock scan {(half (done) 10:00} -base 1000000000 -gmt 1: 1000000000
@@ -581,15 +581,15 @@ clock scan {next January} -base -12219292800 -gmt 1: -12211344000
 clock scan {00 last month} -base -12219292800 -gmt 1: -12221020800
 clock scan {yesterday 10/18} -base -12219292800 -gmt 1: -12218256000
 clock scan {3 353 years ago +5 weeks} -base 1000000000 -gmt 1: -10136534220
-clock scan {1 year} -base -70000000000 -gmt 1: -70031606400
+clock scan {1 year} -base -70000000000 -gmt 1: -69968448000
 clock scan {july 4} -base -70000000000 -gmt 1: -54262051200
 clock add 1706659200 1 month -gmt 1: 1709164800
 clock add 4190083911 -2313 years -gmt 1: -68801413689
 clock add 1000000000 -5000 months -gmt 1: -12148697600
 clock add -12219292800 -1 day -gmt 1: -12219379200
 clock add -12218256000 0 months -gmt 1: -12218256000
-clock add -70000000000 1 year -gmt 1: -70031536000
-clock add 0 4294967295 days -gmt 1: 371085174288000
+clock add -70000000000 1 year -gmt 1: -69968377600
+clock add 0 4294967295 days -gmt 1: error: integer value too large to represent
 clock add 0 4294967296 days -gmt 1: error: bad option "4294967296", must be -gmt, -locale or -timezone
 clock add 0 -4294967296 seconds -gmt 1: error: bad option "-4294967296", must be -gmt, -locale or -timezone
 ==== 9.0 file ====
