@@ -4597,6 +4597,7 @@ struct RecoveryWidenCtx<'a> {
     /// Where a resolved package's implementation files are read from — see
     /// [`crate::vfs`].
     store: &'a Arc<dyn vfs::SourceStore>,
+    uri: &'a str,
 }
 
 /// The inputs [`RecoveryNameCache`] keys its entries on — everything the
@@ -4610,6 +4611,7 @@ struct RecoveryWidenCtx<'a> {
 struct RecoveryNameKey {
     index_generation: u64,
     resolver_revision: u64,
+    uri: String,
     base: Vec<String>,
     requires: Vec<String>,
     dialect: String,
@@ -4646,6 +4648,7 @@ struct RecoveryNameCache {
 struct SharedRecoveryNames {
     index_generation: u64,
     resolver_revision: u64,
+    uri: String,
     base: Vec<String>,
     names: Arc<HashSet<String>>,
 }
@@ -4697,6 +4700,7 @@ async fn widen_recovery_extra_commands(
     let key = RecoveryNameKey {
         index_generation,
         resolver_revision,
+        uri: ctx.uri.to_owned(),
         base: base_key,
         requires,
         dialect: dialect.name.to_owned(),
@@ -4757,6 +4761,7 @@ async fn shared_recovery_names(
         if let Some(shared) = cached.shared.as_ref()
             && shared.index_generation == key.index_generation
             && shared.resolver_revision == key.resolver_revision
+            && shared.uri == key.uri
             && shared.base == key.base
         {
             return Arc::clone(&shared.names);
@@ -4765,10 +4770,10 @@ async fn shared_recovery_names(
     let mut names: HashSet<String> = key.base.iter().cloned().collect();
     {
         let index = ctx.workspace_index.read().await;
-        for p in index.live_procs() {
+        for p in index.live_procs().filter(|p| p.uri != ctx.uri) {
             tcl_compiler::analyser::utils::insert_qualified_and_tail(&mut names, &p.qualified_name);
         }
-        for c in index.live_classes() {
+        for c in index.live_classes().filter(|c| c.uri != ctx.uri) {
             tcl_compiler::analyser::utils::insert_qualified_and_tail(&mut names, &c.qualified_name);
         }
     }
@@ -4779,6 +4784,7 @@ async fn shared_recovery_names(
     ctx.cache.lock().await.shared = Some(SharedRecoveryNames {
         index_generation: key.index_generation,
         resolver_revision: key.resolver_revision,
+        uri: key.uri.clone(),
         base: key.base.clone(),
         names: Arc::clone(&names),
     });
@@ -6798,6 +6804,7 @@ async fn run_diagnostics_analyser_path(
         workspace_index: inputs.workspace_index,
         package_resolver: inputs.package_resolver,
         store: inputs.store,
+        uri: delivery.uri.as_str(),
     };
     let base = compute_base_analysis(
         delivery.client,
@@ -42298,6 +42305,7 @@ mod tests {
             workspace_index: &backend.workspace_index,
             package_resolver: &backend.package_resolver,
             store: &backend.store,
+            uri: "file:///doc.tcl",
         };
         let base: HashSet<String> = ["mycmd".to_owned()].into_iter().collect();
 

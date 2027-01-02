@@ -972,3 +972,17 @@ fn generic_fallback_does_not_span_the_whole_document() {
         );
     }
 }
+
+#[test]
+fn unclosed_brace_warnings_stay_stable_across_edits_3847() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    let src = "proc ::n::setup {} {\n    } n.sub] ; # {}\nproc ::n::start {cookie} {\n";
+    let opened = lsp.open_ready(&uri, src);
+    let initial: BTreeSet<_> = opened.iter().map(diag_identity).collect();
+    for version in 2..=3 {
+        lsp.replace_document(&uri, version, &format!("{src}; # {version}\n"));
+        let diags = lsp.await_diagnostics_version(&uri, Some(version), Duration::from_secs(30));
+        assert_eq!(initial, diags.iter().map(diag_identity).collect());
+    }
+}
