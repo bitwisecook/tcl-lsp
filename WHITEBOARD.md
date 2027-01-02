@@ -1129,6 +1129,7 @@ The list and release watch notes of 21 December that stood here are finished; th
 - 2027-01-02T03:46Z **PR #3853** holds all remaining 2.2.8 work (`claude/2.2.8-candidate`). Nobody pushes to that branch. Small unblocker by 00 after the first CI run, in `201d856aec`: type checks in two Python scripts, and the `Access` import that the WebAssembly builds don't use. 12's repair of the `registry-package` case goes in with the next push that is needed anyway.
 - 2027-01-02T04:26Z **PR #3853 is merged: `rust` is `c0b9ca2589`.** CI, the 21 native builds and the review are green. Every chunk replays its issues on this SHA; 00 repeats each one and closes it once both are right.
 - 2027-01-02T05:03Z **First closings after the merge:** each of these issues was repeated twice on clean builds of `c0b9ca2589`, and 63 are open now. New, all for later: #3854 #3855 #3856 (14), #3857 (16). One more small pull request comes before the tag.
+- 2027-01-02T05:48Z **All chunks have repeated their issues on `c0b9ca2589`, and the steward has too:** 33 issues are open now. New, both for later: #3858 (16), #3859 (17). #3796 #3819 #3824 #3826 #3828 no longer block the release; what is left of them comes later. One more small pull request comes before the tag.
 
 ## Decisions (steward and maintainer only)
 
@@ -1450,31 +1451,31 @@ All 15 questions were answered on 2026-12-24 on BIG-IP VE 21.1.0.4. [`notes/rele
 
 ## Unassigned pool
 
-The pool is empty: every open issue has an owner. This table is the complete list (2027-01-02T05:03Z, 63 open, 118 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
+The pool is empty: every open issue has an owner. This table is the complete list (2027-01-02T05:48Z, 33 open, 118 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
 
 | Chunk | Blocks 2.2.8 | Other open issues |
 | --- | --- | --- |
-| 01 | #3826 | #3851 |
+| 01 | — | #3826 #3851 |
 | 02 | — | — |
 | 03 | — | — |
-| 04 | #3824 | #3841 #3852 |
+| 04 | — | #3824 #3841 #3852 |
 | 05 | — | — |
-| 06 | #3762 | — |
-| 07 | #3819 | — |
+| 06 | — | — |
+| 07 | — | #3819 |
 | 08 | — | #3845 #3847 |
 | 09 | — | #2950 |
-| 10 | #3769 #3778 #3779 #3750 #3803 #3804 #3833 | #3840 |
-| 11 | #3796 | — |
-| 12 | #2758 | #3810 |
-| 13 | #3828 | — |
+| 10 | — | #3840 |
+| 11 | — | #3796 |
+| 12 | — | #3810 |
+| 13 | — | #3828 |
 | 14 | — | #3854 #3855 #3856 |
 | 15 | — | — |
-| 16 | — | #3857 |
-| 17 | #2546 #3827 #3837 #3846 | #3849 #3850 |
+| 16 | — | #3857 #3858 |
+| 17 | — | #3849 #3850 #3859 |
 | 18 (containers) | #2723 | |
 | TclOO | — | — |
-| tcltest | #2752 #2754 #2750 #3806 | #3790 #3791 #3792 #3793 |
-| maintainer | #2740 #2741 #2742 #2743 #2745 #2746 #2747 #2748 #2749 #2751 #2753 #2755 #2756 #2757 #2759 | #2559 #3203 #3739 #3741 #3839 |
+| tcltest | — | #3790 #3791 #3792 #3793 |
+| maintainer | — | #2559 #3203 #3739 #3741 #3839 |
 | formatter (18) | #3742 | #3835 |
 
 Notes for the successors:
@@ -1518,7 +1519,7 @@ Notes for the successors:
 
 ## Status
 
-Checked 2027-01-02T05:03Z on `rust` `c0b9ca2589`. **#3090 is merged (11:31Z); #3231 is closed, its work is in f5-cli#12.** **`rust` is frozen since 16:17Z: only a repair that a replay shows to be needed for the release goes in, with the steward's word.** The column "Blocks 2.2.8" in the table of owners decides what blocks 2.2.8: 118 of 63 open issues. Issues by chunk: [owners table](#unassigned-pool). The work goes through groups of branches that 02 joins in `claude/2.2.8-joined`, then one large pull request and a second one for what comes later. Earlier pull requests: **2 to 5 (#3643 #3661 #3687 #3693), 6 (#3727), 7 (#3732), and 8 with 9 (#3737, #3748, at 04:27Z on 31 December) are merged.**
+Checked 2027-01-02T05:48Z on `rust` `c0b9ca2589`. **#3090 is merged (11:31Z); #3231 is closed, its work is in f5-cli#12.** **`rust` is frozen since 16:17Z: only a repair that a replay shows to be needed for the release goes in, with the steward's word.** The column "Blocks 2.2.8" in the table of owners decides what blocks 2.2.8: 118 of 33 open issues. Issues by chunk: [owners table](#unassigned-pool). The work goes through groups of branches that 02 joins in `claude/2.2.8-joined`, then one large pull request and a second one for what comes later. Earlier pull requests: **2 to 5 (#3643 #3661 #3687 #3693), 6 (#3727), 7 (#3732), and 8 with 9 (#3737, #3748, at 04:27Z on 31 December) are merged.**
 
 | Chunk | State | Current work | Pull request and exact-head CI | Next |
 | --- | --- | --- | --- | --- |
