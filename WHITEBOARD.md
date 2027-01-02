@@ -1519,15 +1519,16 @@ Notes for the successors:
 
 ## Status
 
-Checked 2027-01-02T06:25Z on `rust` `c0b9ca2589`. 33 issues are open, and two of them count for 2.2.8: #2723 (finished after the tag) and #3742 (done, stays open for the maintainer). Issues by chunk: [owners table](#unassigned-pool). **`rust` is frozen: only the last small pull request goes in before the tag.** It holds the release-note sentences and one test (02) and the repair for Tk's checkbuttons, radiobuttons and scales (04, 24f1602254). All earlier pull requests for 2.2.8 are merged, the last one is #3853.
+Checked 2027-01-02T08:15Z on `rust` `5c9eb7dce4`. 34 issues are open, and two of them count for 2.2.8: #2723 (finished after the tag) and #3742 (done, stays open for the maintainer). Issues by chunk: [owners table](#unassigned-pool). **The candidate is `rust` 5c9eb7dce4 (#3860 is merged), and it is through its checks: nothing goes into `rust` until the maintainer has tagged it.** The record is `notes/release-2.2.8/rc-verification/final-5c9eb7dce4/README.md` on the audit branch.
 
 | Chunk | State | Current work | Pull request and exact-head CI | Next |
 | --- | --- | --- | --- | --- |
-| 00 | active | Every closed issue repeated on `c0b9ca2589`; 24f1602254 read, run and accepted | opens the last small one | Merge it, build, external reports, release candidate |
-| 02 | active | Joins 24f1602254 into `claude/2.2.8-last` and runs the full suites | — | Push the joined head |
-| 04 | waiting | 24f1602254 is done, all its checks pass | — | — |
-| 01, 03, 05 to 17, tcltest, TclOO | done for 2.2.8 | Each has repeated its issues on `c0b9ca2589` | — | Later issues: see the owners table |
+| 00 | active | Candidate built, external reports replayed (923 checks, no new fault), editor sets run | none open | After the tag: check the release files, clean up, restart the other repository's runs |
+| 01 to 16, tcltest, TclOO | done for 2.2.8 | Each has repeated its issues on `c0b9ca2589` | — | Later issues: see the owners table |
+| 17 | done for 2.2.8 | Files one issue for later: "find references" can leave out a file right after a dialect change | — | — |
 | 18 (containers, formatter) | waiting | Images are published after the tag, in a job that the maintainer approves | — | #2723 after the tag |
+
+#3861 and #3862 come from outside the project and are the maintainer's: leave them alone.
 
 ## Chunks
 
