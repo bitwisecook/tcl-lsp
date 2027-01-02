@@ -33,9 +33,10 @@ Tcl, also on Windows.
 - **Formatting options in a comment**: `# tcl-lsp: format indentSize=2` at the
   top sets any option for the file, and `# tcl-lsp: format-begin
   booleanForm=preserve` to `# tcl-lsp: format-end` for a block. W162 reports an
-  option or value that doesn't exist. `tcl format --option NAME=VALUE` sets any
-  of them too, and `.tcl-lsp.ini` now takes them all; eleven, such as
-  `expand_abbreviations` and `docstring_style`, had no effect there. (#3742)
+  option or value that doesn't exist. In the editors, `.tcl-lsp.ini` now takes
+  them all; eleven, such as `expand_abbreviations` and `docstring_style`, had no
+  effect there. `tcl format` doesn't read that file: use a comment or
+  `--option NAME=VALUE`, such as `--option alignment=align`. (#3742)
 - **W234** reports `!`, `not`, `-`, `+` or `~` before a string that can't be a
   number, such as `! [HTTP::uri] contains "/admin"`, which raises an error at run
   time, and shows where the parentheses belong. (#3010, #3830)
