@@ -30,7 +30,7 @@ use tcl_registry::definer::{
 };
 use tcl_registry::hooks::InlineCodegenHookId;
 use tcl_registry::types::TclType;
-use tcl_registry::{ArgRole, Traits};
+use tcl_registry::{ArgRole, MethodDispatchKind, Traits};
 
 use super::flow::LazyFlow;
 use super::new_name::lists_members;
@@ -65,6 +65,8 @@ pub(super) const RUN: &str = "the old name stands in a text that the program run
 pub(super) const NAMES: &str = "the old name stands here as a name that the program looks up";
 const CALLS: &str = "nothing proves that this call reaches another method";
 const DEFINES: &str = "this statement names the method too, and the rename does not change it";
+const PASSES: &str = "this method passes its call on to the renamed one, and the rename does not \
+                      change its name";
 const OTHER_SIDE: &str = "the class and its instances each have a method of this name, and this \
                           statement names the other one";
 pub(super) const VARIABLE: &str =
@@ -909,7 +911,6 @@ impl<'p> Scan<'p, '_> {
             return self.method_in_definition(family, definition, place);
         }
         if let Some(maker) = self.unread_maker(place.statement)
-            && place.index > 1
             && self.is_element(place)
             && self.unread_class_may_have(family, &maker, place)
         {
@@ -1016,7 +1017,8 @@ impl<'p> Scan<'p, '_> {
     fn call_may_reach(&self, family: &Family, class_q: &str, bucket: MethodBucket) -> bool {
         if bucket == MethodBucket::Class
             && family.bucket == MethodBucket::Instance
-            && self.class_object_has_one_of(class_q, &family.classes)
+            && (self.class_object_has_one_of(class_q, &family.classes)
+                || self.class_object_inherits_it(class_q, &family.classes))
         {
             return true;
         }
@@ -1166,10 +1168,8 @@ impl<'p> Scan<'p, '_> {
     fn unread_maker(&self, statement: &Statement) -> Option<String> {
         let document = self.file.document;
         let head = statement.command.name();
-        if !document
-            .registry
-            .is_manufacturer_method(Self::word(statement, 1))
-        {
+        let maker_word = Self::word(statement, 1);
+        if !document.registry.is_manufacturer_method(maker_word) {
             return None;
         }
         let maker = self
@@ -1181,7 +1181,19 @@ impl<'p> Scan<'p, '_> {
             let class = file.document.analysis.all_classes.get(&maker);
             class.is_some_and(|class| class.factory.is_some())
         });
-        (!is_read && self.grammar_of_made_classes(&maker).is_some()).then_some(maker)
+        // The analysis reads no class without a name: `M new {…}`.
+        let has_a_name = || {
+            let grammar = self.grammar_of_made_classes(&maker)?;
+            Some(
+                grammar
+                    .manufacturer(maker_word)?
+                    .names_instance_at
+                    .is_some(),
+            )
+        };
+        has_a_name()
+            .is_some_and(|has_a_name| !is_read || !has_a_name)
+            .then_some(maker)
     }
 
     /// The grammar of the bodies of the classes that `maker` makes.
@@ -1202,6 +1214,13 @@ impl<'p> Scan<'p, '_> {
         let Some(grammar) = self.grammar_of_made_classes(maker) else {
             return false;
         };
+        let maker_word = Self::word(place.statement, 1);
+        let name_at = grammar
+            .manufacturer(maker_word)
+            .and_then(|method| method.names_instance_at);
+        if name_at.is_some_and(|at| usize::from(at) + 1 == place.index) {
+            return false;
+        }
         let document = self.file.document;
         let Some(body) = place.statement.command.argv.get(place.index) else {
             return false;
@@ -1262,6 +1281,64 @@ impl<'p> Scan<'p, '_> {
                         .unread_maker(statement)
                         .is_some_and(|maker| self.program.is_related(&maker, classes))
             })
+        })
+    }
+
+    /// Whether the definition at `place` gives a class its own method over the
+    /// one from the class that makes it, and calls that one with `next`.
+    fn passes_its_call_to(
+        &self,
+        family: &Family,
+        definition: &Definition,
+        place: &Place<'_>,
+    ) -> bool {
+        let document = self.file.document;
+        let passes_on = |word: &String| {
+            document.registry.method_dispatch_keyword(word) == Some(MethodDispatchKind::NextChain)
+        };
+        let is_over_it = || {
+            definition.class_q.as_ref().is_some_and(|class| {
+                self.is_made_by_a_known_one_of(class, &family.classes)
+                    || self.is_made_unread(class, &family.classes)
+            })
+        };
+        let Some(body) = place.statement.command.argv.last() else {
+            return false;
+        };
+        family.bucket == MethodBucket::Instance
+            && definition.side == MethodBucket::Class
+            && self.file.statements.iter().any(|statement| {
+                statement.definition.is_none()
+                    && contains(body.span, statement.command.span.start())
+                    && statement.command.texts.iter().any(passes_on)
+            })
+            && is_over_it()
+    }
+
+    /// Whether the class itself has an instance method of `classes` from the
+    /// class that makes it, and nothing of its own over it.
+    fn class_object_inherits_it(&self, class_q: &str, classes: &[String]) -> bool {
+        let name = &self.program.target.name;
+        let line = self.program.hierarchy.mro_or_self(class_q);
+        let has_its_own = line.iter().any(|provider| {
+            self.program
+                .class(provider)
+                .and_then(|class| class.class_methods.get(name))
+                .is_some_and(|method| provider == class_q || !method.is_self_method)
+        });
+        !has_its_own
+            && (self.is_made_by_a_known_one_of(class_q, classes)
+                || self.is_made_unread(class_q, classes))
+    }
+
+    fn is_made_by_a_known_one_of(&self, class_q: &str, classes: &[String]) -> bool {
+        self.program.files.iter().any(|file| {
+            let class = file.document.analysis.all_classes.get(class_q);
+            class
+                .and_then(|class| {
+                    resolve_written_class_name(&class.metaclass, &self.program.hierarchy.classes)
+                })
+                .is_some_and(|maker| self.program.is_related(&maker, classes))
         })
     }
 
@@ -1339,8 +1416,12 @@ impl<'p> Scan<'p, '_> {
         };
         match member.effect {
             MemberEffect::Callable { name_slot, .. } => {
-                if name_slot.map(usize::from) == Some(slot) && definition.side == family.bucket {
+                if name_slot.map(usize::from) != Some(slot) {
+                    Verdict::Harmless
+                } else if definition.side == family.bucket {
                     used(DEFINES)
+                } else if self.passes_its_call_to(family, definition, place) {
+                    Verdict::Used(PASSES)
                 } else {
                     Verdict::Harmless
                 }

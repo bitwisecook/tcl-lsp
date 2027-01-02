@@ -1506,3 +1506,36 @@ fn a_class_made_through_a_class_of_another_file_is_refused() {
     assert_eq!(verdict("create M", its_own), None);
     assert_eq!(verdict("create B", its_own), None);
 }
+
+/// A class that `M` makes runs the instance methods of `M` in its own code
+/// too, and `new` makes a class as well (#3865).
+#[test]
+fn a_use_in_the_code_of_a_made_class_is_refused() {
+    let meta = "oo::class create M {superclass oo::class; method |old {} {puts m}}\n\
+                oo::class create B {method ~old {} {puts b}}\n";
+    for made in [
+        "M create C {self method other {} {my old}}\n",
+        "M create C {self {method other {} {my old}}}\n",
+        "M create C {}\noo::define C self method other {} {my old}\n",
+        "M create C {self method old {} {next}}\n",
+        "M create C {self method old {} {puts [next]}}\n",
+        "M create C {}\noo::objdefine C method old {} {next}\n",
+        "oo::class create N {superclass M}\nN create C {self method old {} {next}}\n",
+        "M new {self unexport old}\n",
+        "set c [M new {self method other {} {my old}}]\n",
+    ] {
+        refused(&format!("{meta}{made}"), "fresh", "");
+    }
+    for made in [
+        "M create C {}\noo::objdefine C method other {} {my old}\n",
+        "M create C {self method other {} {my ~old}; self method ~old {} {puts c}}\n",
+        "M create C {method other {} {my ~old}; method ~old {} {puts c}}\n",
+        "M create C {superclass B; method other {} {my ~old}}\n",
+        "M create C {superclass B; method ~old {} {next}}\n",
+        "M create C {self method ~old {} {puts c}}\n",
+        "M new {method ~old {} {puts c}}\n",
+        "oo::class create C {self method ~old {} {puts c}; self method other {} {my ~old}}\n",
+    ] {
+        changes(&format!("{meta}{made}"), "old", "fresh");
+    }
+}
