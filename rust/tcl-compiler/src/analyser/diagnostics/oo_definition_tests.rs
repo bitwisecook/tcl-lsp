@@ -264,3 +264,101 @@ fn a_definition_through_an_alias_gives_the_reports_of_the_definer() {
     assert!(codes("def C {method f {} {}}\n[C new] nope\n").contains(&"W308".to_owned()));
     assert!(codes("def C {method f {} {puts $nope}}\n").contains(&"W210".to_owned()));
 }
+
+/// #3866: tclsh 8.6 and 9.0 run each of these.
+#[test]
+fn a_class_created_under_a_computed_name_is_known() {
+    const K: &str = "set k [string toupper c]\n";
+    for (create, used) in [
+        ("oo::class create $k {method a {} {}}\n", "C"),
+        ("oo::class create ::$k {method a {} {}}\n", "C"),
+        ("oo::class create $k\nset k d\n", "C"),
+        ("set j $k\noo::class create Cls$j {}\n", "ClsC"),
+        ("oo::class create [string toupper c] {}\n", "C"),
+        (
+            "proc mk n {oo::class create $n {}}\nmk [string toupper c]\n",
+            "C",
+        ),
+        ("foreach n [list $k] {oo::class create $n {}}\n", "C"),
+        ("foreach {m n} [list A $k] {oo::class create $n {}}\n", "C"),
+        ("catch {oo::class create $k {}}\n", "C"),
+    ] {
+        let source = format!("{K}{create}oo::define {used} {{method m {{}} {{}}}}\n{used} new\n");
+        assert_w123(&source, &[]);
+    }
+    // Nothing but the known value of the name says that `C` exists.
+    assert_w123(&format!("{K}oo::class create $k {{}}\nC new\n"), &[]);
+    assert_w123(
+        &format!("{K}oo::class create $k {{}}\noo::class create D {{superclass C}}\n"),
+        &[],
+    );
+}
+
+/// #3866: tclsh refuses each reported name.
+#[test]
+fn a_computed_class_name_hides_no_other_unknown_name() {
+    const K: &str = "set k [string toupper c]\n";
+    const ANY: &str = "set k [gets stdin]\n";
+    for (source, expected) in [
+        (
+            format!("{K}oo::class create $k {{}}\noo::define Nope {{method m {{}} {{}}}}\n"),
+            (3, 12, "Nope"),
+        ),
+        (
+            format!("{K}oo::class create $k {{}}\nNope new\n"),
+            (3, 1, "Nope"),
+        ),
+        (
+            format!("{K}oo::define C {{method m {{}} {{}}}}\noo::class create $k {{}}\n"),
+            (2, 12, "C"),
+        ),
+        (
+            format!("{ANY}oo::class create $k {{}}\nNope new\n"),
+            (3, 1, "Nope"),
+        ),
+        (
+            format!("{ANY}oo::class create Cls$k {{}}\noo::define Nope {{method m {{}} {{}}}}\n"),
+            (3, 12, "Nope"),
+        ),
+        (
+            format!(
+                "{ANY}oo::class create $k {{}}\noo::class create Widget {{}}\noo::define Widgt {{method m {{}} {{}}}}\n"
+            ),
+            (4, 12, "Widgt"),
+        ),
+        (
+            format!(
+                "{K}foreach n [list $k] {{oo::class create $n {{}}}}\noo::define Nope {{method m {{}} {{}}}}\n"
+            ),
+            (3, 12, "Nope"),
+        ),
+        (
+            format!(
+                "{K}catch {{oo::class create $k {{}}}}\noo::define Nope {{method m {{}} {{}}}}\n"
+            ),
+            (3, 12, "Nope"),
+        ),
+        (
+            format!(
+                "{K}proc mk n {{oo::class create $n {{}}}}\nmk $k\noo::define Nope {{method m {{}} {{}}}}\n"
+            ),
+            (4, 12, "Nope"),
+        ),
+        (
+            format!(
+                "{K}oo::class create $k {{}}\nC destroy\noo::define C {{method m {{}} {{}}}}\n"
+            ),
+            (4, 12, "C"),
+        ),
+        (
+            "foreach k {A B} {oo::class create $k {}}\noo::define C {method m {} {}}\n".to_owned(),
+            (2, 12, "C"),
+        ),
+        (
+            "proc mk n {oo::class create $n {}}\nmk A\noo::define C {method m {} {}}\n".to_owned(),
+            (3, 12, "C"),
+        ),
+    ] {
+        assert_w123(&source, &[expected]);
+    }
+}

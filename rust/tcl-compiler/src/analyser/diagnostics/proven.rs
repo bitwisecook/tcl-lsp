@@ -40,6 +40,8 @@
 //! terminator it lowers to. An index whose `$var` value the interval checks
 //! bound is theirs: the re-run leaves a site they reported to them.
 
+mod computed_classes;
+
 use rustc_hash::FxHashMap;
 use tcl_core_types::DiagCode;
 use tcl_lexer::{Span, Token, TokenType};
@@ -151,6 +153,12 @@ enum WordAddress {
 /// the `return` commands their blocks end with, by its absolute span.
 struct WordIndex<'u> {
     words: FxHashMap<(u32, u32), (&'u FunctionUnit, WordAddress)>,
+    /// The words of the commands that lower to a barrier, which the literal
+    /// checks leave alone.
+    barriers: FxHashMap<(u32, u32), (&'u FunctionUnit, StatementId)>,
+    /// The calls that may run a script of their own in the same frame, such
+    /// as `catch`, by their absolute span.
+    around: Vec<(Span, &'u FunctionUnit, StatementId)>,
     /// Each host's command substitutions where they sit
     /// ([`HostSubstitutions`]), with the host's absolute span.
     hosts: Vec<(HostSubstitutions, Option<Span>)>,
@@ -172,6 +180,8 @@ impl<'u> WordIndex<'u> {
     ) -> Self {
         let mut index = Self {
             words: FxHashMap::default(),
+            barriers: FxHashMap::default(),
+            around: Vec::new(),
             hosts: Vec::new(),
             returns: Vec::new(),
             profile: surface.commands().profile(),
@@ -201,6 +211,18 @@ impl<'u> WordIndex<'u> {
                     {
                         for (word, &span) in tokens.argv.iter().enumerate().skip(1) {
                             index.insert(fu, span, WordAddress::Statement(id, word));
+                        }
+                        index.around.extend(span.map(|span| (span, fu, id)));
+                    }
+                    if let crate::ir::Statement::Barrier {
+                        tokens: Some(tokens),
+                        ..
+                    } = statement
+                        && tokens.synthetic.is_none()
+                    {
+                        for &span in tokens.argv.iter().skip(1) {
+                            let span = fu.abs_span(span);
+                            (index.barriers).insert((span.start(), span.end()), (fu, id));
                         }
                     }
                     index.add_host(fu, SubstitutionHost::Statement(id), span, (config, surface));
@@ -570,6 +592,8 @@ impl Analyser {
                 }
             }
         }
+        let classes = self.computed_classes(&sites, &proven, &index, config);
+        self.settle_w123_computed_classes(&classes, &index, config);
         let proven: Vec<(&ProvenSite, ProvenWords<'_>)> = (sites.iter().zip(proven))
             .filter_map(|(site, words)| words.map(|words| (site, words)))
             .collect();

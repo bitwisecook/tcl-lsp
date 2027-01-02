@@ -154,8 +154,19 @@ impl Analyser {
     /// Whether the word at `target` is a variable that may name `class`: a
     /// parameter only where a call may give that.
     fn may_hold_the_class(&self, target: u32, class: &str) -> bool {
+        self.may_be_given_the_class(target, class, |_, _| true)
+    }
+
+    /// [`Self::may_hold_the_class`], where `may_be` says whether a computed
+    /// argument, by its text and place, may name the class.
+    pub(in crate::analyser::diagnostics) fn may_be_given_the_class(
+        &self,
+        target: u32,
+        class: &str,
+        may_be: impl Fn(&str, tcl_lexer::Span) -> bool,
+    ) -> bool {
         let Some(variable) = (self.source.get(target as usize..))
-            .and_then(|text| text.strip_prefix('$'))
+            .and_then(|text| text.trim_start_matches(':').strip_prefix('$'))
             .map(|text| text.trim_start_matches('{'))
         else {
             return false;
@@ -189,7 +200,10 @@ impl Analyser {
             is_it(command.name())
                 && (command.expand_word.is_some()
                     || (command.args().get(position)).is_some_and(|word| {
-                        is_dynamic_word(word) && !self.is_an_object(word)
+                        is_dynamic_word(word)
+                            && !self.is_an_object(word)
+                            && (command.argv.get(position + 1))
+                                .is_none_or(|token| may_be(word, token.span))
                             || crate::naming::key_tail(word) == tail
                     }))
         })

@@ -86,20 +86,36 @@ impl Analyser {
             return;
         }
         let family = ClassFamily::new(&self.result);
-        for teardown in teardowns {
+        for teardown in &teardowns {
             if self
                 .result
                 .offset_is_inside_any_definition_body(teardown.offset)
             {
                 continue;
             }
-            for name in self.torn_down_commands(&teardown, &family) {
+            for name in self.torn_down_commands(teardown, &family) {
                 self.result
                     .destroyed_commands
                     .insert(name.clone(), teardown.offset);
                 self.record_command_deletion(name, teardown.offset);
             }
         }
+        self.object_teardowns = teardowns;
+    }
+
+    /// Whether the load level destroys the object command `name`, which the
+    /// walk knows nothing of, between two offsets.
+    pub(super) fn is_torn_down_between(&self, name: &str, from: u32, to: u32) -> bool {
+        self.object_teardowns.iter().any(|teardown| {
+            from < teardown.offset
+                && teardown.offset < to
+                && !self
+                    .result
+                    .offset_is_inside_any_definition_body(teardown.offset)
+                && [teardown.namespace.as_str(), "::"]
+                    .iter()
+                    .any(|namespace| crate::naming::qualify(namespace, &teardown.command) == name)
+        })
     }
 
     /// Whether this document gives the object or class named `name` its own

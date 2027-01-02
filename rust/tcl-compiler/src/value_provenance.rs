@@ -96,6 +96,27 @@ fn def_index(fu: &FunctionUnit) -> HashMap<(Symbol, Version), DefSite<'_>> {
     index
 }
 
+/// The statements that may have given `sym` the value of `version`, through
+/// every join; `None` when it may come from outside the unit.
+pub(crate) fn defining_statements(
+    fu: &FunctionUnit,
+    sym: Symbol,
+    version: Version,
+) -> Option<Vec<&crate::ssa::SsaStatement>> {
+    let index = def_index(fu);
+    let (mut seen, mut work, mut found) = (HashSet::new(), vec![version], Vec::new());
+    while let Some(version) = work.pop() {
+        if !seen.insert(version) {
+            continue;
+        }
+        match index.get(&(sym, version))? {
+            DefSite::Phi(phi) => work.extend(phi.incoming.values()),
+            DefSite::Stmt(stmt) => found.push(*stmt),
+        }
+    }
+    Some(found)
+}
+
 /// The SSA use-version of `sym` at the narrowest statement covering
 /// `offset` (absolute) that actually reads it, or `None` when no
 /// covering statement uses the symbol.

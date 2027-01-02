@@ -277,6 +277,18 @@ fn split_interpolation_segments(
     Some(segments)
 }
 
+/// The literal texts that `word` starts and ends with, whatever its variables
+/// hold.
+pub(crate) fn literal_ends(word: &str, config: tcl_lexer::LexerConfig) -> (&str, &str) {
+    let segments = split_interpolation_segments(word, config).unwrap_or_default();
+    let literal = |segment: Option<&Segment<'_>>| match segment {
+        Some(&Segment::Literal(text)) => text.len(),
+        _ => 0,
+    };
+    let (start, end) = (literal(segments.first()), literal(segments.last()));
+    (&word[..start], &word[word.len() - end..])
+}
+
 /// Resolve a Tcl word with `$var` interpolations to the set of
 /// possible literal strings, given a per-variable resolved-value
 /// map.
