@@ -54,8 +54,8 @@ use super::publication::{
 use super::route::{EvalRoute, NativeEvalId};
 
 /// The command-specific revisions are combined with the engine revision.
-const REGSUB_ROUTE_REVISION: u64 = 3;
-const REGEXP_ROUTE_REVISION: u64 = 4;
+const REGSUB_ROUTE_REVISION: u64 = 4;
+const REGEXP_ROUTE_REVISION: u64 = 5;
 
 /// The axes the two routes read: the ARE feature set and its limits, the
 /// character indices `-indices` and `-start` count in, the source decoding
@@ -163,6 +163,9 @@ pub(super) fn metered<R>(
                 cancel: None,
                 spent: Some(&spent),
             },
+            resume_differs: target
+                .release
+                .is_none_or(|release| !release.patch_releases_resume_alike()),
         };
         run(ops, &mut analysis)
     };
@@ -175,8 +178,9 @@ pub(super) fn metered<R>(
 /// fault when one was recorded; an error the command raises — a malformed
 /// pattern among them — is never a value, and before the completion slice
 /// it is a decline; an exhausted, too-deep or approximate search is
-/// `Approximate`; a form the core does not implement is `Unsupported`; a
-/// stopped one is the cancelled request's.
+/// `Approximate`; a form the core does not implement is `Unsupported`; an
+/// answer the target's releases differ on is `ReleaseAmbiguous`; a stopped
+/// one is the cancelled request's.
 pub(super) fn failure_reason(ops: &ConstOps<'_>, failure: &RegexFailure) -> DeclineReason {
     if let Some(fault) = ops.fault() {
         return fault;
@@ -192,6 +196,9 @@ pub(super) fn failure_reason(ops: &ConstOps<'_>, failure: &RegexFailure) -> Decl
         ) => DeclineReason::Approximate,
         RegexFailure::Declined(PrecisionDecline::FormUnsupported { .. }) => {
             DeclineReason::Unsupported
+        }
+        RegexFailure::Declined(PrecisionDecline::ResumeDiffers) => {
+            DeclineReason::ReleaseAmbiguous(Axis::RegexpFeatures)
         }
         RegexFailure::Declined(PrecisionDecline::Cancelled) => {
             DeclineReason::Budget(BudgetLimit::Cancelled)
@@ -224,6 +231,7 @@ fn open<'b>(
         return Err(EvalAnswer::Declined(reason));
     }
     check_hex_escapes(ops.target().release, texts.iter().map(String::as_bytes))
+        .and_then(|()| check_characters(ops.target().release, texts.iter().map(String::as_str)))
         .map_err(EvalAnswer::Declined)?;
     Ok((ops, texts, targets))
 }
@@ -244,6 +252,23 @@ pub(super) fn check_hex_escapes<'w>(
         return Err(DeclineReason::Unsupported);
     }
     Ok(())
+}
+
+/// Declines a word with a character that the patch releases of the target
+/// class or convert differently: with no release named, 8.6's may be meant.
+pub(super) fn check_characters<'w>(
+    release: Option<TclVersion>,
+    words: impl Iterator<Item = &'w str>,
+) -> Result<(), DeclineReason> {
+    let release = release.unwrap_or(TclVersion::V8_6);
+    if words
+        .flat_map(str::chars)
+        .all(|c| release.patch_releases_agree_on(c))
+    {
+        Ok(())
+    } else {
+        Err(DeclineReason::ReleaseAmbiguous(Axis::StringClasses))
+    }
 }
 
 /// The release the regex core runs under: the target's own, or 9.0's where

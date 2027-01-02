@@ -1559,6 +1559,30 @@ pub fn has_dispatched_hook() -> bool {
     HOOK_DISPATCHED.load(Ordering::Acquire)
 }
 
+/// The host's answer, or silence for a value that rests on the release the
+/// host's engine runs as: a rewrite may use the value under any patch release
+/// of the call's version, and under any version where the call names none.
+fn invoke_for_every_patch(
+    host: &dyn PackHookHost,
+    slot: HookSlot,
+    call: &HookCall<'_>,
+) -> HookAnswer {
+    let (answer, differed) =
+        tcl_cmd_core::regex::watching_resumes(call.version, || host.invoke(slot, call));
+    let is_value = matches!(answer, HookAnswer::Fold(_) | HookAnswer::Evaluation(_));
+    let agreed = || {
+        let version = call.version.unwrap_or(TclVersion::V8_6);
+        call.words
+            .iter()
+            .flat_map(|word| word.value.chars())
+            .all(|c| version.patch_releases_agree_on(c))
+    };
+    if is_value && (differed || !agreed()) {
+        return HookAnswer::Abstain;
+    }
+    answer
+}
+
 /// Invoke a pack hook: the cache first when the slot's declared inputs allow
 /// it, then this thread's host, then the family's silence.
 #[must_use]
@@ -1591,7 +1615,7 @@ pub fn dispatch(slot: HookSlot, call: &HookCall<'_>) -> HookAnswer {
     let Some(host) = ensure_host() else {
         return HookAnswer::Abstain;
     };
-    let answer = host.invoke(slot, call);
+    let answer = invoke_for_every_patch(host.as_ref(), slot, call);
     if let Some(key) = key {
         SHAPE_CACHE.with(|cache| {
             let mut cache = cache.borrow_mut();

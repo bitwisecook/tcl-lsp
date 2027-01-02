@@ -20,6 +20,8 @@
 //! three-valued policy type for behaviours a non-Tcl profile has no
 //! opinion on.
 
+use std::sync::LazyLock;
+
 use tcl_core_types::Characters;
 
 use crate::DialectProfile;
@@ -649,6 +651,26 @@ impl TclVersion {
         }
     }
 
+    /// Whether every patch release of this version classes and converts `c`
+    /// alike, so that a rewrite may rest on it. 8.6's tables went from
+    /// Unicode 6.2, which 8.4.20 has too, to 18: a character that 8.4.20 and
+    /// 8.6.19 read alike stayed the same. So must the characters that convert
+    /// to `c`, which match it without case.
+    #[must_use]
+    pub fn patch_releases_agree_on(self, c: char) -> bool {
+        static LATER_CASE_PARTNERS: LazyLock<Vec<char>> = LazyLock::new(|| {
+            Characters::Tcl86
+                .cased(0x80, 0xFFFF)
+                .filter(|&cased| !Characters::Tcl86.agrees_with(Characters::Tcl84, cased))
+                .flat_map(|cased| Characters::Tcl86.case_variants(cased))
+                .collect()
+        });
+        if self != Self::V8_6 || c.is_ascii() {
+            return true;
+        }
+        self.characters().agrees_with(Characters::Tcl84, c) && !LATER_CASE_PARTNERS.contains(&c)
+    }
+
     /// How an ARE reads its numeric escapes.
     #[must_use]
     pub const fn regex_escapes(self) -> RegexEscapes {
@@ -665,6 +687,15 @@ impl TclVersion {
     #[must_use]
     pub const fn regex_keeps_initial_subject(self) -> bool {
         matches!(self, Self::V8_6 | Self::V9_0)
+    }
+
+    /// Whether `-all` resumes alike in every patch release of this version,
+    /// so that a rewrite may rest on
+    /// [`regex_keeps_initial_subject`](Self::regex_keeps_initial_subject).
+    /// 8.6.18 and older start a new subject.
+    #[must_use]
+    pub const fn patch_releases_resume_alike(self) -> bool {
+        !matches!(self, Self::V8_6)
     }
 
     /// Whether compiled `regexp` checks a pattern that starts with a dash for
@@ -3318,5 +3349,27 @@ mod tests {
         assert!(TclVersion::V8_6.has_error_stack());
         assert!(TclVersion::V9_0.has_error_stack());
         assert!(TclVersion::V9_1.has_error_stack());
+    }
+
+    /// The characters the real 8.6.18 and 8.6.19 class or convert
+    /// differently, and two that match one of them without case.
+    #[test]
+    fn patch_releases_of_8_6_disagree_on_later_characters_only() {
+        for c in "\u{0558}\u{058B}\u{058C}\u{05C8}\u{05C9}\u{0B53}\u{0B54}\u{1ADE}\u{1ADF}\
+                  \u{1AEC}\u{1AED}\u{1AEE}\u{1AEF}\u{1AF0}\u{208F}\u{209D}\u{209E}\u{209F}\
+                  \u{20C2}\u{20C3}\u{20C4}\u{2E60}\u{2E61}\u{2E62}\u{2E63}\u{A7DD}\u{A7E2}\
+                  \u{AB4B}\u{AB4C}\u{AB6C}\u{AB6D}\u{0277}\u{027C}"
+            .chars()
+        {
+            assert!(!TclVersion::V8_6.patch_releases_agree_on(c), "{c:?}");
+            assert!(TclVersion::V9_0.patch_releases_agree_on(c), "{c:?}");
+        }
+        // Unicode 7 and 9 added these after 8.6.0.
+        for c in "\u{A7AD}\u{1C80}".chars() {
+            assert!(!TclVersion::V8_6.patch_releases_agree_on(c), "{c:?}");
+        }
+        for c in "aZ_ \u{00E9}\u{0416}\u{03C9}\u{4E2D}\u{20AC}".chars() {
+            assert!(TclVersion::V8_6.patch_releases_agree_on(c), "{c:?}");
+        }
     }
 }

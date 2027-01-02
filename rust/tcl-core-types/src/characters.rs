@@ -105,6 +105,22 @@ pub enum CharacterClass {
     Word,
 }
 
+impl CharacterClass {
+    const ALL: [Self; 11] = [
+        Self::Alnum,
+        Self::Alpha,
+        Self::Control,
+        Self::Digit,
+        Self::Graph,
+        Self::Lower,
+        Self::Print,
+        Self::Punct,
+        Self::Space,
+        Self::Upper,
+        Self::Word,
+    ];
+}
+
 /// The characters of a Tcl release. 9.1 reads `utf8proc`, which answers as
 /// 9.0's tables do but for the upper case of `ß`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -138,6 +154,16 @@ impl Characters {
 
     const fn full_range(self) -> bool {
         matches!(self, Self::Tcl90 | Self::Tcl91)
+    }
+
+    /// Whether `self` and `other` class and convert `c` alike.
+    #[must_use]
+    pub fn agrees_with(self, other: Self, c: char) -> bool {
+        let point = u32::from(c);
+        CharacterClass::ALL.into_iter().all(|class| {
+            self.is(class, point) == other.is(class, point)
+                && self.regex_is(class, point) == other.regex_is(class, point)
+        }) && self.case_variants(c) == other.case_variants(c)
     }
 
     /// The category bit of `c`. 8.x tests a supplementary character as the

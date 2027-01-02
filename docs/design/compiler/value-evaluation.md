@@ -302,7 +302,8 @@ What this page contributes to them is the payloads two reasons carry —
 and the mapping of the regexp owner's `PrecisionDecline` onto reasons the
 interface contract already names: `FuelExhausted`, `DepthExhausted`, and
 `ApproximateCapture` are `Approximate`; `FormUnsupported` is
-`Unsupported`; `Cancelled` is `Budget`; and `PatternError` is the call's
+`Unsupported`; `ResumeDiffers` is `ReleaseAmbiguous`; `Cancelled` is
+`Budget`; and `PatternError` is the call's
 error completion, never a value. None of them is a second answer kind.
 The `Budget` an evaluator is handed is that page's handle, the route's
 view of one `EvaluationBudget` (§ *The three nested budgets*);
@@ -843,6 +844,9 @@ enum PrecisionDecline {
     /// The option or form is outside what the core implements:
     /// `regsub -command`, which C Tcl answers from 9.0.
     FormUnsupported { option: &'static str },
+    /// The patch releases of the target resume `-all` differently, and the
+    /// answer rests on it.
+    ResumeDiffers,
     /// The request budget or the cancellation token stopped the match.
     Cancelled,
 }

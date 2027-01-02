@@ -5538,7 +5538,7 @@ fn regexp_writes_or_preserves_its_match_variables() {
             &[w("-inline"), w("-indices"), w("(a)(b)?"), w("ac")][..],
             "{0 0} {0 0} {-1 -1}",
         ),
-        (&[w("-all"), w("a*"), w("xaax")][..], "4"),
+        (&[w("-all"), w("a+"), w("xaax")][..], "1"),
         (&[w("-about"), w("(?:a)")][..], "0 REG_UNONPOSIX"),
         (&[w("-about"), w("a(b)c")][..], "1 {}"),
         (
@@ -5552,6 +5552,11 @@ fn regexp_writes_or_preserves_its_match_variables() {
             "{words:?}"
         );
     }
+    // 8.6.18 counts 3 matches here and 8.6.19 counts 4.
+    assert_eq!(
+        regex_route("regexp", &[w("-all"), w("a*"), w("xaax")], &mut budget()),
+        EvalAnswer::Declined(DeclineReason::ReleaseAmbiguous(Axis::RegexpFeatures))
+    );
     let answer = regex_route(
         "regexp",
         &[w("-all"), w("(a)"), w("banana"), t("m"), t("g")],

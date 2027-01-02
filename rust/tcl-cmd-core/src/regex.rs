@@ -141,6 +141,9 @@ pub enum PrecisionDecline {
     PatternError(RegexError),
     /// The option or form is outside what the core implements.
     FormUnsupported { option: &'static str },
+    /// The releases the target stands for resume `-all` differently, and
+    /// this answer rests on it.
+    ResumeDiffers,
     /// The request budget or the cancellation token stopped the match.
     Cancelled,
 }
@@ -160,6 +163,7 @@ impl PrecisionDecline {
             Self::FuelExhausted { .. } => "the search exceeded its work budget",
             Self::DepthExhausted { .. } => "the search exceeded its recursion limit",
             Self::ApproximateCapture { .. } => "a subexpression's span is only approximate",
+            Self::ResumeDiffers => "the releases resume the search differently",
             Self::Cancelled => "operation cancelled",
         };
         let mut message = b"error while matching regular expression: ".to_vec();
@@ -614,6 +618,11 @@ pub struct AnalysisMatch<'c> {
     pub charge: &'c mut dyn FnMut(u64) -> bool,
     /// The engine budget and cancellation token each search runs under.
     pub limits: MatchLimits<'c>,
+    /// Whether the releases the target stands for disagree on where a
+    /// resumed `-all` search finds its subject start
+    /// ([`TclVersion::patch_releases_resume_alike`]): an answer that depends
+    /// on it declines.
+    pub resume_differs: bool,
 }
 
 /// A `regexp` / `regsub` run on the analysis path that did not complete
@@ -641,6 +650,38 @@ impl RegexFailure {
             Self::Declined(decline) => decline.into_error(),
         }
     }
+}
+
+/// What [`watching_resumes`] has seen.
+#[derive(Clone, Copy)]
+struct ResumeWatch {
+    /// The version the answer stands for, `None` for every one.
+    target: Option<TclVersion>,
+    differed: bool,
+}
+
+thread_local! {
+    static RESUME_WATCH: Cell<Option<ResumeWatch>> = const { Cell::new(None) };
+}
+
+/// Runs `script`, a run of the runtime whose answer stands for every patch
+/// release of `target`, or for every release where it is `None`, and tells
+/// whether a `-all` search in it depended on the release it ran under
+/// ([`TclVersion::patch_releases_resume_alike`]).
+pub fn watching_resumes<R>(target: Option<TclVersion>, script: impl FnOnce() -> R) -> (R, bool) {
+    struct Restore(Option<ResumeWatch>);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            RESUME_WATCH.set(self.0);
+        }
+    }
+    let _restore = Restore(RESUME_WATCH.replace(Some(ResumeWatch {
+        target,
+        differed: false,
+    })));
+    let answer = script();
+    let differed = RESUME_WATCH.get().is_some_and(|watch| watch.differed);
+    (answer, differed)
 }
 
 /// How one `regexp` / `regsub` / `switch -regexp` run compiles its pattern
@@ -713,6 +754,33 @@ impl Run<'_, '_> {
         Ok(re)
     }
 
+    /// Whether this run asks if other releases resume `-all` to another answer.
+    fn checks_resume(&self, version: TclVersion) -> bool {
+        match self {
+            Self::Runtime => RESUME_WATCH.get().is_some_and(|watch| {
+                let settled =
+                    watch.target == Some(version) && version.patch_releases_resume_alike();
+                !settled && !watch.differed
+            }),
+            Self::Analysis(analysis) => analysis.resume_differs,
+        }
+    }
+
+    /// Takes note of an answer the releases differ on: the analysis path
+    /// declines it, the runtime keeps its own release's.
+    fn resume_differed(&self) -> Result<(), PrecisionDecline> {
+        match self {
+            Self::Runtime => {
+                RESUME_WATCH.set(RESUME_WATCH.get().map(|watch| ResumeWatch {
+                    differed: true,
+                    ..watch
+                }));
+                Ok(())
+            }
+            Self::Analysis(_) => Err(PrecisionDecline::ResumeDiffers),
+        }
+    }
+
     /// One search. On the analysis path it runs under the caller's limits,
     /// and a match with an approximate span declines: a capture consumer
     /// needs exact captures.
@@ -765,16 +833,27 @@ fn search_from<E: RegexEngine>(
         // The command still reports the match relative to the requested offset.
         return run.exec::<E>(re, &[], 0, true).shift(offset);
     }
-    let origin = if version.regex_keeps_initial_subject() {
-        start
+    let search = |origin: usize| {
+        let Some(window) = subject.get(origin..) else {
+            return RegexpPrecision::NoMatch;
+        };
+        run.exec::<E>(re, window, offset - origin, notbol(subject, origin))
+            .shift(origin)
+    };
+    let (origin, other) = if version.regex_keeps_initial_subject() {
+        (start, offset)
     } else {
-        offset
+        (offset, start)
     };
-    let Some(window) = subject.get(origin..) else {
-        return RegexpPrecision::NoMatch;
-    };
-    run.exec::<E>(re, window, offset - origin, notbol(subject, origin))
-        .shift(origin)
+    let answer = search(origin);
+    if origin != other
+        && run.checks_resume(version)
+        && search(other) != answer
+        && let Err(decline) = run.resume_differed()
+    {
+        return RegexpPrecision::Declined(decline);
+    }
+    answer
 }
 
 /// Decode UTF-8 `bytes` into codepoints plus a parallel byte-offset table. The
@@ -1150,6 +1229,10 @@ where
             }
             break;
         };
+        if offset > start && offset == char_len && run.checks_resume(version) {
+            // Only the releases that keep the first subject search here.
+            run.resume_differed().map_err(RegexFailure::Declined)?;
+        }
         let m0 = matches[0];
         if inline {
             for k in 0..=nsubs {
@@ -2112,6 +2195,7 @@ mod tests {
             target: (None, None),
             charge: &mut charge,
             limits: MatchLimits::default(),
+            resume_differs: false,
         };
         assert!(matches!(
             regexp_analysis::<ListOps, StoppingEngine>(
@@ -2154,6 +2238,7 @@ mod tests {
                 target: (None, None),
                 charge: &mut charge,
                 limits: MatchLimits::default(),
+                resume_differs: false,
             };
             for _ in 0..2 {
                 let answer = regexp_analysis::<ListOps, LiteralEngine>(
@@ -2195,6 +2280,7 @@ mod tests {
             target: (None, None),
             charge: &mut refuse,
             limits: MatchLimits::default(),
+            resume_differs: false,
         };
         assert!(matches!(
             regexp_analysis::<ListOps, LiteralEngine>(
@@ -2220,6 +2306,7 @@ mod tests {
             target: (Some(StringCharacterModel::BmpCharsElseUtf8Bytes), None),
             charge: &mut charge,
             limits: MatchLimits::default(),
+            resume_differs: false,
         };
         let mut ops = ListOps;
 
@@ -2242,6 +2329,34 @@ mod tests {
         assert_eq!(ledger, [16, 16]);
     }
 
+    /// The runtime keeps its release's answer, and a watched run tells that
+    /// another patch release would give a different one.
+    #[test]
+    fn a_watched_run_tells_when_the_patch_release_matters() {
+        let run = |target, version, args: &[&[u8]]| {
+            let (answer, differed) = watching_resumes(target, || {
+                regexp::<ListOps, LiteralEngine>(&mut ListOps, args, version)
+            });
+            let Ok(RegexpResult::Count { count, .. }) = answer else {
+                panic!("a count");
+            };
+            (count, differed)
+        };
+        let empty: &[&[u8]] = &[b"-all", b"", b"abc"];
+        let (v8_6, v9_0) = (TclVersion::V8_6, TclVersion::V9_0);
+        for (target, version, differs) in [
+            (Some(v8_6), v8_6, true),
+            (Some(v9_0), v9_0, false),
+            (Some(v8_6), v9_0, true),
+            (None, v9_0, true),
+        ] {
+            assert_eq!(run(target, version, empty), (4, differs), "{target:?}");
+            let plain: &[&[u8]] = &[b"-all", b"a", b"aba"];
+            assert_eq!(run(target, version, plain), (2, false), "{target:?}");
+            assert_eq!(run(target, version, &empty[1..]), (1, false), "{target:?}");
+        }
+    }
+
     /// The cache's bound is retained bytes: filling it past
     /// [`PATTERN_CACHE_BYTES`] evicts the coldest entries, and it never
     /// holds more.
@@ -2253,6 +2368,7 @@ mod tests {
             target: (None, None),
             charge: &mut charge,
             limits: MatchLimits::default(),
+            resume_differs: false,
         };
         for n in 0..6u8 {
             let mut pattern = vec![b'q'; 1024 * 1024];
