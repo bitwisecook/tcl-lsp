@@ -119,6 +119,9 @@ pub struct Renamed {
     pub name: String,
     /// A file with one of these words in it uses the class, wherever it is.
     pub named_by: Vec<String>,
+    /// The qualified names of the classes of classes whose method it is. The
+    /// classes that those below them make have the method too.
+    pub makers: Vec<String>,
     /// Another set of callers can find the method under the new name, so a file
     /// that lists the methods sees the change too.
     pub changes_export: bool,
@@ -132,7 +135,7 @@ pub struct Renamed {
 /// property, an instance variable or a procedure.
 #[must_use]
 pub fn renamed(documents: &[RenamedDocument<'_>], new_name: &str) -> Option<Renamed> {
-    let target = Program::renamed(documents)?;
+    let (target, makers) = Program::renamed(documents)?;
     let named_by = target.kind.named_by();
     let changes_export = matches!(target.kind, Kind::Method(_))
         && starts_small(&target.name) != starts_small(new_name);
@@ -145,6 +148,7 @@ pub fn renamed(documents: &[RenamedDocument<'_>], new_name: &str) -> Option<Rena
         name: target.name,
         command,
         named_by,
+        makers,
         changes_export,
         is_class,
     })

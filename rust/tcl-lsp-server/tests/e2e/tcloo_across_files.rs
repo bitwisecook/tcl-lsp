@@ -657,3 +657,40 @@ fn a_definition_finds_the_class_that_another_file_changes() {
         assert_eq!(found[0].range["start"], start, "{main}");
     }
 }
+
+/// `M` and the class that another file makes through `N`, a class below `M`,
+/// without a file that loads the others. `main.tcl` doesn't name `M`.
+#[test]
+fn a_class_made_through_another_class_stops_a_rename_wherever_that_stands() {
+    let maker = "oo::class create M {superclass oo::class; method §old {} {}}\n";
+    let (maker, at) = unmarked(maker);
+    let (line, character) = at[0];
+    let below = "oo::class create N {superclass M}\n";
+    for (place, library, middle, before) in [
+        ("lib.tcl", format!("{maker}{below}"), "", ""),
+        ("mid.tcl", maker.clone(), below, ""),
+        ("main.tcl", maker.clone(), "", below),
+    ] {
+        for made in [
+            "N create C {self method other {} {my old}}\n",
+            "N create C {}\noo::define C self method other {} {my old}\n",
+            "N create C {self method old {} {next}}\n",
+            "N create C {}\noo::objdefine C unexport old\n",
+            "N new {self unexport old}\n",
+        ] {
+            let files = [
+                library.clone(),
+                middle.to_owned(),
+                format!("{before}{made}"),
+            ];
+            let mut program = Opened::new(&files);
+            let uri = program.files[0].0.clone();
+            let error = program.lsp.rename_error(&uri, line, character, "fresh");
+            let message = error["message"].as_str().unwrap_or_default();
+            assert!(
+                message.contains("cannot rename `old`"),
+                "{place}: {made}{error}"
+            );
+        }
+    }
+}

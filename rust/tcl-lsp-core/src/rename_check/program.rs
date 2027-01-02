@@ -28,11 +28,11 @@ use tcl_compiler::analyser::{ClassDef, MethodDef, ProcDef};
 use tcl_compiler::naming::is_dynamic_word;
 use tcl_compiler::segmenter::SegmentedCommand;
 use tcl_lexer::{LineIndex, Span, TokenType};
-use tcl_registry::CommandRegistry;
 use tcl_registry::definer::{
     DefinitionBodyGrammar, MemberEffect, MemberKind, MemberReceiver, MemberSpec,
     TclOoDefinitionSide,
 };
+use tcl_registry::{CommandRegistry, Traits};
 use tcl_syntax::naming::key_tail;
 
 use super::RenamedDocument;
@@ -230,6 +230,27 @@ pub(super) enum Kind {
 }
 
 impl Kind {
+    /// The classes of classes whose instance method gets another name.
+    pub(super) fn makers(
+        &self,
+        hierarchy: &ClassHierarchy,
+        registry: &CommandRegistry,
+    ) -> Vec<String> {
+        let Self::Method(family) = self else {
+            return Vec::new();
+        };
+        let makes_classes = |class: &String| {
+            (hierarchy.mro_or_self(class).iter())
+                .filter_map(|class| registry.get(class.trim_start_matches("::")))
+                .any(|spec| spec.traits.contains(Traits::IS_OO_METACLASS))
+        };
+        let of_instances = family.bucket == MethodBucket::Instance;
+        (family.classes.iter())
+            .filter(|class| of_instances && makes_classes(class))
+            .cloned()
+            .collect()
+    }
+
     pub(super) fn named_by(&self) -> Vec<String> {
         let tail = |class: &String| tcl_syntax::naming::key_tail(class).to_owned();
         match self {
@@ -281,10 +302,14 @@ pub(super) struct Program<'a> {
 }
 
 impl<'a> Program<'a> {
-    pub(super) fn renamed(documents: &[RenamedDocument<'a>]) -> Option<Target> {
+    /// What the edits rename, and the classes of classes among its classes.
+    pub(super) fn renamed(documents: &[RenamedDocument<'a>]) -> Option<(Target, Vec<String>)> {
         let files = File::of(documents);
         let hierarchy = build_class_hierarchy(joined_classes(&files));
-        Some(Target::in_any(&files)?.complete(&files, &hierarchy))
+        let target = Target::in_any(&files)?.complete(&files, &hierarchy);
+        let registry = files.first()?.document.registry;
+        let makers = target.kind.makers(&hierarchy, registry);
+        Some((target, makers))
     }
 
     pub(super) fn of(
@@ -401,6 +426,22 @@ impl<'a> Program<'a> {
     fn runs_unresolved(&self) -> bool {
         let mut files = self.files.iter();
         files.any(|file| file.document.analysis.object_handle_facts.runs_unresolved)
+    }
+
+    /// Whether the rename changes a call that an object makes on itself: in
+    /// `my m`, or in `forward other my m`.
+    pub(super) fn edits_a_call_on_itself(&self) -> bool {
+        self.files.iter().any(|file| {
+            file.edits.iter().any(|edit| {
+                file.statement_at(edit.start())
+                    .and_then(|(statement, word)| statement.command.texts.get(word.checked_sub(1)?))
+                    .is_some_and(|object| {
+                        let registry = file.document.registry;
+                        is_self_dispatch_keyword(object)
+                            || registry.dispatches_on_class_of_object(object)
+                    })
+            })
+        })
     }
 
     /// Whether `word` names a command that is no object or class.

@@ -67,6 +67,8 @@ const CALLS: &str = "nothing proves that this call reaches another method";
 const DEFINES: &str = "this statement names the method too, and the rename does not change it";
 const PASSES: &str = "this method passes its call on to the renamed one, and the rename does not \
                       change its name";
+const ANSWERS: &str = "this method answers calls of the renamed one, and the rename does not \
+                       change its name";
 const OTHER_SIDE: &str = "the class and its instances each have a method of this name, and this \
                           statement names the other one";
 pub(super) const VARIABLE: &str =
@@ -1284,35 +1286,31 @@ impl<'p> Scan<'p, '_> {
         })
     }
 
-    /// Whether the definition at `place` gives a class its own method over the
-    /// one from the class that makes it, and calls that one with `next`.
-    fn passes_its_call_to(
-        &self,
-        family: &Family,
-        definition: &Definition,
-        place: &Place<'_>,
-    ) -> bool {
-        let document = self.file.document;
-        let passes_on = |word: &String| {
-            document.registry.method_dispatch_keyword(word) == Some(MethodDispatchKind::NextChain)
-        };
-        let is_over_it = || {
-            definition.class_q.as_ref().is_some_and(|class| {
+    /// Whether the definition gives a class its own method over the one from
+    /// the class that makes it.
+    fn is_over_the_makers(&self, family: &Family, definition: &Definition) -> bool {
+        family.bucket == MethodBucket::Instance
+            && definition.side == MethodBucket::Class
+            && definition.class_q.as_ref().is_some_and(|class| {
                 self.is_made_by_a_known_one_of(class, &family.classes)
                     || self.is_made_unread(class, &family.classes)
             })
+    }
+
+    /// Whether the method that is defined at `place` uses `next`.
+    fn passes_its_call_on(&self, place: &Place<'_>) -> bool {
+        let registry = self.file.document.registry;
+        let passes_on = |word: &String| {
+            registry.method_dispatch_keyword(word) == Some(MethodDispatchKind::NextChain)
         };
         let Some(body) = place.statement.command.argv.last() else {
             return false;
         };
-        family.bucket == MethodBucket::Instance
-            && definition.side == MethodBucket::Class
-            && self.file.statements.iter().any(|statement| {
-                statement.definition.is_none()
-                    && contains(body.span, statement.command.span.start())
-                    && statement.command.texts.iter().any(passes_on)
-            })
-            && is_over_it()
+        self.file.statements.iter().any(|statement| {
+            statement.definition.is_none()
+                && contains(body.span, statement.command.span.start())
+                && statement.command.texts.iter().any(passes_on)
+        })
     }
 
     /// Whether the class itself has an instance method of `classes` from the
@@ -1420,8 +1418,14 @@ impl<'p> Scan<'p, '_> {
                     Verdict::Harmless
                 } else if definition.side == family.bucket {
                     used(DEFINES)
-                } else if self.passes_its_call_to(family, definition, place) {
-                    Verdict::Used(PASSES)
+                } else if self.is_over_the_makers(family, definition) {
+                    if self.passes_its_call_on(place) {
+                        Verdict::Used(PASSES)
+                    } else if self.program.edits_a_call_on_itself() {
+                        Verdict::Used(ANSWERS)
+                    } else {
+                        Verdict::Harmless
+                    }
                 } else {
                     Verdict::Harmless
                 }

@@ -1539,3 +1539,22 @@ fn a_use_in_the_code_of_a_made_class_is_refused() {
         changes(&format!("{meta}{made}"), "old", "fresh");
     }
 }
+
+/// The class's own method answers the calls that `M` makes on itself, so
+/// without the old name there, `M`'s own method runs.
+#[test]
+fn a_method_of_a_made_class_that_answers_a_renamed_call_is_refused() {
+    for uses in ["method go {} {my old}", "forward go my old"] {
+        let meta =
+            format!("oo::class create M {{superclass oo::class; method |old {{}} {{}}; {uses}}}\n");
+        for made in [
+            "M create C {self method old {} {puts own}}\n",
+            "M create C {}\noo::objdefine C method old {} {puts own}\n",
+            "oo::class create N {superclass M}\nN create C {self method old {} {puts own}}\n",
+        ] {
+            refused(&format!("{meta}{made}"), "fresh", "");
+        }
+        let of_instances = "M create C {method ~old {} {puts own}}\n";
+        changes(&format!("{meta}{of_instances}"), "old", "fresh");
+    }
+}
