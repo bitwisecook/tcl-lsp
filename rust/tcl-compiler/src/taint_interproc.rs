@@ -194,8 +194,10 @@ pub struct ProcTaintSummary {
     /// braces is code to it (`uplevel 1 $script`).
     pub runs_text: bool,
     /// The global and namespace variables the body writes, or that a procedure
-    /// writes that it calls.
-    pub stores: BTreeSet<String>,
+    /// writes that it calls. `None` where they may write one in a way that the
+    /// solve does not follow, and outside [`solve_by_stores`]: each then also
+    /// gets the taint of the result.
+    pub stores: Option<BTreeSet<String>>,
 }
 
 impl ProcTaintSummary {
@@ -220,7 +222,7 @@ impl ProcTaintSummary {
                 .collect(),
             places: Vec::new(),
             runs_text: false,
-            stores: BTreeSet::new(),
+            stores: None,
         }
     }
 
@@ -528,11 +530,9 @@ pub fn infer_proc_summary(
     let locals = NamedLocals::of(params, fu, registry);
     let is_constant = return_taint_is_constant(fu);
     let runs_text = code_words::runs_text(fu, registry, summaries);
-    let stores = written_shared((&fu.cfg, &fu.ssa), registry);
     if is_constant && locals.is_empty() {
         return ProcTaintSummary {
             runs_text,
-            stores,
             ..ProcTaintSummary::untainted(qname, params)
         };
     }
@@ -558,7 +558,6 @@ pub fn infer_proc_summary(
         return ProcTaintSummary {
             places,
             runs_text,
-            stores,
             ..ProcTaintSummary::untainted(qname, params)
         };
     }
@@ -605,7 +604,7 @@ pub fn infer_proc_summary(
         return_by_param_basis: by_param_basis,
         places,
         runs_text,
-        stores,
+        stores: None,
     }
 }
 
@@ -1099,8 +1098,8 @@ pub fn converge_summaries_with(
                 &summaries,
             );
             debug_assert_eq!(
-                summaries.get(*qname),
-                Some(&reinferred),
+                summaries.get(*qname).map(without_stores),
+                Some(reinferred),
                 "interproc taint summary fixpoint under-converged for `{qname}` \
                  (call graph missed a callee-summary edge)"
             );
@@ -1108,6 +1107,16 @@ pub fn converge_summaries_with(
     }
 
     summaries
+}
+
+/// The summary as [`infer_proc_summary`] gives it: [`solve_by_stores`] adds
+/// the stores.
+#[cfg(debug_assertions)]
+fn without_stores(summary: &ProcTaintSummary) -> ProcTaintSummary {
+    ProcTaintSummary {
+        stores: None,
+        ..summary.clone()
+    }
 }
 
 /// Solve interprocedural taints for a compilation unit.
@@ -1123,7 +1132,7 @@ pub fn solve_interprocedural_taints(
     registry: &CommandRegistry,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> InterprocTaintResult {
-    solve_interprocedural_taints_with_seed_option(cu, registry, dialect, None)
+    solve_interprocedural_taints_with_seed_option(cu, registry, dialect, None, false)
 }
 
 /// Solve interprocedural taints with explicit external variable sources.
@@ -1150,6 +1159,24 @@ pub fn solve_interprocedural_taints_with_external_variable_seeds(
         registry,
         dialect,
         Some(external_variable_seeds),
+        false,
+    )
+}
+
+/// The solve in which a global that a called procedure writes holds only what
+/// the procedures store there.
+pub(crate) fn solve_by_stores(
+    cu: &CompilationUnit,
+    registry: &CommandRegistry,
+    dialect: Option<&'static tcl_dialect::DialectProfile>,
+    external_variable_seeds: Option<&HashMap<String, TaintLattice>>,
+) -> InterprocTaintResult {
+    solve_interprocedural_taints_with_seed_option(
+        cu,
+        registry,
+        dialect,
+        external_variable_seeds,
+        true,
     )
 }
 
@@ -1158,6 +1185,7 @@ fn solve_interprocedural_taints_with_seed_option(
     registry: &CommandRegistry,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     external_variable_seeds: Option<&HashMap<String, TaintLattice>>,
+    by_stores: bool,
 ) -> InterprocTaintResult {
     // `find_taint_warnings_for_cu` is also a public entry point on a freshly
     // built unit, before `CompilationUnit::with_interprocedural` has attached
@@ -1184,9 +1212,14 @@ fn solve_interprocedural_taints_with_seed_option(
                      fu: &FunctionUnit,
                      known: &HashSet<String>,
                      summaries: &HashMap<String, ProcTaintSummary>| {
-        infer_proc_summary(
+        let summary = infer_proc_summary(
             qname, params, fu, registry, interproc, dialect, known, summaries,
-        )
+        );
+        let stores = by_stores.then(|| written_shared(fu, registry, summaries));
+        ProcTaintSummary {
+            stores: stores.flatten(),
+            ..summary
+        }
     };
     solve_interprocedural_taints_with_context(
         cu,

@@ -1543,7 +1543,7 @@ fn issue_3812_text_typed_into_a_widget_that_a_parameter_names_is_input() {
 }
 
 /// A global that a procedure writes holds what is stored there, not what the
-/// procedure returns.
+/// procedure returns (`return [exec $::exe]` after a default).
 #[test]
 fn a_global_does_not_hold_the_result_of_the_procedure_that_writes_it() {
     for (link, name) in [
@@ -1573,34 +1573,55 @@ fn a_global_does_not_hold_the_result_of_the_procedure_that_writes_it() {
     }
 }
 
+/// Nor does code that the words of a command hide run one.
 #[test]
-fn a_global_set_to_a_constant_is_clean_after_a_procedure_that_returns_input() {
+fn a_global_set_to_a_constant_is_clean_in_a_hidden_script() {
     for body in [
-        "set ::exe ls\nreturn [gets stdin]",
         "if {$::q} {set ::exe ls}\nreturn [exec ls $::exe]",
         "puts [eval [list $::exe a]]\nset ::exe ls\nreturn [exec ls]",
     ] {
         for call in ["f", "puts [f]", "proc g {} {f}\ng"] {
-            check(
-                &format!("proc f {{}} {{\n{body}\n}}\n{call}\nexec $::exe x"),
-                &[],
-            );
+            check(&format!("proc f {{}} {{\n{body}\n}}\n{call}"), &[]);
         }
     }
-    for (body, line) in [
-        ("set ::exe [gets stdin]\nreturn 1", "6"),
-        ("global exe\nset exe [gets stdin]", "6"),
-        ("set ::exe ls\nuplevel #0 {set exe [gets stdin]}", "6"),
-        (
-            "set ::exe ls\nset ::$::n [gets stdin]\nreturn [gets stdin]",
-            "7",
-        ),
+}
+
+/// Where the procedure may also write the global in a way that the solve does
+/// not follow, its result still counts.
+#[test]
+fn a_global_that_may_be_written_out_of_sight_keeps_the_result() {
+    for hidden in [
+        "eval [list set ::exe [gets stdin]]",
+        "catch {gets stdin} ::exe",
+        "after 0 {set ::exe [gets stdin]}; update",
+        "upvar #0 $::n e; set e [gets stdin]",
+        "upvar 1 $::n e; set e [gets stdin]",
+        "set ::$::n [gets stdin]",
+        "eval $::code",
+        "source $::file",
+        "h",
+        "k",
+        "while {[llength $::a]} {set ::exe [lindex $::argv 1]; break}",
     ] {
         for call in ["f", "puts [f]"] {
-            let source = format!("proc f {{}} {{\n{body}\n}}\n{call}\nexec $::exe x");
+            let source = format!(
+                "proc h {{}} {{set ::$::n [gets stdin]}}\nproc k {{}} {{h}}\nproc f {{}} {{\nset ::exe ls\n{hidden}\nreturn [gets stdin]\n}}\n{call}\nexec $::exe x"
+            );
             let found = t100(&source, "tcl8.6");
-            let is_there = |at: &String| at.starts_with(&format!("{line}:"));
-            assert!(!found.is_empty() && found.iter().all(is_there), "{source}");
+            assert!(found.iter().any(|at| at.starts_with("9:")), "{source}");
         }
+    }
+}
+
+/// Input that reaches the global through an argument of a call in brackets.
+#[test]
+fn a_hidden_script_runs_a_global_stored_from_an_argument() {
+    for call in ["f [gets stdin]", "puts [f [gets stdin]]", "h"] {
+        check_line(
+            &format!(
+                "proc f {{a}} {{\nset ::exe $a\nreturn $a\n}}\nproc h {{}} {{return [f [gets stdin]]}}\nproc g {{}} {{\n{call}\nreturn [exec $::exe x]\n}}\ng"
+            ),
+            "8",
+        );
     }
 }

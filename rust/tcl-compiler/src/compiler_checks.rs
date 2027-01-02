@@ -490,6 +490,14 @@ pub fn push_taint_checks(
     // inside a TclOO method body — or an `apply` lambda / `namespace eval`
     // body — is still checked; see its doc comment.
     let mut reported = Vec::new();
+    let hidden_code = crate::taint::HiddenCode {
+        cu,
+        solved,
+        registry,
+        dialect,
+        seeds: None,
+        by_stores: std::cell::OnceCell::new(),
+    };
     for (identity, fu) in cu.analysable_body_units_with_identity() {
         let taints = crate::taint::apply_module_variable_traces(
             solved.taints_for(identity, &fu.taints).clone(),
@@ -511,11 +519,7 @@ pub fn push_taint_checks(
             &shadowed,
             module_traces,
         );
-        let untraced = solved.taints_for(identity, &fu.taints);
-        let context = (registry, dialect);
-        let hidden = crate::taint::find_hidden_code_warnings(
-            fu, untraced, solved, context, &shadowed, &found,
-        );
+        let hidden = hidden_code.warnings((identity, fu), &shadowed, &found);
         for mut w in found.into_iter().chain(hidden) {
             out.push(shift(fu, Diagnostic::from_taint(&w)));
             w.span = fu.abs_span(w.span);
