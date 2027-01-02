@@ -2703,28 +2703,36 @@ enter catch g|boom
     (procedure "bad" line 1)
     invoked from within
 "bad g enter"
-    (enter trace on "g")|NONE
+    (enter trace on "g")
+    invoked from within
+"g"|NONE
 enter word|boom
     while executing
 "error boom"
     (procedure "bad" line 1)
     invoked from within
 "bad g enter"
-    (enter trace on "g")|NONE
+    (enter trace on "g")
+    invoked from within
+"g"|NONE
 enter expr|boom
     while executing
 "error boom"
     (procedure "bad" line 1)
     invoked from within
 "bad g enter"
-    (enter trace on "g")|NONE
+    (enter trace on "g")
+    invoked from within
+"g"|NONE
 enter if|boom
     while executing
 "error boom"
     (procedure "bad" line 1)
     invoked from within
 "bad g enter"
-    (enter trace on "g")|NONE
+    (enter trace on "g")
+    invoked from within
+"g"|NONE
 enter var|boom
     while executing
 "error boom"
@@ -2732,6 +2740,8 @@ enter var|boom
     invoked from within
 "bad g enter"
     (enter trace on "g")
+    invoked from within
+"g"
     invoked from within
 "catch $s"|NONE
 enter nseval|boom
@@ -2741,6 +2751,8 @@ enter nseval|boom
     invoked from within
 "bad g enter"
     (enter trace on "g")
+    invoked from within
+"g"
     (in namespace eval "::" script line 1)
     invoked from within
 "namespace eval :: g"|NONE
@@ -2752,6 +2764,8 @@ enter list|boom
 "bad g enter"
     (enter trace on "g")
     invoked from within
+"g"
+    invoked from within
 "catch [list g]"|NONE
 enter h|boom
     while executing
@@ -2760,7 +2774,9 @@ enter h|boom
     invoked from within
 "bad g enter"
     (enter trace on "g")
-    (procedure "h" line 1)
+    invoked from within
+"g"
+    (procedure "h" line 3)
     invoked from within
 "h"|NONE
 enter h2|boom
@@ -2770,7 +2786,9 @@ enter h2|boom
     invoked from within
 "bad g enter"
     (enter trace on "g")
-    (procedure "h" line 1)
+    invoked from within
+"g"
+    (procedure "h" line 2)
     invoked from within
 "h"|NONE
 enter h3|boom
@@ -2779,7 +2797,9 @@ enter h3|boom
     (procedure "bad" line 1)
     invoked from within
 "bad g enter"
-    (enter trace on "g ")|NONE
+    (enter trace on "g ")
+    invoked from within
+"g "|NONE
 enter h4|boom
     while executing
 "error boom"
@@ -2787,6 +2807,8 @@ enter h4|boom
     invoked from within
 "bad g enter"
     (enter trace on "g")
+    invoked from within
+"g"
     (procedure "h" line 1)
     invoked from within
 "h"|NONE
@@ -2796,28 +2818,36 @@ leave catch g|boom
     (procedure "bad" line 1)
     invoked from within
 "bad g 0 1 leave"
-    (leave trace on "g")|NONE
+    (leave trace on "g")
+    invoked from within
+"g"|NONE
 leave word|boom
     while executing
 "error boom"
     (procedure "bad" line 1)
     invoked from within
 "bad g 0 1 leave"
-    (leave trace on "g")|NONE
+    (leave trace on "g")
+    invoked from within
+"g"|NONE
 leave expr|boom
     while executing
 "error boom"
     (procedure "bad" line 1)
     invoked from within
 "bad g 0 1 leave"
-    (leave trace on "g")|NONE
+    (leave trace on "g")
+    invoked from within
+"g"|NONE
 leave if|boom
     while executing
 "error boom"
     (procedure "bad" line 1)
     invoked from within
 "bad g 0 1 leave"
-    (leave trace on "g")|NONE
+    (leave trace on "g")
+    invoked from within
+"g"|NONE
 leave var|boom
     while executing
 "error boom"
@@ -2825,6 +2855,8 @@ leave var|boom
     invoked from within
 "bad g 0 1 leave"
     (leave trace on "g")
+    invoked from within
+"g"
     invoked from within
 "catch $s"|NONE
 leave nseval|boom
@@ -2834,6 +2866,8 @@ leave nseval|boom
     invoked from within
 "bad g 0 1 leave"
     (leave trace on "g")
+    invoked from within
+"g"
     (in namespace eval "::" script line 1)
     invoked from within
 "namespace eval :: g"|NONE
@@ -2845,6 +2879,8 @@ leave list|boom
 "bad g 0 1 leave"
     (leave trace on "g")
     invoked from within
+"g"
+    invoked from within
 "catch [list g]"|NONE
 leave h|boom
     while executing
@@ -2853,7 +2889,9 @@ leave h|boom
     invoked from within
 "bad g 0 1 leave"
     (leave trace on "g")
-    (procedure "h" line 1)
+    invoked from within
+"g"
+    (procedure "h" line 3)
     invoked from within
 "h"|NONE
 leave h2|boom
@@ -2863,7 +2901,9 @@ leave h2|boom
     invoked from within
 "bad g 0 1 leave"
     (leave trace on "g")
-    (procedure "h" line 1)
+    invoked from within
+"g"
+    (procedure "h" line 2)
     invoked from within
 "h"|NONE
 leave h3|boom
@@ -2872,7 +2912,9 @@ leave h3|boom
     (procedure "bad" line 1)
     invoked from within
 "bad g 0 1 leave"
-    (leave trace on "g ")|NONE
+    (leave trace on "g ")
+    invoked from within
+"g "|NONE
 leave h4|boom
     while executing
 "error boom"
@@ -2880,6 +2922,8 @@ leave h4|boom
     invoked from within
 "bad g 0 1 leave"
     (leave trace on "g")
+    invoked from within
+"g"
     (procedure "h" line 1)
     invoked from within
 "h"|NONE
@@ -2890,6 +2934,8 @@ enterstep catch g|boom
     invoked from within
 "bad {return 1} enterstep"
     (enter trace on "return 1")
+    invoked from within
+"return 1"
     (procedure "g" line 1)
     invoked from within
 "g"|NONE
@@ -2900,6 +2946,8 @@ enterstep word|boom
     invoked from within
 "bad {return 1} enterstep"
     (enter trace on "return 1")
+    invoked from within
+"return 1"
     (procedure "g" line 1)
     invoked from within
 "g"|NONE
@@ -2910,6 +2958,8 @@ enterstep expr|boom
     invoked from within
 "bad {return 1} enterstep"
     (enter trace on "return 1")
+    invoked from within
+"return 1"
     (procedure "g" line 1)
     invoked from within
 "g"|NONE
@@ -2920,6 +2970,8 @@ enterstep if|boom
     invoked from within
 "bad {return 1} enterstep"
     (enter trace on "return 1")
+    invoked from within
+"return 1"
     (procedure "g" line 1)
     invoked from within
 "g"|NONE
@@ -2930,6 +2982,8 @@ enterstep nseval|boom
     invoked from within
 "bad {return 1} enterstep"
     (enter trace on "return 1")
+    invoked from within
+"return 1"
     (procedure "g" line 1)
     invoked from within
 "g"
@@ -2943,6 +2997,8 @@ enterstep h|boom
     invoked from within
 "bad {return 1} enterstep"
     (enter trace on "return 1")
+    invoked from within
+"return 1"
     (procedure "g" line 1)
     invoked from within
 "g"
@@ -2956,6 +3012,8 @@ enterstep h2|boom
     invoked from within
 "bad {return 1} enterstep"
     (enter trace on "return 1")
+    invoked from within
+"return 1"
     (procedure "g" line 1)
     invoked from within
 "g"
@@ -2969,6 +3027,8 @@ enterstep h3|boom
     invoked from within
 "bad {return 1} enterstep"
     (enter trace on "return 1")
+    invoked from within
+"return 1"
     (procedure "g" line 1)
     invoked from within
 "g "|NONE
@@ -2979,6 +3039,8 @@ enterstep h4|boom
     invoked from within
 "bad {return 1} enterstep"
     (enter trace on "return 1")
+    invoked from within
+"return 1"
     (procedure "g" line 1)
     invoked from within
 "g"
@@ -2992,6 +3054,8 @@ leavestep catch g|boom
     invoked from within
 "bad {return 1} 2 1 leavestep"
     (leave trace on "return 1")
+    invoked from within
+"return 1"
     (procedure "g" line 1)
     invoked from within
 "g"|NONE
@@ -3002,6 +3066,8 @@ leavestep word|boom
     invoked from within
 "bad {return 1} 2 1 leavestep"
     (leave trace on "return 1")
+    invoked from within
+"return 1"
     (procedure "g" line 1)
     invoked from within
 "g"|NONE
@@ -3012,6 +3078,8 @@ leavestep expr|boom
     invoked from within
 "bad {return 1} 2 1 leavestep"
     (leave trace on "return 1")
+    invoked from within
+"return 1"
     (procedure "g" line 1)
     invoked from within
 "g"|NONE
@@ -3022,6 +3090,8 @@ leavestep if|boom
     invoked from within
 "bad {return 1} 2 1 leavestep"
     (leave trace on "return 1")
+    invoked from within
+"return 1"
     (procedure "g" line 1)
     invoked from within
 "g"|NONE
@@ -3032,6 +3102,8 @@ leavestep nseval|boom
     invoked from within
 "bad {return 1} 2 1 leavestep"
     (leave trace on "return 1")
+    invoked from within
+"return 1"
     (procedure "g" line 1)
     invoked from within
 "g"
@@ -3045,6 +3117,8 @@ leavestep h|boom
     invoked from within
 "bad {return 1} 2 1 leavestep"
     (leave trace on "return 1")
+    invoked from within
+"return 1"
     (procedure "g" line 1)
     invoked from within
 "g"
@@ -3058,6 +3132,8 @@ leavestep h2|boom
     invoked from within
 "bad {return 1} 2 1 leavestep"
     (leave trace on "return 1")
+    invoked from within
+"return 1"
     (procedure "g" line 1)
     invoked from within
 "g"
@@ -3071,6 +3147,8 @@ leavestep h3|boom
     invoked from within
 "bad {return 1} 2 1 leavestep"
     (leave trace on "return 1")
+    invoked from within
+"return 1"
     (procedure "g" line 1)
     invoked from within
 "g "|NONE
@@ -3081,6 +3159,8 @@ leavestep h4|boom
     invoked from within
 "bad {return 1} 2 1 leavestep"
     (leave trace on "return 1")
+    invoked from within
+"return 1"
     (procedure "g" line 1)
     invoked from within
 "g"
@@ -3094,7 +3174,9 @@ late|boom
     invoked from within
 "bad g enter"
     (enter trace on "g")
-    (procedure "h" line 1)
+    invoked from within
+"g"
+    (procedure "h" line 3)
     invoked from within
 "h"|NONE
 enter f|boom
@@ -3103,7 +3185,9 @@ enter f|boom
     (procedure "bad" line 1)
     invoked from within
 "bad {f 1} enter"
-    (enter trace on "f 1")|NONE
+    (enter trace on "f 1")
+    invoked from within
+"f 1"|NONE
 enter h|boom
     while executing
 "error boom"
@@ -3111,7 +3195,9 @@ enter h|boom
     invoked from within
 "bad {f 2} enter"
     (enter trace on "f 2 ")
-    (procedure "h" line 1)
+    invoked from within
+"f 2 "
+    (procedure "h" line 3)
     invoked from within
 "h"|NONE
 leave f|boom
@@ -3120,7 +3206,9 @@ leave f|boom
     (procedure "bad" line 1)
     invoked from within
 "bad {f 1} 1 own leave"
-    (leave trace on "f 1")|NONE
+    (leave trace on "f 1")
+    invoked from within
+"f 1"|NONE
 leave h|boom
     while executing
 "error boom"
@@ -3128,7 +3216,9 @@ leave h|boom
     invoked from within
 "bad {f 2} 1 own leave"
     (leave trace on "f 2 ")
-    (procedure "h" line 1)
+    invoked from within
+"f 2 "
+    (procedure "h" line 3)
     invoked from within
 "h"|NONE
 enterstep f|boom
@@ -3138,6 +3228,8 @@ enterstep f|boom
     invoked from within
 "bad {set q 1} enterstep"
     (enter trace on "set q 1")
+    invoked from within
+"set q 1"
     (procedure "f" line 1)
     invoked from within
 "f 1"|NONE
@@ -3148,6 +3240,8 @@ enterstep h|boom
     invoked from within
 "bad {set q 1} enterstep"
     (enter trace on "set q 1")
+    invoked from within
+"set q 1"
     (procedure "f" line 1)
     invoked from within
 "f 2 "
@@ -3161,6 +3255,8 @@ leavestep f|boom
     invoked from within
 "bad {set q 1} 0 1 leavestep"
     (leave trace on "set q 1")
+    invoked from within
+"set q 1"
     (procedure "f" line 1)
     invoked from within
 "f 1"|NONE
@@ -3171,6 +3267,8 @@ leavestep h|boom
     invoked from within
 "bad {set q 1} 0 1 leavestep"
     (leave trace on "set q 1")
+    invoked from within
+"set q 1"
     (procedure "f" line 1)
     invoked from within
 "f 2 "
@@ -3184,6 +3282,8 @@ leavestep h|boom
     invoked from within
 "bad {set q 1} 0 1 leavestep"
     (leave trace on "set q 1")
+    invoked from within
+"set q 1"
     (procedure "f" line 1)
     invoked from within
 "f 2 "
@@ -3197,6 +3297,8 @@ leavestep h|boom
     invoked from within
 "bad {set q 1} 0 1 leavestep"
     (leave trace on "set q 1")
+    invoked from within
+"set q 1"
     (procedure "f" line 1)
     invoked from within
 "f 2 "
@@ -3210,6 +3312,8 @@ leavestep h|boom
     invoked from within
 "bad {set q 1} 0 1 leavestep"
     (leave trace on "set q 1")
+    invoked from within
+"set q 1"
     (procedure "f" line 1)
     invoked from within
 "f 2 "
@@ -3223,6 +3327,8 @@ leavestep h|boom
     invoked from within
 "bad {set q 1} 0 1 leavestep"
     (leave trace on "set q 1")
+    invoked from within
+"set q 1"
     (procedure "f" line 1)
     invoked from within
 "f 2 "
@@ -3236,6 +3342,8 @@ leavestep h|boom
     invoked from within
 "bad {set q 1} 0 1 leavestep"
     (leave trace on "set q 1")
+    invoked from within
+"set q 1"
     (procedure "f" line 1)
     invoked from within
 "f 2 "
@@ -3258,13 +3366,17 @@ info|info
     (procedure "bad2" line 1)
     invoked from within
 "bad2 {g 1} enter"
-    (enter trace on "g 1")|code
+    (enter trace on "g 1")
+    invoked from within
+"g 1"|code
 long|info
     (procedure "bad2" line 1)
     invoked from within
 "bad2 {g abababababababababababababababababababababababababababababababababababababababab 1 2} enter"
     (enter trace on "g [string repeat ab 40] $x  2")
-    (procedure "h" line 1)
+    invoked from within
+"g [string repeat ab 40] $x  2"
+    (procedure "h" line 4)
     invoked from within
 "h"|code
 set|boom
@@ -3273,7 +3385,9 @@ set|boom
     (procedure "bad" line 1)
     invoked from within
 "bad {set zz 1} enter"
-    (enter trace on "set  zz  1")|NONE
+    (enter trace on "set  zz  1")
+    invoked from within
+"set  zz  1"|NONE
 hset|boom
     while executing
 "error boom"
@@ -3281,7 +3395,9 @@ hset|boom
     invoked from within
 "bad {set zz 1} enter"
     (enter trace on "set zz 1")
-    (procedure "h" line 1)
+    invoked from within
+"set zz 1"
+    (procedure "h" line 3)
     invoked from within
 "h"|NONE
 foreach|boom
@@ -3291,7 +3407,9 @@ foreach|boom
     invoked from within
 "bad {g 1} enter"
     (enter trace on "g $x ")
-    (procedure "h" line 1)
+    invoked from within
+"g $x "
+    (procedure "h" line 5)
     invoked from within
 "h"|NONE
 alias|boom
@@ -3300,14 +3418,18 @@ alias|boom
     (procedure "bad" line 1)
     invoked from within
 "bad {g al 1} enter"
-    (enter trace on "g al 1")|NONE
+    (enter trace on "g al 1")
+    invoked from within
+"ga 1"|NONE
 ens|boom
     while executing
 "error boom"
     (procedure "bad" line 1)
     invoked from within
 "bad {::nn::g 1} enter"
-    (enter trace on "::nn::g 1")|NONE
+    (enter trace on "::nn::g 1")
+    invoked from within
+"nn g 1"|NONE
 lsort|boom
     while executing
 "error boom"
@@ -3315,6 +3437,8 @@ lsort|boom
     invoked from within
 "bad {g a b} enter"
     (enter trace on "g a b")
+    invoked from within
+"g a b"
     (-compare command)
     invoked from within
 "lsort -command g {a b}"|NONE
@@ -3325,6 +3449,8 @@ eval|boom
     invoked from within
 "bad {g 1} enter"
     (enter trace on "g 1")
+    invoked from within
+"g 1"
     ("eval" body line 1)
     invoked from within
 "eval g 1"|NONE
@@ -3335,6 +3461,8 @@ eval2|boom
     invoked from within
 "bad {g 1} enter"
     (enter trace on "g 1 ")
+    invoked from within
+"g 1 "
     ("eval" body line 1)
     invoked from within
 "eval {g 1 }"|NONE
@@ -3449,14 +3577,18 @@ spacing|boom
     (procedure "bad" line 1)
     invoked from within
 "bad {g 5 {a  b}} enter"
-    (enter trace on "g $x   {a  b}")|NONE
+    (enter trace on "g $x   {a  b}")
+    invoked from within
+"g $x   {a  b}"|NONE
 spacing2|boom
     while executing
 "error boom"
     (procedure "bad" line 1)
     invoked from within
 "bad {g 5 {a  b}} enter"
-    (enter trace on "g $x   {a  b}  ")|NONE
+    (enter trace on "g $x   {a  b}  ")
+    invoked from within
+"g $x   {a  b}  "|NONE
 ==== 8.6 stdin ====
 enter catch g|boom
     while executing
@@ -3464,28 +3596,36 @@ enter catch g|boom
     (procedure "bad" line 1)
     invoked from within
 "bad g enter"
-    (enter trace on "g")|NONE
+    (enter trace on "g")
+    invoked from within
+"g"|NONE
 enter word|boom
     while executing
 "error boom"
     (procedure "bad" line 1)
     invoked from within
 "bad g enter"
-    (enter trace on "g")|NONE
+    (enter trace on "g")
+    invoked from within
+"g"|NONE
 enter expr|boom
     while executing
 "error boom"
     (procedure "bad" line 1)
     invoked from within
 "bad g enter"
-    (enter trace on "g")|NONE
+    (enter trace on "g")
+    invoked from within
+"g"|NONE
 enter if|boom
     while executing
 "error boom"
     (procedure "bad" line 1)
     invoked from within
 "bad g enter"
-    (enter trace on "g")|NONE
+    (enter trace on "g")
+    invoked from within
+"g"|NONE
 enter var|boom
     while executing
 "error boom"
@@ -3493,6 +3633,8 @@ enter var|boom
     invoked from within
 "bad g enter"
     (enter trace on "g")
+    invoked from within
+"g"
     invoked from within
 "catch $s"|NONE
 enter nseval|boom
@@ -3502,6 +3644,8 @@ enter nseval|boom
     invoked from within
 "bad g enter"
     (enter trace on "g")
+    invoked from within
+"g"
     (in namespace eval "::" script line 1)
     invoked from within
 "namespace eval :: g"|NONE
@@ -3513,6 +3657,8 @@ enter list|boom
 "bad g enter"
     (enter trace on "g")
     invoked from within
+"g"
+    invoked from within
 "catch [list g]"|NONE
 enter h|boom
     while executing
@@ -3521,7 +3667,9 @@ enter h|boom
     invoked from within
 "bad g enter"
     (enter trace on "g")
-    (procedure "h" line 1)
+    invoked from within
+"g"
+    (procedure "h" line 3)
     invoked from within
 "h"|NONE
 enter h2|boom
@@ -3531,7 +3679,9 @@ enter h2|boom
     invoked from within
 "bad g enter"
     (enter trace on "g")
-    (procedure "h" line 1)
+    invoked from within
+"g"
+    (procedure "h" line 2)
     invoked from within
 "h"|NONE
 enter h3|boom
@@ -3540,7 +3690,9 @@ enter h3|boom
     (procedure "bad" line 1)
     invoked from within
 "bad g enter"
-    (enter trace on "g ")|NONE
+    (enter trace on "g ")
+    invoked from within
+"g "|NONE
 enter h4|boom
     while executing
 "error boom"
@@ -3548,6 +3700,8 @@ enter h4|boom
     invoked from within
 "bad g enter"
     (enter trace on "g")
+    invoked from within
+"g"
     (procedure "h" line 1)
     invoked from within
 "h"|NONE
@@ -3557,28 +3711,36 @@ leave catch g|boom
     (procedure "bad" line 1)
     invoked from within
 "bad g 0 1 leave"
-    (leave trace on "g")|NONE
+    (leave trace on "g")
+    invoked from within
+"g"|NONE
 leave word|boom
     while executing
 "error boom"
     (procedure "bad" line 1)
     invoked from within
 "bad g 0 1 leave"
-    (leave trace on "g")|NONE
+    (leave trace on "g")
+    invoked from within
+"g"|NONE
 leave expr|boom
     while executing
 "error boom"
     (procedure "bad" line 1)
     invoked from within
 "bad g 0 1 leave"
-    (leave trace on "g")|NONE
+    (leave trace on "g")
+    invoked from within
+"g"|NONE
 leave if|boom
     while executing
 "error boom"
     (procedure "bad" line 1)
     invoked from within
 "bad g 0 1 leave"
-    (leave trace on "g")|NONE
+    (leave trace on "g")
+    invoked from within
+"g"|NONE
 leave var|boom
     while executing
 "error boom"
@@ -3586,6 +3748,8 @@ leave var|boom
     invoked from within
 "bad g 0 1 leave"
     (leave trace on "g")
+    invoked from within
+"g"
     invoked from within
 "catch $s"|NONE
 leave nseval|boom
@@ -3595,6 +3759,8 @@ leave nseval|boom
     invoked from within
 "bad g 0 1 leave"
     (leave trace on "g")
+    invoked from within
+"g"
     (in namespace eval "::" script line 1)
     invoked from within
 "namespace eval :: g"|NONE
@@ -3606,6 +3772,8 @@ leave list|boom
 "bad g 0 1 leave"
     (leave trace on "g")
     invoked from within
+"g"
+    invoked from within
 "catch [list g]"|NONE
 leave h|boom
     while executing
@@ -3614,7 +3782,9 @@ leave h|boom
     invoked from within
 "bad g 0 1 leave"
     (leave trace on "g")
-    (procedure "h" line 1)
+    invoked from within
+"g"
+    (procedure "h" line 3)
     invoked from within
 "h"|NONE
 leave h2|boom
@@ -3624,7 +3794,9 @@ leave h2|boom
     invoked from within
 "bad g 0 1 leave"
     (leave trace on "g")
-    (procedure "h" line 1)
+    invoked from within
+"g"
+    (procedure "h" line 2)
     invoked from within
 "h"|NONE
 leave h3|boom
@@ -3633,7 +3805,9 @@ leave h3|boom
     (procedure "bad" line 1)
     invoked from within
 "bad g 0 1 leave"
-    (leave trace on "g ")|NONE
+    (leave trace on "g ")
+    invoked from within
+"g "|NONE
 leave h4|boom
     while executing
 "error boom"
@@ -3641,6 +3815,8 @@ leave h4|boom
     invoked from within
 "bad g 0 1 leave"
     (leave trace on "g")
+    invoked from within
+"g"
     (procedure "h" line 1)
     invoked from within
 "h"|NONE
@@ -3651,6 +3827,8 @@ enterstep catch g|boom
     invoked from within
 "bad {return 1} enterstep"
     (enter trace on "return 1")
+    invoked from within
+"return 1"
     (procedure "g" line 1)
     invoked from within
 "g"|NONE
@@ -3661,6 +3839,8 @@ enterstep word|boom
     invoked from within
 "bad {return 1} enterstep"
     (enter trace on "return 1")
+    invoked from within
+"return 1"
     (procedure "g" line 1)
     invoked from within
 "g"|NONE
@@ -3671,6 +3851,8 @@ enterstep expr|boom
     invoked from within
 "bad {return 1} enterstep"
     (enter trace on "return 1")
+    invoked from within
+"return 1"
     (procedure "g" line 1)
     invoked from within
 "g"|NONE
@@ -3681,6 +3863,8 @@ enterstep if|boom
     invoked from within
 "bad {return 1} enterstep"
     (enter trace on "return 1")
+    invoked from within
+"return 1"
     (procedure "g" line 1)
     invoked from within
 "g"|NONE
@@ -3691,6 +3875,8 @@ enterstep nseval|boom
     invoked from within
 "bad {return 1} enterstep"
     (enter trace on "return 1")
+    invoked from within
+"return 1"
     (procedure "g" line 1)
     invoked from within
 "g"
@@ -3704,6 +3890,8 @@ enterstep h|boom
     invoked from within
 "bad {return 1} enterstep"
     (enter trace on "return 1")
+    invoked from within
+"return 1"
     (procedure "g" line 1)
     invoked from within
 "g"
@@ -3717,6 +3905,8 @@ enterstep h2|boom
     invoked from within
 "bad {return 1} enterstep"
     (enter trace on "return 1")
+    invoked from within
+"return 1"
     (procedure "g" line 1)
     invoked from within
 "g"
@@ -3730,6 +3920,8 @@ enterstep h3|boom
     invoked from within
 "bad {return 1} enterstep"
     (enter trace on "return 1")
+    invoked from within
+"return 1"
     (procedure "g" line 1)
     invoked from within
 "g "|NONE
@@ -3740,6 +3932,8 @@ enterstep h4|boom
     invoked from within
 "bad {return 1} enterstep"
     (enter trace on "return 1")
+    invoked from within
+"return 1"
     (procedure "g" line 1)
     invoked from within
 "g"
@@ -3753,6 +3947,8 @@ leavestep catch g|boom
     invoked from within
 "bad {return 1} 2 1 leavestep"
     (leave trace on "return 1")
+    invoked from within
+"return 1"
     (procedure "g" line 1)
     invoked from within
 "g"|NONE
@@ -3763,6 +3959,8 @@ leavestep word|boom
     invoked from within
 "bad {return 1} 2 1 leavestep"
     (leave trace on "return 1")
+    invoked from within
+"return 1"
     (procedure "g" line 1)
     invoked from within
 "g"|NONE
@@ -3773,6 +3971,8 @@ leavestep expr|boom
     invoked from within
 "bad {return 1} 2 1 leavestep"
     (leave trace on "return 1")
+    invoked from within
+"return 1"
     (procedure "g" line 1)
     invoked from within
 "g"|NONE
@@ -3783,6 +3983,8 @@ leavestep if|boom
     invoked from within
 "bad {return 1} 2 1 leavestep"
     (leave trace on "return 1")
+    invoked from within
+"return 1"
     (procedure "g" line 1)
     invoked from within
 "g"|NONE
@@ -3793,6 +3995,8 @@ leavestep nseval|boom
     invoked from within
 "bad {return 1} 2 1 leavestep"
     (leave trace on "return 1")
+    invoked from within
+"return 1"
     (procedure "g" line 1)
     invoked from within
 "g"
@@ -3806,6 +4010,8 @@ leavestep h|boom
     invoked from within
 "bad {return 1} 2 1 leavestep"
     (leave trace on "return 1")
+    invoked from within
+"return 1"
     (procedure "g" line 1)
     invoked from within
 "g"
@@ -3819,6 +4025,8 @@ leavestep h2|boom
     invoked from within
 "bad {return 1} 2 1 leavestep"
     (leave trace on "return 1")
+    invoked from within
+"return 1"
     (procedure "g" line 1)
     invoked from within
 "g"
@@ -3832,6 +4040,8 @@ leavestep h3|boom
     invoked from within
 "bad {return 1} 2 1 leavestep"
     (leave trace on "return 1")
+    invoked from within
+"return 1"
     (procedure "g" line 1)
     invoked from within
 "g "|NONE
@@ -3842,6 +4052,8 @@ leavestep h4|boom
     invoked from within
 "bad {return 1} 2 1 leavestep"
     (leave trace on "return 1")
+    invoked from within
+"return 1"
     (procedure "g" line 1)
     invoked from within
 "g"
@@ -3855,7 +4067,9 @@ late|boom
     invoked from within
 "bad g enter"
     (enter trace on "g")
-    (procedure "h" line 1)
+    invoked from within
+"g"
+    (procedure "h" line 3)
     invoked from within
 "h"|NONE
 enter f|boom
@@ -3864,7 +4078,9 @@ enter f|boom
     (procedure "bad" line 1)
     invoked from within
 "bad {f 1} enter"
-    (enter trace on "f 1")|NONE
+    (enter trace on "f 1")
+    invoked from within
+"f 1"|NONE
 enter h|boom
     while executing
 "error boom"
@@ -3872,7 +4088,9 @@ enter h|boom
     invoked from within
 "bad {f 2} enter"
     (enter trace on "f 2 ")
-    (procedure "h" line 1)
+    invoked from within
+"f 2 "
+    (procedure "h" line 3)
     invoked from within
 "h"|NONE
 leave f|boom
@@ -3881,7 +4099,9 @@ leave f|boom
     (procedure "bad" line 1)
     invoked from within
 "bad {f 1} 1 own leave"
-    (leave trace on "f 1")|NONE
+    (leave trace on "f 1")
+    invoked from within
+"f 1"|NONE
 leave h|boom
     while executing
 "error boom"
@@ -3889,7 +4109,9 @@ leave h|boom
     invoked from within
 "bad {f 2} 1 own leave"
     (leave trace on "f 2 ")
-    (procedure "h" line 1)
+    invoked from within
+"f 2 "
+    (procedure "h" line 3)
     invoked from within
 "h"|NONE
 enterstep f|boom
@@ -3899,6 +4121,8 @@ enterstep f|boom
     invoked from within
 "bad {set q 1} enterstep"
     (enter trace on "set q 1")
+    invoked from within
+"set q 1"
     (procedure "f" line 1)
     invoked from within
 "f 1"|NONE
@@ -3909,6 +4133,8 @@ enterstep h|boom
     invoked from within
 "bad {set q 1} enterstep"
     (enter trace on "set q 1")
+    invoked from within
+"set q 1"
     (procedure "f" line 1)
     invoked from within
 "f 2 "
@@ -3922,6 +4148,8 @@ leavestep f|boom
     invoked from within
 "bad {set q 1} 0 1 leavestep"
     (leave trace on "set q 1")
+    invoked from within
+"set q 1"
     (procedure "f" line 1)
     invoked from within
 "f 1"|NONE
@@ -3932,6 +4160,8 @@ leavestep h|boom
     invoked from within
 "bad {set q 1} 0 1 leavestep"
     (leave trace on "set q 1")
+    invoked from within
+"set q 1"
     (procedure "f" line 1)
     invoked from within
 "f 2 "
@@ -3945,6 +4175,8 @@ leavestep h|boom
     invoked from within
 "bad {set q 1} 0 1 leavestep"
     (leave trace on "set q 1")
+    invoked from within
+"set q 1"
     (procedure "f" line 1)
     invoked from within
 "f 2 "
@@ -3958,6 +4190,8 @@ leavestep h|boom
     invoked from within
 "bad {set q 1} 0 1 leavestep"
     (leave trace on "set q 1")
+    invoked from within
+"set q 1"
     (procedure "f" line 1)
     invoked from within
 "f 2 "
@@ -3971,6 +4205,8 @@ leavestep h|boom
     invoked from within
 "bad {set q 1} 0 1 leavestep"
     (leave trace on "set q 1")
+    invoked from within
+"set q 1"
     (procedure "f" line 1)
     invoked from within
 "f 2 "
@@ -3984,6 +4220,8 @@ leavestep h|boom
     invoked from within
 "bad {set q 1} 0 1 leavestep"
     (leave trace on "set q 1")
+    invoked from within
+"set q 1"
     (procedure "f" line 1)
     invoked from within
 "f 2 "
@@ -3997,6 +4235,8 @@ leavestep h|boom
     invoked from within
 "bad {set q 1} 0 1 leavestep"
     (leave trace on "set q 1")
+    invoked from within
+"set q 1"
     (procedure "f" line 1)
     invoked from within
 "f 2 "
@@ -4019,13 +4259,17 @@ info|info
     (procedure "bad2" line 1)
     invoked from within
 "bad2 {g 1} enter"
-    (enter trace on "g 1")|code
+    (enter trace on "g 1")
+    invoked from within
+"g 1"|code
 long|info
     (procedure "bad2" line 1)
     invoked from within
 "bad2 {g abababababababababababababababababababababababababababababababababababababababab 1 2} enter"
     (enter trace on "g [string repeat ab 40] $x  2")
-    (procedure "h" line 1)
+    invoked from within
+"g [string repeat ab 40] $x  2"
+    (procedure "h" line 4)
     invoked from within
 "h"|code
 set|boom
@@ -4034,7 +4278,9 @@ set|boom
     (procedure "bad" line 1)
     invoked from within
 "bad {set zz 1} enter"
-    (enter trace on "set  zz  1")|NONE
+    (enter trace on "set  zz  1")
+    invoked from within
+"set  zz  1"|NONE
 hset|boom
     while executing
 "error boom"
@@ -4042,7 +4288,9 @@ hset|boom
     invoked from within
 "bad {set zz 1} enter"
     (enter trace on "set zz 1")
-    (procedure "h" line 1)
+    invoked from within
+"set zz 1"
+    (procedure "h" line 3)
     invoked from within
 "h"|NONE
 foreach|boom
@@ -4052,7 +4300,9 @@ foreach|boom
     invoked from within
 "bad {g 1} enter"
     (enter trace on "g $x ")
-    (procedure "h" line 1)
+    invoked from within
+"g $x "
+    (procedure "h" line 5)
     invoked from within
 "h"|NONE
 alias|boom
@@ -4061,14 +4311,18 @@ alias|boom
     (procedure "bad" line 1)
     invoked from within
 "bad {g al 1} enter"
-    (enter trace on "g al 1")|NONE
+    (enter trace on "g al 1")
+    invoked from within
+"ga 1"|NONE
 ens|boom
     while executing
 "error boom"
     (procedure "bad" line 1)
     invoked from within
 "bad {::nn::g 1} enter"
-    (enter trace on "::nn::g 1")|NONE
+    (enter trace on "::nn::g 1")
+    invoked from within
+"nn g 1"|NONE
 lsort|boom
     while executing
 "error boom"
@@ -4076,6 +4330,8 @@ lsort|boom
     invoked from within
 "bad {g a b} enter"
     (enter trace on "g a b")
+    invoked from within
+"g a b"
     (-compare command)
     invoked from within
 "lsort -command g {a b}"|NONE
@@ -4086,6 +4342,8 @@ eval|boom
     invoked from within
 "bad {g 1} enter"
     (enter trace on "g 1")
+    invoked from within
+"g 1"
     ("eval" body line 1)
     invoked from within
 "eval g 1"|NONE
@@ -4096,6 +4354,8 @@ eval2|boom
     invoked from within
 "bad {g 1} enter"
     (enter trace on "g 1 ")
+    invoked from within
+"g 1 "
     ("eval" body line 1)
     invoked from within
 "eval {g 1 }"|NONE
@@ -4210,14 +4470,18 @@ spacing|boom
     (procedure "bad" line 1)
     invoked from within
 "bad {g 5 {a  b}} enter"
-    (enter trace on "g $x   {a  b}")|NONE
+    (enter trace on "g $x   {a  b}")
+    invoked from within
+"g $x   {a  b}"|NONE
 spacing2|boom
     while executing
 "error boom"
     (procedure "bad" line 1)
     invoked from within
 "bad {g 5 {a  b}} enter"
-    (enter trace on "g $x   {a  b}  ")|NONE
+    (enter trace on "g $x   {a  b}  ")
+    invoked from within
+"g $x   {a  b}  "|NONE
 ==== 9.0 file ====
 enter catch g|boom
     while executing

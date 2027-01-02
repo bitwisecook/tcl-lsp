@@ -20,6 +20,8 @@
 //! three-valued policy type for behaviours a non-Tcl profile has no
 //! opinion on.
 
+use std::sync::LazyLock;
+
 use tcl_core_types::Characters;
 
 use crate::DialectProfile;
@@ -595,11 +597,36 @@ impl TclVersion {
         matches!(self, Self::V9_0 | Self::V9_1)
     }
 
+    /// Whether a trace on an element, reached through an alias, gets the
+    /// element's key as `name2`. 8.6.19 has only this part of
+    /// [`Self::traces_recover_linked_array_element`], and not for `unset`.
+    #[must_use]
+    pub const fn traces_name_linked_array_element(self) -> bool {
+        matches!(self, Self::V8_6 | Self::V9_0 | Self::V9_1)
+    }
+
+    /// Whether the error of a failed trace on an element, reached through the
+    /// alias `e`, names `e(key)` instead of `e`. Measured on tclsh 8.6.19 (on)
+    /// and 9.0.5 (off).
+    #[must_use]
+    pub const fn trace_errors_name_linked_array_element(self) -> bool {
+        matches!(self, Self::V8_6)
+    }
+
+    /// Whether `upvar` refuses a namespace alias to a variable whose array or
+    /// namespace is gone, as it does one to a procedure's variable. Measured
+    /// on tclsh 8.6.19 (on) and 9.0.5 (off).
+    #[must_use]
+    pub const fn upvar_refuses_orphaned_target(self) -> bool {
+        matches!(self, Self::V8_6)
+    }
+
     /// Whether a failed read of an `env` element unsets the element when the
-    /// environment no longer holds it. Only 9.0.5's `EnvTraceProc` does.
+    /// environment no longer holds it. Only the `EnvTraceProc` of 8.6.19 and
+    /// 9.0.5 does.
     #[must_use]
     pub const fn failed_env_read_unsets_element(self) -> bool {
-        matches!(self, Self::V9_0)
+        matches!(self, Self::V8_6 | Self::V9_0)
     }
 
     /// Whether an ARE accepts `\z` as a synonym for the `\Z` end-of-string
@@ -624,6 +651,26 @@ impl TclVersion {
         }
     }
 
+    /// Whether every patch release of this version classes and converts `c`
+    /// alike, so that a rewrite may rest on it. 8.6's tables went from
+    /// Unicode 6.2, which 8.4.20 has too, to 18: a character that 8.4.20 and
+    /// 8.6.19 read alike stayed the same. So must the characters that convert
+    /// to `c`, which match it without case.
+    #[must_use]
+    pub fn patch_releases_agree_on(self, c: char) -> bool {
+        static LATER_CASE_PARTNERS: LazyLock<Vec<char>> = LazyLock::new(|| {
+            Characters::Tcl86
+                .cased(0x80, 0xFFFF)
+                .filter(|&cased| !Characters::Tcl86.agrees_with(Characters::Tcl84, cased))
+                .flat_map(|cased| Characters::Tcl86.case_variants(cased))
+                .collect()
+        });
+        if self != Self::V8_6 || c.is_ascii() {
+            return true;
+        }
+        self.characters().agrees_with(Characters::Tcl84, c) && !LATER_CASE_PARTNERS.contains(&c)
+    }
+
     /// How an ARE reads its numeric escapes.
     #[must_use]
     pub const fn regex_escapes(self) -> RegexEscapes {
@@ -634,12 +681,29 @@ impl TclVersion {
         }
     }
 
-    /// Tcl 9.0.5 keeps the initial subject boundary across `-all` searches
-    /// and tries a final empty match at the end of the subject. The pinned
-    /// 9.1.0 predates that patch.
+    /// Tcl 8.6.19 and 9.0.5 keep the initial subject boundary across `-all`
+    /// searches and try a final empty match at the end of the subject. The
+    /// pinned 9.1.0 predates that patch.
     #[must_use]
     pub const fn regex_keeps_initial_subject(self) -> bool {
-        matches!(self, Self::V9_0)
+        matches!(self, Self::V8_6 | Self::V9_0)
+    }
+
+    /// Whether `-all` resumes alike in every patch release of this version,
+    /// so that a rewrite may rest on
+    /// [`regex_keeps_initial_subject`](Self::regex_keeps_initial_subject).
+    /// 8.6.18, 9.0.4 and older start a new subject.
+    #[must_use]
+    pub const fn patch_releases_resume_alike(self) -> bool {
+        !matches!(self, Self::V8_6 | Self::V9_0)
+    }
+
+    /// Whether compiled `regexp` checks a pattern that starts with a dash for
+    /// a switch, as the command does. 8.6.19 and 9.0.5 do; the pinned 9.1.0
+    /// predates that patch.
+    #[must_use]
+    pub const fn compiled_regexp_checks_switches(self) -> bool {
+        matches!(self, Self::V8_6 | Self::V9_0)
     }
 
     /// Tcl 8.4 and 8.5 replace a regexp or regsub output-variable store
@@ -914,12 +978,12 @@ impl TclVersion {
         !matches!(self, Self::V8_4 | Self::V8_5)
     }
 
-    /// Tcl 8.4 and 9.0.5 give each leave and leavestep callback the command's
+    /// Tcl 8.4, 8.6.19 and 9.0.5 give each leave and leavestep callback the command's
     /// original result (bugs 2811381 and 1030133), the others what the callback
     /// before it returned. The pinned Tcl 9.1.0 release predates that patch.
     #[must_use]
     pub const fn leave_traces_keep_command_result(self) -> bool {
-        matches!(self, Self::V8_4 | Self::V9_0)
+        matches!(self, Self::V8_4 | Self::V8_6 | Self::V9_0)
     }
 
     /// Whether a script evaluated in a procedure's frame compiles `lappend`
@@ -933,11 +997,18 @@ impl TclVersion {
     }
 
     /// Whether an error from an `enter` or `leave` execution trace adds an
-    /// `(enter trace on "cmd")` frame in place of logging the traced command
-    /// (`TEOV_RunEnterTraces`, 8.6). Measured on tclsh 8.5.19 and 8.6.18.
+    /// `(enter trace on "cmd")` frame (`TEOV_RunEnterTraces`, 8.6). Measured on
+    /// tclsh 8.5.19 and 8.6.19.
     #[must_use]
     pub const fn has_execution_trace_error_frames(self) -> bool {
         !matches!(self, Self::V8_4 | Self::V8_5)
+    }
+
+    /// Whether the command whose execution trace failed is logged too. 9.0.5
+    /// and 9.1.0 leave it out; 8.6.19 logs it again (`ERR_STACK_LOGGED`).
+    #[must_use]
+    pub const fn logs_command_of_failed_execution_trace(self) -> bool {
+        matches!(self, Self::V8_4 | Self::V8_5 | Self::V8_6)
     }
 
     /// How a math function called with too few arguments says so: `too
@@ -3278,5 +3349,27 @@ mod tests {
         assert!(TclVersion::V8_6.has_error_stack());
         assert!(TclVersion::V9_0.has_error_stack());
         assert!(TclVersion::V9_1.has_error_stack());
+    }
+
+    /// The characters the real 8.6.18 and 8.6.19 class or convert
+    /// differently, and two that match one of them without case.
+    #[test]
+    fn patch_releases_of_8_6_disagree_on_later_characters_only() {
+        for c in "\u{0558}\u{058B}\u{058C}\u{05C8}\u{05C9}\u{0B53}\u{0B54}\u{1ADE}\u{1ADF}\
+                  \u{1AEC}\u{1AED}\u{1AEE}\u{1AEF}\u{1AF0}\u{208F}\u{209D}\u{209E}\u{209F}\
+                  \u{20C2}\u{20C3}\u{20C4}\u{2E60}\u{2E61}\u{2E62}\u{2E63}\u{A7DD}\u{A7E2}\
+                  \u{AB4B}\u{AB4C}\u{AB6C}\u{AB6D}\u{0277}\u{027C}"
+            .chars()
+        {
+            assert!(!TclVersion::V8_6.patch_releases_agree_on(c), "{c:?}");
+            assert!(TclVersion::V9_0.patch_releases_agree_on(c), "{c:?}");
+        }
+        // Unicode 7 and 9 added these after 8.6.0.
+        for c in "\u{A7AD}\u{1C80}".chars() {
+            assert!(!TclVersion::V8_6.patch_releases_agree_on(c), "{c:?}");
+        }
+        for c in "aZ_ \u{00E9}\u{0416}\u{03C9}\u{4E2D}\u{20AC}".chars() {
+            assert!(TclVersion::V8_6.patch_releases_agree_on(c), "{c:?}");
+        }
     }
 }

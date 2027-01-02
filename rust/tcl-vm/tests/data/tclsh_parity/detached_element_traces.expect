@@ -1,49 +1,59 @@
 ==== 8.4 file ====
+detached-copy: 0 
 detached-traces: {{write list}} {}
 detached-untraced: {}
 detached-owner-traces: {{unset list}}
 detached-invalid-traces: {}
 ==== 8.4 stdin ====
+detached-copy: 0 
 detached-traces: {{write list}} {}
 detached-untraced: {}
 detached-owner-traces: {{unset list}}
 detached-invalid-traces: {}
 ==== 8.5 file ====
+detached-copy: 0 
 detached-traces: {{write list}} {}
 detached-untraced: {}
 detached-owner-traces: {{unset list}}
 detached-invalid-traces: {}
 ==== 8.5 stdin ====
+detached-copy: 0 
 detached-traces: {{write list}} {}
 detached-untraced: {}
 detached-owner-traces: {{unset list}}
 detached-invalid-traces: {}
 ==== 8.6 file ====
-detached-traces: {{write list}} {}
-detached-untraced: {}
+detached-copy: 1 bad variable name "old_link_copy": can't create namespace variable that refers to procedure variable
+detached-traces: {} {}
+detached-untraced: {{write list}}
 detached-owner-traces: {{unset list}}
 detached-invalid-traces: {}
 ==== 8.6 stdin ====
-detached-traces: {{write list}} {}
-detached-untraced: {}
+detached-copy: 1 bad variable name "old_link_copy": can't create namespace variable that refers to procedure variable
+detached-traces: {} {}
+detached-untraced: {{write list}}
 detached-owner-traces: {{unset list}}
 detached-invalid-traces: {}
 ==== 9.0 file ====
+detached-copy: 0 
 detached-traces: {{write list}} {}
 detached-untraced: {}
 detached-owner-traces: {{unset list}}
 detached-invalid-traces: {}
 ==== 9.0 stdin ====
+detached-copy: 0 
 detached-traces: {{write list}} {}
 detached-untraced: {}
 detached-owner-traces: {{unset list}}
 detached-invalid-traces: {}
 ==== 9.1 file ====
+detached-copy: 0 
 detached-traces: {{write list}} {}
 detached-untraced: {}
 detached-owner-traces: {{unset list}}
 detached-invalid-traces: {}
 ==== 9.1 stdin ====
+detached-copy: 0 
 detached-traces: {{write list}} {}
 detached-untraced: {}
 detached-owner-traces: {{unset list}}

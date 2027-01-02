@@ -164,13 +164,13 @@ pub fn encode<O: ValueOps>(
 }
 
 /// Whether `binary encode uuencode` takes `wrap`: white space up to a first
-/// newline, which 9.0 alone requires to be the last character.
+/// newline, which 8.6.19 and 9.0.5 alone require to be the last character.
 fn uu_accepts_wrap(wrap: &str, release: TclVersion) -> bool {
     let (space, rest) = wrap.split_once('\n').unwrap_or((wrap, ""));
     space
         .bytes()
         .all(|c| matches!(c, b'\t' | 0x0b | 0x0c | b'\r'))
-        && (rest.is_empty() || release != TclVersion::V9_0)
+        && (rest.is_empty() || !matches!(release, TclVersion::V8_6 | TclVersion::V9_0))
 }
 
 /// `binary encode hex` — each byte as two lowercase hex digits.

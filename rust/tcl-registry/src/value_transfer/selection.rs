@@ -60,7 +60,7 @@ use super::const_ops::{ConstOps, ConstValue, Needs, TargetSemantics, WorkUnits};
 use super::context::{AnalysisContext, Budget};
 use super::decline::{DeclineReason, NoRouteReason};
 use super::inputs::{AnalysisInputs, FactDomain, FactView, InvocationLayout, OperandId, TargetId};
-use super::regex::{check_hex_escapes, failure_reason, metered};
+use super::regex::{check_characters, check_hex_escapes, failure_reason, metered};
 use super::route::EvalRoute;
 
 /// The axes the selection reads: the ARE feature set and its limits (the
@@ -313,7 +313,7 @@ impl SwitchSemantics {
         let fallthrough = self.case_list.fallthrough_body;
         let (patterns, bodies) = clauses(&mut ops, input, &arms, (&argv, first), fallthrough)?;
         for pattern in &patterns {
-            ops.admissible_text(pattern)?;
+            admit_word(&mut ops, pattern, selection)?;
         }
         if selection.mode == CaseMatchMode::Regexp {
             check_hex_escapes(release, patterns.iter().map(|pattern| &*pattern.bytes))?;
@@ -327,7 +327,7 @@ impl SwitchSemantics {
         let mut written: Vec<Vec<(TargetId, ConstValue)>> = Vec::with_capacity(members.len());
         for member in &members {
             let member = ConstValue::from_exact(member);
-            ops.admissible_text(&member)?;
+            admit_word(&mut ops, &member, selection)?;
             argv[at] = member.clone();
             let options =
                 parse_options(&mut ops, &argv, version).map_err(|error| ops.decline(&error))?;
@@ -385,6 +385,20 @@ impl SwitchSemantics {
         }
         Ok(fact)
     }
+}
+
+/// Declines a word whose text, or whose characters' classes or case where the
+/// selection reads them, the target does not settle.
+fn admit_word(
+    ops: &mut ConstOps<'_>,
+    word: &ConstValue,
+    selection: SelectionContract,
+) -> Result<(), DeclineReason> {
+    let text = ops.admissible_text(word)?;
+    if selection.mode == CaseMatchMode::Regexp || selection.nocase {
+        check_characters(ops.target().release, std::iter::once(&*text))?;
+    }
+    Ok(())
 }
 
 /// The axes `case`'s selection reads: the source decoding of a non-ASCII

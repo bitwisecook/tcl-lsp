@@ -11592,7 +11592,8 @@ impl Vm {
 
     /// Select the parent-array and reached-cell trace groups in Tcl order.
     /// Tcl 9 also recovers the parent and element name through a scalar-looking
-    /// alias to an array element; the release policy owns that distinction.
+    /// alias to an array element, and 8.6 the name alone; the release policy
+    /// owns that distinction.
     fn variable_trace_groups(
         &self,
         element_access: bool,
@@ -11612,17 +11613,21 @@ impl Vm {
             {
                 groups.push(TraceGroup::Live(array));
             }
-        } else if self.runtime_version.traces_recover_linked_array_element()
-            && let Some(rkey) = &cell.elem
+        } else if let Some(rkey) = &cell.elem
+            && self.runtime_version.traces_name_linked_array_element()
         {
-            if op != "array"
+            let recovers = self.runtime_version.traces_recover_linked_array_element();
+            if recovers
+                && op != "array"
                 && include_array
                 && !array_active
                 && let Some(array) = cell.array_id()
             {
                 groups.push(TraceGroup::Live(array));
             }
-            name2.clone_from(rkey);
+            if recovers || op != "unset" {
+                name2.clone_from(rkey);
+            }
         }
         match taken {
             Some(taken) => groups.push(TraceGroup::Taken(taken.entries)),
@@ -11633,6 +11638,26 @@ impl Vm {
             }
         }
         (groups, name2)
+    }
+
+    /// How the error of a failed trace names the access `name`.
+    fn failed_trace_name<'n>(
+        &self,
+        name: &'n str,
+        element_access: bool,
+        cell: &VarTraceCell,
+    ) -> std::borrow::Cow<'n, str> {
+        match &cell.elem {
+            Some(key)
+                if !element_access
+                    && self
+                        .runtime_version
+                        .trace_errors_name_linked_array_element() =>
+            {
+                format!("{name}({key})").into()
+            }
+            _ => name.into(),
+        }
     }
 
     /// Inner firing loop for [`Self::fire_var_traces`]: run the whole-array
@@ -11657,6 +11682,7 @@ impl Vm {
         // `varPtr` loop at :2623) — regardless of which was registered first.
         let (groups, name2) =
             self.variable_trace_groups(element_access, elem, cell, array_active, taken, op);
+        let failed_name = self.failed_trace_name(name, element_access, cell);
         for group in groups {
             // Walk newest-first (the Vec is oldest-first), by identity: a
             // callback's `trace remove` unlinks its record from the live list
@@ -11705,7 +11731,7 @@ impl Vm {
                             continue;
                         };
                         self.seed_error_info(message.clone());
-                        return Err(self.var_trace_failure(op, name, err(message)));
+                        return Err(self.var_trace_failure(op, &failed_name, err(message)));
                     }
                     VarTraceCallback::HostEnv => {
                         // An element access reaches the hook through its
@@ -11722,7 +11748,7 @@ impl Vm {
                             continue;
                         }
                         self.seed_error_info(message.clone());
-                        return Err(self.var_trace_failure(op, name, err(message)));
+                        return Err(self.var_trace_failure(op, &failed_name, err(message)));
                     }
                 };
                 let script = format!(
@@ -11752,7 +11778,7 @@ impl Vm {
                                     command.as_str(),
                                 ));
                             }
-                            return Err(self.var_trace_failure(op, name, failure));
+                            return Err(self.var_trace_failure(op, &failed_name, failure));
                         }
                         _ => {} // unset trace errors are ignored
                     }
@@ -13312,7 +13338,10 @@ impl Vm {
             VarTableOwner::Namespace(_) => false,
         };
         let target = self.link_target_at_binding(&binding, other_key)?;
-        self.install_upvar_link(target, owner_is_proc, local)
+        let refused = owner_is_proc
+            || self.runtime_version.upvar_refuses_orphaned_target()
+                && self.var_arena.is_orphaned(target);
+        self.install_upvar_link(target, refused, local)
     }
 
     /// Install an `upvar`-family link to an already-resolved internal key.
@@ -13359,12 +13388,12 @@ impl Vm {
     fn install_upvar_link(
         &mut self,
         target: VarId,
-        owner_is_proc: bool,
+        no_namespace_alias: bool,
         local: &str,
     ) -> Result<(), UpvarLinkError> {
         let alias_is_namespace =
             tcl_syntax::naming::is_qualified(local.as_bytes()) || !self.in_proc_frame();
-        if owner_is_proc && alias_is_namespace {
+        if no_namespace_alias && alias_is_namespace {
             return Err(UpvarLinkError::Inverted);
         }
         if self.runtime_version() >= tcl_dialect::TclVersion::V8_5

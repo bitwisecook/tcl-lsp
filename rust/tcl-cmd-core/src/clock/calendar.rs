@@ -19,6 +19,8 @@
 //! Steps through a zone's calendar, as `clock add` of Tcl 8.5 and 8.6 takes
 //! them (`AddMonths` and `AddDays` of `clock.tcl`).
 
+use tcl_dialect::TclVersion;
+
 use super::conversion::{DAY, EPOCH_JDN, Instant, julian_day};
 use super::native::low_word;
 use super::zone::Zone;
@@ -30,9 +32,23 @@ use crate::error::CmdError;
 pub(super) struct Calendar<'a> {
     pub zone: &'a Zone,
     pub changeover: i64,
+    /// 8.5 or 8.6.
+    pub release: TclVersion,
 }
 
+/// The Julian Days that 8.6 takes, C's `JDAY_MIN` and `JDAY_MAX`.
+const JULIAN_DAYS: std::ops::RangeInclusive<i64> = -0x7F00_0000..=0x7F00_0000;
+
 impl Calendar<'_> {
+    /// A Julian Day as the release keeps it: 8.5 in an `int`, which wraps.
+    pub fn kept(&self, julian_day: i64) -> i64 {
+        if self.release < TclVersion::V8_6 {
+            low_word(julian_day)
+        } else {
+            julian_day
+        }
+    }
+
     /// The local date and time of an instant.
     ///
     /// # Errors
@@ -45,11 +61,18 @@ impl Calendar<'_> {
     }
 
     /// The instant of a local time.
+    ///
+    /// # Errors
+    /// The time is out of the release's range.
     pub fn instant(&self, julian_day: i64, second_of_day: i64) -> Result<i64, CmdError> {
         let local = (julian_day - EPOCH_JDN)
             .checked_mul(DAY)
             .and_then(|local| local.checked_add(second_of_day))
             .ok_or_else(overflow)?;
+        let day = local.div_euclid(DAY) + EPOCH_JDN;
+        if self.release >= TclVersion::V8_6 && !JULIAN_DAYS.contains(&day) {
+            return Err(overflow());
+        }
         Ok(self.zone.to_utc(local)?.utc)
     }
 
@@ -72,13 +95,17 @@ impl Calendar<'_> {
         self.instant(from.julian_day + days, from.second_of_day)
     }
 
-    /// Years count up in their era, so those before the first go back.
+    /// In 8.5 years count up in their era, so those before the first go back.
     fn add_months(&self, utc: i64, months: i64) -> Result<i64, CmdError> {
         let from = self.at(utc)?;
         let months = from.month - 1 + months;
         let month = months.rem_euclid(12) + 1;
-        let year = from.year + months.div_euclid(12);
-        let year = if from.bce { 1 - year } else { year };
+        let years = months.div_euclid(12);
+        let year = match (from.bce, self.release < TclVersion::V8_6) {
+            (false, _) => from.year + years,
+            (true, true) => 1 - (from.year + years),
+            (true, false) => 1 - from.year + years,
+        };
         // October 1582 has 31 days here, and a year from the old calendar
         // keeps that one's leap days.
         let old_leap = from.julian_day < self.changeover && year.rem_euclid(4) == 0;
@@ -89,8 +116,7 @@ impl Calendar<'_> {
             _ => 31,
         };
         let day = from.day.min(days);
-        // C keeps an `int`.
-        let julian_day = low_word(julian_day(year, month, day, self.changeover));
+        let julian_day = self.kept(julian_day(year, month, day, self.changeover));
         self.instant(julian_day, from.second_of_day)
     }
 }
@@ -100,14 +126,15 @@ mod tests {
     use super::*;
     use crate::clock::conversion::ROMAN_CHANGE;
 
-    /// tclsh 8.6.18: `clock add <seconds> <count> <unit> -gmt 1`
+    /// tclsh 8.5.19 and 8.6.19: `clock add <seconds> <count> <unit> -gmt 1`
     #[test]
     fn steps_match_tclsh_across_short_months_calendars_and_eras() {
         let zone = Zone::gmt();
-        let calendar = Calendar {
+        let [old, new] = [TclVersion::V8_5, TclVersion::V8_6].map(|release| Calendar {
             zone: &zone,
             changeover: ROMAN_CHANGE,
-        };
+            release,
+        });
         for (utc, count, unit, expected) in [
             (1_700_000_000, 2, Unit::Days, 1_700_172_800),
             (1_700_000_000, 3, Unit::Months, 1_707_948_800),
@@ -118,12 +145,44 @@ mod tests {
             (-12_219_292_800, -1, Unit::Days, -12_219_379_200),
             // Late in October 1582.
             (-12_218_256_000, 0, Unit::Months, -12_218_256_000),
-            // In the years before the first.
-            (-70_000_000_000, 1, Unit::Years, -70_031_536_000),
         ] {
-            let moved = calendar.add(utc, count, unit).expect("in range");
-            assert_eq!(moved, expected, "{utc} {count} {unit:?}");
+            for calendar in [old, new] {
+                let moved = calendar.add(utc, count, unit).expect("in range");
+                assert_eq!(moved, expected, "{utc} {count} {unit:?}");
+            }
         }
+        // In the years before the first.
+        for (utc, count, v85, v86) in [
+            (-70_000_000_000, 1, -70_031_536_000, -69_968_377_600),
+            (-62_167_219_200, 1, -62_198_755_200, -62_135_596_800),
+        ] {
+            let moved = |calendar: Calendar| calendar.add(utc, count, Unit::Years).ok();
+            assert_eq!(moved(old), Some(v85), "{utc}");
+            assert_eq!(moved(new), Some(v86), "{utc}");
+        }
+    }
+
+    /// tclsh: `clock add 0 <days> days -gmt 1`
+    #[test]
+    fn days_out_of_range_are_refused_from_8_6() {
+        let zone = Zone::gmt();
+        let moved = |release, days| {
+            let changeover = ROMAN_CHANGE;
+            let calendar = Calendar {
+                zone: &zone,
+                changeover,
+                release,
+            };
+            calendar.add(0, days, Unit::Days).ok()
+        };
+        assert_eq!(
+            moved(TclVersion::V8_5, 4_294_967_295),
+            Some(371_085_174_288_000)
+        );
+        assert_eq!(moved(TclVersion::V8_6, 4_294_967_295), None);
+        let last = 0x7F00_0000 - EPOCH_JDN;
+        assert_eq!(moved(TclVersion::V8_6, last), Some(last * DAY));
+        assert_eq!(moved(TclVersion::V8_6, last + 1), None);
     }
 
     #[test]
@@ -132,6 +191,7 @@ mod tests {
         let calendar = Calendar {
             zone: &zone,
             changeover: ROMAN_CHANGE,
+            release: TclVersion::V8_6,
         };
         for unit in [Unit::Days, Unit::Seconds] {
             let error = calendar.add(i64::MAX, 1, unit).expect_err("too late");

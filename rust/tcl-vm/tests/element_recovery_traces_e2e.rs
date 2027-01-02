@@ -21,13 +21,13 @@
 //! Tcl 9.0 added the recovery in three places at once —
 //! `TclVarFindHiddenArray` (`tclInt.h` 9.0.4:866), the `part2` refill in
 //! `TclCallVarTraces` (`tclTrace.c` 9.0.4:2560-2565) and the same refill in
-//! `UnsetVarStruct` (`tclVar.c` 9.0.4:2638-2642). 8.4/8.5/8.6 carry none of
-//! them, so the identical script reports different callback arguments per
+//! `UnsetVarStruct` (`tclVar.c` 9.0.4:2638-2642). 8.4 and 8.5 carry none of
+//! them and 8.6.19 only the second, so the identical script reports different callback arguments per
 //! release:
 //!
 //! * `upvar #0 a(k) e; set e 5` fires the *array's* traces as well as the
 //!   element's and reports `name2 = k` at 9.x; at 8.x only the element's own
-//!   fire, with an empty `name2`.
+//!   fire, with an empty `name2` before 8.6.
 //! * An element unset named by the **one-part** `a(k)` spelling, so `part2`
 //!   starts empty, reports `name1 = a(k)` at 9.x and `name1 = a` at 8.x. A
 //!   *two-part* element unset (`array unset a k`, the `INST_UNSET_ARRAY*`
@@ -45,7 +45,7 @@
 //!
 //! The axis is a `tcl-dialect` fact, `TclVersion::
 //! traces_recover_linked_array_element`, so both engines read one truth table.
-//! Measured on tclsh 8.4.20, 8.5.19, 8.6.16, 9.0.4 and 9.1b0.
+//! Measured on tclsh 8.4.20, 8.5.19, 8.6.19, 9.0.4 and 9.1b0.
 
 use std::cell::RefCell;
 use std::io::Write as _;
@@ -155,6 +155,17 @@ E n1=<g> n2=<k> op=unset\n\
 A n1=<d> n2=<k> op=write\n\
 E n1=<d> n2=<k> op=write";
 
+const EXPECT_8_6: &str = "\
+E n1=<e> n2=<k> op=write\n\
+A n1=<a> n2=<k> op=unset\n\
+E n1=<a> n2=<k> op=unset\n\
+E n1=<f> n2=<> op=unset\n\
+b(k) exists after alias unset: 0\n\
+A n1=<g> n2=<k> op=unset\n\
+E n1=<g> n2=<k> op=unset\n\
+A n1=<d> n2=<k> op=write\n\
+E n1=<d> n2=<k> op=write";
+
 const EXPECT_9X: &str = "\
 A n1=<e> n2=<k> op=write\n\
 E n1=<e> n2=<k> op=write\n\
@@ -189,7 +200,7 @@ const VECTORS: &[Vector] = &[
     },
     Vector {
         version: TclVersion::V8_6,
-        expected: EXPECT_8X,
+        expected: EXPECT_8_6,
         env: "TCL_LSP_TCLSH86",
         tclsh: &["tclsh8.6"],
     },

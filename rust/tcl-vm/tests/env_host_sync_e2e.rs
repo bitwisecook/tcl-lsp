@@ -289,8 +289,8 @@ fn element_reads_refresh_from_the_host() {
             ok(&mut vm, "proc r {} {global env; return $env(ADDED)}; r"),
             "added"
         );
-        // A read of an element the host lost reports an error, and only 9.0
-        // drops the element with it.
+        // A read of an element the host lost reports an error, and 8.6.19 and 9.0
+        // drop the element with it.
         let exists = i32::from(!version.failed_env_read_unsets_element());
         assert_eq!(
             ok(

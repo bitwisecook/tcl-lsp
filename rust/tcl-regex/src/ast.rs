@@ -110,7 +110,7 @@ pub struct CharSet {
     pub(crate) folded: Vec<(Chr, Chr)>,
     /// The release's character tables.
     pub characters: Characters,
-    /// `-linestop`: never match a newline (applies to `.` and `[^…]`).
+    /// `-linestop`: never match a newline (applies to `.`, `[^…]`, `\D`, `\S` and `\W`).
     pub exclude_newline: bool,
 }
 

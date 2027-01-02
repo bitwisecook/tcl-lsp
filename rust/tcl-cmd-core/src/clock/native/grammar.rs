@@ -112,9 +112,8 @@ fn unit(word: &str) -> Option<Token> {
 
 /// A zone's name as [`Token::Zone`] or [`Token::SummerZone`].
 pub(in crate::clock) fn zone(word: &str, release: TclVersion) -> Option<Token> {
-    // 8.6 and 9.1.0 cut the half hours off in their tables.
-    let cuts = matches!(release, TclVersion::V8_6 | TclVersion::V9_1);
-    let half = if cuts { 0 } else { 30 };
+    // 9.1.0 cuts the half hours off in its table.
+    let half = if release == TclVersion::V9_1 { 0 } else { 30 };
     let hours = |hours: i64| Token::Zone(hours * 60);
     let summer = |hours: i64| Token::SummerZone(hours * 60);
     Some(match word {

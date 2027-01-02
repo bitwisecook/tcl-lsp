@@ -667,6 +667,7 @@ where
     let calendar = Calendar {
         zone: &zone,
         changeover: conversion::changeover(&args.catalog(ops, release)?, release),
+        release,
     };
     let mut seconds = args.base;
     for i in (1..rest.len()).step_by(2) {

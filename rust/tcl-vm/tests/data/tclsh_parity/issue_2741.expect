@@ -135,27 +135,27 @@ X
 abY
 ab
 ==== 8.6 file ====
-a {}
-2
-{} aaa {}
-{} {} {}
+a {} {}
+3
+{} aaa {} {}
+{} {} {} {}
 {}
 {}
-bb
+bb {}
 {2 2}
 {2 2}
 
-{1 1} {2 2}
+{1 1}
 a b {}
 {} {} {}
-{} {} {} {}
-a b c
+{} {}
+a
 {0 -1}
 {}
 XXbX
 XbXXcX
-XXX
-aXX
+Xbc
+aXc
 abc
 XaXbXc
 abcX
@@ -169,27 +169,27 @@ X
 abY
 ab
 ==== 8.6 stdin ====
-a {}
-2
-{} aaa {}
-{} {} {}
+a {} {}
+3
+{} aaa {} {}
+{} {} {} {}
 {}
 {}
-bb
+bb {}
 {2 2}
 {2 2}
 
-{1 1} {2 2}
+{1 1}
 a b {}
 {} {} {}
-{} {} {} {}
-a b c
+{} {}
+a
 {0 -1}
 {}
 XXbX
 XbXXcX
-XXX
-aXX
+Xbc
+aXc
 abc
 XaXbXc
 abcX

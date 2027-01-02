@@ -52,11 +52,11 @@ fn shipped(locale: &str, key: &str) -> Option<&'static str> {
     })
 }
 
-/// What differs in the catalogues before a release: 8.x has the Hebrew eras
-/// the wrong way round, and 8.5 doesn't know the Japanese era of 2019.
+/// What differs in the catalogues before a release: 8.5 has the Hebrew eras
+/// the wrong way round and doesn't know the Japanese era of 2019.
 const EARLIER: [(TclVersion, &str, &str, &str); 3] = [
-    (TclVersion::V9_0, "he", "BCE", "לסה\"נ"),
-    (TclVersion::V9_0, "he", "CE", "לפסה\"נ"),
+    (TclVersion::V8_6, "he", "BCE", "לסה\"נ"),
+    (TclVersion::V8_6, "he", "CE", "לפסה\"נ"),
     (
         TclVersion::V8_6,
         "ja",
@@ -425,8 +425,9 @@ mod tests {
             Some("平成")
         );
         let mut hebrew = Catalog::shipped("he");
-        assert_eq!(hebrew.text("CE"), "לסה\"נ");
         hebrew.add_differences(TclVersion::V8_6);
+        assert_eq!(hebrew.text("CE"), "לסה\"נ");
+        hebrew.add_differences(TclVersion::V8_5);
         assert_eq!(hebrew.text("CE"), "לפסה\"נ");
     }
 

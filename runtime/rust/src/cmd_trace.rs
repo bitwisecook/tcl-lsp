@@ -250,6 +250,15 @@ impl VarTraceScope {
     }
 }
 
+/// What a failed variable trace leaves for the access it aborts.
+#[derive(Default)]
+pub struct PendingTraceError {
+    /// The callback's message.
+    pub message: Vec<u8>,
+    /// The element's key, where the access names it beside its alias.
+    pub linked_key: Option<Vec<u8>>,
+}
+
 /// The interp's trace registries plus per-variable re-entrancy state.
 #[derive(Default)]
 pub struct TraceTable {
@@ -315,7 +324,7 @@ pub struct TraceTable {
     /// The error message a read/write variable-trace callback left, captured so
     /// the variable access can fail with `can't read/set "name": <msg>` (C's
     /// `TclCallVarTraces` propagation). Taken by the access chokepoint.
-    pub pending_err: Option<Vec<u8>>,
+    pub pending_err: Option<PendingTraceError>,
     /// The binding of the global `env` array that carries the native trace
     /// keeping it in step with the host environment (C's `EnvTraceProc`), or
     /// `None` where there is none (a safe or confined interpreter, or after

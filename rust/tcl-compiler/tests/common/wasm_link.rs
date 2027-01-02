@@ -159,7 +159,7 @@ pub fn libtommath_dir() -> Option<PathBuf> {
             "tmp/tcl{}/libtommath",
             tcl_dialect::TclVersion::V9_0.patchlevel()
         )),
-        root.join("tmp/tcl8.6.18/libtommath"),
+        root.join("tmp/tcl8.6.19/libtommath"),
     ]
     .into_iter()
     .find(|path| path.join("tommath.h").is_file())

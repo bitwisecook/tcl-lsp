@@ -37,7 +37,7 @@ oometa,ooutil}` (session-provided tcllib tree).
 
 ### `vendor/tcl-oo-tests/` — Tcl core `oo` test suites
 
-`oo.test`, `ooNext2.test`, `ooUtil.test` from the Tcl **8.6.18** and
+`oo.test`, `ooNext2.test`, `ooUtil.test` from the Tcl **8.6.19** and
 **9.0.4** source trees under `tmp/` (`tests/`), copied and prefixed with the
 version.
 Real TclOO exercised by the interpreter's own conformance tests.

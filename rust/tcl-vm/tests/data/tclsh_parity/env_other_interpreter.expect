@@ -211,7 +211,7 @@ d:08
 e:8
 e:08
 ==== 8.6 file ====
-info exists env(FX): 1
+info exists env(FX): 0
 info exists env(FX): 1
 info exists env(FX): 1
 set env(FX): can't read "env(FX)": no such variable
@@ -241,7 +241,7 @@ array exists env: 1
 array size env;info exists env(FX): 0
 array size env;info exists env(FX): 1
 array size env;info exists env(FX): 1
-catch {set env(FX)}; info exists env(FX): 1
+catch {set env(FX)}; info exists env(FX): 0
 catch {set env(FX)}; info exists env(FX): 1
 catch {set env(FX)}; info exists env(FX): 1
 upvar 0 env(FX) y; info exists y: 1
@@ -257,14 +257,14 @@ b:01
 b2:7
 c:07
 1can't read "env(FX)": no such variable
-c2:07
-d:07
+c2:1can't read "z": no such variable
+d:1can't read "z": no such variable
 08
 d:08
 e:8
 e:08
 ==== 8.6 stdin ====
-info exists env(FX): 1
+info exists env(FX): 0
 info exists env(FX): 1
 info exists env(FX): 1
 set env(FX): can't read "env(FX)": no such variable
@@ -294,7 +294,7 @@ array exists env: 1
 array size env;info exists env(FX): 0
 array size env;info exists env(FX): 1
 array size env;info exists env(FX): 1
-catch {set env(FX)}; info exists env(FX): 1
+catch {set env(FX)}; info exists env(FX): 0
 catch {set env(FX)}; info exists env(FX): 1
 catch {set env(FX)}; info exists env(FX): 1
 upvar 0 env(FX) y; info exists y: 1
@@ -310,8 +310,8 @@ b:01
 b2:7
 c:07
 1can't read "env(FX)": no such variable
-c2:07
-d:07
+c2:1can't read "z": no such variable
+d:1can't read "z": no such variable
 08
 d:08
 e:8

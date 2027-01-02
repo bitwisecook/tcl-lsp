@@ -2754,9 +2754,9 @@ impl CodegenCtx<'_> {
         let release = self.vm_release();
         let known = if is_literal_word(pattern) {
             Some(Cow::Borrowed(pattern.0.as_bytes()))
-        } else if release == tcl_dialect::TclVersion::V9_0 && !self.has_unescaped_subst(&pattern.0)
+        } else if release.compiled_regexp_checks_switches() && !self.has_unescaped_subst(&pattern.0)
         {
-            // Only 9.0 reads a backslash word for its dash.
+            // Only these releases read a backslash word for its dash.
             Some(
                 tcl_syntax::backslash::decode_value_bytes(pattern.0.as_bytes(), self.escapes)
                     .into(),
@@ -2792,9 +2792,9 @@ impl CodegenCtx<'_> {
             self.emit_cmd_subst_arg(&pattern.0, pattern.1);
             self.emit_cmd_subst_arg(&subject.0, subject.1);
             let cflags = TCL_REG_ADVANCED | if nocase { TCL_REG_NOCASE } else { 0 };
-            // 9.0 checks the value it now has for a switch, and hands one to
+            // 8.6 and 9.0 check the value they now have for a switch, and hand one to
             // the command.
-            let checked = (release == tcl_dialect::TclVersion::V9_0 && !saw_last)
+            let checked = (release.compiled_regexp_checks_switches() && !saw_last)
                 .then(|| self.emit_regexp_switch_check(nocase));
             self.emit(Op::REGEXP, vec![Operand::Imm(cflags)]);
             if let Some(done) = checked {
@@ -2804,7 +2804,7 @@ impl CodegenCtx<'_> {
         true
     }
 
-    /// The branch 9.0 puts before `INST_REGEXP`: with a pattern of `-*` on the
+    /// The branch 8.6 and 9.0 put before `INST_REGEXP`: with a pattern of `-*` on the
     /// stack, invoke `regexp` and jump to the label returned.
     fn emit_regexp_switch_check(&mut self, nocase: bool) -> String {
         let depth = 2 + i32::from(nocase);

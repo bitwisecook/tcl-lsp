@@ -30,14 +30,14 @@ can't set "z(r)": no
 1|can't set "a(x)": no|x
 1|can't set "b(y)": no|x y
 can't set "z(q)": no
-can't set "w": no
+can't set "w(y)": no
 can't set "z(q)": no
 can't set "z(r)": no
 ==== 8.6 stdin ====
 1|can't set "a(x)": no|x
 1|can't set "b(y)": no|x y
 can't set "z(q)": no
-can't set "w": no
+can't set "w(y)": no
 can't set "z(q)": no
 can't set "z(r)": no
 ==== 9.0 file ====

@@ -6909,8 +6909,8 @@ impl Vm {
 
     /// An execution trace called before (`enter`) or after (`leave`) the
     /// command `source` spells completed with `c`. From 8.6 C names a failed
-    /// one in a frame of its own and the command is not logged again; before,
-    /// the failure is the command's, which logs it as any other. 8.4 then
+    /// one in a frame of its own, and in Tcl 9 the command is not logged
+    /// again; before, the command logs the failure as any other. 8.4 then
     /// drops the trace's own frames and `errorCode`, unless the command had failed already.
     fn exec_trace_failed(
         &mut self,
@@ -6935,7 +6935,9 @@ impl Vm {
                 &message,
                 &format!("\n    ({op} trace on \"{}{marker}\")", &source[..end]),
             );
-            self.mark_error_logged();
+            if !version.logs_command_of_failed_execution_trace() {
+                self.mark_error_logged();
+            }
             return c;
         }
         self.clear_error_logged();

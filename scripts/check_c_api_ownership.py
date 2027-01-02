@@ -410,7 +410,7 @@ def _self_test_tcl_source_stays_unconfigured_when_trees_are_present(
     themselves, activate the header cross-check. Only an explicit
     `--tcl-source` / `CHECK_C_API_OWNERSHIP_TCL_SOURCE` selects a tree."""
     trees_dir = tmp_dir / "trees_present_but_unconfigured"
-    for name in ("tcl8.4.20", "tcl8.6.18", "tcl9.0.3"):
+    for name in ("tcl8.4.20", "tcl8.6.19", "tcl9.0.3"):
         (trees_dir / name / "generic").mkdir(parents=True)
     with _EnvVarGuard(TCL_SOURCE_ENV_VAR):
         os.environ.pop(TCL_SOURCE_ENV_VAR, None)

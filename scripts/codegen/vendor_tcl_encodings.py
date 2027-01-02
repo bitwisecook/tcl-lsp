@@ -48,7 +48,7 @@ INDEX = ROOT / "rust/tcl-cmd-core/src/encoding/table_index.rs"
 # Each era's releases, the first of which supplies the vendored file.
 ERAS: tuple[tuple[str, ...], ...] = (
     ("8.4.20", "8.5.19"),
-    ("8.6.18",),
+    ("8.6.19",),
     ("9.0.5", "9.1.0"),
 )
 

@@ -255,7 +255,7 @@ T {if {$n} {down [expr {$n - 1}]}} enterstep
 U {expr {$n - 1}} enterstep
 T {expr {$n - 1}} enterstep
 T {expr {$n - 1}} 0 0 leavestep
-U {expr {$n - 1}} 0 {} leavestep
+U {expr {$n - 1}} 0 0 leavestep
 U {down 0} enterstep
 T {down 0} enterstep
 U {down 0} enter
@@ -314,7 +314,7 @@ T {if {$n} {down [expr {$n - 1}]}} enterstep
 U {expr {$n - 1}} enterstep
 T {expr {$n - 1}} enterstep
 T {expr {$n - 1}} 0 0 leavestep
-U {expr {$n - 1}} 0 {} leavestep
+U {expr {$n - 1}} 0 0 leavestep
 U {down 0} enterstep
 T {down 0} enterstep
 U {down 0} enter

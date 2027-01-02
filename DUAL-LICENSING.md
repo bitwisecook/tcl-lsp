@@ -56,14 +56,14 @@ examples include:
   the standard Tcl/BSD-style license; see
   [`runtime/rust/vendor/tcl_library/license.terms`](runtime/rust/vendor/tcl_library/license.terms).
 - **Tcl encoding tables** (`rust/tcl-cmd-core/vendor/tcl_encoding/`) — the
-  unmodified `.enc` files of Tcl 8.4.20, 8.6.18 and 9.0.5, under the Tcl
+  unmodified `.enc` files of Tcl 8.4.20, 8.6.19 and 9.0.5, under the Tcl
   license; each release's directory has its `license.terms`.
 - **Tcl's locales for `clock`** (`rust/tcl-cmd-core/vendor/tcl_clock/`) — the
   content of the message catalogues of Tcl 9.0.5, under the Tcl license;
   see
   [`rust/tcl-cmd-core/vendor/tcl_clock/license.terms`](rust/tcl-cmd-core/vendor/tcl_clock/license.terms).
 - **Tcl character tables** (`rust/tcl-core-types/src/characters/tables.rs`) —
-  packed from `generic/tclUniData.c` of Tcl 8.4.20, 8.5.19, 8.6.18 and 9.0.5,
+  packed from `generic/tclUniData.c` of Tcl 8.4.20, 8.5.19, 8.6.19 and 9.0.5,
   under the Tcl license, which is in the file.
 - **Smaller parts of Tcl** among our own code — four library procedures
   (`rust/tcl-cmd-core/src/script_library.rs`), the names of collating elements

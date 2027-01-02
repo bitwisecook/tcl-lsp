@@ -407,6 +407,11 @@ fn upvar(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         let Some(link) = interp.upvar_target_at(level, relative_here, &other) else {
             return no_namespace(interp, b"access", &other);
         };
+        if interp.runtime_version().upvar_refuses_orphaned_target()
+            && interp.upvar_targets_orphan(&link, &local)
+        {
+            return inverted_upvar(interp, &local);
+        }
         if let Err(code) = link_local(interp, link, &other, &local) {
             return code;
         }
@@ -833,7 +838,7 @@ mod tests {
             assert_eq!(i.result_bytes(), b"9.0");
             i.set_runtime_version(tcl_dialect::TclVersion::V8_6);
             assert_eq!(i.eval_str(b"info patchlevel"), Code::Ok);
-            assert_eq!(i.result_bytes(), b"8.6.18");
+            assert_eq!(i.result_bytes(), b"8.6.19");
             assert_eq!(i.eval_str(b"set ::tcl_version"), Code::Ok);
             assert_eq!(i.result_bytes(), b"8.6");
         });

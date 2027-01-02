@@ -1745,6 +1745,8 @@ impl Parser<'_> {
             }
             _ => {}
         }
+        // C expands `\D`, `\S` and `\W` to a `[^...]` bracket.
+        set.exclude_newline = set.negated && self.cflags & REG_NLSTOP != 0;
         Node::Set(set)
     }
 
@@ -1810,12 +1812,10 @@ impl Parser<'_> {
                 }
                 match ClassKind::from_name(&name) {
                     Some(mut k) => {
-                        // Under -nocase, C Tcl's `cclass()` remaps CC_UPPER /
-                        // CC_LOWER to CC_ALPHA — *letters*, not alnum. Folding to
-                        // `Alnum` instead would wrongly match digits under
-                        // `-nocase`, diverging from tclsh.
+                        // C Tcl's `cclass()` takes both as `alnum` under
+                        // `-nocase`, digits included.
                         if set.nocase && matches!(k, ClassKind::Lower | ClassKind::Upper) {
-                            k = ClassKind::Alpha;
+                            k = ClassKind::Alnum;
                         }
                         set.classes.push(k);
                     }

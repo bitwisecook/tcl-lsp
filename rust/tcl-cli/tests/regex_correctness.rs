@@ -42,28 +42,168 @@ fn opt_keeps_regsub_starts_outside_the_shared_integer_range() {
     assert!(output.contains("puts aXc"), "{output}");
 }
 
-/// Each search of `-all` starts a new subject where it resumes, except in
-/// 9.0.5, which keeps the first one (#3500).
+/// Runs `tcl` with `args` on `source` and returns what it prints.
+fn rewritten(args: &[&str], source: &str) -> String {
+    let result = Command::new(env!("CARGO_BIN_EXE_tcl"))
+        .args(args)
+        .args(["--source", source])
+        .output()
+        .expect("run tcl");
+    assert!(result.status.success(), "{result:?}");
+    String::from_utf8(result.stdout).expect("rewritten Tcl")
+}
+
+/// Each search of `-all` starts a new subject where it resumes (#3500).
 #[test]
 fn opt_folds_resumed_searches_with_the_release_subject_start() {
     let source = "puts [regexp -all {\\Aa} aaa]\nputs [regsub -all {\\ma} aaa X]";
     for (dialect, count, text) in [
         ("tcl8.4", "puts 3", "puts XXX"),
         ("tcl8.5", "puts 3", "puts XXX"),
-        ("tcl8.6", "puts 3", "puts XXX"),
-        ("tcl9.0", "puts 1", "puts Xaa"),
         ("tcl9.1", "puts 3", "puts XXX"),
     ] {
-        let result = Command::new(env!("CARGO_BIN_EXE_tcl"))
-            .args(["opt", "--profile", "full", "--dialect", dialect])
-            .args(["--source", source])
-            .output()
-            .expect("run tcl opt");
-        assert!(result.status.success(), "{result:?}");
-        let output = String::from_utf8(result.stdout).expect("optimised Tcl");
+        let output = rewritten(&["opt", "--profile", "full", "--dialect", dialect], source);
         assert!(output.contains(count), "{dialect}: {output}");
         assert!(output.contains(text), "{dialect}: {output}");
     }
+}
+
+/// 8.6.18 and 9.0.4 start a new subject; 8.6.19 and 9.0.5 keep the first one
+/// and try an empty match at the end. So no rewrite for 8.6, 9.0 or no one
+/// release may hold either answer (#3839).
+#[test]
+fn rewrites_keep_searches_that_patch_releases_answer_differently() {
+    let forms = [
+        "puts [regexp -all {\\Aa} aaa]",
+        "puts [regexp -all -inline {\\Aa} aaa]",
+        "puts [regexp -all -inline -indices {\\ma} aaa]",
+        "puts [regexp -all -start 1 {\\ya} aaa]",
+        "puts [regexp -all {} abc]",
+        "puts [regexp -all {x*} abc]",
+        "puts [regexp -all {a|$} aba]",
+        "puts [regsub -all {\\Aa} aaa X]",
+        "puts [regsub -all {\\ma} aaa X]",
+        "if {[regexp -all {\\Aa} aaa] == 1} {puts one} else {puts more}",
+    ];
+    for dialect in ["tcl8.6", "tk", "tcl9.0", "tcl"] {
+        for form in forms {
+            for command in [
+                &["opt", "--profile", "full"][..],
+                &["minify", "--aggressive"],
+            ] {
+                let args = [command, &["--dialect", dialect]].concat();
+                let output = rewritten(&args, form);
+                let call =
+                    &form[form.find("[reg").expect("a call")..=form.find(']').expect("its end")];
+                assert!(output.contains(call), "{args:?} {form}: {output}");
+            }
+        }
+    }
+}
+
+#[test]
+fn opt_folds_searches_that_patch_releases_answer_alike() {
+    for (form, folded) in [
+        ("puts [regexp -all a banana]", "puts 3"),
+        ("puts [regexp -all -inline {an} banana]", "puts {an an}"),
+        ("puts [regexp {\\Aa} aaa]", "puts 1"),
+        ("puts [regexp -all {\\Ab} aaa]", "puts 0"),
+        ("puts [regexp -all {} {}]", "puts 1"),
+        ("puts [regsub -all a banana o]", "puts bonono"),
+        ("puts [regsub -all {$} abc X]", "puts abcX"),
+        ("puts [regsub -all {} abc X]", "puts XaXbXc"),
+    ] {
+        for dialect in ["tcl8.6", "tcl9.0"] {
+            let output = rewritten(&["opt", "--profile", "full", "--dialect", dialect], form);
+            assert!(output.contains(folded), "{dialect} {form}: {output}");
+        }
+    }
+}
+
+/// 8.6.19 reads characters that older 8.6 releases do not know.
+#[test]
+fn opt_keeps_characters_that_patch_releases_class_differently() {
+    let optimised = |dialect: &str, form: &str| {
+        rewritten(
+            &[
+                "opt",
+                "--profile",
+                "full",
+                "--dialect",
+                dialect,
+                "--source-encoding",
+                "utf-8",
+            ],
+            form,
+        )
+    };
+    for form in [
+        "puts [regexp {\\w} \\u0558]",
+        "puts [regexp {[[:alpha:]]} \\u058B]",
+        "puts [regexp -nocase \\uA7DD \\u0277]",
+        "puts [regexp -nocase {[\\uA7DC-\\uA7DE]} \\u0277]",
+        "puts [regsub {\\w} \\u209D x]",
+        "switch -regexp \\u0558 {{\\w} {puts w} default {puts n}}",
+        "switch -nocase \\uA7DD \\u0277 {puts w} default {puts n}",
+    ] {
+        let kept = optimised("tcl8.6", form);
+        assert!(kept.contains(form), "{form}: {kept}");
+    }
+    for (form, folded) in [
+        ("puts [regexp {\\w} \\u00E9]", "puts 1"),
+        ("puts [regexp -nocase \\u0416 \\u0436]", "puts 1"),
+        ("puts [regsub {\\w} \\u4E2D x]", "puts x"),
+    ] {
+        let output = optimised("tcl8.6", form);
+        assert!(output.contains(folded), "{form}: {output}");
+    }
+}
+
+/// A command pack's fold runs on 8.6.19 and stands for every 8.6.
+#[test]
+fn opt_keeps_a_pack_fold_that_patch_releases_answer_differently() {
+    let dir = tempfile::tempdir().expect("a directory");
+    let packs = dir.path().join(".tcl-lsp");
+    std::fs::create_dir(&packs).expect("pack directory");
+    std::fs::write(
+        packs.join("tally.tclspec"),
+        r"speclib tally 1 {
+    command tally::count {
+        arity 2
+        const_fold -inputs {words} {words ctx} {
+            fold [regexp -all [lindex $words 0] [lindex $words 1]]
+        }
+    }
+    command tally::pinned {
+        arity 2
+        const_fold_versioned -inputs {words tcl-version} {words ctx} {
+            fold [regexp -all [lindex $words 0] [lindex $words 1]]
+        }
+    }
+}
+",
+    )
+    .expect("write the pack");
+    let result = Command::new(env!("CARGO_BIN_EXE_tcl"))
+        .current_dir(dir.path())
+        .args(["opt", "--profile", "full", "--dialect", "tcl8.6"])
+        .args([
+            "--source",
+            "puts [tally::count {\\Aa} aaa]\nputs [tally::count {b|$} ab]\nputs [tally::count a banana]\n\
+             puts [tally::pinned {\\Aa} aaa]\nputs [tally::pinned a banana]",
+        ])
+        .output()
+        .expect("run tcl opt");
+    assert!(result.status.success(), "{result:?}");
+    let output = String::from_utf8(result.stdout).expect("optimised Tcl");
+    for kept in [
+        "puts [tally::count {\\Aa} aaa]",
+        "puts [tally::count {b|$} ab]",
+        "puts [tally::pinned {\\Aa} aaa]",
+    ] {
+        assert!(output.contains(kept), "{kept}: {output}");
+    }
+    assert_eq!(output.matches("puts 3\n").count(), 2, "{output}");
 }
 
 #[test]
@@ -232,4 +372,39 @@ regexp "é\[\[.\u0062ogus.\]\]" x"#;
         ],
         "{report}"
     );
+}
+
+/// `clock scan -base` differs between 8.5's patch releases.
+#[test]
+fn rewrites_keep_clock_commands() {
+    for form in [
+        "puts [clock scan 12:00 -base 0 -gmt 1]",
+        "puts [clock scan 7 -format %d -base 1000000 -gmt 1]",
+        "puts [clock add 0 1 day -gmt 1]",
+    ] {
+        let output = rewritten(&["opt", "--profile", "full", "--dialect", "tcl8.5"], form);
+        assert!(output.contains(form), "{form}: {output}");
+    }
+}
+
+/// The engine took `\W` past a newline with `-line`, and `[[:upper:]]` for
+/// letters alone with `-nocase`, and `opt` wrote both answers.
+#[test]
+fn opt_folds_class_searches_as_tcl_answers_them() {
+    for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
+        for (form, folded) in [
+            (r#"puts [regexp -line -- {\W} "a\nb"]"#, "puts 0"),
+            (r#"puts [regexp -linestop -- {a\D} "a\nb"]"#, "puts 0"),
+            (r#"puts [regexp -- {(?n)a\D} "a\nb"]"#, "puts 0"),
+            (r#"puts [regexp -- {a\D} "a\nb"]"#, "puts 1"),
+            (
+                "puts [regsub -all -nocase -- {[[:upper:]]+} ba1-x X]",
+                "puts X-X",
+            ),
+            ("puts [regsub -all -- {[[:lower:]]+} ba1-x X]", "puts X1-X"),
+        ] {
+            let output = rewritten(&["opt", "--profile", "full", "--dialect", dialect], form);
+            assert!(output.contains(folded), "{dialect} {form}: {output}");
+        }
+    }
 }

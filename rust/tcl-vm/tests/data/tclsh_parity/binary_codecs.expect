@@ -1093,9 +1093,7 @@ jZA
 ==}
 {binary encode uuencode -wrapchar {
 
-} abcd}: 0 {$86)C9`
-
-}
+} abcd}: 1 {invalid wrapchar; will defeat decoding}
 {binary encode base64 -wrapchar {
 
 } -maxlen 3 abcd}: 0 {YWJ
@@ -1104,8 +1102,7 @@ jZA
 
 ==}
 {binary encode uuencode -wrapchar {
-x} abcd}: 0 {$86)C9`
-x}
+x} abcd}: 1 {invalid wrapchar; will defeat decoding}
 {binary encode base64 -wrapchar {
 x} -maxlen 3 abcd}: 0 {YWJ
 xjZA
@@ -1507,9 +1504,7 @@ jZA
 ==}
 {binary encode uuencode -wrapchar {
 
-} abcd}: 0 {$86)C9`
-
-}
+} abcd}: 1 {invalid wrapchar; will defeat decoding}
 {binary encode base64 -wrapchar {
 
 } -maxlen 3 abcd}: 0 {YWJ
@@ -1518,8 +1513,7 @@ jZA
 
 ==}
 {binary encode uuencode -wrapchar {
-x} abcd}: 0 {$86)C9`
-x}
+x} abcd}: 1 {invalid wrapchar; will defeat decoding}
 {binary encode base64 -wrapchar {
 x} -maxlen 3 abcd}: 0 {YWJ
 xjZA

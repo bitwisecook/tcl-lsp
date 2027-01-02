@@ -59,7 +59,7 @@ struct Daylight {
 pub(super) enum Refusal {
     /// The string has another form, and may be a name.
     Syntax,
-    /// 8.5 and 8.6 fail on `Jn`.
+    /// 8.5 fails on `Jn`.
     JulianDay,
 }
 
@@ -67,7 +67,7 @@ pub(super) enum Refusal {
 pub(super) fn rows(spec: &str, release: TclVersion) -> Result<Vec<Row>, Refusal> {
     let mut reader = Reader {
         rest: spec,
-        signed_times: release >= TclVersion::V9_0,
+        signed_times: release >= TclVersion::V8_6,
     };
     let (name, sign, hours, offset, daylight) = reader.zone().ok_or(Refusal::Syntax)?;
     let standard: Rc<str> = name.into();
@@ -83,7 +83,7 @@ pub(super) fn rows(spec: &str, release: TclVersion) -> Result<Vec<Row>, Refusal>
         .bounds
         .unwrap_or_else(|| default_bounds(sign, hours));
     let julian = |bound: Bound| matches!(bound.day, Day::Julian(_));
-    if release < TclVersion::V9_0 && (julian(start) || julian(end)) {
+    if release < TclVersion::V8_6 && (julian(start) || julian(end)) {
         return Err(Refusal::JulianDay);
     }
     let summer: Rc<str> = daylight.name.into();
@@ -162,7 +162,7 @@ impl Bound {
 
 struct Reader<'a> {
     rest: &'a str,
-    /// Tcl 9 takes a sign and three digits in the hour of a rule.
+    /// 8.6 takes a sign and three digits in the hour of a rule.
     signed_times: bool,
 }
 
@@ -353,7 +353,7 @@ mod tests {
             at((2024, 3, 1), 0, 0) - 1800
         );
         assert_eq!(
-            rows("FOO0BAR,M3.2.0/-1,M11.1.0", TclVersion::V8_6),
+            rows("FOO0BAR,M3.2.0/-1,M11.1.0", TclVersion::V8_5),
             Err(Refusal::Syntax)
         );
     }
@@ -367,9 +367,9 @@ mod tests {
     }
 
     #[test]
-    fn julian_rule_before_9_0_is_refused() {
+    fn julian_rule_before_8_6_is_refused() {
         assert_eq!(
-            rows("EST5EDT,J60,J300", TclVersion::V8_6),
+            rows("EST5EDT,J60,J300", TclVersion::V8_5),
             Err(Refusal::JulianDay)
         );
     }

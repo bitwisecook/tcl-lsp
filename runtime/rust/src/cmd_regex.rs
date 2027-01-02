@@ -230,12 +230,12 @@ fn compiled_regexp(interp: &Interp, argv: &[*mut TclObj]) -> Option<CompiledRege
         return None;
     }
     let pattern = obj_bytes(argv[i]);
-    // 9.0 checks the value of a word it does not know, and 8.4 leaves a dash
+    // 8.6 and 9.0 check the value of a word they do not know, and 8.4 leaves a dash
     // to the command even after `--`.
     if pattern.starts_with(b"-")
         && match release {
             TclVersion::V8_4 => true,
-            TclVersion::V9_0 => !ended,
+            _ if release.compiled_regexp_checks_switches() => !ended,
             _ => !ended && literal[i],
         }
     {
