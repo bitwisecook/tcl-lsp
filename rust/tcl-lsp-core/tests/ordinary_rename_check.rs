@@ -1131,6 +1131,18 @@ fn a_variable_name_that_begins_with_a_value() {
 }
 
 #[test]
+fn a_variable_read_through_a_second_dollar() {
+    let program = |before: &str, read: &str| {
+        format!("proc tmp {{}} {{set |data 7; {before}; return [list [{read}] $data]}}\ntmp\n")
+    };
+    for read in ["subst $$x", "subst -nocommands $$x", "expr $$x"] {
+        refused(&program("set x data", read), "fresh", "a text");
+        let other = program("set y 3; set x y", read);
+        assert!(renamed(&other, "fresh").is_ok(), "{other}");
+    }
+}
+
+#[test]
 fn a_name_in_the_numbers_of_its_characters() {
     let program = |text: &str| {
         format!("proc go {{x6e}} {{set z [subst {text}]; set |n 1; set $z 7; return $n}}\n")

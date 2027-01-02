@@ -151,6 +151,16 @@ fn name_imported_commands(files: &mut [File<'_>]) {
     }
 }
 
+/// A word in braces is one fragment. `$$x` begins with a fragment of the same
+/// kind, its first `$`, but its value is computed.
+fn tell_a_dollar_from_braces(command: &mut SegmentedCommand) {
+    for (word, fragments) in command.argv.iter_mut().zip(&command.word_fragments) {
+        if word.kind == TokenType::Str && fragments.len() > 1 {
+            word.kind = TokenType::Esc;
+        }
+    }
+}
+
 /// The command of a package that an unknown `name` can be, if it takes code:
 /// `tcltest::test` for `test`.
 fn code_command_of_a_package(registry: &CommandRegistry, name: &str) -> Option<String> {
@@ -1003,6 +1013,9 @@ impl File<'_> {
                 definition: None,
                 is_a_guess: false,
             });
+        }
+        for statement in &mut found {
+            tell_a_dollar_from_braces(&mut statement.command);
         }
         found
     }
