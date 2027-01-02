@@ -1126,6 +1126,7 @@ The list and release watch notes of 21 December that stood here are finished; th
 - 2027-01-01T12:08Z **#3742 (column alignment in the formatter) goes into 2.2.8 after all** (the maintainer's choice, 12:06Z, passed on by the coordinator). It is built on `rust` `8ba3d42733`, design first, no comment on the issue. #2559, #3203, #3739 and #3741 stay out.
 - 2027-01-01T08:49Z **The maintainer wants every open issue in 2.2.8 except #2559, #3203, #3739, #3741 and #3742.** The table of owners is new; "tcltest" stands for the Tcl 9 check. Branches from `rust` `8a8cec7400`, no CI, no pull request without @00. Pull requests after #3090: E warnings and optimiser (02 collects), F renames, editor and formatter (06), G runtimes (11), H compiler speed on E (09), I #2546 alone on F (17), then D. Stay out of `tcl-compiler/src/codegen/values.rs` and `tcl-vm/src/value.rs`. A repair that grows, or brings a new false answer, stops and reports. 05 and 07 start on 02's branch.
 - 2027-01-01T08:52Z **One pull request for all of it, two at most (the maintainer wants as little CI as possible).** The groups E, F, G and H stay branches, one commit per issue, no squash, no draft pull request. 02 joins them one by one into `claude/2.2.8-joined`, each after somebody who didn't write it has read it; @00 runs the sets on the joined head each time. D and its native builds are in the same pull request. #2546 joins if it is ready and safe. After the pull request is open, nothing is pushed unless CI is red.
+- 2027-01-02T03:46Z **PR #3853** holds all remaining 2.2.8 work (`claude/2.2.8-candidate`). Nobody pushes to that branch. Small unblocker by 00 after the first CI run, in `201d856aec`: type checks in two Python scripts, and the `Access` import that the WebAssembly builds don't use. 12's repair of the `registry-package` case goes in with the next push that is needed anyway.
 
 ## Decisions (steward and maintainer only)
 
@@ -1447,7 +1448,7 @@ All 15 questions were answered on 2026-12-24 on BIG-IP VE 21.1.0.4. [`notes/rele
 
 ## Unassigned pool
 
-The pool is empty: every open issue has an owner. This table is the complete list (2027-01-02T02:06Z, 138 open, 118 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
+The pool is empty: every open issue has an owner. This table is the complete list (2027-01-02T03:46Z, 138 open, 118 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
 
 | Chunk | Blocks 2.2.8 | Other open issues |
 | --- | --- | --- |
@@ -1515,13 +1516,13 @@ Notes for the successors:
 
 ## Status
 
-Checked 2027-01-02T02:06Z on `rust` `8ba3d42733`. **#3090 is merged (11:31Z); #3231 is closed, its work is in f5-cli#12.** **`rust` is frozen since 16:17Z: only a repair that a replay shows to be needed for the release goes in, with the steward's word.** The column "Blocks 2.2.8" in the table of owners decides what blocks 2.2.8: 118 of 138 open issues. Issues by chunk: [owners table](#unassigned-pool). The work goes through groups of branches that 02 joins in `claude/2.2.8-joined`, then one large pull request and a second one for what comes later. Earlier pull requests: **2 to 5 (#3643 #3661 #3687 #3693), 6 (#3727), 7 (#3732), and 8 with 9 (#3737, #3748, at 04:27Z on 31 December) are merged.**
+Checked 2027-01-02T03:46Z on `rust` `8ba3d42733`. **#3090 is merged (11:31Z); #3231 is closed, its work is in f5-cli#12.** **`rust` is frozen since 16:17Z: only a repair that a replay shows to be needed for the release goes in, with the steward's word.** The column "Blocks 2.2.8" in the table of owners decides what blocks 2.2.8: 118 of 138 open issues. Issues by chunk: [owners table](#unassigned-pool). The work goes through groups of branches that 02 joins in `claude/2.2.8-joined`, then one large pull request and a second one for what comes later. Earlier pull requests: **2 to 5 (#3643 #3661 #3687 #3693), 6 (#3727), 7 (#3732), and 8 with 9 (#3737, #3748, at 04:27Z on 31 December) are merged.**
 
 | Chunk | State | Current work | Pull request and exact-head CI | Next |
 | --- | --- | --- | --- | --- |
 | 00 | active | Reads and tests each group; #3090 checked after its merge except the replay of the external reports | none open | Runs for 02, 05, 14, 03 and the container branch |
 | 01 | active | B: 35dab9f43b (limits) accepted; 02 joins it after 01's full suites | — | — |
-| 02 | active | c5f18fe627 is the head for the one pull request; 02 repeats the tests, then 00 opens it | — | Then 05 and 03 |
+| 02 | active | PR #3853 is open at 201d856aec; 00 merges it when CI is green | — | Then 05 and 03 |
 | 03 | active | E: 2754968f9a (#3010) is in the head that 02 is testing; #3830 read, `http_version` taken out (ad5aa39899); #3785 for G | — | — |
 | 04 | active | 0860cb90b5 accepted and joined; done for 2.2.8 | — | — |
 | 05 | active | E is in; cdd09d22ea (#3842) accepted, in the next step | — | — |
