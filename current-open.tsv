@@ -1,57 +1,25 @@
-2546	server: a request that touches no document can take 18–20 s while many open documents are re-analysed
 2559	Feature request: Persist the workspace index across server restarts (to reduce startup CPU usage)
 2723	Publish versioned non-root CLI images and verify reproducible release builds (2.2.8)
-2740	Update Tcl/Tk 9.0 reference toolchains and embedded standard library to 9.0.5
-2741	Match Tcl 9.0.5 regexp and regsub iteration semantics
-2742	Model Tcl 9.0.5 bundled packages and tcltest 2.6 options
-2743	Implement Tcl hexadecimal float formatting and 9.0.5 padding fixes
-2745	Verify Tcl 9.0.5 abstract-list and lset failure parity
-2746	Verify Tcl 9.0.5 leave and leavestep result preservation
-2747	Verify Tcl 9.0.5 interpreter state, alias errors and time-limit callbacks
-2748	Invalidate compiled imported commands when their targets change
-2749	Verify Unicode 18 and tzdata 2026f against Rust data providers
-2750	Audit Tcl 9.0.5 socket, channel and zipfs fixes against runtime capabilities
-2751	Implement Tcl 9.1 positive subst options in both runtimes
-2752	Implement Tcl 9.1 interp set and child variable access
-2753	Implement Tcl 9.1 lfilter and correct its registry synopsis
-2754	Implement Tcl 9.1 monotonic timer commands in both runtimes
-2755	Implement Tcl 9.1 unicode normalization and grapheme operations
-2756	Implement Tcl 9.1 multi-result math commands
-2757	Audit Tcl 9.1 public C API and bootstrap compatibility
-2758	Verify Tcl 9.1 macOS paths and Windows command discovery
-2759	Check Tcl/Tk 9.0.5 widget command contracts
 2950	[audit P29/P30] Reuse strict parse boundaries during command-at-a-time compilation
 3203	nix support
 3739	Spec packs: let a command declare a file-wide constant that procedures read without `global` (false W210)
 3741	`tcl format` moves a trailing `;#` comment below its command, onto the next one
 3742	Formatter: a setting to keep columns aligned by hand
-3750	Runtimes: a body with a parse fault: `subst` skips the commands before it, 8.4 runs them, `errorInfo` lacks a frame
-3762	A cancelled rename can leave the warnings of another open file out of date
-3769	`tclvm`: with the library of Tcl 8.6, calling `::tcl::clock::format` directly fails and breaks `clock`
-3778	`vwait` keeps waiting when the variable is written with the value it already has (both runtimes)
-3779	`tclvm`: `lappend` in a loop takes quadratic time once any variable has a trace
 3790	Runtimes: sockets, `fileevent`, `fcopy` and non-blocking channels
 3791	Runtimes: reflected channels (`chan create`, `chan push`) and `chan pipe`
 3792	Runtimes: `zipfs` and mounted archives
 3793	Runtimes: `zlib` in `tclvm`, and `zlib stream`, `push` and `gzip` headers
 3796	`info frame`: wrong lines or frames in less common forms, in `tclvm` and the standalone runtime
-3803	Runtimes: `lset` in a loop copies the whole list each time, and `append` slows down with the length in `tclvm`
-3804	`errorInfo`: five small differences for loop bodies in variables, parse faults in `foreach`, `try` and `subst`
-3806	TclVM and the standalone runtime: writing past the file size limit kills the process instead of raising an error
 3810	Windows: file attributes, `file system` and links that the runtimes cannot do yet
 3819	W210: reads still missed or falsely reported after 2.2.8, in loops, `catch`, `trap`, links, dictionaries, and built or passed scripts
 3824	Taint forms that are still missed or false after 2.2.8: `interp alias`, other interpreters, widgets, `regexp`, array elements
 3826	Miscompile: a command replaced under a computed name (`rename $name …`, `proc $name …`) keeps its builtin meaning (`minify`, O101)
-3827	server: can hang for good after many large files are opened, because unpolled diagnostics keep the database lock
 3828	Rename of a method of a class of classes leaves `self unexport` in the classes it makes
-3833	Runtimes: `lset`, `ledit` and `lpop` skip read traces, and `append` with several values fires its write trace once
 3835	`tcl format` moves a stray quotation mark in a word that Tcl refuses
-3837	"Find references" and rename stop answering after a cancelled dialect command
 3839	Move Tcl 8.6 from 8.6.18 to 8.6.19
 3840	Runtimes: `return -options` with a value that is not a dict has the wrong error
 3841	T100 to T102 miss every use of outside input inside the body of a `catch`
 3845	Rename: a method takes seconds in some Tcllib modules, some right renames are refused, and names that a program lists or builds are not followed
-3846	Rename damages a closed file that changes on disk while the rename runs
 3847	Warnings of a file with an unclosed brace change back and forth at every edit
 3849	A rename leaves out files that were created a moment before, and restarts for unrelated ones
 3850	A hover in a very large file waits until you stop typing
@@ -61,3 +29,5 @@
 3855	False W210 on a parameter of a procedure or method defined in a script that is passed to a procedure
 3856	False E003 and W123 for `self` and `method` in a class definition made through an alias of `oo::define`
 3857	`tclvm`: a file with very many top-level commands takes more time per command as it grows (80,000 `set`: 5 to 12 s)
+3858	Runtimes: rare differences that Tcl's own test files still show: deleted interpreters and namespaces, two traces, two messages
+3859	server: four "document symbols" or "folding" requests in a large file hold up every other request

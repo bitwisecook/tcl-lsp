@@ -307,7 +307,7 @@ issue	github_state	state_reason	labels	audit_status
 2543	closed	completed	bug,lsp	performance bad
 2544	closed	completed	bug,compiler,codegen	blocked
 2545	closed	completed	bug,compiler,tracking,codegen,tests	partly fixed
-2546	open		bug,lsp	performance bad
+2546	closed	completed	bug,lsp	performance bad
 2547	closed	completed	bug,spectcl,tests	verified complete
 2551	closed	completed	enhancement,compiler	verified complete
 2555	closed	completed	bug,compiler	verified complete
@@ -429,25 +429,25 @@ issue	github_state	state_reason	labels	audit_status
 2727	closed	completed	enhancement,compiler,bigip	other chat
 2728	closed	completed	bug,compiler,lsp	verified complete
 2733	closed	completed	bug,bigip,lsp	verified complete
-2740	open		enhancement,wasm-runtime,runtime,dependencies,ci,tests	other chat
-2741	open		bug,compiler,wasm-runtime,runtime,tclvm,tests	other chat
-2742	open		bug,tcltest,registry,tests	other chat
-2743	open		enhancement,wasm-runtime,runtime,tclvm,tests	other chat
+2740	closed	completed	enhancement,wasm-runtime,runtime,dependencies,ci,tests	other chat
+2741	closed	completed	bug,compiler,wasm-runtime,runtime,tclvm,tests	other chat
+2742	closed	completed	bug,tcltest,registry,tests	other chat
+2743	closed	completed	enhancement,wasm-runtime,runtime,tclvm,tests	other chat
 2744	closed	completed	enhancement,wasm-runtime,runtime,tclvm,tests	other chat
-2745	open		wasm-runtime,runtime,tclvm,tests	other chat
-2746	open		wasm-runtime,runtime,tclvm,tests	other chat
-2748	open		bug,compiler,wasm-runtime,runtime,tclvm,tests	other chat
-2749	open		runtime,dependencies,tracking,tests	other chat
-2750	open		wasm-runtime,runtime,tclvm,tracking,tests	other chat
-2751	open		enhancement,wasm-runtime,runtime,tclvm,tests	other chat
-2752	open		enhancement,wasm-runtime,runtime,tclvm,tests	other chat
-2753	open		enhancement,wasm-runtime,runtime,tclvm,registry,tests	other chat
-2754	open		enhancement,wasm-runtime,runtime,tclvm,tests	other chat
-2755	open		enhancement,wasm-runtime,runtime,tclvm,tests	other chat
-2756	open		enhancement,wasm-runtime,runtime,tclvm,tests	other chat
-2757	open		wasm,wasm-runtime,runtime,tracking,tests	other chat
-2758	open		bug,wasm-runtime,runtime,tclvm,tracking,tests	other chat
-2759	open		registry,tests	other chat
+2745	closed	completed	wasm-runtime,runtime,tclvm,tests	other chat
+2746	closed	completed	wasm-runtime,runtime,tclvm,tests	other chat
+2748	closed	completed	bug,compiler,wasm-runtime,runtime,tclvm,tests	other chat
+2749	closed	completed	runtime,dependencies,tracking,tests	other chat
+2750	closed	completed	wasm-runtime,runtime,tclvm,tracking,tests	other chat
+2751	closed	completed	enhancement,wasm-runtime,runtime,tclvm,tests	other chat
+2752	closed	completed	enhancement,wasm-runtime,runtime,tclvm,tests	other chat
+2753	closed	completed	enhancement,wasm-runtime,runtime,tclvm,registry,tests	other chat
+2754	closed	completed	enhancement,wasm-runtime,runtime,tclvm,tests	other chat
+2755	closed	completed	enhancement,wasm-runtime,runtime,tclvm,tests	other chat
+2756	closed	completed	enhancement,wasm-runtime,runtime,tclvm,tests	other chat
+2757	closed	completed	wasm,wasm-runtime,runtime,tracking,tests	other chat
+2758	closed	completed	bug,wasm-runtime,runtime,tclvm,tracking,tests	other chat
+2759	closed	completed	registry,tests	other chat
 2763	closed	completed	bug,compiler,tclvm,tests	verified complete
 2822	closed	completed	bug,compiler	verified complete
 2823	closed	completed	bug,compiler	verified complete
@@ -1066,7 +1066,7 @@ issue	github_state	state_reason	labels	audit_status
 3746	closed	completed	bug,compiler	verified complete
 3747	closed	completed	bug,compiler	verified complete
 3749	closed	completed	bug,lsp	verified complete
-3750	open		bug,wasm-runtime,runtime,tclvm	reported
+3750	closed	completed	bug,wasm-runtime,runtime,tclvm	verified complete
 3751	closed	completed	bug,compiler	verified complete
 3752	closed	completed	bug,compiler	verified complete
 3754	closed	completed	bug,compiler	verified complete
@@ -1077,19 +1077,19 @@ issue	github_state	state_reason	labels	audit_status
 3759	closed	completed	bug,lsp	verified complete
 3760	closed	completed	bug,compiler	verified complete
 3761	closed	completed	bug,lsp	verified complete
-3762	open		bug,lsp	reported
+3762	closed	completed	bug,lsp	verified complete
 3763	closed	completed	bug,lsp	verified complete
 3764	closed	completed	bug,lsp	verified complete
 3767	closed	completed	bug,lsp	verified complete
 3768	closed	completed	bug,lsp	verified complete
-3769	open		bug,tclvm	reported
+3769	closed	completed	bug,tclvm	verified complete
 3770	closed	completed	bug,compiler	verified complete
 3771	closed	completed	bug,compiler,tcltest	verified complete
 3772	closed	completed	bug,lsp	verified complete
 3773	closed	completed	bug,compiler	verified complete
 3774	closed	completed	bug,compiler	verified complete
-3778	open		bug,wasm-runtime,runtime,tclvm	reported
-3779	open		bug,tclvm	reported
+3778	closed	completed	bug,wasm-runtime,runtime,tclvm	verified complete
+3779	closed	completed	bug,tclvm	verified complete
 3780	closed	completed	bug,compiler	verified complete
 3781	closed	completed	bug,compiler,tcltest	verified complete
 3783	closed	completed	bug,compiler	verified complete
@@ -1111,10 +1111,10 @@ issue	github_state	state_reason	labels	audit_status
 3800	closed	completed	bug,compiler	verified complete
 3801	closed	completed	bug,compiler	verified complete
 3802	closed	completed	bug,ci	verified complete
-3803	open		bug,wasm-runtime,runtime,tclvm	reported
-3804	open		bug,wasm-runtime,runtime,tclvm	reported
+3803	closed	completed	bug,wasm-runtime,runtime,tclvm	verified complete
+3804	closed	completed	bug,wasm-runtime,runtime,tclvm	verified complete
 3805	closed	completed	bug,tclvm	verified complete
-3806	open		bug,runtime,tclvm	reported
+3806	closed	completed	bug,runtime,tclvm	verified complete
 3807	closed	completed	bug,runtime,tclvm	verified complete
 3808	closed	completed	bug,runtime,tclvm	verified complete
 3809	closed	completed	bug,runtime,tclvm	verified complete
@@ -1133,17 +1133,17 @@ issue	github_state	state_reason	labels	audit_status
 3824	open		bug,compiler	reported
 3825	closed	completed	bug,compiler	verified complete
 3826	open		bug,compiler	reported
-3827	open		bug,lsp	reported
+3827	closed	completed	bug,lsp	verified complete
 3828	open		bug,lsp	reported
 3829	closed	completed	bug,tclvm,codegen	verified complete
 3830	closed	completed	enhancement,compiler,bigip,registry	verified complete
 3831	closed	completed	enhancement,compiler-explorer,ext-vscode	verified complete
 3832	closed	completed	bug,ext-jetbrains	verified complete
-3833	open		bug,wasm-runtime,runtime,tclvm	reported
+3833	closed	completed	bug,wasm-runtime,runtime,tclvm	verified complete
 3834	closed	completed	bug,lsp	verified complete
 3835	open		bug,lsp	reported
 3836	closed	completed	bug,compiler	verified complete
-3837	open		bug,lsp	reported
+3837	closed	completed	bug,lsp	verified complete
 3838	closed	completed	bug,lsp	verified complete
 3839	open		enhancement,runtime,tclvm	reported
 3840	open			reported
@@ -1152,7 +1152,7 @@ issue	github_state	state_reason	labels	audit_status
 3843	closed	completed	bug,compiler	verified complete
 3844	closed	completed	bug,lsp	verified complete
 3845	open		bug,lsp	reported
-3846	open		bug,lsp	reported
+3846	closed	completed	bug,lsp	verified complete
 3847	open		bug,lsp	reported
 3848	closed	completed	bug	verified complete
 3849	open		bug,lsp	reported
@@ -1163,3 +1163,5 @@ issue	github_state	state_reason	labels	audit_status
 3855	open		bug,compiler	reported
 3856	open		bug,compiler	reported
 3857	open		tclvm,tech-debt	reported
+3858	open		runtime,tclvm	reported
+3859	open		bug,lsp	reported

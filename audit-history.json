@@ -3575,7 +3575,7 @@
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2740",
     "issue_number": 2740,
     "labels": [],
-    "state": "open",
+    "state": "closed",
     "state_reason": null,
     "title": "Update Tcl/Tk 9.0 reference toolchains and embedded standard library to 9.0.5",
     "number": 2740,
@@ -3587,7 +3587,7 @@
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2741",
     "issue_number": 2741,
     "labels": [],
-    "state": "open",
+    "state": "closed",
     "state_reason": null,
     "title": "Match Tcl 9.0.5 regexp and regsub iteration semantics",
     "number": 2741,
@@ -3599,7 +3599,7 @@
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2742",
     "issue_number": 2742,
     "labels": [],
-    "state": "open",
+    "state": "closed",
     "state_reason": null,
     "title": "Model Tcl 9.0.5 bundled packages and tcltest 2.6 options",
     "number": 2742,
@@ -3611,7 +3611,7 @@
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2743",
     "issue_number": 2743,
     "labels": [],
-    "state": "open",
+    "state": "closed",
     "state_reason": null,
     "title": "Implement Tcl hexadecimal float formatting and 9.0.5 padding fixes",
     "number": 2743,
@@ -3635,7 +3635,7 @@
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2745",
     "issue_number": 2745,
     "labels": [],
-    "state": "open",
+    "state": "closed",
     "state_reason": null,
     "title": "Verify Tcl 9.0.5 abstract-list and lset failure parity",
     "number": 2745,
@@ -3647,7 +3647,7 @@
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2746",
     "issue_number": 2746,
     "labels": [],
-    "state": "open",
+    "state": "closed",
     "state_reason": null,
     "title": "Verify Tcl 9.0.5 leave and leavestep result preservation",
     "number": 2746,
@@ -3659,7 +3659,7 @@
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2747",
     "issue_number": 2747,
     "labels": [],
-    "state": "open",
+    "state": "closed",
     "state_reason": null,
     "title": "Verify Tcl 9.0.5 interpreter state, alias errors and time-limit callbacks",
     "number": 2747,
@@ -3671,7 +3671,7 @@
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2748",
     "issue_number": 2748,
     "labels": [],
-    "state": "open",
+    "state": "closed",
     "state_reason": null,
     "title": "Invalidate compiled imported commands when their targets change",
     "number": 2748,
@@ -3683,7 +3683,7 @@
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2749",
     "issue_number": 2749,
     "labels": [],
-    "state": "open",
+    "state": "closed",
     "state_reason": null,
     "title": "Verify Unicode 18 and tzdata 2026f against Rust data providers",
     "number": 2749,
@@ -3695,7 +3695,7 @@
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2750",
     "issue_number": 2750,
     "labels": [],
-    "state": "open",
+    "state": "closed",
     "state_reason": null,
     "title": "Audit Tcl 9.0.5 socket, channel and zipfs fixes against runtime capabilities",
     "number": 2750,
@@ -3707,7 +3707,7 @@
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2751",
     "issue_number": 2751,
     "labels": [],
-    "state": "open",
+    "state": "closed",
     "state_reason": null,
     "title": "Implement Tcl 9.1 positive subst options in both runtimes",
     "number": 2751,
@@ -3719,7 +3719,7 @@
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2752",
     "issue_number": 2752,
     "labels": [],
-    "state": "open",
+    "state": "closed",
     "state_reason": null,
     "title": "Implement Tcl 9.1 interp set and child variable access",
     "number": 2752,
@@ -3731,7 +3731,7 @@
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2753",
     "issue_number": 2753,
     "labels": [],
-    "state": "open",
+    "state": "closed",
     "state_reason": null,
     "title": "Implement Tcl 9.1 lfilter and correct its registry synopsis",
     "number": 2753,
@@ -3743,7 +3743,7 @@
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2754",
     "issue_number": 2754,
     "labels": [],
-    "state": "open",
+    "state": "closed",
     "state_reason": null,
     "title": "Implement Tcl 9.1 monotonic timer commands in both runtimes",
     "number": 2754,
@@ -3755,7 +3755,7 @@
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2755",
     "issue_number": 2755,
     "labels": [],
-    "state": "open",
+    "state": "closed",
     "state_reason": null,
     "title": "Implement Tcl 9.1 unicode normalization and grapheme operations",
     "number": 2755,
@@ -3767,7 +3767,7 @@
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2756",
     "issue_number": 2756,
     "labels": [],
-    "state": "open",
+    "state": "closed",
     "state_reason": null,
     "title": "Implement Tcl 9.1 multi-result math commands",
     "number": 2756,
@@ -3779,7 +3779,7 @@
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2757",
     "issue_number": 2757,
     "labels": [],
-    "state": "open",
+    "state": "closed",
     "state_reason": null,
     "title": "Audit Tcl 9.1 public C API and bootstrap compatibility",
     "number": 2757,
@@ -3791,7 +3791,7 @@
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2758",
     "issue_number": 2758,
     "labels": [],
-    "state": "open",
+    "state": "closed",
     "state_reason": null,
     "title": "Verify Tcl 9.1 macOS paths and Windows command discovery",
     "number": 2758,
@@ -3803,7 +3803,7 @@
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2759",
     "issue_number": 2759,
     "labels": [],
-    "state": "open",
+    "state": "closed",
     "state_reason": null,
     "title": "Check Tcl/Tk 9.0.5 widget command contracts",
     "number": 2759,
@@ -7524,7 +7524,7 @@
   },
   {
     "number": 3750,
-    "state": "open",
+    "state": "closed",
     "title": "Runtimes: a body with a parse fault: `subst` skips the commands before it, 8.4 runs them, `errorInfo` lacks a frame",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3750",
     "added_after_initial_inventory": true
@@ -7601,7 +7601,7 @@
   },
   {
     "number": 3762,
-    "state": "open",
+    "state": "closed",
     "title": "A cancelled rename can leave the warnings of another open file out of date",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3762",
     "added_after_initial_inventory": true
@@ -7636,7 +7636,7 @@
   },
   {
     "number": 3769,
-    "state": "open",
+    "state": "closed",
     "title": "`tclvm`: with the library of Tcl 8.6, calling `::tcl::clock::format` directly fails and breaks `clock`",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3769",
     "added_after_initial_inventory": true
@@ -7678,14 +7678,14 @@
   },
   {
     "number": 3778,
-    "state": "open",
+    "state": "closed",
     "title": "`vwait` keeps waiting when the variable is written with the value it already has (both runtimes)",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3778",
     "added_after_initial_inventory": true
   },
   {
     "number": 3779,
-    "state": "open",
+    "state": "closed",
     "title": "`tclvm`: `lappend` in a loop takes quadratic time once any variable has a trace",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3779",
     "added_after_initial_inventory": true
@@ -7839,14 +7839,14 @@
   },
   {
     "number": 3803,
-    "state": "open",
+    "state": "closed",
     "title": "Runtimes: `lset` in a loop copies the whole list each time, and `append` slows down with the length in `tclvm`",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3803",
     "added_after_initial_inventory": true
   },
   {
     "number": 3804,
-    "state": "open",
+    "state": "closed",
     "title": "`errorInfo`: five small differences for loop bodies in variables, parse faults in `foreach`, `try` and `subst`",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3804",
     "added_after_initial_inventory": true
@@ -7860,7 +7860,7 @@
   },
   {
     "number": 3806,
-    "state": "open",
+    "state": "closed",
     "title": "TclVM and the standalone runtime: writing past the file size limit kills the process instead of raising an error",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3806",
     "added_after_initial_inventory": true
@@ -7993,7 +7993,7 @@
   },
   {
     "number": 3827,
-    "state": "open",
+    "state": "closed",
     "title": "server: can hang for good after many large files are opened, because unpolled diagnostics keep the database lock",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3827",
     "added_after_initial_inventory": true
@@ -8035,7 +8035,7 @@
   },
   {
     "number": 3833,
-    "state": "open",
+    "state": "closed",
     "title": "Runtimes: `lset`, `ledit` and `lpop` skip read traces, and `append` with several values fires its write trace once",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3833",
     "added_after_initial_inventory": true
@@ -8063,7 +8063,7 @@
   },
   {
     "number": 3837,
-    "state": "open",
+    "state": "closed",
     "title": "\"Find references\" and rename stop answering after a cancelled dialect command",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3837",
     "added_after_initial_inventory": true
@@ -8126,7 +8126,7 @@
   },
   {
     "number": 3846,
-    "state": "open",
+    "state": "closed",
     "title": "Rename damages a closed file that changes on disk while the rename runs",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3846",
     "added_after_initial_inventory": true
@@ -8199,6 +8199,20 @@
     "state": "open",
     "title": "`tclvm`: a file with very many top-level commands takes more time per command as it grows (80,000 `set`: 5 to 12 s)",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3857",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3858,
+    "state": "open",
+    "title": "Runtimes: rare differences that Tcl's own test files still show: deleted interpreters and namespaces, two traces, two messages",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3858",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3859,
+    "state": "open",
+    "title": "server: four \"document symbols\" or \"folding\" requests in a large file hold up every other request",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3859",
     "added_after_initial_inventory": true
   }
 ]
