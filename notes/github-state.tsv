@@ -1165,3 +1165,4 @@ issue	github_state	state_reason	labels	audit_status
 3857	open		tclvm,tech-debt	reported
 3858	open		runtime,tclvm	reported
 3859	open		bug,lsp	reported
+3863	open		bug,lsp	reported

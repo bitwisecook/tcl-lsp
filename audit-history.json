@@ -8214,5 +8214,12 @@
     "title": "server: four \"document symbols\" or \"folding\" requests in a large file hold up every other request",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3859",
     "added_after_initial_inventory": true
+  },
+  {
+    "number": 3863,
+    "state": "open",
+    "title": "server: \"find references\" leaves out open files right after a dialect change",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3863",
+    "added_after_initial_inventory": true
   }
 ]

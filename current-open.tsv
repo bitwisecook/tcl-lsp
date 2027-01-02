@@ -31,3 +31,4 @@
 3857	`tclvm`: a file with very many top-level commands takes more time per command as it grows (80,000 `set`: 5 to 12 s)
 3858	Runtimes: rare differences that Tcl's own test files still show: deleted interpreters and namespaces, two traces, two messages
 3859	server: four "document symbols" or "folding" requests in a large file hold up every other request
+3863	server: "find references" leaves out open files right after a dialect change

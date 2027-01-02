@@ -1,0 +1,24 @@
+{
+  "revision": "5c9eb7dce4ad3452f97bd06b5b34e0aaf14771a9",
+  "version": "tcl 2.2.8-rc.3+g5c9eb7dc",
+  "products": [
+    {
+      "path": "/tmp/steward-rc/src/target/release/tcl",
+      "mtime": "2027-01-02T07:15:30Z",
+      "stale": false,
+      "newest_source": "rust/xtask/src/main.rs",
+      "newest_source_mtime": "2027-01-02T07:01:09Z"
+    },
+    {
+      "path": "/tmp/steward-rc/src/target/release/tcl-lsp-server",
+      "mtime": "2027-01-02T07:16:22Z",
+      "stale": false,
+      "newest_source": "rust/xtask/src/main.rs",
+      "newest_source_mtime": "2027-01-02T07:01:09Z"
+    }
+  ],
+  "sha256": [
+    "a9d123b4705b415544a1131fed49df03dfee2587fa64c5be4660ae189746ee4a",
+    "e4dda3d92ee2a8bd7a38a167b3e939daec27e158202ad6d9f17587711adaebd9"
+  ]
+}

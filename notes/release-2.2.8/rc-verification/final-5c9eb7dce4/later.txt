@@ -1,0 +1,16 @@
+2290 pass tcl8.6 W210 []
+2290 pass tcl9.0 W210 []
+3137 pass [('ttk::', 'namespace'), ('style', 'function'), ('theme', 'keyword'), ('settings', 'enumMember'), ('equilux', 'string'), ('ttk::', 'namespace'), ('style', 'function'), ('map', 'keyword'), ('Treeview', 'string'), ('-background', 'string'), ('{{selected focus} #356893 selected #48596a}', 'string'), ('-foreground', 'string'), ('{{selected focus} #ffffff selected #e0e0e0}', 'string'), ('ttk::', 'namespace'), ('style', 'function'), ('configure', 'keyword'), ('SplitlayoutLeaf.TFrame', 'string'), ('-bordercolor', 'string'), ('$::ttk::theme::equilux::colors(-window)', 'variable'), ('-focuscolor', 'string'), ('$::ttk::theme::equilux::colors(-focuscolor)', 'variable')]
+3227 pass [('"Example"', 'string'), ('set', 'function'), ('value', 'variable'), ('10', 'number'), ('puts', 'function'), ('$value', 'variable')]
+3546 pass ('set_property -dict {PACKAGE_PIN A1 IOSTANDARD LVCMOS33} [get_ports clk]', [])
+3546 pass ('set_property IOSTANDARD LVCMOS33 [get_ports clk]', [])
+3546 pass ('set_property IOSTANDARD', [('E002', 1)])
+3582 pass [('return', 'keyword'), ('set', 'function'), ('variable', 'keyword'), ('Editor', 'variable'), ('set', 'function'), ('restore', 'variable'), ('if', 'keyword'), ('return', 'keyword'), ('next', 'keyword'), ('return', 'keyword')]
+3741 pass set a 1 ;# one
+set bb 2
+
+proc p {} {
+    set x 1 ;# note
+    return $x
+}
+
