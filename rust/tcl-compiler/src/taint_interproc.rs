@@ -847,6 +847,8 @@ pub struct InterprocTaintResult {
     pub global_scripts: BTreeMap<String, Vec<TaintWarning>>,
     /// The literals that calls pass to each parameter of a procedure.
     pub literal_arguments: HashMap<String, BTreeSet<(String, String)>>,
+    /// What each procedure returns.
+    pub summaries: HashMap<String, ProcTaintSummary>,
 }
 
 impl InterprocTaintResult {
@@ -1274,6 +1276,7 @@ fn solve_interprocedural_taints_with_context(
     }
     let mut result = InterprocTaintResult {
         literal_arguments,
+        summaries: std::mem::take(&mut solver.summaries),
         ..InterprocTaintResult::default()
     };
     for unit in solver.units {

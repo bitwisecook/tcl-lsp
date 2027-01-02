@@ -4369,6 +4369,7 @@ pub fn find_taint_warnings<
             registry,
             dialect,
             shadowed_builtins,
+            procedures: None,
             depth: 0,
         },
         None,
@@ -4432,6 +4433,7 @@ fn find_taint_warnings_for_function_with_identities<
             registry,
             dialect,
             shadowed_builtins,
+            procedures: None,
             depth: 0,
         },
         Some(CommandHeadContext {
@@ -4466,6 +4468,11 @@ struct SinkWarningContext<'a, H> {
     registry: &'a CommandRegistry,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     shadowed_builtins: &'a HashSet<String, H>,
+    /// What the procedures return, and the function that the script stands in.
+    procedures: Option<(
+        &'a HashMap<String, crate::taint_interproc::ProcTaintSummary>,
+        &'a str,
+    )>,
     /// How many substitutions deep the script being read stands.
     depth: u32,
 }
@@ -4605,6 +4612,7 @@ fn emit_block_warnings<S: std::hash::BuildHasher, H: std::hash::BuildHasher>(
         taints,
         registry: context.registry,
         dialect: context.dialect,
+        is_embedded: context.depth > 0,
     };
     emit_branch_condition_warnings(cfg, bn, &branch_ctx, warnings);
 }
@@ -5559,6 +5567,7 @@ fn emit_resolved_statement_warnings<S: std::hash::BuildHasher, H: std::hash::Bui
         ssa,
         lexer,
         quoted_uses: Some(&ssa_stmt.quoted_uses),
+        is_embedded: context.depth > 0,
     };
 
     // T103: tainted data in a regexp/regsub pattern position.
@@ -5644,6 +5653,9 @@ struct TaintScan<'a, S> {
     lexer: tcl_lexer::LexerConfig,
     /// Uses mentioned only in brace-quoted words at this statement.
     quoted_uses: Option<&'a HashSet<Symbol>>,
+    /// It is a statement of an embedded script, and the scripts in braces that
+    /// it holds are read on their own.
+    is_embedded: bool,
 }
 
 /// Emit `T103` (regex injection / `ReDoS`) for a tainted variable sitting in
@@ -6048,6 +6060,8 @@ struct BranchTaintCtx<'a, S> {
     taints: &'a HashMap<ValueKey, TaintLattice, S>,
     registry: &'a CommandRegistry,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
+    /// As in [`TaintScan::is_embedded`].
+    is_embedded: bool,
 }
 
 /// Emit taint warnings for a block's `if`/`while`/`for` branch condition:
@@ -6182,6 +6196,7 @@ fn emit_branch_condition_nested_command_warnings<S: std::hash::BuildHasher>(
             ssa: ctx.ssa,
             lexer,
             quoted_uses: None,
+            is_embedded: ctx.is_embedded,
         };
         let sink_call = SinkCall {
             command: &command,
@@ -6734,7 +6749,7 @@ fn emit_sink_warnings<S: std::hash::BuildHasher>(
         // content arg, a `taint_network_sink_args` network-address slot).
         if sink_var_position_safe(call, code, name)
             || (code == DiagCode::T105
-                && is_variable_elsewhere(call, name)
+                && is_variable_elsewhere(call, name, env.is_embedded)
                 && !child_interp::may_hold_input(name, taints, plain_ctx(ssa, call.registry)))
         {
             continue;
@@ -6854,8 +6869,9 @@ fn quoted_sink_use_is_evaluated(call: &SinkCall<'_>, name: &str) -> bool {
 
 /// Whether `name` stands only in braces in a call that gives its script to
 /// another interpreter: `$x` there is that interpreter's variable. `interp
-/// eval {} {…}` names this one.
-fn is_variable_elsewhere(call: &SinkCall<'_>, name: &str) -> bool {
+/// eval {} {…}` names this one, whose script is read on its own where
+/// `is_embedded`.
+fn is_variable_elsewhere(call: &SinkCall<'_>, name: &str, is_embedded: bool) -> bool {
     let args: Vec<&str> = call.args.iter().map(String::as_str).collect();
     let selected = call.registry.body_interpreter(call.command, &args);
     // Words read from the text of a substitution keep their braces.
@@ -6864,7 +6880,8 @@ fn is_variable_elsewhere(call: &SinkCall<'_>, name: &str) -> bool {
         let written = call.tokens.is_none().then_some(["{}", "\"\""]);
         word == Some("") || word.is_some_and(|word| written.is_some_and(|all| all.contains(&word)))
     };
-    if matches!(selected, BodyInterpreter::Argument(index) if names_this_one(index)) {
+    if !is_embedded && matches!(selected, BodyInterpreter::Argument(index) if names_this_one(index))
+    {
         return false;
     }
     let is_braced = |index: usize, arg: &str| match call.tokens {

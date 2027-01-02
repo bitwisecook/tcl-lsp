@@ -32,19 +32,20 @@ use tcl_dialect::DialectProfile;
 use tcl_lexer::{LexerConfig, Span, TokenType};
 use tcl_registry::frame_effect::FrameArgLayout;
 use tcl_registry::prelude::Traits;
-use tcl_registry::{ArgRole, CommandRegistry};
+use tcl_registry::{ArgRole, CommandRegistry, VarElementsEffect};
 
 use super::nested::{EntryFacts, run_in_frame_of, solve_constants};
 use super::{
-    SinkWarningContext, TaintCtx, TaintIndex, TaintLattice, TaintWarning, arg_var_names,
-    classify_sink, find_taint_warnings_impl, for_each_block, returned_variable, shared, sink_ctx,
-    sink_message, solve_taints,
+    KnownProcs, SinkWarningContext, TaintCtx, TaintIndex, TaintLattice, TaintWarning,
+    arg_var_names, classify_sink, find_taint_warnings_impl, for_each_block, returned_variable,
+    shared, sink_ctx, sink_message, solve_taints,
 };
 use crate::cfg::{BlockId, Function as CfgFunction, Terminator};
 use crate::compilation_unit::{CompilationUnit, FunctionUnit, FunctionUnitIdentity};
 use crate::depth_guard::MAX_BRACKET_TEXT_DEPTH;
-use crate::ir::{CommandTokens, Statement, for_each_statement_in};
+use crate::ir::{CommandTokens, Script, Statement, for_each_statement_in};
 use crate::ir_helpers::{WordStep, expression_word_steps, script_word_steps, statement_word_steps};
+use crate::segmenter::segment_commands_local;
 use crate::signature_scan::arity::is_variadic_formal_name;
 use crate::ssa::{SsaBlock, SsaFunction, SsaStatement, Symbol, ValueKey, Version};
 use crate::taint_interproc::{InterprocTaintResult, global_script, solve_by_stores};
@@ -57,6 +58,11 @@ struct Embedded {
     parts: Vec<(usize, u32)>,
     /// What it is reported at otherwise.
     span: Span,
+    /// It is as the source has it: each of its warnings counts, and not only
+    /// those on code.
+    is_written: bool,
+    /// Only a script in braces that it holds counts.
+    is_wrapper: bool,
 }
 
 /// The statement the scripts are in.
@@ -67,6 +73,7 @@ pub(super) struct Place<'a> {
     pub(super) block: &'a SsaBlock,
     /// The statement, or the number of them for the end of the block.
     pub(super) index: usize,
+    pub(super) is_tainted: &'a dyn Fn(ValueKey) -> bool,
 }
 
 /// The tainted code in the scripts of a function, which `known` does not report.
@@ -94,19 +101,24 @@ pub(super) fn warnings_in_scripts<
             let Some(block) = ssa.blocks.get(&bn) else {
                 return;
             };
+            let is_tainted = |key| taints.get(&key).is_some_and(|taint| taint.is_tainted());
             let place = |index| Place {
                 cfg,
                 ssa,
                 bn,
                 block,
                 index,
+                is_tainted: &is_tainted,
             };
             for (index, stmt) in block.statements.iter().enumerate() {
                 let stmt = &*ssa.cell_view(bn, index, stmt);
                 found.extend(warnings_in(&place(index), stmt, taints, context));
             }
-            let end = place(block.statements.len());
-            found.extend(warnings_in_result(&end, taints, context));
+            // The writes of its own commands are marked ahead of it.
+            let marks = block.statements.iter().rev();
+            let marks = marks.take_while(|stmt| stmt.statement.synthetic_marker().is_some());
+            let end = place(block.statements.len() - marks.count());
+            found.extend(warnings_at_end(&end, taints, context));
         },
     );
     without_known(found, known)
@@ -122,40 +134,64 @@ fn warnings_in<S: std::hash::BuildHasher, H: std::hash::BuildHasher>(
     let entry = |name: &str| place.taint(name, Some(stmt), taints);
     let mut found = tainted_words(place, stmt, taints, context);
     found.extend(tainted_condition(&stmt.statement, &entry, context));
+    let start = place.start_of(&stmt.statement);
+    let before = |name: &str| start.taint(name, None, taints);
+    let config = LexerConfig::for_profile(context.dialect);
     for script in scripts_of(place, &stmt.statement, context) {
-        found.extend(script.warnings(place, &entry, context));
+        found.extend(if script.is_one_plain_command(config) {
+            script.warnings(&start, &before, context)
+        } else {
+            script.warnings(place, &entry, context)
+        });
     }
     found
 }
 
-/// The code that the scripts in the value of a `return` run.
-fn warnings_in_result<S: std::hash::BuildHasher, H: std::hash::BuildHasher>(
+/// The code that the scripts in the value of a `return`, or in the condition
+/// that ends a block, run.
+fn warnings_at_end<S: std::hash::BuildHasher, H: std::hash::BuildHasher>(
     place: &Place<'_>,
     taints: &HashMap<ValueKey, TaintLattice, S>,
     context: &SinkWarningContext<'_, H>,
 ) -> Vec<TaintWarning> {
-    let terminator = (place.cfg.blocks.get(&place.bn)).and_then(|block| block.terminator.as_ref());
-    let Some(Terminator::Return {
-        value,
-        expr,
-        braced,
-        span: Some(span),
-        ..
-    }) = terminator
-    else {
-        return Vec::new();
-    };
     let registry = context.registry;
-    let steps = match (expr, value) {
-        (Some(expr), _) => expression_word_steps(expr, registry),
-        (None, Some(value)) if !braced => script_word_steps(&format!("return {value}"), registry),
+    let block = place.cfg.blocks.get(&place.bn);
+    let is_wrapper = matches!(
+        block.and_then(|block| block.terminator.as_ref()),
+        Some(Terminator::Branch { .. })
+    );
+    let (steps, span) = match block.and_then(|block| block.terminator.as_ref()) {
+        Some(Terminator::Return {
+            value,
+            expr,
+            braced,
+            span: Some(span),
+            ..
+        }) => {
+            let steps = match (expr, value) {
+                (Some(expr), _) => expression_word_steps(expr, registry),
+                (None, Some(value)) if !braced => {
+                    script_word_steps(&format!("return {value}"), registry)
+                }
+                _ => return Vec::new(),
+            };
+            (steps, span)
+        }
+        Some(Terminator::Branch {
+            condition,
+            span: Some(span),
+            ..
+        }) => (expression_word_steps(condition, registry), span),
         _ => return Vec::new(),
     };
     let entry = |name: &str| place.taint(name, None, taints);
     let mut found = Vec::new();
     for step in steps {
         if let Some(text) = step.script() {
-            let script = Embedded::at(text.to_owned(), *span);
+            let script = Embedded {
+                is_wrapper,
+                ..Embedded::at(text.to_owned(), *span)
+            };
             found.extend(script.warnings(place, &entry, context));
         }
     }
@@ -179,6 +215,19 @@ fn without_known(found: Vec<TaintWarning>, known: &[TaintWarning]) -> Vec<TaintW
 }
 
 impl Place<'_> {
+    /// Ahead of what `stmt`, which stands here, is marked to write itself.
+    fn start_of(&self, stmt: &Statement) -> Self {
+        let earlier = self.block.statements[..self.index].iter().rev();
+        let marks = earlier.take_while(|mark| {
+            mark.statement.synthetic_marker().is_some()
+                && mark.statement.span().start() >= stmt.span().start()
+        });
+        Self {
+            index: self.index - marks.count(),
+            ..*self
+        }
+    }
+
     /// The taint `name` has where the statement starts.
     fn taint<S: std::hash::BuildHasher>(
         &self,
@@ -261,6 +310,43 @@ impl Place<'_> {
             && words.all(|(index, word)| is_clean(word) || (index > 0 && is_collected(word)))
     }
 
+    /// Whether every command that gave the variable input appended it to a list
+    /// that holds a command already (`lappend cmd $data`).
+    fn holds_appended_arguments(&self, name: &str, registry: &CommandRegistry) -> bool {
+        let appends = || {
+            let var = self.ssa.var_symbol(name)?;
+            let mut version = super::version_before(self.block, self.index, var);
+            // Each step goes back to an earlier version, but round a loop.
+            let most = version;
+            for _ in 0..=most {
+                let (_, _, stmt) = self.definition(var, version)?;
+                let Statement::Call { command, args, .. } = &stmt.statement else {
+                    return None;
+                };
+                let effect = registry.get(command)?.var_elements_effect?;
+                if !matches!(effect, VarElementsEffect::AppendsListElements { .. })
+                    || args.first()? != name
+                {
+                    return None;
+                }
+                version = *stmt.uses.get(&var)?;
+                if !(self.is_tainted)((var, version)) {
+                    let is_empty = match self.definition(var, version) {
+                        Some((_, _, stmt)) => matches!(
+                            &stmt.statement,
+                            Statement::AssignConst { value, .. }
+                            | Statement::AssignValue { value, .. } if value.trim().is_empty()
+                        ),
+                        None => version == 0,
+                    };
+                    return (!is_empty).then_some(());
+                }
+            }
+            None
+        };
+        appends().is_some()
+    }
+
     /// Whether the value `one` has here was surely written after that of `other`.
     fn is_written_later(&self, one: &str, other: &str) -> bool {
         let written = |name: &str| {
@@ -340,11 +426,21 @@ fn tainted_words<S: std::hash::BuildHasher, H: std::hash::BuildHasher>(
     };
     let registry = context.registry;
     let command = stmt.canonical_command_or_source();
+    let config = LexerConfig::for_profile(context.dialect);
     let Some((DiagCode::T100, sink)) = classify_sink(registry, command, args, context.dialect)
     else {
-        return Vec::new();
+        // `catch $a`, `time $a`
+        let entry = |name: &str| place.taint(name, Some(ssa_stmt), taints);
+        let scripts = scripts_run_here(registry, command, args).into_iter();
+        return scripts
+            .filter_map(|index| whole_variable(args.get(index)?))
+            .filter(|name| {
+                entry(name).is_tainted()
+                    && !place.holds_only_arguments(name, &entry, registry, config)
+            })
+            .map(|name| code_warning(name, command, stmt.span()))
+            .collect();
     };
-    let config = LexerConfig::for_profile(context.dialect);
     let words = args.iter().filter_map(|word| {
         if !word.starts_with('[') {
             return place.earlier_element(word, ssa_stmt, taints, registry);
@@ -466,6 +562,11 @@ fn scripts_of<H: std::hash::BuildHasher>(
             scripts.push(Embedded::at(text.to_owned(), stmt.span()));
         }
     }
+    // What a body holds is read with the body, and only there: read twice at
+    // each level, nested scripts take twice the time for each (#3773).
+    let bodies = bodies_of(stmt, registry);
+    scripts.retain(|script| !bodies.iter().any(|body| body.text.contains(&script.text)));
+    scripts.extend(bodies);
     // `uplevel 0 $b`, where the text of `$b` is known.
     if let Statement::UpFrame {
         frame_shift: 0,
@@ -486,6 +587,21 @@ fn scripts_of<H: std::hash::BuildHasher>(
         }
     }
     scripts
+}
+
+/// The scripts in braces that the command of `stmt` runs here.
+fn bodies_of(stmt: &Statement, registry: &CommandRegistry) -> Vec<Embedded> {
+    let (Statement::Call { args, tokens, .. } | Statement::Barrier { args, tokens, .. }) = stmt
+    else {
+        return Vec::new();
+    };
+    let Some(tokens) = tokens.as_ref().filter(|tokens| tokens.synthetic.is_none()) else {
+        return Vec::new();
+    };
+    scripts_run_here(registry, stmt.canonical_command_or_source(), args)
+        .into_iter()
+        .filter_map(|index| Embedded::written(tokens, index, stmt.span()))
+        .collect()
 }
 
 /// The arguments that are scripts which the command runs in the frame it is
@@ -539,6 +655,8 @@ fn whole_loop<H: std::hash::BuildHasher>(
         text: String::new(),
         parts: Vec::new(),
         span,
+        is_written: false,
+        is_wrapper: false,
     };
     let mut add = |before: &str, word: usize, after: &str| -> Option<()> {
         if !tokens.arg_is_braced_literal(word) {
@@ -570,7 +688,30 @@ impl Embedded {
             text,
             parts: Vec::new(),
             span,
+            is_written: false,
+            is_wrapper: false,
         }
+    }
+
+    /// Argument `index`, in braces, of the command with `tokens`.
+    fn written(tokens: &CommandTokens, index: usize, span: Span) -> Option<Self> {
+        let text = tokens.argv_texts.get(index + 1)?;
+        let start = tokens.argv.get(index + 1)?.start() + 1;
+        tokens.arg_is_braced_literal(index).then(|| Self {
+            text: text.clone(),
+            parts: vec![(0, start)],
+            span,
+            is_written: true,
+            is_wrapper: false,
+        })
+    }
+
+    /// Whether nothing in it runs ahead of its last command, which so reads what
+    /// the variables held before it.
+    fn is_one_plain_command(&self, config: LexerConfig) -> bool {
+        self.is_written
+            && !self.text.contains(['[', '{'])
+            && segment_commands_local(&self.text, config).len() == 1
     }
 
     fn warnings<H: std::hash::BuildHasher>(
@@ -587,6 +728,10 @@ impl Embedded {
         let config = LexerConfig::for_profile(dialect);
         let module =
             crate::lowering::lower_to_ir_with_dialect(&self.text, registry, config, dialect);
+        let holds_script = holds_one_script(&module.top_level, registry);
+        if self.is_wrapper && !holds_script {
+            return Vec::new();
+        }
         let mut cfg = crate::cfg_builder::build_cfg_with_registry_and_config(
             &module, false, registry, config,
         )
@@ -616,6 +761,11 @@ impl Embedded {
             &TaintIndex::new(&cfg, &ssa),
             TaintCtx {
                 depth: context.depth + 1,
+                taint_summaries: context.procedures.map(|(summaries, _)| summaries),
+                known_procs: context
+                    .procedures
+                    .map(|(summaries, _)| KnownProcs::Summaries(summaries)),
+                caller_qname: context.procedures.map(|(_, caller)| caller),
                 ..sink_ctx(&ssa, context)
             },
             Some(&rendered),
@@ -625,14 +775,27 @@ impl Embedded {
             registry,
             dialect: context.dialect,
             shadowed_builtins: context.shadowed_builtins,
+            procedures: context.procedures,
             depth: context.depth + 1,
         };
         let blocks = &sccp.executable_blocks;
         let found = find_taint_warnings_impl(&cfg, &ssa, &taints, blocks, &inner, None);
+        let is_written = self.is_written || holds_script;
         let found = found.into_iter().filter(|warning| {
-            runs_code(warning, registry)
-                && !is_an_argument(warning, &cfg, registry, config)
-                && !place.holds_only_arguments(&warning.variable, entry, registry, config)
+            let is_code = runs_code(warning, registry);
+            if !is_code && warning.code != DiagCode::T105 {
+                // `catch {expr {wide($n)}}` is how a script checks a number.
+                return is_written && !is_coercion(warning);
+            }
+            let name = &warning.variable;
+            let is_argument = || {
+                is_an_argument(warning, &cfg, (registry, config), is_written)
+                    || place.holds_only_arguments(name, entry, registry, config)
+                    || is_written && place.holds_appended_arguments(name, registry)
+            };
+            let runs_script = warning.code == DiagCode::T105
+                || registry.frame_effect(&warning.sink_command).is_some();
+            (is_written || is_code) && (is_written && !runs_script || !is_argument())
         });
         found
             .map(|warning| TaintWarning {
@@ -671,13 +834,42 @@ impl Embedded {
     }
 }
 
+/// Whether `script` is one command that runs a script in braces, as in
+/// `if {[catch {exec $a} r]} …`.
+fn holds_one_script(script: &Script, registry: &CommandRegistry) -> bool {
+    match script.statements.as_slice() {
+        [Statement::Catch { .. } | Statement::Try { .. }] => true,
+        [
+            stmt @ (Statement::Call {
+                args,
+                tokens: Some(tokens),
+                ..
+            }
+            | Statement::Barrier {
+                args,
+                tokens: Some(tokens),
+                ..
+            }),
+        ] => {
+            let scripts = scripts_run_here(registry, stmt.canonical_command_or_source(), args);
+            let mut scripts = scripts.into_iter();
+            scripts.any(|index| tokens.arg_is_braced_literal(index))
+        }
+        _ => false,
+    }
+}
+
 /// Whether the warning is about code, and not about text that `subst` reads,
 /// which scripts often escape before.
 fn runs_code(warning: &TaintWarning, registry: &CommandRegistry) -> bool {
     let substitutes = registry
         .get(&warning.sink_command)
         .is_some_and(|spec| spec.traits.contains(Traits::PERFORMS_SUBSTITUTION));
-    warning.code == DiagCode::T100 && !substitutes && !warning.message.contains("numeric coercion")
+    warning.code == DiagCode::T100 && !substitutes && !is_coercion(warning)
+}
+
+fn is_coercion(warning: &TaintWarning) -> bool {
+    warning.message.contains("numeric coercion")
 }
 
 /// Whether the command gives a list in which only elements after the first are
@@ -696,11 +888,12 @@ fn is_list_with_arguments(
 
 /// Whether the variable is only in elements of lists, and never in the first
 /// word of the script (`eval $callback [list $name]`): it stays one argument.
+/// `is_nonempty` takes a list that words are put in for one that holds a command.
 fn is_an_argument(
     warning: &TaintWarning,
     cfg: &CfgFunction,
-    registry: &CommandRegistry,
-    config: LexerConfig,
+    (registry, config): (&CommandRegistry, LexerConfig),
+    is_nonempty: bool,
 ) -> bool {
     let stmts = cfg.blocks.values().flat_map(|block| &block.statements);
     let mut calls = stmts.filter_map(|stmt| match stmt {
@@ -713,15 +906,27 @@ fn is_an_argument(
     });
     let names_it = |word: &str| arg_var_names(word, config).contains(&warning.variable);
     calls.any(|(command, args)| {
-        let start = registry
-            .frame_effect(command)
-            .and_then(|effect| effect.current_frame_script_start(args, registry));
+        let effect = registry.frame_effect(command);
+        let in_other_frame = || {
+            let effect = effect.filter(|effect| {
+                is_nonempty && effect.layout == FrameArgLayout::ScriptInSelectedFrame
+            })?;
+            Some(args.len() - effect.resolve_in(args, registry).1.len())
+        };
+        let start = effect
+            .and_then(|effect| effect.current_frame_script_start(args, registry))
+            .or_else(in_other_frame);
         let is_quoted = |index: usize, word: &str| {
             let list = parse_command_substitution_with_config(word, config);
             list.is_some_and(|(builder, words)| {
                 let is_clean = |word: &str| !names_it(word);
                 let command = (builder.as_str(), &words[..]);
+                let head = tcl_registry::taint::word_with_list_head(registry, &builder, &words);
                 is_list_with_arguments(command, registry, &is_clean)
+                    || (is_nonempty
+                        && head
+                            .and_then(|head| words.get(head))
+                            .is_some_and(|word| is_clean(word)))
                     || (start.is_some_and(|start| index > start)
                         && tcl_registry::taint::words_kept_as_elements(registry, &builder)
                             == Some(0))
@@ -743,6 +948,7 @@ pub(crate) fn code_run_by(
         registry,
         dialect,
         shadowed_builtins: &HashSet::new(),
+        procedures: None,
         depth: 1,
     };
     let blocks = &fu.sccp.executable_blocks;
@@ -814,6 +1020,7 @@ fn find_hidden_code_warnings(
         registry,
         dialect,
         shadowed_builtins,
+        procedures: Some((&solved.summaries, &fu.ssa.name)),
         depth: 0,
     };
     let function = (&fu.cfg, &fu.ssa);
@@ -865,6 +1072,7 @@ fn find_alias_warnings(
                 bn,
                 block,
                 index,
+                is_tainted: &|key| taints.get(&key).is_some_and(|taint| taint.is_tainted()),
             };
             let read: HashSet<String> = args.iter().filter_map(|arg| whole_variable(arg)).collect();
             for &(target, local) in &aliases {

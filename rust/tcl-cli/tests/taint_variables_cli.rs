@@ -1663,3 +1663,75 @@ fn a_hidden_script_runs_a_global_stored_from_an_argument() {
         );
     }
 }
+
+/// A script that a command runs here is read like the statements around it.
+#[test]
+fn issue_3841_a_script_that_catch_runs_is_read() {
+    for run in [
+        "catch {eval $a}",
+        "catch {eval $a} r",
+        "catch {set z 1; eval $a}",
+        "catch {if 1 {eval $a}}",
+        "if {[catch {eval $a} r]} {exit}",
+        "if {$z && [catch {eval $a}]} {exit}",
+        "set r [catch {eval $a}]",
+        "return [catch {eval $a}]",
+        "catch {uplevel #0 $a}",
+        "catch {exec sh -c $a}",
+        "catch {open $a}",
+        "catch {subst $a}",
+        "catch {set b $a; eval $b}",
+        "catch {catch {eval $a}}",
+        "foreach q {1 2} {catch {eval $a}}",
+        "catch {while {[g]} {eval $a}}",
+        "catch $a",
+        "time {eval $a}",
+    ] {
+        check_line(&format!("set z 1\nset a [gets stdin]\n{run}"), "3");
+        let source = format!("proc f {{z}} {{\nset a [gets stdin]\n{run}\n}}\nf 1");
+        check_line(&source, "3");
+    }
+    let source = "set a [gets stdin]\ncatch {puts \"x $a\"}";
+    assert_eq!(taint_lines(source), ["2"]);
+}
+
+#[test]
+fn issue_3841_a_caught_script_without_input_is_clean() {
+    for run in [
+        "catch {eval $b}",
+        "catch {set a ls; eval $a}",
+        "catch {string length $a}",
+        "catch {eval [list puts $a]}",
+        "catch [list string length $a]",
+        "catch {set n [string length $a]; eval $n}",
+        "if {[catch {eval $b} r]} {exit}",
+        "after 1 {catch {eval $a}}",
+    ] {
+        let source = format!("proc f {{}} {{\nset a [gets stdin]; set b ls\n{run}\n}}\nf");
+        check(&source, &[]);
+    }
+}
+
+/// A script in braces for this interpreter is read, and not reported for what
+/// it only names.
+#[test]
+fn issue_3841_input_that_a_caught_script_gives_an_interpreter_is_found() {
+    let lines = |run: &str| {
+        let source = format!("proc f {{c}} {{\nset a [gets stdin]\n{run}\n}}\nf x");
+        findings("T105", &source, "tcl8.6").len()
+    };
+    for run in [
+        "catch {interp eval $c $a}",
+        "set r [catch {set b 1; interp eval $c $a}]",
+        "catch {set b 1; interp eval {} {interp eval $c $a}}",
+    ] {
+        assert_eq!(lines(run), 1, "{run}");
+    }
+    for run in [
+        "catch {interp eval {} {set b $a; set a 1}}",
+        "set r [catch {interp eval {} {string length $a}}]",
+        "catch {interp eval $c {eval $a}}",
+    ] {
+        assert_eq!(lines(run), 0, "{run}");
+    }
+}
