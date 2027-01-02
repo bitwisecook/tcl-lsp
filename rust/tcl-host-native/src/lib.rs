@@ -59,11 +59,12 @@ mod windows_command;
 #[cfg(windows)]
 mod windows_keys;
 
+#[cfg(any(unix, windows))]
+use tcl_platform::Access;
 #[cfg(unix)]
 use tcl_platform::Principal;
 use tcl_platform::{
-    Access, Capabilities, Clock, Env, Filesystem, Host, HostError, Metadata, Process, StdIo,
-    SystemEncoding,
+    Capabilities, Clock, Env, Filesystem, Host, HostError, Metadata, Process, StdIo, SystemEncoding,
 };
 
 use process::NativeProcess;
