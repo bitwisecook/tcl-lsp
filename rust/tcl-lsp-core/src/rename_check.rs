@@ -33,6 +33,7 @@
 
 mod callers;
 mod flow;
+mod glued;
 mod indirect;
 mod leftovers;
 mod measured;
@@ -222,7 +223,7 @@ pub fn refusal_while(
 ) -> Option<RenameRefusal> {
     let program = Program::of(documents, goes_on)?;
     let flow = LazyFlow::of(&program);
-    let steps: [Step<'_>; 32] = [
+    let steps: [Step<'_>; 34] = [
         &|program| new_name::taken(program, new_name),
         &|program| new_name::changes_export(program, new_name),
         &ordinary::edits_another_name,
@@ -246,6 +247,7 @@ pub fn refusal_while(
         &|_| leftovers::uncertain_edit(&flow),
         &|_| ordinary::compared_pattern_loses_it(&flow, new_name),
         &|_| measured::find(&flow, new_name),
+        &|_| glued::find(&flow, new_name),
         &|_| callers::reached_by_a_value(&flow),
         &|_| callers::shortened_for_an_ensemble(&flow),
         &indirect::through_a_moved_ensemble,
@@ -254,6 +256,7 @@ pub fn refusal_while(
         &|program| indirect::listed_by_a_pattern(program, new_name),
         &indirect::joined_from_parts,
         &indirect::called_by_a_built_name,
+        &|_| indirect::begins_with_a_value(&flow),
         &|_| indirect::called_by_a_method_name(&flow),
     ];
     let finding = steps

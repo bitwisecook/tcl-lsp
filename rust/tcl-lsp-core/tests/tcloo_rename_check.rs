@@ -1201,7 +1201,6 @@ fn a_class_beside_a_look_for_other_commands() {
         "puts [string length [namespace which Kid]]",
         "puts [string length [info commands ::K*]]",
         "puts [string length [info commands {::[JKL]id}]]",
-        "puts [string length [info commands \\x4bid]]",
         "puts [string length [info commands $pattern]]",
         // Finds the new name.
         "puts [string length [info commands ::F*]]",
@@ -1212,6 +1211,8 @@ fn a_class_beside_a_look_for_other_commands() {
             "characters of the name",
         );
     }
+    let escaped = "puts [string length [info commands \\x4bid]]";
+    refused(&format!("{class}{escaped}\n"), "Fresh", "a backslash");
 }
 
 #[test]
@@ -1328,6 +1329,40 @@ fn an_instance_variable_that_a_method_lists_by_a_pattern() {
     for call in ["info vars q*", "info vars"] {
         assert!(renamed(&program(call), "tab").is_ok(), "{call}");
     }
+}
+
+#[test]
+fn a_member_name_that_the_program_joins_with_another_text() {
+    let program = |body: &str, call: &str| {
+        format!(
+            "oo::class create C {{\n variable |tab\n constructor {{}} {{set tab 1}}\n method ls {{}} {{{body}}}\n}}\nset o [C new]\n{call}\n"
+        )
+    };
+    for body in [
+        "info vars t*",
+        "info vars",
+        "eval {info vars t*}",
+        "set p t*; info vars $p",
+        "info object vars [self] t*",
+        "info class variables C",
+        "namespace eval [self namespace] {info vars t*}",
+    ] {
+        refused(&program(body, "puts [$o ls][pwd]"), "tzz", "line 7");
+        assert!(
+            renamed(&program(body, "puts [$o ls]"), "tzz").is_ok(),
+            "{body}"
+        );
+    }
+    let body = "info object class [self]";
+    assert!(renamed(&program(body, "puts [$o ls][pwd]"), "tzz").is_ok());
+
+    let program = |result: &str| {
+        format!(
+            "oo::class create C {{method |speak {{}} {{return {result}}}}}\nputs [[C new] speak]\n"
+        )
+    };
+    refused(&program("x[self method]"), "fresh", "line 1");
+    assert!(renamed(&program("x-[self method]"), "fresh").is_ok());
 }
 
 /// A class can have one name twice: for its instances, and for itself (#3787).

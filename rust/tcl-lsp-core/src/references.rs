@@ -5785,7 +5785,14 @@ fn definer_sites_naming(
     // Script regions still to segment: the whole file, then every non-definer
     // body argument (`namespace eval`, `proc`, `if`, …) met on the way.
     let mut pending: Vec<(usize, usize)> = vec![(0, source.len())];
+    let holds_a_target = |(start, end): (usize, usize)| {
+        let mut offsets = recorded.iter().map(|at| *at as usize);
+        offsets.any(|at| (start..end).contains(&at))
+    };
     while let Some((start, end)) = pending.pop() {
+        if !holds_a_target((start, end)) {
+            continue;
+        }
         let Some(text) = source.get(start..end) else {
             continue;
         };

@@ -195,6 +195,27 @@ fn made_in(
         .collect()
 }
 
+/// The procedures whose bodies hold all edits of the rename. `None` if an edit
+/// stands somewhere else.
+fn procedures_around(
+    files: &[File],
+    changes: &HashMap<Uri, Vec<TextEdit>>,
+) -> Option<HashSet<String>> {
+    let edits = changes.iter().flat_map(|(uri, edits)| {
+        let file = files.iter().find(|file| file.uri == *uri);
+        edits.iter().map(move |edit| {
+            let file = file?;
+            let at = crate::offset_at(&file.doc.text, edit.range.start);
+            let mut procedures = file.analysis.all_procs.iter();
+            let (name, _) = procedures.find(|(_, procedure)| {
+                procedure.body_span.start() <= at && at < procedure.body_span.end()
+            })?;
+            Some(name.clone())
+        })
+    });
+    edits.collect()
+}
+
 /// The files that make the class that is renamed. A script can use a class that
 /// it doesn't make: another file does.
 fn makers_of<'a>(old: &Renamed, requested: &Uri, index: &'a WorkspaceIndex) -> HashSet<&'a str> {
@@ -367,6 +388,34 @@ impl File {
             procedure.is_some_and(|it| is_here(name, it.name_span))
                 || makes_class(name) && inherits_here(name)
         })
+    }
+
+    /// The text without the bodies of `procedures`, if loading the file always
+    /// makes each of them. Whichever copy is loaded last replaces all of them.
+    fn text_beside_copies(&self, procedures: &HashSet<String>) -> Option<String> {
+        let mut text = self.doc.text.to_string();
+        for name in procedures {
+            let procedure = self.analysis.all_procs.get(name)?;
+            let (name, body) = (procedure.name_span, procedure.body_span);
+            let is_here = (self
+                .doc
+                .text
+                .get(name.start() as usize..name.end() as usize))
+            .is_some_and(|word| has_word(word, key_tail(&procedure.qualified_name)));
+            if !is_here || !self.always_runs(name.start()) {
+                return None;
+            }
+            let (from, to) = (body.start() as usize, body.end() as usize);
+            text.get(from..to)?;
+            text.replace_range(from..to, &" ".repeat(to - from));
+        }
+        Some(text)
+    }
+
+    /// Whether the file makes the code with the edits again and has nothing else
+    /// that concerns the rename.
+    fn is_a_copy(&self, edited: &HashSet<String>, sees_it: impl Fn(&str) -> bool) -> bool {
+        !edited.is_empty() && (self.text_beside_copies(edited)).is_some_and(|text| !sees_it(&text))
     }
 
     /// Whether every edited definition of the file is one of `names`, or a class
@@ -757,6 +806,7 @@ impl Backend {
                         || lists_names_for_one(&doc.text, &old.name, &params.new_name))
         };
         let makers = makers_of(&old, requested, index);
+        let copied = procedures_around(&files, changes).unwrap_or_default();
         let registry = self
             .registry_for_document(&files[0].uri, &files[0].doc.dialect)
             .await;
@@ -793,7 +843,9 @@ impl Backend {
                 .checked_file(uri, doc.clone(), &class_names, index)
                 .await;
             let is_in_it = uses_it(uri, &file.doc) || !file.definitions(&old).is_empty();
-            let has_its_own = !joined.contains(uri.as_str()) && file.is_self_contained(&made_here);
+            let sees_it = |text: &str| may_see_the_rename(text, &old, &params.new_name, &registry);
+            let has_its_own = !joined.contains(uri.as_str()) && file.is_self_contained(&made_here)
+                || file.is_a_copy(&copied, sees_it);
             if !is_in_it || has_its_own {
                 continue;
             }

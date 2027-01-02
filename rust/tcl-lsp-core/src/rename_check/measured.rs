@@ -45,20 +45,39 @@ pub(super) fn find(flow: &LazyFlow<'_, '_>, new_name: &str) -> Option<Finding> {
         return None;
     }
     let flow = flow.get();
-    let places = flow.asked.iter().filter_map(|(file, index, start)| {
-        let own = gives_renamed_name(flow, (*file, *index), new_name)?;
-        flow.reached([start.clone()])
-            .into_iter()
-            .filter(|node| own || node != start)
-            .filter_map(|node| measured(program, &node))
-            .min_by_key(|finding| (finding.file, finding.span.map(Span::start)))
-    });
-    places.min_by_key(|finding| (finding.file, finding.span.map(Span::start)))
+    let asked: Vec<(&Node, bool)> = (flow.asked.iter())
+        .filter_map(|(file, index, start)| {
+            let own = gives_renamed_name(flow, (*file, *index), new_name)?;
+            Some((start, own))
+        })
+        .collect();
+    let starts = |but: Option<&Node>| -> Vec<Node> {
+        let starts = asked.iter().map(|(start, _)| *start);
+        starts
+            .filter(|start| Some(*start) != but)
+            .cloned()
+            .collect()
+    };
+    let reached = flow.reached(starts(None));
+    let mut places: Vec<(Finding, &Node)> = (reached.iter())
+        .filter_map(|node| Some((measured(program, node)?, node)))
+        .collect();
+    places.sort_unstable_by_key(|(finding, _)| (finding.file, finding.span.map(Span::start)));
+    // A list that only can hold the name says nothing by its own length.
+    let gets_it = |node: &Node| {
+        let mut own = asked.iter().filter(|(start, _)| *start == node);
+        let is_list = own.clone().next().is_some() && own.all(|(_, own)| !own);
+        !is_list || flow.reached(starts(Some(node))).contains(node)
+    };
+    let mut places = places.into_iter();
+    places
+        .find(|(_, node)| gets_it(node))
+        .map(|(finding, _)| finding)
 }
 
 /// Whether the statement gives the renamed name itself, and not only a list
 /// that can hold it. `None` when it gives no name of the renamed kind.
-fn gives_renamed_name(
+pub(super) fn gives_renamed_name(
     flow: &Flow<'_, '_>,
     (file, index): (usize, usize),
     new_name: &str,
