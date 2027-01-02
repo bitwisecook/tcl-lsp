@@ -173,9 +173,8 @@ editors, `tcl` and the MCP server as before. (#3090)
   - E002 and E003 after `rename`, with `{*}`, across unrelated files, and for a
     call of a namespace's own `close` that another file defines. (#3788, #3821)
   - T100 to T102 on a socket's name, on a value that a test has shown to be a
-    number, on files from tcltest's `makeFile`, and on a global variable only
-    because the procedure that sets it returns outside input. A tainted array
-    element is reported once. (#3688, #3689, #3740, #3771, #3780)
+    number, and on files from tcltest's `makeFile`. A tainted array element is
+    reported once. (#3688, #3740, #3771, #3780)
   - W100, W120, W127, W138, W140 and W230.
 - **Missed warnings**:
   - W210 for reads of an unset variable near nested scripts, after `dict with`
