@@ -1,0 +1,7 @@
+1662 files, exit codes {1: 1239, 0: 423} panics 0 CPU 611 583
+0 files differ from ae9f4304aa
+(1.21, 2.94, 1.73, '/tmp/steward/tcllib-src/modules/struct/graph1.tcl')
+(0.69, 2.8, 2.11, '/tmp/steward/tcllib-src/modules/comm/comm.tcl')
+(0.6100000000000003, 4.32, 3.71, 'tmp/steward/tcllib-src/modules/math/statistics.tcl')
+(0.5, 2.0, 1.5, 'steward/tcllib-src/modules/websocket/websocket.tcl')
+(0.4700000000000002, 1.87, 1.4, '/tmp/steward/tcllib-src/modules/des/tcldesjr.tcl')

@@ -1,0 +1,8 @@
+true: 1980 programs, warned on: {'p10ca': 1680, 'p10c8': 1680, 'p10r8': 1680, 'v227': 660}
+   LOST against p10c8: 0 {}
+   LOST against p10r8: 0 {}
+   LOST against v227: 0 {}
+false: 660 programs, warned on: {'p10ca': 296, 'p10c8': 296, 'p10r8': 296, 'v227': 220}
+   NEW FALSE against p10c8: 0 {}
+   NEW FALSE against p10r8: 0 {}
+   NEW FALSE against v227: 76 {'dict': 4, 'whilen': 4, 'ifn': 4, 'plain': 4, 'switch': 4, 'uplevel': 4, 'eval': 4, 'while': 4, 'nestedwhile': 4, 'if': 4, 'whilesw': 4, 'try': 4, 'unset': 4, 'whileopt': 4, 'lmap': 4, 'time': 4, 'catch': 4, 'foreach': 4, 'for': 4}

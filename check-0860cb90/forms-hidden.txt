@@ -1,0 +1,40 @@
+true: 300 programs, warned on: {'p10ca': 271, 'p10c8': 271, 'p10r8': 171, 'v227': 58}
+   LOST against p10c8: 0 {}
+   LOST against p10r8: 0 {}
+   LOST against v227: 0 {}
+false: 120 programs, warned on: {'p10ca': 44, 'p10c8': 70, 'p10r8': 35, 'v227': 23}
+   NEW FALSE against p10c8: 0 {}
+   NEW FALSE against p10r8: 9 {'while': 2, 'nestedwhile': 2, 'whileopt': 3, 'time': 1, 'whilesw': 1}
+proc c {} {
+ global argv n
+ set ::x {}
+ while {[llength $argv]} { set ::x fossil; break }
+ return [exec ls $argv]
+}
+proc d {} {
+ c
+}
+proc main {} {
+ 
+ d
+ return [exec $::x]
+}
+main
+
+   NEW FALSE against v227: 21 {'whilesw': 2, 'while': 4, 'eval': 1, 'nestedwhile': 3, 'whileopt': 5, 'foreach': 1, 'plain': 1, 'uplevel': 1, 'ifn': 1, 'time': 1, 'if': 1}
+proc c {} {
+ global argv n
+ set ::x {}
+ while {[string match -* [set opt [lindex $argv 0]]]} { switch -- $opt { -m { set ::x fossil; set argv [lrange $argv 2 end] } default break } }
+ return [exec ls $argv]
+}
+proc d {} {
+ c
+}
+proc main {} {
+ 
+ d
+ puts [lindex [exec $::x] 0]
+}
+main
+
