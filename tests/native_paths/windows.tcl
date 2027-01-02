@@ -205,7 +205,7 @@ if {[info commands auto_execok] ne "" || [info exists auto_index(auto_execok)]} 
         unset env(NoDefaultCurrentDirectoryInExePath); cd ..; set r
     }
     tcl::registry delete $paths\\tclvmtest.exe
-    t registry-package {package require registry; registry keys HKEY_CURRENT_USER Softwar*}
+    t registry-package {package require registry; expr {"SOFTWARE" in [string toupper [registry keys HKEY_CURRENT_USER]]}}
 }
 cd ..
 t delete {file delete -force w; file exists w}
