@@ -8165,5 +8165,12 @@
     "title": "tcl opt takes up to twice as long on large files as in v2.2.7",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3851",
     "added_after_initial_inventory": true
+  },
+  {
+    "number": 3852,
+    "state": "open",
+    "title": "T100 on a global that a procedure sets to a constant inside uplevel, time or a loop with a command in its condition",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3852",
+    "added_after_initial_inventory": true
   }
 ]

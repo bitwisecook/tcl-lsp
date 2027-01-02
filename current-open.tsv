@@ -135,3 +135,4 @@
 3849	A rename leaves out files that were created a moment before, and restarts for unrelated ones
 3850	A hover in a very large file waits until you stop typing
 3851	tcl opt takes up to twice as long on large files as in v2.2.7
+3852	T100 on a global that a procedure sets to a constant inside uplevel, time or a loop with a command in its condition
