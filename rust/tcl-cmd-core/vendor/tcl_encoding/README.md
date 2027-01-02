@@ -18,7 +18,7 @@ release era therefore reads its own copy:
 | Directory | Source tree | Also read by |
 | --- | --- | --- |
 | `8.4.20/` | Tcl 8.4.20 | 8.5.19 (byte-identical tables) |
-| `8.6.18/` | Tcl 8.6.18 | |
+| `8.6.19/` | Tcl 8.6.19 | |
 | `9.0.5/` | Tcl 9.0.5 | 9.1.0 (byte-identical tables) |
 
 A directory holds a table only where its entries differ from the previous era's.

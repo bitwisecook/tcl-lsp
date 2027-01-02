@@ -1091,7 +1091,7 @@ fn ladder_environments() -> Vec<EnvironmentDefinition> {
     [
         (Release::TCL_8_4, "tcl84", "3.4", "2.2.11"),
         (Release::TCL_8_5, "tcl85", "3.4", "2.3.8"),
-        (Release::TCL_8_6, "tcl86", "4.2", "2.5.11"),
+        (Release::TCL_8_6, "tcl86", "4.2", "2.6.2"),
         (Release::TCL_9_0, "tcl90", "4.2", "2.6.1"),
         (Release::TCL_9_1, "tcl91", "4.2", "2.6.0"),
     ]

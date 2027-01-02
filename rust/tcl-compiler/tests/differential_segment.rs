@@ -249,7 +249,7 @@ fn cst_matches_oracle_over_tcl_corpus() {
     for version in [
         "tcl8.4.20",
         "tcl8.5.19",
-        "tcl8.6.18",
+        "tcl8.6.19",
         &format!("tcl{}", tcl_dialect::TclVersion::V9_0.patchlevel()),
     ] {
         gather_tcl(&repo_root().join("tmp").join(version), &mut files);

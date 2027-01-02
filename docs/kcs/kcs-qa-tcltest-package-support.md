@@ -124,7 +124,7 @@ offered in completion there and using one is flagged.
 
 The registry knows which tcltest ships with which Tcl release, read from each
 release's `package require tcltest`: 2.2.11 with 8.4.20, 2.3.8 with 8.5.19,
-2.5.11 with 8.6.18, 2.6.1 with 9.0.5 and 2.6.0 with 9.1.0. It gates the
+2.6.2 with 8.6.19, 2.6.1 with 9.0.5 and 2.6.0 with 9.1.0. It gates the
 surface accordingly:
 
 * `test -errorCode` is offered only when the resolved tcltest is 2.5 or newer

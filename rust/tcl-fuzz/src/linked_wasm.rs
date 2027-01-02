@@ -125,7 +125,7 @@ pub fn build_runtime(scratch: &Path) -> Result<PathBuf, String> {
         .into_iter()
         .chain([
             root.join(format!("tmp/tcl{}/libtommath", tcl_dialect::TclVersion::V9_0.patchlevel())),
-            root.join("tmp/tcl8.6.18/libtommath"),
+            root.join("tmp/tcl8.6.19/libtommath"),
         ])
         .find(|path| path.join("tommath.h").is_file())
         .ok_or_else(|| {

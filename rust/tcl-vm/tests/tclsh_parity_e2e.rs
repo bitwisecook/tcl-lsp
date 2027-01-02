@@ -22,7 +22,7 @@
 //! `tclsh` is given (`Vm::eval_file`, its uncaught error reported by its
 //! `errorInfo`) and on its stdin (`Vm::eval_source_commands`, each failed
 //! chunk reported by its result after the output, as `tclsh` writes it to
-//! stderr). `<name>.expect` holds what tclsh 8.4.20, 8.5.19, 8.6.18, 9.0.4
+//! stderr). `<name>.expect` holds what tclsh 8.4.20, 8.5.19, 8.6.19, 9.0.4
 //! and 9.1.0 print for it, section by section; the test compares the VM
 //! with it, and with the release's `tclsh` again wherever one is installed.
 

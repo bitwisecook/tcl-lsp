@@ -42,7 +42,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 OUTPUT = ROOT / "rust/tcl-core-types/src/characters/tables.rs"
-RELEASES = {"8.4.20": 0x10000, "8.5.19": 0x10000, "8.6.18": 0x10000, "9.0.5": 0x110000}
+RELEASES = {"8.4.20": 0x10000, "8.5.19": 0x10000, "8.6.19": 0x10000, "9.0.5": 0x110000}
 BMP = 0x10000
 
 NOTICE = """\

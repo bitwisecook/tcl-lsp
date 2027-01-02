@@ -133,7 +133,7 @@ Terms for Tcl's parts in
   runtime/rust/vendor/tcl_library
   rust/tcl-cmd-core/src/script_library.rs
   rust/tcl-cmd-core/vendor/tcl_clock
-  rust/tcl-cmd-core/vendor/tcl_encoding/8.6.18
+  rust/tcl-cmd-core/vendor/tcl_encoding/8.6.19
   rust/tcl-cmd-core/vendor/tcl_encoding/9.0.5
   rust/tcl-core-types/src/characters/tables.rs
   rust/tcl-regex/src/parser.rs

@@ -28,8 +28,8 @@ conf_bad	8.4-9.1	0	-
 conf_badv	8.4-9.1	1	stderr: invalid -singleproc value "maybe": expected boolean value but got "maybe"
 conf_verbose_letters	8.4-9.1	0	-
 conf_query	8.4-9.1	0	-
-conf_iter	8.4-8.6	1	stderr: unknown option -iterations: should be one of -asidefromdir, -constraints, -debug, -errfile, -file, -limitconstraints, -load, -loadfile, -match, -notfile, -outfile, -preservecore, -relateddir, -singleproc, -skip, -testdir, -tmpdir, or -verbose
-conf_iter	9.0-9.1	0	-
+conf_iter	8.4-8.5	1	stderr: unknown option -iterations: should be one of -asidefromdir, -constraints, -debug, -errfile, -file, -limitconstraints, -load, -loadfile, -match, -notfile, -outfile, -preservecore, -relateddir, -singleproc, -skip, -testdir, -tmpdir, or -verbose
+conf_iter	8.6-9.1	0	-
 conf_dbg	8.4-9.1	0	-
 conf_prev	8.4-9.1	0	-
 constraint_badval	8.4-9.1	1	stderr: expected boolean value but got "maybe"

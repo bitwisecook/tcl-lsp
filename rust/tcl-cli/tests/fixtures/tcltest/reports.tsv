@@ -19,7 +19,7 @@ errorcode_none	8.4-9.1	3	E002	hint	expected	-returnCodes expects it
 nested	8.4-9.1	3	E002	error	expected	the inner test fails
 conf_badv	8.4-9.1	3	*	*	missing	value that configure refuses
 conf_iter	8.4	3	W004	warning	expected	-iterations arrived in tcltest 2.6
-conf_iter	8.4-8.6	3	W136	warning	expected	-iterations arrived in tcltest 2.6
+conf_iter	8.4-8.5	3	W136	warning	expected	-iterations arrived in tcltest 2.6
 constraint_badval	8.4-9.1	3	*	*	missing	value that testConstraint refuses
 skip_cmd	8.4-8.5	3	*	*	missing	Skip arrived in tcltest 2.5
 opts_var	8.4	4	E204	error	expected	{*} arrived in Tcl 8.5

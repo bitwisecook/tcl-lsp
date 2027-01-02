@@ -149,7 +149,7 @@ fn project_diagnostics_incremental_matches_fresh_over_corpus() {
     let dialect = "tcl8.6";
     let mut paths = Vec::new();
     for v in [
-        "tcl8.6.18/library",
+        "tcl8.6.19/library",
         "tcllib-2.0/modules",
         &format!("tcl{}/library", tcl_dialect::TclVersion::V9_0.patchlevel()),
     ] {
