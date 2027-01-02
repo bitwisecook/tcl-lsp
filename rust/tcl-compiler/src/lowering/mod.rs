@@ -5842,7 +5842,18 @@ impl Lowerer<'_> {
             .filter(|(name, _)| registry.get(name).is_none())
             .map(|(name, effect)| (tcl_syntax::naming::normalise_qualified_name(name), effect))
             .collect();
+        let is_tracer = |target: &str| {
+            let target = target.trim_start_matches("::");
+            let mut tracers = registry.variable_tracers().iter();
+            tracers.any(|tracer| tracer.name == target)
+        };
+        let aliases = self.aliases.iter();
+        let tracer_aliases = aliases
+            .filter(|(_, (target, words))| !words.is_empty() && is_tracer(target))
+            .map(|(name, (_, words))| (name.clone(), words.clone()))
+            .collect();
         let mut module = self.module;
+        module.tracer_aliases = tracer_aliases;
         module.dialect = dialect;
         module.declared_frame_effects = declared_frame_effects;
         module
@@ -5940,6 +5951,7 @@ fn walk_for_trace(script: &Script, module: &mut Module, registry: &CommandRegist
                 if stmt.canonical_command_or_source().trim_start_matches("::") == "trace" =>
             {
                 let command = stmt.canonical_command_or_source();
+                let args = &tracer_words(stmt, args, &module.tracer_aliases)[..];
                 populate_execution_trace_facts(command, args, module, registry);
                 populate_variable_trace_facts(command, args, module, registry);
                 state_variable_traces(command, args, module, registry);
@@ -6001,6 +6013,26 @@ fn walk_for_trace(script: &Script, module: &mut Module, registry: &CommandRegist
             _ => {}
         }
     }
+}
+
+/// The words that `stmt` gives a command which sets traces: its own `args`,
+/// after those of the alias it may call.
+fn tracer_words(
+    stmt: &Statement,
+    args: &[String],
+    aliases: &std::collections::BTreeMap<String, Vec<String>>,
+) -> Vec<String> {
+    let (Statement::Call { command, .. } | Statement::Barrier { command, .. }) = stmt else {
+        return args.to_vec();
+    };
+    let called = command.trim_start_matches("::");
+    let mut names = aliases.iter();
+    let alias = names.find(|(name, _)| {
+        let rest = name.strip_suffix(called);
+        rest.is_some_and(|rest| rest.is_empty() || rest.ends_with("::"))
+    });
+    let before = alias.map_or(&[][..], |(_, words)| words);
+    before.iter().chain(args).cloned().collect()
 }
 
 /// Word indices of every variable-trace target that `command`/`args`

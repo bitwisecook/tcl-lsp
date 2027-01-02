@@ -613,6 +613,27 @@ pub fn words_kept_as_elements(registry: &CommandRegistry, command: &str) -> Opti
     }
 }
 
+/// The argument of `command` with the first element of the list it returns,
+/// where that list is known to start with it: `a` of `list a b`, `a` of
+/// `linsert $l 0 a b`, `$l` of `linsert $l end a b`.
+#[must_use]
+pub fn word_with_list_head(
+    registry: &CommandRegistry,
+    command: &str,
+    args: &[String],
+) -> Option<usize> {
+    let kept = words_kept_as_elements(registry, command)?;
+    if kept == 0 {
+        return Some(0);
+    }
+    let index = args.get(1).filter(|_| kept == 2 && args.len() > kept)?;
+    match index.as_str() {
+        "0" => Some(kept),
+        "end" => Some(0),
+        other => other.parse::<u32>().is_ok().then_some(0),
+    }
+}
+
 /// Whether the call asks a socket for `name`: `-sockname`, this end's address,
 /// which the peer does not choose, or `-peername`, which it does. Tcl takes a
 /// prefix of the option.

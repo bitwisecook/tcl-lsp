@@ -46,7 +46,7 @@ use crate::shimmer::{
 };
 use crate::taint::{
     TaintWarning, find_destructive_file_warnings, find_setter_constraint_warnings,
-    find_taint_warnings_for_function, is_irules_dialect,
+    find_taint_warnings_for_function_with_identities, is_irules_dialect,
 };
 use crate::uri_split::find_uri_split_suggestions_for_function_with_version;
 use tcl_registry::CommandRegistry;
@@ -497,28 +497,36 @@ pub fn push_taint_checks(
         dialect,
         seeds: None,
         by_stores: std::cell::OnceCell::new(),
+        in_children: std::cell::OnceCell::new(),
     };
     for (identity, fu) in cu.analysable_body_units_with_identity() {
-        let taints = crate::taint::apply_module_variable_traces(
-            solved.taints_for(identity, &fu.taints).clone(),
-            &fu.ssa,
-            &cu.ir_module.stated_variable_traces,
-        );
+        let traced = |solved: &crate::taint_interproc::InterprocTaintResult| {
+            crate::taint::apply_module_variable_traces(
+                solved.taints_for(identity, &fu.taints).clone(),
+                &fu.ssa,
+                &cu.ir_module.stated_variable_traces,
+            )
+        };
+        let taints = traced(solved);
         // A namespace-scoped proc of the same name shadows a builtin for
         // every call made from that namespace (`proc ::myns::puts {...}`
         // shadows `puts` inside `::myns`) — see `taint::shadowed_builtin_names`.
         let namespace = crate::optimiser::helpers::naming::namespace_from_qualified(&fu.name);
         let shadowed =
             crate::taint::shadowed_builtin_names(&namespace, proc_qnames.iter().copied(), registry);
-        let found = find_taint_warnings_for_function(
-            fu,
-            &taints,
-            &fu.sccp.executable_blocks,
-            registry,
-            dialect,
-            &shadowed,
-            module_traces,
-        );
+        let mut found = hidden_code.confirmed(|solved| {
+            find_taint_warnings_for_function_with_identities(
+                fu,
+                &traced(solved),
+                &fu.sccp.executable_blocks,
+                registry,
+                dialect,
+                &shadowed,
+                module_traces,
+                crate::realm::CommandBindingRealm::none(),
+            )
+        });
+        hidden_code.drop_plain_words(fu, &mut found);
         let hidden = hidden_code.warnings((identity, fu), &shadowed, &found);
         for mut w in found.into_iter().chain(hidden) {
             out.push(shift(fu, Diagnostic::from_taint(&w)));

@@ -4711,6 +4711,41 @@ impl CommandRegistry {
         indices
     }
 
+    /// The argument with the windows whose events run the script at `index`, and
+    /// what the script names the window by (`bind .e <Key> {go %W}`).
+    #[must_use]
+    pub fn bound_window(
+        &self,
+        name: &str,
+        args: &[&str],
+        index: usize,
+        dialect: Option<SurfaceQuery<'_>>,
+    ) -> Option<(usize, &'static str)> {
+        let inputs = self.callback_taint_inputs(name, args, index, dialect);
+        let creates = self.get(name)?.creates_instance_at;
+        (creates.is_none() && inputs.contains(&CallbackTaintInput::TK_EVENT_CHAR))
+            .then_some((0, "%W"))
+    }
+
+    /// The command that makes the widgets of a window class: `entry` for
+    /// `Entry`, `ttk::entry` for `TEntry`.
+    #[must_use]
+    pub fn window_class_command(&self, class: &str) -> Option<&'static str> {
+        let themed = class.strip_prefix('T').map(|rest| format!("ttk::{rest}"));
+        let names = [class.to_owned(), themed.unwrap_or_default()];
+        names.iter().find_map(|name| {
+            let (path, tail) = name.rsplit_once("::").unwrap_or(("", name));
+            if !tail.starts_with(|c: char| c.is_ascii_uppercase()) {
+                return None;
+            }
+            let separator = if path.is_empty() { "" } else { "::" };
+            let command = format!("{path}{separator}{}", tail.to_ascii_lowercase());
+            let spec = self.get(&command)?;
+            (spec.required_package == Some("Tk") && spec.creates_instance_at.is_some())
+                .then_some(spec.name)
+        })
+    }
+
     /// User-controlled values that this concrete deferred callback host
     /// substitutes into argument `index` before Tcl evaluates it.
     ///

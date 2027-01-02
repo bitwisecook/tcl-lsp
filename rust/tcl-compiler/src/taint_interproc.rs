@@ -847,6 +847,8 @@ pub struct InterprocTaintResult {
     pub global_scripts: BTreeMap<String, Vec<TaintWarning>>,
     /// The literals that calls pass to each parameter of a procedure.
     pub literal_arguments: HashMap<String, BTreeSet<(String, String)>>,
+    /// What each procedure returns.
+    pub summaries: HashMap<String, ProcTaintSummary>,
 }
 
 impl InterprocTaintResult {
@@ -1274,6 +1276,7 @@ fn solve_interprocedural_taints_with_context(
     }
     let mut result = InterprocTaintResult {
         literal_arguments,
+        summaries: std::mem::take(&mut solver.summaries),
         ..InterprocTaintResult::default()
     };
     for unit in solver.units {
@@ -1456,7 +1459,11 @@ fn parameters_given_their_namesake(
             let calls = calls_outside(&cu.source, name, |at| {
                 (own.iter()).any(|(_, of)| (of.span.start()..of.span.end()).contains(&at))
             });
-            if calls.is_empty() || calls.iter().any(|call| reads_variable(call, spec.name)) {
+            if calls.is_empty()
+                || calls
+                    .iter()
+                    .any(|(_, call)| reads_variable(call, spec.name))
+            {
                 let taint = TaintLattice {
                     colours: crate::taint::reg_colour(colour),
                 };
@@ -1468,12 +1475,12 @@ fn parameters_given_their_namesake(
 }
 
 /// The lines of `source` that may call `name`, from its arguments on, without
-/// those at a place that `is_inside` names.
+/// those at a place that `is_inside` names. Each with the place of the name.
 pub(crate) fn calls_outside<'s>(
     source: &'s str,
     name: &str,
     is_inside: impl Fn(u32) -> bool,
-) -> Vec<&'s str> {
+) -> Vec<(usize, &'s str)> {
     let call = |(at, _): (usize, &str)| {
         let line = source[..at].rfind('\n').map_or(0, |end| end + 1);
         let before = source[line..at].trim_end_matches(|c: char| c.is_alphanumeric() || c == ':');
@@ -1494,7 +1501,7 @@ pub(crate) fn calls_outside<'s>(
                 .next()
                 .is_none_or(|c| !(c.is_alphanumeric() || "_:-".contains(c)))
             && !u32::try_from(at).is_ok_and(&is_inside))
-        .then_some(rest)
+        .then_some((at, rest))
     };
     source.match_indices(name).filter_map(call).collect()
 }

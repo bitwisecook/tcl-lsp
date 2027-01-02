@@ -27,28 +27,34 @@ use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use rustc_hash::{FxHashMap, FxHashSet};
-use tcl_registry::frame_effect::FrameArgLayout;
-use tcl_registry::{ArgRole, CommandRegistry, Traits};
+use tcl_registry::{ArgRole, CommandRegistry};
 use tcl_syntax::naming::{ElementKey, source_element_key};
 
-use super::{KnownProcs, TaintColour, TaintCtx, TaintLattice, ValueKey, code_words};
+use super::hidden_writes::COMPUTED_NAME;
+use super::{TaintColour, TaintCtx, TaintLattice, ValueKey};
 use crate::cell_reads::{FrameLink, global_key, namespace_cell_key};
 use crate::cfg::{BlockId, Function as CfgFunction, Terminator};
-use crate::compilation_unit::FunctionUnit;
 use crate::ir::Statement;
-use crate::ir_helpers::{
-    CommandWord, EvaluatedCommandSubstitutions, statement_command_words,
-    text_command_substitutions, variable_write_effects_from_commands,
-};
 use crate::sccp::SccpResult;
 use crate::ssa::{SsaBlock, SsaFunction, SsaStatement, Symbol, Version, defs_of_with_registry};
 use crate::taint_interproc::ProcTaintSummary;
 
 /// A shared variable, or one element of it.
 #[derive(Debug, Clone, PartialEq, Eq)]
-struct Place {
-    variable: String,
+pub(super) struct Place {
+    pub(super) variable: String,
     element: Option<String>,
+}
+
+impl Place {
+    /// How every function spells it, where it is one variable or one element.
+    pub(super) fn key(&self) -> Option<String> {
+        let is_known = !self.variable.starts_with('\0');
+        is_known.then(|| match &self.element {
+            Some(element) => format!("{}({element})", self.variable),
+            None => self.variable.clone(),
+        })
+    }
 }
 
 /// How the key of an element starts and ends, as far as it is spelled out.
@@ -485,184 +491,6 @@ fn sole_names(places: &FxHashMap<Symbol, Vec<Place>>, ssa: &SsaFunction) -> FxHa
     sole.map(|(&var, _)| var).collect()
 }
 
-/// The shared variables that a procedure and those it calls write, or `None`
-/// where they may write one in a way that the solve does not follow.
-pub(crate) fn written_shared(
-    fu: &FunctionUnit,
-    registry: &CommandRegistry,
-    summaries: &HashMap<String, ProcTaintSummary>,
-) -> Option<BTreeSet<String>> {
-    let (cfg, ssa) = (&fu.cfg, &fu.ssa);
-    let blocks = ssa.blocks.values();
-    let defined: FxHashSet<Symbol> = blocks
-        .flat_map(|block| &block.statements)
-        .flat_map(|stmt| stmt.defs.keys().copied())
-        .collect();
-    let places = |name: &str| places_of(name, cfg, &ssa.frame_links, Frame::Local);
-    let mut stores = BTreeSet::new();
-    for place in defined.iter().flat_map(|&var| places(ssa.var_name(var))) {
-        if place.variable.starts_with('\0') {
-            return None;
-        }
-        stores.insert(place.variable);
-    }
-    if fu.complexity_guarded {
-        return None;
-    }
-    let hidden = Hidden {
-        registry,
-        summaries,
-        caller: &ssa.name,
-        stores: &stores,
-        is_shared: &|name| !places(name).is_empty(),
-    };
-    let is_hidden = code_words::statements(fu).any(|stmt| hidden.in_statement(stmt))
-        || code_words::any_substituted(fu, registry, &|found| hidden.in_substituted(found));
-    (!is_hidden).then_some(stores)
-}
-
-/// The writes of a procedure that the solve of shared variables does not
-/// follow: to a computed name, or by a script it does not read.
-struct Hidden<'a> {
-    registry: &'a CommandRegistry,
-    summaries: &'a HashMap<String, ProcTaintSummary>,
-    caller: &'a str,
-    stores: &'a BTreeSet<String>,
-    is_shared: &'a dyn Fn(&str) -> bool,
-}
-
-impl Hidden<'_> {
-    fn in_statement(&self, stmt: &Statement) -> bool {
-        // The solve reads such a script.
-        if crate::taint_interproc::global_script(stmt, self.registry).is_some() {
-            return false;
-        }
-        let name = match stmt {
-            Statement::AssignConst { name, .. }
-            | Statement::AssignExpr { name, .. }
-            | Statement::AssignValue { name, .. }
-            | Statement::Incr { name, .. } => name,
-            // Kept whole, as is each loop with a command in its condition.
-            Statement::UpFrame { .. }
-            | Statement::While { .. }
-            | Statement::For { .. }
-            | Statement::Foreach { .. }
-            | Statement::If { .. }
-            | Statement::Switch { .. }
-            | Statement::Catch { .. }
-            | Statement::Try { .. } => return true,
-            _ => {
-                let words = statement_command_words(stmt);
-                return words.is_some_and(|words| {
-                    // A script that is kept, whole or for later, and names one.
-                    self.in_command(&words) || self.scripts(&words).any(|word| self.names_one(word))
-                });
-            }
-        };
-        let variable = name.split('(').next().unwrap_or_default();
-        variable.contains(['$', '['])
-    }
-
-    fn in_substituted(&self, found: &EvaluatedCommandSubstitutions) -> bool {
-        let is_built = |words: &Vec<CommandWord>| {
-            let mut scripts = self.scripts(words).filter(|word| word.substituted);
-            scripts.any(|word| !self.in_value(word))
-        };
-        // What such a call passes does not reach the parameters.
-        let stores_an_argument = |words: &[CommandWord]| {
-            words.iter().skip(1).any(|word| word.substituted)
-                && (self.callee(words)).is_some_and(|callee| {
-                    callee
-                        .stores
-                        .as_ref()
-                        .is_none_or(|stores| !stores.is_empty())
-                })
-        };
-        let mut commands = found.all_commands();
-        commands.any(|words| self.in_command(words) || stores_an_argument(words))
-            || (found.opaque && !found.all_commands().any(is_built))
-    }
-
-    fn callee(&self, words: &[CommandWord]) -> Option<&ProcTaintSummary> {
-        let known = KnownProcs::Summaries(self.summaries);
-        let name = known.resolve(words.first()?.literal()?, self.caller)?;
-        self.summaries.get(&name)
-    }
-
-    /// The scripts among the words of a command.
-    fn scripts<'w>(&self, words: &'w [CommandWord]) -> impl Iterator<Item = &'w CommandWord> {
-        let texts: Vec<&str> = words.iter().map(|word| &*word.text).collect();
-        let bodies = texts.split_first().map(|(head, args)| {
-            self.registry
-                .arg_indices_for_role(head, args, ArgRole::Body)
-        });
-        let bodies = bodies.into_iter().flatten();
-        bodies.filter_map(|index| words.get(index + 1))
-    }
-
-    fn in_command(&self, words: &[CommandWord]) -> bool {
-        let Some((head, args)) = words.split_first() else {
-            return false;
-        };
-        // What a computed command does is not assumed.
-        let Some(name) = head.literal() else {
-            return false;
-        };
-        if let Some(callee) = self.callee(words) {
-            return callee.stores.is_none();
-        }
-        let (registry, literals): (_, Vec<&str>) =
-            (self.registry, args.iter().map(|word| &*word.text).collect());
-        if let Some(effect) = registry.frame_effect(name)
-            && effect.layout == FrameArgLayout::ScriptInSelectedFrame
-        {
-            let (level, _) = effect.resolve_for_version(&literals, registry.runtime_version());
-            let is_read = args.last().is_some_and(|word| word.braced_literal);
-            if !level.is_current_frame() {
-                return !(level.is_global_frame() && is_read);
-            }
-        }
-        let written = variable_write_effects_from_commands([&words.to_vec()], registry);
-        let mut scripts = self.scripts(words).peekable();
-        let keeps_a_result =
-            scripts.peek().is_some() && written.names.iter().any(|name| (self.is_shared)(name));
-        let sources = registry.call_traits(name, &literals);
-        written.opaque
-            || keeps_a_result
-            || sources.contains(Traits::SOURCES_FILE)
-            || scripts.any(|word| self.in_value(word))
-    }
-
-    /// Whether a computed script may write one: `$script`, or a command that
-    /// `list` builds and that writes by its own name.
-    fn in_value(&self, word: &CommandWord) -> bool {
-        if !word.substituted {
-            return false;
-        }
-        let built = text_command_substitutions(&word.text, self.registry);
-        let mut built = built.all_commands();
-        let (Some(list), None) = (built.next(), built.next()) else {
-            return true;
-        };
-        let is_list = list
-            .first()
-            .and_then(CommandWord::literal)
-            .is_some_and(|head| {
-                tcl_registry::taint::words_kept_as_elements(self.registry, head) == Some(0)
-            });
-        let command = &list[1..];
-        !is_list
-            || command.first().is_some_and(|head| !head.substituted)
-                && (self.in_command(command) || command.iter().any(|word| self.names_one(word)))
-    }
-
-    fn names_one(&self, word: &CommandWord) -> bool {
-        let mut stores = self.stores.iter();
-        !word.substituted
-            && stores.any(|name| word.text.contains(tcl_syntax::naming::key_tail(name)))
-    }
-}
-
 /// Whether `callee` is known to write all that `var` stands for, so that the
 /// solve of its body tells what it leaves there.
 pub(super) fn is_written_by(
@@ -682,12 +510,18 @@ pub(super) fn is_written_by(
     !places.is_empty()
         && callee.stores.as_ref().is_some_and(|stores| {
             let mut places = places.iter();
-            places.all(|place| stores.contains(&place.variable))
+            let is_computed = stores.contains(COMPUTED_NAME);
+            places.all(|place| is_computed || stores.contains(&place.variable))
         })
 }
 
 /// The variables `name` may stand for.
-fn places_of(name: &str, cfg: &CfgFunction, links: &[FrameLink], frame: Frame) -> Vec<Place> {
+pub(super) fn places_of(
+    name: &str,
+    cfg: &CfgFunction,
+    links: &[FrameLink],
+    frame: Frame,
+) -> Vec<Place> {
     let (variable, element) = match source_element_key(name) {
         Some(ElementKey::Literal { array, key }) => (array, Some(key.to_owned())),
         Some(_) => return Vec::new(),

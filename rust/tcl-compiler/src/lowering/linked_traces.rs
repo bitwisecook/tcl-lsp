@@ -25,7 +25,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use tcl_registry::CommandRegistry;
 use tcl_registry::frame_effect::{FrameArgLayout, FrameLevel};
 
-use super::{is_literal_trace_target, variable_trace_targets, written_traces};
+use super::{is_literal_trace_target, tracer_words, variable_trace_targets, written_traces};
 use crate::ir::{Module, Script, Statement, for_each_statement};
 
 /// For each function, the names it hands to a procedure that traces them so.
@@ -36,7 +36,7 @@ pub(super) fn handed_names(
     let procedures = || module.procedures.iter().map(|(name, p)| (name, &p.body));
     let mut above = BTreeSet::new();
     let own: Vec<_> = procedures()
-        .map(|(name, body)| (name, traced_names(body, &mut above, registry)))
+        .map(|(name, body)| (name, traced_names(body, &mut above, module, registry)))
         .collect();
     let traces_a_link = |(name, traced): &(&String, BTreeSet<String>)| {
         let body = &module.procedures.get(*name)?.body;
@@ -65,12 +65,14 @@ pub(super) fn handed_names(
 fn traced_names(
     body: &Script,
     above: &mut BTreeSet<String>,
+    module: &Module,
     registry: &CommandRegistry,
 ) -> BTreeSet<String> {
     let mut all = BTreeSet::new();
     let add = |stmt: &Statement, names: &mut BTreeSet<String>| {
         if let Statement::Call { args, .. } | Statement::Barrier { args, .. } = stmt {
             let command = stmt.canonical_command_or_source();
+            let args = &tracer_words(stmt, args, &module.tracer_aliases)[..];
             let ends = registry
                 .get(command)
                 .is_some_and(|tracer| written_traces::removes_a_trace(tracer, args, registry));
