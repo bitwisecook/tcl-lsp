@@ -974,6 +974,9 @@ function runProfiler(): void {
         lostSource?: number[];
       }>,
     ) => {
+      // VS Code delivers the extension's messages through the frame around this
+      // document, which has the same origin.
+      if (event.origin !== window.origin) return;
       const {
         reset,
         status: state,
