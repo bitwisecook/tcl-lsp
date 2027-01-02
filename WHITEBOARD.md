@@ -2844,7 +2844,7 @@ STOPPED 2026-12-24T10:40Z: all work pushed
 ### 04 Optimiser constant folding and release-aware values
 - Owner: Claude Code (cloud) / Claude Opus / session_017u5g3MG9igkFdDLFDGm8Ho (takes over from session_017u5g3Li2vrgK3Z9d8gh948)
 - State: active. Resumed on the maintainer's order of 2026-12-24T10:51Z. CI use is kept to a minimum: local gates first, one push per batch.
-- Last check-in: 2027-01-02T01:43Z
+- Last check-in: 2027-01-02T16:06Z
 - Synced to rust at: `1fc952581`
 - Claimed: #3531, #3156, #3157, #3158, #3094, #3095, #3221; then #3520 and #3521 (after #3428).
 - Branches & PRs:
@@ -2861,6 +2861,7 @@ STOPPED 2026-12-24T10:40Z: all work pushed
   - C231: #3223 merged normally at `6c75172b9991a920e5dc052e250f8e19ba2136e5`. Clean replay matched 70/70 corresponding-profile and generic outcomes and all 35 fresh diagnostic pairs. The 18 differences in the 210-row full matrix use a release-specific rewrite with a different Tcl. #2933 remains open for C167. [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2933#issuecomment-7894910123) [Audit](https://github.com/bitwisecook/tcl-lsp/tree/9e0b3107f/notes/2933/chunk-04/c231)
   - C61: #3037 classic arithmetic reverified on clean `294af8a9d`. Independent standalone worktree matched 20/20 C61 comparisons across all five Tcl pins in file and stdin modes and passed three existing wide-min tests. Seven dispatch-only differences remain C167. [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2933#issuecomment-7893904747) [Audit](https://github.com/bitwisecook/tcl-lsp/tree/d23e5e3c0/notes/2933/chunk-04/c61)
 - Questions:
+  - 2027-01-02T16:06Z: #3852 (0d570e8357), #3841 (dec3fa0c0c) and #3824 (4391ef2a98) are on claude/project-thread-3ub7g8, from rust 5c9eb7dce4, tested, no pull request; waits for the release they go into
   - 2027-01-02T01:43Z: 0860cb90b5 on claude/2.2.8-04-hidden-writes (#3689), handed over for the candidate; nothing lost, 1,506 files same as ae9f4304aa; 02 joins it and runs the remaining tests; 9 false T100 with hidden constants wait for the steward's yes
   - 2027-01-01T19:17Z #3689, #3824 (not the form through interp alias) and #3812 pushed on claude/2.2.8-04-3773, head 728a650dc9, tests and checks pass; waits for the steward's yes. #3841 after the release.
   - 2026-12-31T23:42Z: #2577 repaired and tested at 1c7574119a on claude/2.2.8-04-2577 (one commit on 171cd3f041), handed to 02 for the shared pull request. No PR of its own. After the merge 04 replays it.
