@@ -55,7 +55,9 @@ Tcl, also on Windows.
 - **`clock`** in both runtimes follows Tcl 9.0.5 and 9.1.0, with free-form dates,
   half-hour and POSIX zones, and `-locale` for the 126 languages that Tcl ships.
   Free-form dates are read as each of Tcl 8.4 to 8.6 does, and `clock` also works
-  on systems without `tzdata`. (#2744, #3797, #3798)
+  on systems without `tzdata`. `%Z` in `clock format` follows Tcl's own zone
+  files, for example `+0800` where 2.2.7 printed `+08`; a Tcl that uses the
+  system's zone files still prints `+08`. (#2744, #2749, #3797, #3798)
 
 ## Moved to their own repositories
 
