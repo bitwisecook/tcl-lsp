@@ -62,7 +62,7 @@ pub(super) fn find_child_script_warnings(
         }
         scripts.sort_by_key(|script| script.span.start());
         let scripts: Vec<&Script> = scripts.iter().collect();
-        for (at, name) in tainted_scripts(&scripts, registry, dialect) {
+        for (at, name) in tainted_scripts(std::slice::from_ref(&scripts), registry, dialect) {
             let script = scripts[at];
             let warns = |warning: &TaintWarning| {
                 warning.code == DiagCode::T105
@@ -105,18 +105,30 @@ fn warning_at(span: Span, name: String) -> TaintWarning {
 }
 
 /// The index of each script that runs input, with the variable that holds it.
+/// Each of `functions` gives its scripts in order, and may run before or after
+/// the others: a body of the global namespace each, in one program.
 fn tainted_scripts(
-    scripts: &[&Script],
+    functions: &[Vec<&Script>],
     registry: &CommandRegistry,
     dialect: Option<&'static DialectProfile>,
 ) -> Vec<(usize, String)> {
     let mut source = String::new();
-    let mut ends = Vec::with_capacity(scripts.len());
-    for script in scripts {
-        source.push_str(&script.text);
-        source.push('\n');
-        ends.push(source.len());
+    let mut ends = Vec::new();
+    for scripts in functions {
+        if functions.len() > 1 {
+            source.push_str("namespace eval :: {\n");
+        }
+        for script in scripts {
+            source.push_str(&script.text);
+            source.push('\n');
+            ends.push(source.len());
+        }
+        if functions.len() > 1 {
+            source.push_str("}\n");
+        }
     }
+    #[cfg(test)]
+    tests::ANALYSES.set(tests::ANALYSES.get() + 1);
     let cu = CompilationUnit::build_with_options(
         &source,
         UnitBuildOptions {
@@ -284,36 +296,26 @@ pub(super) fn find_shared_child_warnings(
             }
         }
     }
-    for scripts in scripts.into_values() {
-        let reads: Vec<bool> = scripts
+    for mut scripts in scripts.into_values() {
+        scripts.sort_by_key(|(at, script)| (*at, script.span.start()));
+        let reads = scripts
             .iter()
-            .map(|(_, script)| may_read_input(&script.text, registry))
+            .filter(|(_, script)| may_read_input(&script.text, registry));
+        let readers: BTreeSet<usize> = reads.map(|&(at, _)| at).collect();
+        let others_read = |user: &usize| readers.iter().any(|reader| reader != user);
+        if !scripts.iter().any(|(user, _)| others_read(user)) {
+            continue;
+        }
+        let functions: Vec<Vec<&Script>> = scripts
+            .chunk_by(|(one, _), (other, _)| one == other)
+            .map(|own| own.iter().map(|(_, script)| script).collect())
             .collect();
-        let users: BTreeSet<usize> = scripts.iter().map(|&(at, _)| at).collect();
-        for user in users {
-            let is_other = |index: &usize| scripts[*index].0 != user;
-            let others: Vec<usize> = (0..scripts.len()).filter(is_other).collect();
-            // Any of the others may be the last to run: those that read input
-            // come once more after the rest.
-            let last = others.iter().filter(|&&index| reads[index]);
-            let before: Vec<&Script> = others.iter().chain(last).map(|&i| &scripts[i].1).collect();
-            if before.len() == others.len() {
-                continue;
+        for (at, name) in tainted_scripts(&functions, registry, dialect) {
+            let (user, script) = &scripts[at];
+            if others_read(user) {
+                let of = out.entry(units[*user].0.name.clone()).or_default();
+                of.push(warning_at(script.span, name));
             }
-            let mut own: Vec<&Script> = scripts
-                .iter()
-                .filter(|(at, _)| *at == user)
-                .map(|(_, script)| script)
-                .collect();
-            own.sort_by_key(|script| script.span.start());
-            let skipped = before.len();
-            let all: Vec<&Script> = before.into_iter().chain(own).collect();
-            let found = tainted_scripts(&all, registry, dialect).into_iter();
-            let warnings = found
-                .filter(|(at, _)| *at >= skipped)
-                .map(|(at, name)| warning_at(all[at].span, name));
-            let of = out.entry(units[user].0.name.clone()).or_default();
-            of.extend(warnings);
         }
     }
     out
@@ -366,4 +368,45 @@ fn word_span(stmt: &Statement, index: usize) -> Span {
         .and_then(|words| words.get(index + 1))
         .copied()
         .unwrap_or_else(|| stmt.span())
+}
+
+#[cfg(test)]
+mod tests {
+    use std::cell::Cell;
+    use std::fmt::Write as _;
+
+    use super::*;
+
+    thread_local! {
+        pub(super) static ANALYSES: Cell<usize> = const { Cell::new(0) };
+    }
+
+    /// The analyses of the scripts of a shared interpreter, and the reports.
+    fn count(source: &str) -> (usize, usize) {
+        let registry = tcl_registry::default_registry();
+        let cu = CompilationUnit::build_for(source, registry, false);
+        ANALYSES.set(0);
+        let found = find_shared_child_warnings(&cu, registry, None);
+        (ANALYSES.get(), found.values().map(Vec::len).sum())
+    }
+
+    #[test]
+    fn issue_3824_a_shared_interpreter_is_analysed_once() {
+        for users in [2, 5, 20] {
+            let mut all_read = "set i [interp create]\n".to_owned();
+            let mut one_reads = all_read.clone();
+            let read = "interp eval $i {set y [gets stdin]}";
+            writeln!(one_reads, "proc r {{}} {{global i; {read}}}").unwrap();
+            for user in 0..users {
+                let run = "interp eval $i {eval $y}";
+                writeln!(all_read, "proc p{user} {{}} {{global i; {read}; {run}}}").unwrap();
+                writeln!(one_reads, "proc p{user} {{}} {{global i; {run}}}").unwrap();
+            }
+            assert_eq!(count(&all_read), (1, users));
+            assert_eq!(count(&one_reads), (1, users));
+        }
+        let alone =
+            "set i [interp create]\nproc p {} {global i; interp eval $i {eval [gets stdin]}}";
+        assert_eq!(count(alone).0, 0);
+    }
 }
