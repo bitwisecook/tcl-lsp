@@ -49,7 +49,8 @@ use tcl_lsp_server::service::{inject_type_hierarchy_provider, normalise_request_
 use tcl_lsp_server::stdio_pump;
 #[cfg(not(target_family = "wasm"))]
 use tcl_lsp_server::transport_liveness::{
-    DEFAULT_HANDLER_CONCURRENCY, DeferredConcurrency, UNBOUNDED_TRANSPORT_CONCURRENCY,
+    DEFAULT_HANDLER_CONCURRENCY, DeferredConcurrency, SLOW_REQUEST_CONCURRENCY,
+    UNBOUNDED_TRANSPORT_CONCURRENCY,
 };
 #[cfg(not(target_family = "wasm"))]
 use tower::ServiceExt as _;
@@ -200,9 +201,11 @@ async fn serve() -> i32 {
     // I/O while holding `documents` or another request-critical guard.
     // Keep stdin routing independent of handler progress. The transport's
     // queue is always drained into pending futures, while the wrapper retains
-    // the original four-handler application concurrency for ordinary work.
+    // the original four-handler application concurrency for ordinary work. A
+    // request that takes longer gives its place to the next one.
     // Exit and cancellation remain immediate transport controls.
     let service = DeferredConcurrency::new(service, DEFAULT_HANDLER_CONCURRENCY)
+        .with_room_for_slow_requests(SLOW_REQUEST_CONCURRENCY)
         .with_index_activity(index_activity);
     Server::new(stdin, stdout, socket)
         .concurrency_level(UNBOUNDED_TRANSPORT_CONCURRENCY)

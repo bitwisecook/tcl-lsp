@@ -32,7 +32,8 @@
 //! `didChange` must be polled soon enough to draw its [`crate::EditOrder`]
 //! ticket before a following read snapshots that barrier. Input routing is
 //! effectively unbounded, while ordinary request work retains the upstream
-//! default concurrency.
+//! default concurrency. A request that outlasts [`ORDINARY_TURN`] moves to a
+//! larger set of places, so a few slow ones don't keep the short ones waiting.
 
 use std::future::Future;
 use std::pin::Pin;
@@ -48,8 +49,19 @@ tokio::task_local! {
     static REQUEST_ADMISSION: std::cell::RefCell<Option<RequestAdmission>>;
 }
 
+/// How long a request may keep one of the [`DEFAULT_HANDLER_CONCURRENCY`]
+/// places.
+#[cfg(not(all(target_family = "wasm", target_os = "unknown")))]
+const ORDINARY_TURN: std::time::Duration = std::time::Duration::from_millis(20);
+
+/// The places for requests that outlast their ordinary turn. Each can occupy a
+/// blocking thread, of which Tokio has 512.
+pub const SLOW_REQUEST_CONCURRENCY: usize = 128;
+
 #[cfg(not(all(target_family = "wasm", target_os = "unknown")))]
 struct RequestAdmission {
+    /// Where `permit` comes from: the ordinary places, or those for slow
+    /// requests once it has moved.
     permits: Arc<Semaphore>,
     permit: Option<tokio::sync::OwnedSemaphorePermit>,
 }
@@ -63,20 +75,25 @@ struct RequestAdmission {
 /// await, which keeps direct backend tests and notification handlers simple.
 #[cfg(not(all(target_family = "wasm", target_os = "unknown")))]
 pub(crate) async fn await_outside_request_admission<F: Future>(future: F) -> F::Output {
-    let admission = REQUEST_ADMISSION
+    let had_permit = REQUEST_ADMISSION
         .try_with(|state| {
             let mut state = state.borrow_mut();
-            state.as_mut().and_then(|state| {
-                let permit = state.permit.take()?;
-                let permits = Arc::clone(&state.permits);
-                drop(permit);
-                Some(permits)
-            })
+            state.as_mut().and_then(|state| state.permit.take())
         })
         .ok()
-        .flatten();
+        .flatten()
+        .is_some();
     let output = future.await;
-    if let Some(permits) = admission {
+    if had_permit {
+        let permits = REQUEST_ADMISSION.with(|state| {
+            let state = state.borrow();
+            let state = state.as_ref();
+            Arc::clone(
+                &state
+                    .expect("request admission remains scoped to the handler")
+                    .permits,
+            )
+        });
         let permit = permits
             .acquire_owned()
             .await
@@ -101,6 +118,7 @@ pub(crate) async fn await_outside_request_admission<F: Future>(future: F) -> F::
 async fn run_with_request_admission<F: Future>(
     permits: Arc<Semaphore>,
     permit: tokio::sync::OwnedSemaphorePermit,
+    slow: Option<Arc<Semaphore>>,
     future: F,
 ) -> F::Output {
     REQUEST_ADMISSION
@@ -109,15 +127,46 @@ async fn run_with_request_admission<F: Future>(
                 permits,
                 permit: Some(permit),
             })),
-            future,
+            async move {
+                tokio::pin!(future);
+                if let Some(slow) = slow {
+                    tokio::select! {
+                        biased;
+                        output = &mut future => return output,
+                        () = move_to(slow) => {}
+                    }
+                }
+                future.await
+            },
         )
         .await
+}
+
+/// Gives the ordinary place of a slow request to the next one. While `slow` is
+/// full, the request keeps it.
+#[cfg(not(all(target_family = "wasm", target_os = "unknown")))]
+async fn move_to(slow: Arc<Semaphore>) {
+    crate::rt::sleep(ORDINARY_TURN).await;
+    let permit = Arc::clone(&slow)
+        .acquire_owned()
+        .await
+        .expect("handler semaphore is owned by the queued futures");
+    REQUEST_ADMISSION.with(|state| {
+        if let Some(state) = state.borrow_mut().as_mut() {
+            state.permits = slow;
+            // None while the handler waits outside admission.
+            if state.permit.is_some() {
+                state.permit = Some(permit);
+            }
+        }
+    });
 }
 
 #[cfg(all(target_family = "wasm", target_os = "unknown"))]
 async fn run_with_request_admission<F: Future>(
     _permits: Arc<Semaphore>,
     _permit: tokio::sync::OwnedSemaphorePermit,
+    _slow: Option<Arc<Semaphore>>,
     future: F,
 ) -> F::Output {
     // The browser driver owns its request queue and does not use this native
@@ -161,6 +210,7 @@ pub const DEFAULT_HANDLER_CONCURRENCY: usize = 4;
 pub struct DeferredConcurrency<S> {
     inner: S,
     permits: Arc<Semaphore>,
+    slow: Option<Arc<Semaphore>>,
     #[cfg(not(target_family = "wasm"))]
     index_activity: Option<Arc<crate::IndexActivity>>,
 }
@@ -178,10 +228,20 @@ impl<S> DeferredConcurrency<S> {
         Self {
             inner,
             permits: Arc::new(Semaphore::new(limit)),
+            slow: None,
             #[cfg(not(target_family = "wasm"))]
             index_activity: None,
         }
     }
+
+    /// Let up to `limit` requests that outlast [`ORDINARY_TURN`] give their
+    /// place to the next one.
+    #[must_use]
+    pub fn with_room_for_slow_requests(mut self, limit: usize) -> Self {
+        self.slow = Some(Arc::new(Semaphore::new(limit)));
+        self
+    }
+
     /// Enable foreground activity tracking for idle index persistence.
     #[cfg(not(target_family = "wasm"))]
     #[must_use]
@@ -209,6 +269,7 @@ where
 
     fn call(&mut self, request: Request) -> Self::Future {
         let permits = Arc::clone(&self.permits);
+        let slow = self.slow.clone();
         // JSON-RPC identifies notifications by the absence of an id. Do not
         // name individual document methods here: every notification is protocol
         // progress/state and must be able to begin before a later request takes
@@ -238,7 +299,7 @@ where
                 )
             };
             if let Some(permit) = permit {
-                run_with_request_admission(permits, permit, future).await
+                run_with_request_admission(permits, permit, slow, future).await
             } else {
                 future.await
             }
@@ -530,6 +591,67 @@ mod tests {
 
         first.abort();
         second.abort();
+    }
+
+    /// Requests that wait for the analysis of a large file must not keep the
+    /// others from starting, whatever they wait for.
+    #[tokio::test]
+    async fn slow_requests_give_their_place_to_the_next_3859() {
+        let started = Arc::new(AtomicUsize::new(0));
+        let mut service = DeferredConcurrency::new(
+            ControlAwareService {
+                ordinary_started: Arc::clone(&started),
+                controls_called: Arc::new(AtomicUsize::new(0)),
+            },
+            1,
+        )
+        .with_room_for_slow_requests(2);
+        let slow: Vec<_> = (0..4)
+            .map(|_| tokio::spawn(service.call(request("slow"))))
+            .collect();
+        let reach = |count| {
+            let started = Arc::clone(&started);
+            tokio::time::timeout(Duration::from_secs(10), async move {
+                while started.load(Ordering::SeqCst) < count {
+                    tokio::time::sleep(Duration::from_millis(1)).await;
+                }
+            })
+        };
+        reach(3).await.expect("a slow request kept its place");
+        tokio::time::sleep(ORDINARY_TURN * 3).await;
+        assert_eq!(started.load(Ordering::SeqCst), 3, "both limits hold");
+
+        slow[0].abort();
+        slow[1].abort();
+        reach(4).await.expect("an ended request kept its place");
+        slow.iter().for_each(tokio::task::JoinHandle::abort);
+    }
+
+    /// A request that moved while it waited for a publication comes back to
+    /// the places for slow ones.
+    #[tokio::test]
+    async fn a_publication_wait_ends_among_the_slow_requests_3859() {
+        let first_started = Arc::new(tokio::sync::Notify::new());
+        let release_first = Arc::new(tokio::sync::Notify::new());
+        let mut service = DeferredConcurrency::new(
+            PublicationWaitService {
+                calls: Arc::new(AtomicUsize::new(0)),
+                first_started: Arc::clone(&first_started),
+                release_first: Arc::clone(&release_first),
+            },
+            1,
+        )
+        .with_room_for_slow_requests(1);
+        let waiting = tokio::spawn(service.call(request("waiting")));
+        first_started.notified().await;
+        tokio::time::sleep(ORDINARY_TURN * 3).await;
+        let _ordinary = Arc::clone(&service.permits).acquire_owned().await.unwrap();
+        release_first.notify_one();
+        tokio::time::timeout(Duration::from_secs(10), waiting)
+            .await
+            .expect("it waited for an ordinary place")
+            .unwrap()
+            .unwrap();
     }
 
     #[tokio::test]
