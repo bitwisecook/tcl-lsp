@@ -209,3 +209,58 @@ fn a_forward_to_my_is_known() {
         assert_eq!(w123(&with("nosuch"), dialect).len(), 1);
     }
 }
+
+/// #3856: an alias, a rename or an import of `oo::define` and `oo::objdefine`
+/// reads its script as the command itself does. tclsh 8.6 and 9.0 agree.
+#[test]
+fn a_definition_through_another_name_of_the_definer_is_read() {
+    const C: &str = "oo::class create C\n";
+    for setup in [
+        "interp alias {} def {} oo::define\n",
+        "interp alias {} def {} ::oo::define\n",
+        "rename oo::define def\n",
+    ] {
+        for (script, expected) in [
+            ("def C {method f y {return $y}}\n[C new] f 1\n", &[][..]),
+            ("def C {self method f {} {return 1}}\nC f\n", &[]),
+            ("if 1 {def C {method f {} {}; export f}}\n", &[]),
+            ("proc p {} {def C {variable v}}\np\n", &[]),
+            ("set r [def C {method f {} {}}]\n", &[]),
+            ("foreach k C {def $k {method f {} {}}}\n", &[]),
+            ("def C {nosuch y}\n", &[(3, 8, "nosuch")][..]),
+            ("def C {method f {} {nosuch}}\n", &[(3, 21, "nosuch")]),
+        ] {
+            assert_w123(&format!("{setup}{C}{script}"), expected);
+        }
+    }
+    assert_w123(
+        &format!("interp alias {{}} od {{}} oo::objdefine\n{C}od C {{method g {{}} {{}}}}\nC g\n"),
+        &[],
+    );
+    assert_w123(
+        &format!("namespace import ::oo::*\n{C}define C {{method g {{}} {{}}}}\n"),
+        &[],
+    );
+}
+
+/// tclsh: `unknown method "nope"`, and `can't read "nope"`.
+#[test]
+fn a_definition_through_an_alias_gives_the_reports_of_the_definer() {
+    let codes = |script: &str| {
+        let source = format!("interp alias {{}} def {{}} oo::define\noo::class create C\n{script}");
+        let whole = Analyser::new().analyse(&source, "tcl9.0");
+        let items = Analyser::new().analyse_per_item(&source, "tcl9.0");
+        assert_eq!(items, whole, "{source}");
+        let mut codes: Vec<String> = (whole.diagnostics.iter())
+            .map(|found| found.code.as_str().to_owned())
+            .collect();
+        codes.sort();
+        codes
+    };
+    assert_eq!(
+        codes("def C {self method f args {return $args}}\nC f 1\n"),
+        [""; 0]
+    );
+    assert!(codes("def C {method f {} {}}\n[C new] nope\n").contains(&"W308".to_owned()));
+    assert!(codes("def C {method f {} {puts $nope}}\n").contains(&"W210".to_owned()));
+}

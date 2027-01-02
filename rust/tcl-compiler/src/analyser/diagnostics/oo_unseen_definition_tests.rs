@@ -220,3 +220,88 @@ fn a_computed_definer_changes_an_argument_count_3825() {
         assert_eq!(count(&source), expected, "{source}");
     }
 }
+
+/// #3854.
+#[test]
+fn a_procedure_adds_a_method_to_the_class_object_it_is_given() {
+    const CALL: &str = "C f 1 2\nC nope\n";
+    for (setup, call) in [
+        (
+            "proc ext {c d} {oo::define $c $d}",
+            "ext C {self method f args {}}",
+        ),
+        (
+            "proc ext {c d} {oo::define $c $d}",
+            "ext C {self {method f args {}}}",
+        ),
+        (
+            "proc ext c {oo::define $c self method f args {}}",
+            "ext ::C",
+        ),
+        (
+            "proc ext c {oo::define $c self forward f list}",
+            "foreach k C {ext $k}",
+        ),
+        (
+            "proc ext {c d} {oo::objdefine $c $d}",
+            "ext C {method f args {}}",
+        ),
+        (
+            "proc ext {c a b} {oo::objdefine $c method f $a $b}",
+            "ext C args {}",
+        ),
+        (
+            "proc ext c {oo::objdefine ${c} {method f args {}}}",
+            "{*}[list ext C]",
+        ),
+        (
+            "proc ext c {oo::define $c self method f args {}}\nproc w c {ext $c}",
+            "w C",
+        ),
+        (
+            "proc ext c {oo::define $c self method f args {}}\ninterp alias {} e {} ext C",
+            "e",
+        ),
+        (
+            "oo::class create H {method ext c {oo::define $c self method f args {}}}",
+            "[H new] ext C",
+        ),
+        (
+            "oo::class create X {method f args {}}\nproc ext c {oo::objdefine $c mixin X}",
+            "ext C",
+        ),
+    ] {
+        let source = format!("{C}{setup}\n{call}\n{CALL}");
+        let found = unknown_methods(&source);
+        assert!(!found.iter().any(|name| name == "f"), "{source}");
+    }
+}
+
+/// Each `C f` fails in tclsh.
+#[test]
+fn a_procedure_that_gives_the_class_object_nothing_leaves_the_report() {
+    let define = "proc ext c {oo::define $c self method f args {}}";
+    let objdefine = "proc ext c {oo::objdefine $c method f args {}}";
+    let other = "oo::class create X {method g args {}}";
+    for (setup, call) in [
+        (define, ""),
+        (define, "oo::class create D\next D"),
+        (objdefine, "oo::class create D\next D"),
+        (objdefine, "ext [C new]"),
+        (objdefine, "ext [C create x]"),
+        (objdefine, "set o [C new]\next $o"),
+        ("proc ext c {oo::define $c self method g args {}}", "ext C"),
+        ("proc ext c {oo::define $c method f args {}}", "ext C"),
+        (
+            &format!("{other}\nproc ext c {{oo::define $c self mixin X}}"),
+            "ext C",
+        ),
+        (
+            &format!("{other}\nproc ext c {{oo::objdefine $c mixin X}}"),
+            "ext C",
+        ),
+    ] {
+        let source = format!("{C}{setup}\n{call}\nC f 1 2\n");
+        reports(&source, &["f"]);
+    }
+}

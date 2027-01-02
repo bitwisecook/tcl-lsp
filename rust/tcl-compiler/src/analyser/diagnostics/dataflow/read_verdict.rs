@@ -563,7 +563,12 @@ impl Analyser {
                         fu, frame, read, &code,
                     ) =>
             {
-                Verdict::ReadBeforeSet(fact)
+                // Last, as it analyses the definitions.
+                if self.only_where_a_definition_binds_it(read) {
+                    Verdict::Silent
+                } else {
+                    Verdict::ReadBeforeSet(fact)
+                }
             }
             _ => Verdict::Silent,
         }
