@@ -28,6 +28,7 @@ writes its answers to that file.
 from __future__ import annotations
 
 import argparse
+import io
 import os
 import subprocess
 import sys
@@ -143,7 +144,8 @@ def main() -> int:
     tclvm = [str(options.tclvm.resolve()), "--tcl-version", "9.1"]
     results = parse(run(tclvm, script, options.tcl_library))
     lines, unexplained = compare(answers, results, known(system))
-    sys.stdout.reconfigure(encoding="utf-8")
+    if isinstance(sys.stdout, io.TextIOWrapper):
+        sys.stdout.reconfigure(encoding="utf-8")
     print("\n".join(lines))
     same = sum(line.startswith("same") for line in lines)
     print(

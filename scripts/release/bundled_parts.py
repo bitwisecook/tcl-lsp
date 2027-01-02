@@ -255,7 +255,10 @@ def download(entry: dict) -> tuple[str, str, list[str]]:
             if not LICENCE_FILE.match(inner) or Path(inner).suffix in CODE:
                 continue
             if not may_use_apache(licence) or "notice" in inner.lower():
-                texts.append(clean(archive.extractfile(member).read()))
+                text = archive.extractfile(member)
+                if text is None:
+                    raise Problem(f"{entry['resolved']}: {member.name} is not readable")
+                texts.append(clean(text.read()))
     return entry["name"], licence, texts
 
 
