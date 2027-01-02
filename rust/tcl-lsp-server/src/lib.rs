@@ -57,6 +57,7 @@ mod rename_check;
 mod request_stop;
 pub mod rt;
 pub mod service;
+mod shared_analysis;
 mod shared_names;
 /// The stdout decoupling pump the native binary serves through. Native only:
 /// it is `tokio::io::Stdout` end to end, and a browser worker has no stdio.
@@ -210,6 +211,7 @@ use tower_lsp_server::{Client, LanguageServer};
 
 use crate::dialect_choice::{DialectChoice, DialectTier};
 use crate::program_objects::MOST_READERS;
+use crate::shared_analysis::SharedAnalyses;
 
 fn sha256_hex(bytes: &[u8]) -> String {
     use std::fmt::Write as _;
@@ -1597,6 +1599,10 @@ struct DocumentStore {
     /// The renames that read them.
     running_renames: request_stop::Running,
     analysis_turns: open_analysis_turns::OpenAnalysisTurns,
+    /// By text, dialect and [`Backend::diag_inputs_epoch`].
+    shared_analyses: SharedAnalyses<(Arc<str>, String, u64)>,
+    /// Those of [`Backend::analyse_with_workspace_classes`].
+    shared_class_analyses: SharedAnalyses<(ClassAnalysisFingerprint, Arc<ProgramObjects>)>,
     /// The files that each text names, for the rename check.
     written_names: std::sync::Mutex<written_loads::KeptNames>,
     docs: Mutex<HashMap<Uri, DocumentState>>,
@@ -1820,6 +1826,8 @@ impl Default for DocumentStore {
             unread_closes: std::sync::Mutex::default(),
             running_renames: request_stop::Running::default(),
             analysis_turns: open_analysis_turns::OpenAnalysisTurns::default(),
+            shared_analyses: SharedAnalyses::default(),
+            shared_class_analyses: SharedAnalyses::default(),
             written_names: std::sync::Mutex::default(),
             docs: Mutex::new(HashMap::new()),
             tracking: std::sync::Mutex::new(DocumentsTracking::default()),
@@ -10738,6 +10746,8 @@ struct MethodFamily {
     next_reaches_seed: std::collections::HashSet<String>,
 }
 
+type ClassAnalysisFingerprint = (u64, u64, u64, u64);
+
 /// One memoised workspace-class-oracle analysis — see
 /// [`Backend::workspace_class_analyses`].
 struct WorkspaceClassAnalysis {
@@ -10745,7 +10755,7 @@ struct WorkspaceClassAnalysis {
     /// dialect, both workspace class sets, and the class-factory oracle.
     /// Recomputing it is a few microseconds against the several milliseconds
     /// of a re-analysis.
-    fingerprint: (u64, u64, u64, u64),
+    fingerprint: ClassAnalysisFingerprint,
     /// What the other files say about the program's objects.
     program: Arc<ProgramObjects>,
     analysis: Arc<AnalysisResult>,
@@ -10792,7 +10802,7 @@ fn workspace_class_analysis_fingerprint(
     classes: &HashSet<String>,
     bare_word_classes: &HashSet<String>,
     factories: Option<&tcl_compiler::analyser::ClassFactoryIndex>,
-) -> (u64, u64, u64, u64) {
+) -> ClassAnalysisFingerprint {
     (
         document_fingerprint(source, dialect.name),
         class_set_fingerprint(classes),
@@ -13209,7 +13219,19 @@ impl Backend {
         uri: &Uri,
         text: &Arc<str>,
     ) -> Option<Arc<tcl_compiler::analyser::AnalysisResult>> {
-        let file = (*self.db_files.lock().await).get(uri).copied()?;
+        self.try_cached_analysis(uri, text).await.ok().flatten()
+    }
+
+    /// [`Self::cached_analysis`]. The error is a read that a write to the
+    /// database cancelled.
+    async fn try_cached_analysis(
+        &self,
+        uri: &Uri,
+        text: &Arc<str>,
+    ) -> Result<Option<Arc<AnalysisResult>>, salsa::Cancelled> {
+        let Some(file) = self.db_files.lock().await.get(uri).copied() else {
+            return Ok(None);
+        };
         let config = self.resolved_db_config(uri).await;
         let text = Arc::clone(text);
         let snapshot = self.db.snapshot("cached_analysis").await;
@@ -13218,12 +13240,9 @@ impl Backend {
                 (**file.text(&*snapshot) == *tcl_lexer::normalise_lone_cr(&text))
                     .then(|| tcl_lsp_db::file_analysis_incremental(&*snapshot, file, config))
             })
-            .ok()
-            .flatten()
         })
         .await
-        .ok()
-        .flatten()
+        .unwrap_or(Ok(None))
     }
 
     /// Resolve an analysis for the document.  Consults the
@@ -13237,14 +13256,38 @@ impl Backend {
     /// analyses through a deref.  Taking `Arc<str>` is what keeps the ~30
     /// `analysis_for` call sites from each copying the whole document per
     /// request.
+    ///
+    /// Requests for the same text wait for one analysis.
     async fn analysis_for(
         &self,
         uri: &Uri,
         text: Arc<str>,
         dialect: String,
     ) -> Arc<tcl_compiler::analyser::AnalysisResult> {
-        if let Some(cached) = self.cached_analysis(uri, &text).await {
-            return cached;
+        let inputs = (Arc::clone(&text), dialect.clone(), self.diag_inputs_epoch());
+        let begin = || {
+            let (server, uri) = (self.clone(), uri.clone());
+            async move { server.analyse_for_requests(&uri, text, dialect).await }.boxed()
+        };
+        let analysis = self.documents.shared_analyses.join(uri, inputs, begin);
+        analysis.await
+    }
+
+    async fn analyse_for_requests(
+        &self,
+        uri: &Uri,
+        text: Arc<str>,
+        dialect: String,
+    ) -> Arc<AnalysisResult> {
+        // A write anywhere in the database cancels a read. What the read has
+        // finished is kept, so a second one is cheaper than a fresh analysis.
+        // That one is for a database that keeps changing.
+        for _attempt in 0..2 {
+            match self.try_cached_analysis(uri, &text).await {
+                Ok(Some(cached)) => return cached,
+                Ok(None) => break,
+                Err(_) => {}
+            }
         }
         self.fresh_analysis_for(uri, text, dialect).await
     }
@@ -17787,32 +17830,37 @@ impl Backend {
         {
             return Arc::clone(&hit.analysis);
         }
-        let owned_source = source.to_owned();
-        let owned_dialect = dialect.to_owned();
-        let workspace_classes = classes.all.clone();
-        let workspace_bare_word_classes = classes.bare_word.clone();
-        let objects = Arc::clone(&program);
-        let analysis: Arc<AnalysisResult> = crate::rt::spawn_blocking(move || {
-            Arc::new(
-                tcl_compiler::analyser::Analyser::new()
-                    .with_workspace_classes(workspace_classes)
-                    .with_workspace_bare_word_classes(workspace_bare_word_classes)
-                    .with_workspace_class_factories(workspace_class_factories)
-                    .with_pack_overlay(overlay)
-                    .analyse_in_program(&owned_source, owned_dialect.name, &objects),
-            )
-        })
-        .await
-        .unwrap_or_default();
-        self.workspace_class_analyses.lock().await.insert(
-            uri.clone(),
-            WorkspaceClassAnalysis {
-                fingerprint,
-                program,
-                analysis: Arc::clone(&analysis),
-            },
-        );
-        analysis
+        let inputs = (fingerprint, Arc::clone(&program));
+        let begin = || {
+            let analyser = tcl_compiler::analyser::Analyser::new()
+                .with_workspace_classes(classes.all.clone())
+                .with_workspace_bare_word_classes(classes.bare_word.clone())
+                .with_workspace_class_factories(workspace_class_factories)
+                .with_pack_overlay(overlay);
+            let (source, uri) = (source.to_owned(), uri.clone());
+            let kept = Arc::clone(&self.workspace_class_analyses);
+            async move {
+                let objects = Arc::clone(&program);
+                let analysis: Arc<AnalysisResult> = crate::rt::spawn_blocking(move || {
+                    Arc::new(analyser.analyse_in_program(&source, dialect.name, &objects))
+                })
+                .await
+                .unwrap_or_default();
+                kept.lock().await.insert(
+                    uri,
+                    WorkspaceClassAnalysis {
+                        fingerprint,
+                        program,
+                        analysis: Arc::clone(&analysis),
+                    },
+                );
+                analysis
+            }
+            .boxed()
+        };
+        let shared = &self.documents.shared_class_analyses;
+        let analysis = shared.join(uri, inputs, begin);
+        analysis.await
     }
 
     /// Resolve the `TclOO` method `(class, name, access)` under the cursor.
@@ -61690,6 +61738,19 @@ proc p {} {
             panic!("{answers:#?}");
         };
         assert!(edits.starts_with("family.tcl:1 "), "{edits}");
+    }
+
+    /// Many requests can wait for the same text, each with its own right to an
+    /// analysis once the database can't give one.
+    #[tokio::test]
+    async fn requests_for_the_same_text_share_one_analysis_3859() {
+        let backend = test_backend();
+        let uri = Uri::from_str("file:///not-in-the-database.tcl").unwrap();
+        let ask = |text: &str| backend.analysis_for(&uri, text.into(), "tcl9.0".to_owned());
+        let (one, same) = tokio::join!(ask("set a 1\n"), ask("set a 1\n"));
+        assert!(Arc::ptr_eq(&one, &same));
+        let (one, other) = tokio::join!(ask("set a 1\n"), ask("set b 1\n"));
+        assert!(!Arc::ptr_eq(&one, &other));
     }
 
     /// Another program changes a closed file, and the editor hasn't said so.

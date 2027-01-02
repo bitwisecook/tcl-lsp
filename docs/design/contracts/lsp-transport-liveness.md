@@ -47,6 +47,13 @@ rule is a time limit and not a mark in each handler, because nearly every
 handler can wait for an analysis after an edit. When all 128 places are taken,
 a slow request keeps its ordinary place.
 
+So many requests can wait at once for the analysis of one file. They share it
+(`SharedAnalyses`): a request for the same text and settings joins the analysis
+that already runs. An edit in any file cancels the reads of the database, and
+without the sharing each of these requests would then analyse the whole file
+itself. A cancelled request leaves the analysis to the others, and the last one
+ends it.
+
 The resulting responsibilities are:
 
 | Layer | Bound | Purpose |
@@ -122,6 +129,8 @@ cannot come from a fixture which never reaches the fault:
 | Production topology, client reply after 400 queued requests | reply is routed and all handlers finish | False-negative guard for the cycle break |
 | Deferred wrapper with twelve handlers and a limit of two | peak inner polling is exactly two | False-positive guard against unbounded application concurrency |
 | Slow requests with one ordinary place and two places for slow ones | three start, the fourth only after one has ended | Guard against slow requests that hold up the others, and for both limits |
+| A request waits for a publication, becomes slow, and then resumes | it holds a slow place and no ordinary one | Guard against ordinary places that are never given back |
+| Two requests for the same text, and one for another | two analyses | Guard against one analysis for each waiting request |
 | Inner service is initially not ready | `call` runs only after readiness changes | Protocol-ordering guard |
 | Generic no-id notification with a saturated request pool | its inner future is polled immediately | Protocol-progress admission guard |
 | `didChange` followed by a read with a saturated request pool | the read observes the notification's state | Document ordering guard |

@@ -85,28 +85,39 @@ pub(crate) async fn await_outside_request_admission<F: Future>(future: F) -> F::
         .is_some();
     let output = future.await;
     if had_permit {
-        let permits = REQUEST_ADMISSION.with(|state| {
-            let state = state.borrow();
-            let state = state.as_ref();
-            Arc::clone(
-                &state
-                    .expect("request admission remains scoped to the handler")
-                    .permits,
-            )
-        });
-        let permit = permits
+        take_a_place_again().await;
+    }
+    output
+}
+
+#[cfg(not(all(target_family = "wasm", target_os = "unknown")))]
+async fn take_a_place_again() {
+    loop {
+        let permits = with_admission(|state| Arc::clone(&state.permits));
+        let permit = Arc::clone(&permits)
             .acquire_owned()
             .await
             .expect("handler semaphore is owned by the queued futures");
-        REQUEST_ADMISSION.with(|state| {
-            state
-                .borrow_mut()
-                .as_mut()
-                .expect("request admission remains scoped to the handler")
-                .permit = Some(permit);
+        let is_current = with_admission(|state| {
+            // It may have become a slow request meanwhile.
+            let is_current = Arc::ptr_eq(&permits, &state.permits);
+            if is_current {
+                state.permit = Some(permit);
+            }
+            is_current
         });
+        if is_current {
+            return;
+        }
     }
-    output
+}
+
+#[cfg(not(all(target_family = "wasm", target_os = "unknown")))]
+fn with_admission<T>(use_it: impl FnOnce(&mut RequestAdmission) -> T) -> T {
+    REQUEST_ADMISSION.with(|state| {
+        let mut state = state.borrow_mut();
+        use_it((state.as_mut()).expect("request admission remains scoped to the handler"))
+    })
 }
 
 #[cfg(all(target_family = "wasm", target_os = "unknown"))]
@@ -151,13 +162,11 @@ async fn move_to(slow: Arc<Semaphore>) {
         .acquire_owned()
         .await
         .expect("handler semaphore is owned by the queued futures");
-    REQUEST_ADMISSION.with(|state| {
-        if let Some(state) = state.borrow_mut().as_mut() {
-            state.permits = slow;
-            // None while the handler waits outside admission.
-            if state.permit.is_some() {
-                state.permit = Some(permit);
-            }
+    with_admission(|state| {
+        state.permits = slow;
+        // None while the handler waits outside admission.
+        if state.permit.is_some() {
+            state.permit = Some(permit);
         }
     });
 }
@@ -310,6 +319,7 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
+    use futures_util::FutureExt as _;
     use std::convert::Infallible;
     use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
     use std::time::Duration;
@@ -652,6 +662,43 @@ mod tests {
             .expect("it waited for an ordinary place")
             .unwrap()
             .unwrap();
+    }
+
+    /// The same when its turn ends while it waits for an ordinary place.
+    #[tokio::test]
+    async fn a_request_that_comes_back_late_keeps_no_ordinary_place_3859() {
+        let (ordinary, slow) = (Arc::new(Semaphore::new(1)), Arc::new(Semaphore::new(1)));
+        let permit = Arc::clone(&ordinary).acquire_owned().await.unwrap();
+        let [left, taken, is_back] = std::array::from_fn(|_| tokio::sync::Notify::new());
+        let handler = async {
+            await_outside_request_admission(async {
+                left.notify_one();
+                taken.notified().await;
+            })
+            .await;
+            is_back.notify_one();
+            std::future::pending::<()>().await;
+        };
+        let request = run_with_request_admission(
+            Arc::clone(&ordinary),
+            permit,
+            Some(Arc::clone(&slow)),
+            handler,
+        );
+        let other = async {
+            left.notified().await;
+            let other = ordinary.acquire().await.unwrap();
+            taken.notify_one();
+            tokio::time::sleep(ORDINARY_TURN * 3).await;
+            drop(other);
+            is_back.notified().await;
+            assert_eq!(ordinary.available_permits(), 1);
+            assert_eq!(slow.available_permits(), 0);
+        };
+        tokio::select! {
+            () = request => unreachable!("the handler never ends"),
+            () = tokio::time::timeout(Duration::from_secs(10), other).map(Result::unwrap) => {}
+        }
     }
 
     #[tokio::test]
