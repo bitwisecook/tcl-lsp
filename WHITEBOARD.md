@@ -4450,8 +4450,8 @@ STOPPED 2026-12-24T10:34Z: all work pushed
 
 ### 17 Performance: analyser and LSP, gated
 - Owner: Claude Code / Opus 5.6 / session_017u5g3JJigF3sArDdNLLzxt
-- State: #2546 with #3846's repair at 5071fb0a05: all long checks good, cleared by the cloud and the steward, ready to join. #3849 after the release
-- Last check-in: 2027-01-01T22:02Z
+- State: #3859 repaired in two commits on rust 5c9eb7dce4, head f0cce3eee3 (first parent of the tip of claude/project-thread-73516z): tests, lint and storms good; waits for the steward and the cloud. #2546 is merged (#3853). #3849 and #3863 after the release
+- Last check-in: 2027-01-02T16:07Z
 - Synced to rust at: bbe237a204 (#3438)
 - Claimed: phase 1 measurement of every issue in the owners table for 17. Earlier: #3174 (done)
 - Branches & PRs:
