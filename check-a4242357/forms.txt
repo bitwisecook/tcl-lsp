@@ -1,0 +1,8 @@
+true: 540 programs, warned on: {'p10c9': 396, 'p10c8': 461, 'p10r8': 461, 'v227': 176}
+   LOST against p10c8: 65 {'nestedwhile': 13, 'whilesw': 18, 'while': 14, 'time': 11, 'whileopt': 9}
+   LOST against p10r8: 65 {'nestedwhile': 13, 'whilesw': 18, 'while': 14, 'time': 11, 'whileopt': 9}
+   LOST against v227: 51 {'nestedwhile': 11, 'whilesw': 14, 'while': 12, 'time': 8, 'whileopt': 6}
+false: 160 programs, warned on: {'p10c9': 0, 'p10c8': 84, 'p10r8': 84, 'v227': 62}
+   NEW FALSE against p10c8: 0 {}
+   NEW FALSE against p10r8: 0 {}
+   NEW FALSE against v227: 0 {}
