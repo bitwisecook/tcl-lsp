@@ -181,6 +181,8 @@ editors, `tcl` and the MCP server as before. (#3090)
   no longer puts its text into the workspace for a moment. (#3759)
 - **JetBrains**: "Generate Mermaid Diagram" writes text that Mermaid accepts, and
   the labels keep quotation marks and brackets. (#3832)
+- **VS Code**: the BIG-IP Profiler panel ignores messages that don't come from
+  the extension.
 - **Quick fixes and refactorings**: fixes for unbraced code and expressions,
   `eval`, typographic quotes, `catch` and `# noqa` no longer break the script,
   and "Extract", "Inline", "Convert to switch" and "De Morgan" keep its result
