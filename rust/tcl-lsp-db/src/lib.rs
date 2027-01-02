@@ -3423,6 +3423,22 @@ fn opt_deps_key<'db>(
     )
 }
 
+/// The summaries that `deps` holds: unknown for a procedure that isn't called.
+fn summaries_of(db: &dyn TclDb, deps: OptDepsKey<'_>) -> InterproceduralAnalysis {
+    let mut found = InterproceduralAnalysis::default();
+    for name in deps.proc_names(db) {
+        found
+            .procedures
+            .insert(name.clone(), ProcSummary::unknown(name));
+    }
+    for callee in deps.callees(db) {
+        found
+            .procedures
+            .insert(callee.qname.clone(), opt_callee_to_summary(callee));
+    }
+    found
+}
+
 /// Memoised offset-0 raw optimisations for one procedure.
 /// Builds a single-procedure offset-0 [`CompilationUnit`] — the proc's offset-0
 /// `function_lattice` unit, its offset-0 IR body, and the reconstructed interproc
@@ -3448,16 +3464,7 @@ pub fn function_optimisations<'db>(
     let registry: &CommandRegistry = &lattice_registry(db, key);
     let body_source = deps.body_source(db).clone();
 
-    let mut ia = InterproceduralAnalysis::default();
-    for name in deps.proc_names(db) {
-        ia.procedures
-            .insert(name.clone(), ProcSummary::unknown(name));
-    }
-    for c in deps.callees(db) {
-        ia.procedures
-            .insert(c.qname.clone(), opt_callee_to_summary(c));
-    }
-
+    let ia = summaries_of(db, deps);
     let body_len = u32::try_from(body_source.len()).unwrap_or(u32::MAX);
     let proc = tcl_compiler::ir::Procedure {
         name: deps.proc_name(db).clone(),
