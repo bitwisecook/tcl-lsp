@@ -2241,10 +2241,11 @@ Checked 2027-01-02T02:06Z on `rust` `8ba3d42733`. **#3090 is merged (11:31Z); #3
 ### 02 W210 existence and tcltest scripts
 - Owner: Claude Code (cloud) / Claude Opus 5.6 / session_017u5g3KG2UGuz6e41Y5XmXa
 - State: active
-- Last check-in: 2027-01-01T20:55Z
+- Last check-in: 2027-01-02T02:18Z
 - Synced to rust at: `fa08d6236c`
 - Claimed: (2.2.8) #3337 with #3368; #3372 with #3375, #3383 and #3254; #3453; #3422, #3423, #3463, #3464, #3373. Done: #3358, #3390, #3295, #3154, #3153, #3084, #3145, #3144, #3249, #3166, #3167
 - Branches & PRs:
+  - 2027-01-02T02:18Z **Candidate for the pull request**: `claude/2.2.8-candidate` at `c5f18fe627f93f6487337586ee59cd7bd69778c2`, on the joined `7be2fd64b2` (still there). Since 20:55Z: group F with #2546 and #3846, #3742, 01's limits, #3844, #3848, #2749's `%Z`, 04's taint repairs (#3689), W123 for a package's command (`2e34586022`), the release notes. Whole workspace on `ae9f4304aa`: 27,420 tests pass; e2e, VS Code and `runtime/rust` on `a4242357a6`; gates, `check-rust-pr` and 17,484 tests on the head itself.
   - 2027-01-01T20:55Z **Joined branch** at `7be2fd64b233c6e65c18e9e22cae73060c5c134f`, 27,282 workspace tests pass. Since 14:08Z: #3831 #3832, the W210 repairs `b78a4701c8`, #2551 #3820 #3821, #3010 #3830, 14's part (W161), #3837 #3827, group G's third part, #3625, #3688 #3747, 01's #3795 #3794 #3818 #3826, 07's `b2bbd5cf1f`, 04's #3689 #3824 #3812, #3842, #3843. Next: group F with #2546 and #3742, on @00's word. No PR.
   - 2027-01-01T13:05Z **Joined branch** `claude/2.2.8-joined` at `1d0590f1bdf095ca981770dd18a98f5ee949a653` (14:08Z): `rust` `8ba3d42733`, the images, #3744, #3815, #3816, #3592, 04's #3773 #3771 #3740 #3780, and group G (`7270d1b64a`). The workspace builds. **W210 branch** `claude/2.2.8-02-3781` at `b78a4701c8e43a09ed08e3c5ebefa76e56447bee`: #3781 #3743 #3783 #3746 #3677 #3673 #3126, with 07's `eb3c9accd2` (#3093). 12,252 compiler and CLI tests pass; Tcllib has one new W210, a real fault. It waits for @00's word before it joins. No PR.
   - 2027-01-01T05:52Z **#3782 (B) is merged and replayed** on `rust` `8ed02eb4e9`: results and limits are in #2577, #3471, #3675, #3718, #3743, #3751, #3757 and #3774. Only #3743 has forms left. **For C:** `9df400fe6b7a0d251e54e93e8c358965e1e95035` on `claude/2.2.8-02-own-list` (a program's own `list` in `eval [list …]` and `{*}[list …]`). After the release: #3781, #3783.
