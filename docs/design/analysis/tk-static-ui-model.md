@@ -188,8 +188,10 @@ facts; no consumer owns a Tk command-name list.
 
 Two-way `-textvariable` and `-variable` options carry `VarRead`/`VarWrite`
 roles. Only the individual option that accepts user input carries the
-input-link bit: a checkbutton's state `-variable` is a source, while its
-display-only `-textvariable` is not. The constructor's `TAINTS_VAR_WRITES`
+input-link bit: an entry's `-textvariable` is a source, while a label's
+display-only `-textvariable` is not. Neither is the `-variable` of a
+checkbutton, a radiobutton, a scale or a toggleswitch, where the user only
+picks among values of the program or a number. The constructor's `TAINTS_VAR_WRITES`
 trait advertises that it has such an option, but the compiler taints only the
 specific SSA variable named by that option. An actual linked variable
 therefore becomes tainted even when code reads it rather than calling the

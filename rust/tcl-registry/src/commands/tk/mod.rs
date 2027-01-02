@@ -722,16 +722,9 @@ mod tests {
         for (command, option) in [
             ("entry", "-textvariable"),
             ("spinbox", "-textvariable"),
-            ("scale", "-variable"),
-            ("checkbutton", "-variable"),
-            ("radiobutton", "-variable"),
             ("ttk::entry", "-textvariable"),
             ("ttk::combobox", "-textvariable"),
             ("ttk::spinbox", "-textvariable"),
-            ("ttk::scale", "-variable"),
-            ("ttk::checkbutton", "-variable"),
-            ("ttk::radiobutton", "-variable"),
-            ("ttk::toggleswitch", "-variable"),
         ] {
             let spec = specs.iter().find(|spec| spec.name == command).unwrap();
             assert!(
@@ -769,6 +762,24 @@ mod tests {
                     .value_variable_scope(),
                 Some(VariableScope::Global)
             );
+        }
+        // Here the user only picks among values of the program, or a number.
+        for command in [
+            "scale",
+            "checkbutton",
+            "radiobutton",
+            "ttk::scale",
+            "ttk::checkbutton",
+            "ttk::radiobutton",
+            "ttk::toggleswitch",
+        ] {
+            let spec = specs.iter().find(|spec| spec.name == command).unwrap();
+            assert!(!spec.traits.contains(Traits::TAINTS_VAR_WRITES));
+            let linked = spec.find_option("-variable", None, None).unwrap();
+            assert!(!linked.taints_var_write(), "{command}");
+            assert_eq!(linked.value_role(), Some(ArgRole::VarWrite));
+            assert_eq!(linked.value_also_role(), Some(ArgRole::VarRead));
+            assert_eq!(linked.value_variable_scope(), Some(VariableScope::Global));
         }
         for command in [
             "checkbutton",
