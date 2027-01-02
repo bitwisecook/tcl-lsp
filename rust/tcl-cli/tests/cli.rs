@@ -159,6 +159,25 @@ fn a_formatting_comment_counts_for_its_own_document() {
 }
 
 #[test]
+fn format_keeps_welded_quoted_words_unchanged_3835() {
+    let source = r#"set path "a"b"
+set path "$a"b
+set path "/tmp/$a"/data.txt""
+set path {*}"a"b"
+set path "a b"
+set path "$a"
+"#;
+    assert_eq!(run_tcl(&["format", "--source", source]), source.as_bytes());
+    let out = run_tcl(&[
+        "format",
+        "--option=enforceBracedVariables=true",
+        "--source",
+        "set path \"$a\"b\nset path \"$a\"\n",
+    ]);
+    assert_eq!(out, "set path \"$a\"b\nset path \"${a}\"\n".as_bytes());
+}
+
+#[test]
 fn command_info_discovers_the_current_projects_spec_pack() {
     let project = spec_pack_project();
     let with_pack = tcl()
