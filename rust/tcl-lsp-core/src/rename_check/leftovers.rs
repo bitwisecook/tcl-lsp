@@ -24,7 +24,10 @@ use tcl_compiler::analyser::types::is_computed_class_name;
 use tcl_compiler::naming::is_dynamic_word;
 use tcl_lexer::{Span, TokenType};
 
-use tcl_registry::definer::{DefinerFamily, MemberEffect, MemberRefKind, TclOoDefinitionSide};
+use tcl_registry::definer::{
+    DefinerFamily, DefinitionBodyGrammar, MemberEffect, MemberReceiver, MemberRefKind,
+    TclOoDefinitionSide,
+};
 use tcl_registry::hooks::InlineCodegenHookId;
 use tcl_registry::types::TclType;
 use tcl_registry::{ArgRole, Traits};
@@ -905,6 +908,13 @@ impl<'p> Scan<'p, '_> {
         if let Some(definition) = &place.statement.definition {
             return self.method_in_definition(family, definition, place);
         }
+        if let Some(maker) = self.unread_maker(place.statement)
+            && place.index > 1
+            && self.is_element(place)
+            && self.unread_class_may_have(family, &maker, place)
+        {
+            return Verdict::Used(DEFINES);
+        }
         if !place.whole {
             return self.text_verdict(place);
         }
@@ -1147,7 +1157,112 @@ impl<'p> Scan<'p, '_> {
             .is_some_and(|class| class.class_methods.contains_key(name));
         !has_its_own
             && (self.class_object_has_one_of(class_q, &family.classes)
-                || self.is_made_by_one_of(class_q, &family.classes))
+                || self.is_made_by_one_of(class_q, &family.classes)
+                || self.is_made_unread(class_q, &family.classes))
+    }
+
+    /// The class of classes by which `statement` makes a class whose body the
+    /// analysis didn't read: only other files tell that it makes classes.
+    fn unread_maker(&self, statement: &Statement) -> Option<String> {
+        let document = self.file.document;
+        let head = statement.command.name();
+        if !document
+            .registry
+            .is_manufacturer_method(Self::word(statement, 1))
+        {
+            return None;
+        }
+        let maker = self
+            .file
+            .command_named(head, statement.command.span.start(), |name| {
+                self.program.class(name).is_some()
+            })?;
+        let is_read = self.program.files.iter().any(|file| {
+            let class = file.document.analysis.all_classes.get(&maker);
+            class.is_some_and(|class| class.factory.is_some())
+        });
+        (!is_read && self.grammar_of_made_classes(&maker).is_some()).then_some(maker)
+    }
+
+    /// The grammar of the bodies of the classes that `maker` makes.
+    fn grammar_of_made_classes(&self, maker: &str) -> Option<&'static DefinitionBodyGrammar> {
+        let line = self.program.hierarchy.mro_or_self(maker);
+        line.iter().find_map(|class| {
+            let registry = self.file.document.registry;
+            let spec = registry.get(class.trim_start_matches("::"))?;
+            spec.definition_body
+                .filter(|_| spec.traits.contains(Traits::IS_OO_METACLASS))
+        })
+    }
+
+    /// Whether the word at `place`, in the body of a class that `maker` makes,
+    /// can name the method of the family: the class has it from `maker`, or its
+    /// instances have it from a class that the body names.
+    fn unread_class_may_have(&self, family: &Family, maker: &str, place: &Place<'_>) -> bool {
+        let Some(grammar) = self.grammar_of_made_classes(maker) else {
+            return false;
+        };
+        let document = self.file.document;
+        let Some(body) = place.statement.command.argv.get(place.index) else {
+            return false;
+        };
+        let statements = crate::references::definition_statements(
+            document.source,
+            document.dialect,
+            crate::references::strip_outer_braces(document.source, body.span),
+        );
+        let classes_named = statements.iter().flat_map(|(command, _)| {
+            command
+                .texts
+                .iter()
+                .skip(1)
+                .map(move |word| (command, word))
+        });
+        let has_a_class_of_the_family = classes_named.into_iter().any(|(command, word)| {
+            let offset = command.span.start();
+            self.file
+                .command_named(word, offset, |name| self.program.class(name).is_some())
+                .is_some_and(|class| self.program.is_related(&class, &family.classes))
+        });
+        // `method m {} {}` in the body is a method of the instances.
+        let declares_its_own = || {
+            statements.iter().any(|(command, at)| {
+                let member = command.texts.get(*at).and_then(|word| grammar.member(word));
+                member.is_some_and(|member| {
+                    matches!(
+                        member.effect,
+                        MemberEffect::Callable {
+                            receiver: MemberReceiver::Instance,
+                            name_slot: Some(slot),
+                            ..
+                        } if command.argv.get(at + 1 + usize::from(slot))
+                            .is_some_and(|name| contains(name.span, place.span.start()))
+                    )
+                })
+            })
+        };
+        has_a_class_of_the_family
+            || family.bucket == MethodBucket::Instance
+                && self.program.is_related(maker, &family.classes)
+                && !declares_its_own()
+    }
+
+    /// Whether a file makes `class_q` by one of `classes`, and the analysis
+    /// didn't read it.
+    fn is_made_unread(&self, class_q: &str, classes: &[String]) -> bool {
+        let tail = tcl_syntax::naming::key_tail(class_q);
+        self.program.files.iter().any(|file| {
+            let scan = Scan {
+                program: self.program,
+                file,
+            };
+            file.statements.iter().any(|statement| {
+                tcl_syntax::naming::key_tail(Self::word(statement, 2)) == tail
+                    && scan
+                        .unread_maker(statement)
+                        .is_some_and(|maker| self.program.is_related(&maker, classes))
+            })
+        })
     }
 
     /// Whether the class itself, as an object, is an instance of one of

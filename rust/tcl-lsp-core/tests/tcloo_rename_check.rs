@@ -1447,3 +1447,62 @@ fn a_class_word_names_the_method_of_the_class_that_makes_it() {
         "main.tcl, line 2",
     );
 }
+
+/// A file that makes a class by a class of classes of another file doesn't
+/// tell that its body is a class definition (#3828).
+#[test]
+fn a_class_made_through_a_class_of_another_file_is_refused() {
+    let library = "oo::class create M {superclass oo::class; method old {} {puts m}}\n\
+                   oo::class create B {method old {} {puts b}}\n";
+    let verdict = |renamed_class: &str, main: &str| {
+        let dialect =
+            tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile();
+        let analyse = |source: &str| Analyser::new().analyse(source, "tcl9.0").clone();
+        let main = format!("oo::class create N {{superclass M}}\n{main}\n");
+        let analyses = [analyse(library), analyse(&main)];
+        let line = library
+            .lines()
+            .position(|line| line.contains(renamed_class))
+            .unwrap();
+        let start = library.lines().nth(line).unwrap().find("old").unwrap();
+        let (line, start) = (u32::try_from(line).unwrap(), u32::try_from(start).unwrap());
+        let edit = tcl_lsp_core::definition::LspRange {
+            start_line: line,
+            start_character: start,
+            end_line: line,
+            end_character: start + 3,
+        };
+        let document = |uri, source, analysis, edits| RenamedDocument {
+            uri,
+            source,
+            dialect,
+            analysis,
+            edits,
+        };
+        let documents = [
+            document("file:///lib.tcl", library, &analyses[0], vec![edit]),
+            document("file:///main.tcl", main.as_str(), &analyses[1], Vec::new()),
+        ];
+        refusal(&documents, "fresh").map(|refusal| refusal.reason)
+    };
+    for body in [
+        "self unexport old",
+        "self {unexport old}",
+        "self forward other my old",
+        "self method other {} {my old}",
+    ] {
+        let main = format!("N create C {{{body}}}");
+        assert!(verdict("create M", &main).is_some(), "{body}");
+        assert_eq!(verdict("create B", &main), None, "{body}");
+    }
+    let later = "N create C {}\noo::define C self unexport old";
+    assert!(verdict("create M", later).is_some());
+    assert_eq!(verdict("create B", later), None);
+
+    let of_b = "N create C {superclass B; export old}";
+    assert!(verdict("create B", of_b).is_some());
+
+    let its_own = "N create C {method old {} {puts c}}";
+    assert_eq!(verdict("create M", its_own), None);
+    assert_eq!(verdict("create B", its_own), None);
+}
