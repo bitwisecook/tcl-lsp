@@ -3623,7 +3623,7 @@
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2744",
     "issue_number": 2744,
     "labels": [],
-    "state": "open",
+    "state": "closed",
     "state_reason": null,
     "title": "Bring free-form clock scan and timezone handling up to Tcl 9.0.5",
     "number": 2744,
@@ -4220,7 +4220,7 @@
   },
   {
     "number": 2978,
-    "state": "open",
+    "state": "closed",
     "title": "[audit P38] Loading a very large source file is not linear in `tclvm`: 20,000 procedures take 28 s",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2978",
     "added_after_initial_inventory": true
@@ -4430,7 +4430,7 @@
   },
   {
     "number": 3008,
-    "state": "open",
+    "state": "closed",
     "title": "[audit C95/C96/C97/C104/C105/C106/C107/C108/C122/C171] Match runtime script and frame introspection and error metadata",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3008",
     "added_after_initial_inventory": true
@@ -4444,7 +4444,7 @@
   },
   {
     "number": 3010,
-    "state": "open",
+    "state": "closed",
     "title": "[audit C141/C149/C179] Preserve native iRules expression and cross-event call semantics",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3010",
     "added_after_initial_inventory": true
@@ -6621,7 +6621,7 @@
   },
   {
     "number": 3592,
-    "state": "open",
+    "state": "closed",
     "title": "Miscompile: a procedure defined again in a branch that does not run hides what the first definition rebinds (`minify`, O101)",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3592",
     "added_after_initial_inventory": true
@@ -6733,7 +6733,7 @@
   },
   {
     "number": 3608,
-    "state": "open",
+    "state": "closed",
     "title": "W140 is missing for an eval of a deleted child in `switch`, `finally` or a substituted `catch`",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3608",
     "added_after_initial_inventory": true
@@ -6845,7 +6845,7 @@
   },
   {
     "number": 3625,
-    "state": "open",
+    "state": "closed",
     "title": "tclvm needs 1.6 seconds to source tcltest.tcl, almost all of it in the compiler's whole-file analyses",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3625",
     "added_after_initial_inventory": true
@@ -7027,7 +7027,7 @@
   },
   {
     "number": 3659,
-    "state": "open",
+    "state": "closed",
     "title": "`info frame` lines are too low after a backslash-newline in a body (both runtimes)",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3659",
     "added_after_initial_inventory": true
@@ -7118,7 +7118,7 @@
   },
   {
     "number": 3673,
-    "state": "open",
+    "state": "closed",
     "title": "W210 misses a read after `if {[catch {…}]} {puts bad}` when the caught script fails before its write",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3673",
     "added_after_initial_inventory": true
@@ -7132,7 +7132,7 @@
   },
   {
     "number": 3677,
-    "state": "open",
+    "state": "closed",
     "title": "W210: three reads missed (late `upvar`, `unset` of the linked global, `dict with` a missing variable), and one false after `time {time {…}}`",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3677",
     "added_after_initial_inventory": true
@@ -7195,14 +7195,14 @@
   },
   {
     "number": 3688,
-    "state": "open",
+    "state": "closed",
     "title": "T100 and T101 false positives that remain after the 2.2.8 taint work: socket handles, checked integers, an `argv` parameter",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3688",
     "added_after_initial_inventory": true
   },
   {
     "number": 3689,
-    "state": "open",
+    "state": "closed",
     "title": "T100 false negatives: `append` and `lappend` results, scripts in variables, `uplevel #0`, run-time names and `socket -server` callbacks",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3689",
     "added_after_initial_inventory": true
@@ -7237,7 +7237,7 @@
   },
   {
     "number": 3701,
-    "state": "open",
+    "state": "closed",
     "title": "On Windows, `tclvm` reads paths as Unix does and reports `tcl_platform(platform)` as `unix`",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3701",
     "added_after_initial_inventory": true
@@ -7377,7 +7377,7 @@
   },
   {
     "number": 3722,
-    "state": "open",
+    "state": "closed",
     "title": "`tcl format`: `enforceBracedExpr` braces an expression whose variable holds an operator or a whole expression (`expr $a $op 2`)",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3722",
     "added_after_initial_inventory": true
@@ -7419,7 +7419,7 @@
   },
   {
     "number": 3731,
-    "state": "open",
+    "state": "closed",
     "title": "Rename refuses names that it could rename (in Tcllib 122 of 292 TclOO and snit places are refused, and 40 of 352 ordinary ones without need)",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3731",
     "added_after_initial_inventory": true
@@ -7461,7 +7461,7 @@
   },
   {
     "number": 3740,
-    "state": "open",
+    "state": "closed",
     "title": "T100 is reported twice for an array element that a procedure taints",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3740",
     "added_after_initial_inventory": true
@@ -7482,42 +7482,42 @@
   },
   {
     "number": 3743,
-    "state": "open",
+    "state": "closed",
     "title": "W210 is lost after `catch [list cmd …]` when cmd runs its argument in the caller, or is computed",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3743",
     "added_after_initial_inventory": true
   },
   {
     "number": 3744,
-    "state": "open",
+    "state": "closed",
     "title": "tcl opt moves an assignment into a switch body that is a pattern list when the string holds an option",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3744",
     "added_after_initial_inventory": true
   },
   {
     "number": 3745,
-    "state": "open",
+    "state": "closed",
     "title": "Rename changes a program without a refusal in rare forms: a variable named only by values, `app::$f`, an object whose class changes through a computed word, a class behind an alias",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3745",
     "added_after_initial_inventory": true
   },
   {
     "number": 3746,
-    "state": "open",
+    "state": "closed",
     "title": "False W210: unknown command in a `while {[command]}` body, and `info exists` beside `interp delete`",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3746",
     "added_after_initial_inventory": true
   },
   {
     "number": 3747,
-    "state": "open",
+    "state": "closed",
     "title": "No taint warning for input that a script reads into a variable of another interpreter",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3747",
     "added_after_initial_inventory": true
   },
   {
     "number": 3749,
-    "state": "open",
+    "state": "closed",
     "title": "W123 depends on which Tcl library is installed on the machine",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3749",
     "added_after_initial_inventory": true
@@ -7538,21 +7538,21 @@
   },
   {
     "number": 3752,
-    "state": "open",
+    "state": "closed",
     "title": "No report for some class mistakes: classvariable, destroyed objects, properties, argument counts, callback",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3752",
     "added_after_initial_inventory": true
   },
   {
     "number": 3754,
-    "state": "open",
+    "state": "closed",
     "title": "W308 reports a method that a sourced file, an alias or a computed class name adds",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3754",
     "added_after_initial_inventory": true
   },
   {
     "number": 3755,
-    "state": "open",
+    "state": "closed",
     "title": "Rename does not know which files belong together: a separate script is edited too, and computed `source`, `eval`, child interpreters and `pkgIndex.tcl` are not seen",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3755",
     "added_after_initial_inventory": true
@@ -7580,14 +7580,14 @@
   },
   {
     "number": 3759,
-    "state": "open",
+    "state": "closed",
     "title": "Closing a diff view puts its old text into requests for a moment",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3759",
     "added_after_initial_inventory": true
   },
   {
     "number": 3760,
-    "state": "open",
+    "state": "closed",
     "title": "W315 misses a circular class graph when two superclasses share a parent",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3760",
     "added_after_initial_inventory": true
@@ -7608,28 +7608,28 @@
   },
   {
     "number": 3763,
-    "state": "open",
+    "state": "closed",
     "title": "A rename can miss a call in a closed file that another program just changed",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3763",
     "added_after_initial_inventory": true
   },
   {
     "number": 3764,
-    "state": "open",
+    "state": "closed",
     "title": "Find references can mark a wrong place when the file changes during the request",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3764",
     "added_after_initial_inventory": true
   },
   {
     "number": 3767,
-    "state": "open",
+    "state": "closed",
     "title": "Go to definition: deletemethod, renamemethod in another file, and a class method beside an oo::define",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3767",
     "added_after_initial_inventory": true
   },
   {
     "number": 3768,
-    "state": "open",
+    "state": "closed",
     "title": "Rename: the same rename is sometimes made and sometimes refused, from one server start to the next",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3768",
     "added_after_initial_inventory": true
@@ -7650,21 +7650,21 @@
   },
   {
     "number": 3771,
-    "state": "open",
+    "state": "closed",
     "title": "False T100 for an imported `makeFile` whose result a procedure reads, and for a value stored later in a `namespace eval`",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3771",
     "added_after_initial_inventory": true
   },
   {
     "number": 3772,
-    "state": "open",
+    "state": "closed",
     "title": "\"Inline proc\" and \"Extract selection into proc\": rare forms that still change the program",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3772",
     "added_after_initial_inventory": true
   },
   {
     "number": 3773,
-    "state": "open",
+    "state": "closed",
     "title": "`tcl diag` and `tcl opt` double their time with each level of nested `[catch {…}]`",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3773",
     "added_after_initial_inventory": true
@@ -7692,56 +7692,56 @@
   },
   {
     "number": 3780,
-    "state": "open",
+    "state": "closed",
     "title": "False T100 on loop counters when another procedure sets a trace on a computed variable name",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3780",
     "added_after_initial_inventory": true
   },
   {
     "number": 3781,
-    "state": "open",
+    "state": "closed",
     "title": "False W210 in the next tcltest test after a helper unsets a variable that the body sets again",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3781",
     "added_after_initial_inventory": true
   },
   {
     "number": 3783,
-    "state": "open",
+    "state": "closed",
     "title": "W210 reads an expanded word inside `{*}[list …]` or `eval [list …]` as one word",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3783",
     "added_after_initial_inventory": true
   },
   {
     "number": 3785,
-    "state": "open",
+    "state": "closed",
     "title": "`tclvm`: at the top level, a braced word with `$` or `[` keeps its backslash-newline inside a command substitution",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3785",
     "added_after_initial_inventory": true
   },
   {
     "number": 3786,
-    "state": "open",
+    "state": "closed",
     "title": "`tclvm`: wrong lines and wrong `errorInfo` text for a procedure defined by `eval [list proc …]`",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3786",
     "added_after_initial_inventory": true
   },
   {
     "number": 3787,
-    "state": "open",
+    "state": "closed",
     "title": "Rename of a method also changes `self renamemethod` of the class method with the same name",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3787",
     "added_after_initial_inventory": true
   },
   {
     "number": 3788,
-    "state": "open",
+    "state": "closed",
     "title": "W123 and a broken \"Replace with\" for `{*}{g 1}` as a command",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3788",
     "added_after_initial_inventory": true
   },
   {
     "number": 3789,
-    "state": "open",
+    "state": "closed",
     "title": "W123 on `namespace eval tcltest {test …}` when another file requires tcltest",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3789",
     "added_after_initial_inventory": true
@@ -7776,14 +7776,14 @@
   },
   {
     "number": 3794,
-    "state": "open",
+    "state": "closed",
     "title": "Miscompile: a command that only a branch renames or redefines keeps its builtin meaning (`minify`, O101)",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3794",
     "added_after_initial_inventory": true
   },
   {
     "number": 3795,
-    "state": "open",
+    "state": "closed",
     "title": "Miscompile: a procedure defined in a `switch` arm is not read for what it rebinds (`minify`, O101)",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3795",
     "added_after_initial_inventory": true
@@ -7791,48 +7791,48 @@
   {
     "number": 3796,
     "state": "open",
-    "title": "`info frame`: wrong lines for repeated substitutions, `try` bodies and `after` scripts, mostly in `tclvm`",
+    "title": "`info frame`: wrong lines or frames in less common forms, in `tclvm` and the standalone runtime",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3796",
     "added_after_initial_inventory": true
   },
   {
     "number": 3797,
-    "state": "open",
+    "state": "closed",
     "title": "`clock` finds only the zones that the system installs: no `US/Eastern` or `NZ` on Ubuntu 24.04, none without tzdata",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3797",
     "added_after_initial_inventory": true
   },
   {
     "number": 3798,
-    "state": "open",
+    "state": "closed",
     "title": "Tcl 8.5 and 8.6: free-form `clock scan` refuses or misreads many dates that Tcl takes",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3798",
     "added_after_initial_inventory": true
   },
   {
     "number": 3799,
-    "state": "open",
+    "state": "closed",
     "title": "`::tcl::clock` lacks the internal commands that the last 23 cases of `clock.test` use",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3799",
     "added_after_initial_inventory": true
   },
   {
     "number": 3800,
-    "state": "open",
+    "state": "closed",
     "title": "W210: what #3743 leaves, built bodies of loops and `switch`, unknown commands, and a write after a command that may fail",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3800",
     "added_after_initial_inventory": true
   },
   {
     "number": 3801,
-    "state": "open",
+    "state": "closed",
     "title": "W210: false warning after an expanded literal command, `{*}{set b 1}`",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3801",
     "added_after_initial_inventory": true
   },
   {
     "number": 3802,
-    "state": "open",
+    "state": "closed",
     "title": "Release files leave out the licence text of the Tcl parts they contain",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3802",
     "added_after_initial_inventory": true
@@ -7853,7 +7853,7 @@
   },
   {
     "number": 3805,
-    "state": "open",
+    "state": "closed",
     "title": "`tclvm` 9.0: loading `clock.tcl` of the library fails with \"unsupported clock configuration option\"",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3805",
     "added_after_initial_inventory": true
@@ -7867,21 +7867,21 @@
   },
   {
     "number": 3807,
-    "state": "open",
+    "state": "closed",
     "title": "On Linux, `file normalize` does not follow links as C Tcl does",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3807",
     "added_after_initial_inventory": true
   },
   {
     "number": 3808,
-    "state": "open",
+    "state": "closed",
     "title": "`tclvm` cannot read the `stdin` channel",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3808",
     "added_after_initial_inventory": true
   },
   {
     "number": 3809,
-    "state": "open",
+    "state": "closed",
     "title": "`tclvm` stops with a panic on an argument that is not UTF-8",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3809",
     "added_after_initial_inventory": true
@@ -7895,42 +7895,42 @@
   },
   {
     "number": 3811,
-    "state": "open",
+    "state": "closed",
     "title": "macOS: `file attributes` lacks `-creator`, `-hidden`, `-readonly`, `-rsrclength` and `-type`",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3811",
     "added_after_initial_inventory": true
   },
   {
     "number": 3812,
-    "state": "open",
+    "state": "closed",
     "title": "T100 to T102 miss typed text when the widget is a parameter, and the key that a binding passes",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3812",
     "added_after_initial_inventory": true
   },
   {
     "number": 3813,
-    "state": "open",
+    "state": "closed",
     "title": "Rename: a class named like a method whose own name is used, and a renamed ensemble, still change the program",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3813",
     "added_after_initial_inventory": true
   },
   {
     "number": 3814,
-    "state": "open",
+    "state": "closed",
     "title": "W210: false warning on a variable set together with the one that `info exists` asks for",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3814",
     "added_after_initial_inventory": true
   },
   {
     "number": 3817,
-    "state": "open",
+    "state": "closed",
     "title": "Rename of an ensemble subcommand is not refused when a call computes its name (`n $m`)",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3817",
     "added_after_initial_inventory": true
   },
   {
     "number": 3818,
-    "state": "open",
+    "state": "closed",
     "title": "Miscompile: a command replaced by a procedure that is called through `uplevel`, `apply`, `after`, a trace or a variable keeps its builtin meaning (`minify`, O101)",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3818",
     "added_after_initial_inventory": true
@@ -7938,34 +7938,34 @@
   {
     "number": 3819,
     "state": "open",
-    "title": "W210: loops, known dictionaries and links still missed or false after #3093 and #3677",
+    "title": "W210: reads still missed or falsely reported after 2.2.8, in loops, `catch`, `trap`, links, dictionaries, and built or passed scripts",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3819",
     "added_after_initial_inventory": true
   },
   {
     "number": 3820,
-    "state": "open",
+    "state": "closed",
     "title": "W210: false on a script that reads a variable of the procedure it is passed to",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3820",
     "added_after_initial_inventory": true
   },
   {
     "number": 3821,
-    "state": "open",
+    "state": "closed",
     "title": "E003 and W001: false where another file defines a command of the call's namespace with the name of a built-in",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3821",
     "added_after_initial_inventory": true
   },
   {
     "number": 3822,
-    "state": "open",
+    "state": "closed",
     "title": "Release files leave out the licence texts of the bundled crates, web packages and Tcllib texts",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3822",
     "added_after_initial_inventory": true
   },
   {
     "number": 3823,
-    "state": "open",
+    "state": "closed",
     "title": "`tclvm`: a list that is also read as a string is parsed again each time, 20 to 60 times slower than before",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3823",
     "added_after_initial_inventory": true
@@ -7973,13 +7973,13 @@
   {
     "number": 3824,
     "state": "open",
-    "title": "T100 false negatives: a trace set on a linked variable in another procedure, or through `interp alias`",
+    "title": "Taint forms that are still missed or false after 2.2.8: `interp alias`, other interpreters, widgets, `regexp`, array elements",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3824",
     "added_after_initial_inventory": true
   },
   {
     "number": 3825,
-    "state": "open",
+    "state": "closed",
     "title": "False W308 and E003 where a computed command defines the class",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3825",
     "added_after_initial_inventory": true
@@ -8007,28 +8007,28 @@
   },
   {
     "number": 3829,
-    "state": "open",
+    "state": "closed",
     "title": "`tclvm`: wrong `errorInfo` line for an error in a `switch` body shared with `-`",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3829",
     "added_after_initial_inventory": true
   },
   {
     "number": 3830,
-    "state": "open",
+    "state": "closed",
     "title": "W234: cover the other commands that never return a number",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3830",
     "added_after_initial_inventory": true
   },
   {
     "number": 3831,
-    "state": "open",
+    "state": "closed",
     "title": "Bundle Mermaid without ELK in the VS Code extension and the compiler explorer",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3831",
     "added_after_initial_inventory": true
   },
   {
     "number": 3832,
-    "state": "open",
+    "state": "closed",
     "title": "JetBrains: the generated Mermaid diagram has parse errors for conditions with a command",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3832",
     "added_after_initial_inventory": true
@@ -8042,7 +8042,7 @@
   },
   {
     "number": 3834,
-    "state": "open",
+    "state": "closed",
     "title": "Rename of an ensemble subcommand misses a call through the result of a renamed procedure or of an evaluated script",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3834",
     "added_after_initial_inventory": true
@@ -8056,7 +8056,7 @@
   },
   {
     "number": 3836,
-    "state": "open",
+    "state": "closed",
     "title": "W123 on a built-in command found through `namespace path ::oo`",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3836",
     "added_after_initial_inventory": true
@@ -8070,7 +8070,7 @@
   },
   {
     "number": 3838,
-    "state": "open",
+    "state": "closed",
     "title": "Rename: a file that asks `package provide Tcl` counts as its provider, so a large folder is one program",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3838",
     "added_after_initial_inventory": true
@@ -8098,21 +8098,21 @@
   },
   {
     "number": 3842,
-    "state": "open",
+    "state": "closed",
     "title": "A non-ASCII character in a `[…]` directly after a braced body crashes `tcl diag` and the editor",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3842",
     "added_after_initial_inventory": true
   },
   {
     "number": 3843,
-    "state": "open",
+    "state": "closed",
     "title": "`tcl diag`: time grows with the cube of the `info exists` checks in one procedure (1,000 checks: 20 s, v2.2.7: 3 s)",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3843",
     "added_after_initial_inventory": true
   },
   {
     "number": 3844,
-    "state": "open",
+    "state": "closed",
     "title": "Rename breaks a program that calls a procedure through a built name (`cmd_$c`) without a word",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3844",
     "added_after_initial_inventory": true
@@ -8120,7 +8120,7 @@
   {
     "number": 3845,
     "state": "open",
-    "title": "Rename of a method takes seconds in some Tcllib modules, and a loader that can't be read still causes needless refusals",
+    "title": "Rename: a method takes seconds in some Tcllib modules, some right renames are refused, and names that a program lists or builds are not followed",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3845",
     "added_after_initial_inventory": true
   },
@@ -8140,7 +8140,7 @@
   },
   {
     "number": 3848,
-    "state": "open",
+    "state": "closed",
     "title": "The runtime parity test uses up the memory of a machine that grants 200 GB",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3848",
     "added_after_initial_inventory": true
@@ -8171,6 +8171,34 @@
     "state": "open",
     "title": "T100 on a global that a procedure sets to a constant inside uplevel, time or a loop with a command in its condition",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3852",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3854,
+    "state": "open",
+    "title": "False W308 on a class object whose method a procedure adds (`proc ext {c d} {oo::define $c $d}`)",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3854",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3855,
+    "state": "open",
+    "title": "False W210 on a parameter of a procedure or method defined in a script that is passed to a procedure",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3855",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3856,
+    "state": "open",
+    "title": "False E003 and W123 for `self` and `method` in a class definition made through an alias of `oo::define`",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3856",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3857,
+    "state": "open",
+    "title": "`tclvm`: a file with very many top-level commands takes more time per command as it grows (80,000 `set`: 5 to 12 s)",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3857",
     "added_after_initial_inventory": true
   }
 ]

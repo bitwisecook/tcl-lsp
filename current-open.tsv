@@ -1,12 +1,10 @@
 2546	server: a request that touches no document can take 18–20 s while many open documents are re-analysed
-2551	Analyse script arguments to procedures that run them (uplevel/eval wrappers)
 2559	Feature request: Persist the workspace index across server restarts (to reduce startup CPU usage)
 2723	Publish versioned non-root CLI images and verify reproducible release builds (2.2.8)
 2740	Update Tcl/Tk 9.0 reference toolchains and embedded standard library to 9.0.5
 2741	Match Tcl 9.0.5 regexp and regsub iteration semantics
 2742	Model Tcl 9.0.5 bundled packages and tcltest 2.6 options
 2743	Implement Tcl hexadecimal float formatting and 9.0.5 padding fixes
-2744	Bring free-form clock scan and timezone handling up to Tcl 9.0.5
 2745	Verify Tcl 9.0.5 abstract-list and lset failure parity
 2746	Verify Tcl 9.0.5 leave and leavestep result preservation
 2747	Verify Tcl 9.0.5 interpreter state, alias errors and time-limit callbacks
@@ -23,116 +21,43 @@
 2758	Verify Tcl 9.1 macOS paths and Windows command discovery
 2759	Check Tcl/Tk 9.0.5 widget command contracts
 2950	[audit P29/P30] Reuse strict parse boundaries during command-at-a-time compilation
-2978	[audit P38] Loading a very large source file is not linear in `tclvm`: 20,000 procedures take 28 s
-3008	[audit C95/C96/C97/C104/C105/C106/C107/C108/C122/C171] Match runtime script and frame introspection and error metadata
-3010	[audit C141/C149/C179] Preserve native iRules expression and cross-event call semantics
-3093	Extend source-mapped Tcltest analysis after 2.2.8
-3126	W210 misses a read after a write trace unsets the variable
 3203	nix support
-3592	Miscompile: a procedure defined again in a branch that does not run hides what the first definition rebinds (`minify`, O101)
-3608	W140 is missing for an eval of a deleted child in `switch`, `finally` or a substituted `catch`
-3625	tclvm needs 1.6 seconds to source tcltest.tcl, almost all of it in the compiler's whole-file analyses
-3659	`info frame` lines are too low after a backslash-newline in a body (both runtimes)
-3673	W210 misses a read after `if {[catch {…}]} {puts bad}` when the caught script fails before its write
-3677	W210: three reads missed (late `upvar`, `unset` of the linked global, `dict with` a missing variable), and one false after `time {time {…}}`
-3688	T100 and T101 false positives that remain after the 2.2.8 taint work: socket handles, checked integers, an `argv` parameter
-3689	T100 false negatives: `append` and `lappend` results, scripts in variables, `uplevel #0`, run-time names and `socket -server` callbacks
-3701	On Windows, `tclvm` reads paths as Unix does and reports `tcl_platform(platform)` as `unix`
-3722	`tcl format`: `enforceBracedExpr` braces an expression whose variable holds an operator or a whole expression (`expr $a $op 2`)
-3731	Rename refuses names that it could rename (in Tcllib 122 of 292 TclOO and snit places are refused, and 40 of 352 ordinary ones without need)
 3739	Spec packs: let a command declare a file-wide constant that procedures read without `global` (false W210)
-3740	T100 is reported twice for an array element that a procedure taints
 3741	`tcl format` moves a trailing `;#` comment below its command, onto the next one
 3742	Formatter: a setting to keep columns aligned by hand
-3743	W210 is lost after `catch [list cmd …]` when cmd runs its argument in the caller, or is computed
-3744	tcl opt moves an assignment into a switch body that is a pattern list when the string holds an option
-3745	Rename changes a program without a refusal in rare forms: a variable named only by values, `app::$f`, an object whose class changes through a computed word, a class behind an alias
-3746	False W210: unknown command in a `while {[command]}` body, and `info exists` beside `interp delete`
-3747	No taint warning for input that a script reads into a variable of another interpreter
-3749	W123 depends on which Tcl library is installed on the machine
 3750	Runtimes: a body with a parse fault: `subst` skips the commands before it, 8.4 runs them, `errorInfo` lacks a frame
-3752	No report for some class mistakes: classvariable, destroyed objects, properties, argument counts, callback
-3754	W308 reports a method that a sourced file, an alias or a computed class name adds
-3755	Rename does not know which files belong together: a separate script is edited too, and computed `source`, `eval`, child interpreters and `pkgIndex.tcl` are not seen
-3759	Closing a diff view puts its old text into requests for a moment
-3760	W315 misses a circular class graph when two superclasses share a parent
 3762	A cancelled rename can leave the warnings of another open file out of date
-3763	A rename can miss a call in a closed file that another program just changed
-3764	Find references can mark a wrong place when the file changes during the request
-3767	Go to definition: deletemethod, renamemethod in another file, and a class method beside an oo::define
-3768	Rename: the same rename is sometimes made and sometimes refused, from one server start to the next
 3769	`tclvm`: with the library of Tcl 8.6, calling `::tcl::clock::format` directly fails and breaks `clock`
-3771	False T100 for an imported `makeFile` whose result a procedure reads, and for a value stored later in a `namespace eval`
-3772	"Inline proc" and "Extract selection into proc": rare forms that still change the program
-3773	`tcl diag` and `tcl opt` double their time with each level of nested `[catch {…}]`
 3778	`vwait` keeps waiting when the variable is written with the value it already has (both runtimes)
 3779	`tclvm`: `lappend` in a loop takes quadratic time once any variable has a trace
-3780	False T100 on loop counters when another procedure sets a trace on a computed variable name
-3781	False W210 in the next tcltest test after a helper unsets a variable that the body sets again
-3783	W210 reads an expanded word inside `{*}[list …]` or `eval [list …]` as one word
-3785	`tclvm`: at the top level, a braced word with `$` or `[` keeps its backslash-newline inside a command substitution
-3786	`tclvm`: wrong lines and wrong `errorInfo` text for a procedure defined by `eval [list proc …]`
-3787	Rename of a method also changes `self renamemethod` of the class method with the same name
-3788	W123 and a broken "Replace with" for `{*}{g 1}` as a command
-3789	W123 on `namespace eval tcltest {test …}` when another file requires tcltest
 3790	Runtimes: sockets, `fileevent`, `fcopy` and non-blocking channels
 3791	Runtimes: reflected channels (`chan create`, `chan push`) and `chan pipe`
 3792	Runtimes: `zipfs` and mounted archives
 3793	Runtimes: `zlib` in `tclvm`, and `zlib stream`, `push` and `gzip` headers
-3794	Miscompile: a command that only a branch renames or redefines keeps its builtin meaning (`minify`, O101)
-3795	Miscompile: a procedure defined in a `switch` arm is not read for what it rebinds (`minify`, O101)
-3796	`info frame`: wrong lines for repeated substitutions, `try` bodies and `after` scripts, mostly in `tclvm`
-3797	`clock` finds only the zones that the system installs: no `US/Eastern` or `NZ` on Ubuntu 24.04, none without tzdata
-3798	Tcl 8.5 and 8.6: free-form `clock scan` refuses or misreads many dates that Tcl takes
-3799	`::tcl::clock` lacks the internal commands that the last 23 cases of `clock.test` use
-3800	W210: what #3743 leaves, built bodies of loops and `switch`, unknown commands, and a write after a command that may fail
-3801	W210: false warning after an expanded literal command, `{*}{set b 1}`
-3802	Release files leave out the licence text of the Tcl parts they contain
+3796	`info frame`: wrong lines or frames in less common forms, in `tclvm` and the standalone runtime
 3803	Runtimes: `lset` in a loop copies the whole list each time, and `append` slows down with the length in `tclvm`
 3804	`errorInfo`: five small differences for loop bodies in variables, parse faults in `foreach`, `try` and `subst`
-3805	`tclvm` 9.0: loading `clock.tcl` of the library fails with "unsupported clock configuration option"
 3806	TclVM and the standalone runtime: writing past the file size limit kills the process instead of raising an error
-3807	On Linux, `file normalize` does not follow links as C Tcl does
-3808	`tclvm` cannot read the `stdin` channel
-3809	`tclvm` stops with a panic on an argument that is not UTF-8
 3810	Windows: file attributes, `file system` and links that the runtimes cannot do yet
-3811	macOS: `file attributes` lacks `-creator`, `-hidden`, `-readonly`, `-rsrclength` and `-type`
-3812	T100 to T102 miss typed text when the widget is a parameter, and the key that a binding passes
-3813	Rename: a class named like a method whose own name is used, and a renamed ensemble, still change the program
-3814	W210: false warning on a variable set together with the one that `info exists` asks for
-3817	Rename of an ensemble subcommand is not refused when a call computes its name (`n $m`)
-3818	Miscompile: a command replaced by a procedure that is called through `uplevel`, `apply`, `after`, a trace or a variable keeps its builtin meaning (`minify`, O101)
-3819	W210: loops, known dictionaries and links still missed or false after #3093 and #3677
-3820	W210: false on a script that reads a variable of the procedure it is passed to
-3821	E003 and W001: false where another file defines a command of the call's namespace with the name of a built-in
-3822	Release files leave out the licence texts of the bundled crates, web packages and Tcllib texts
-3823	`tclvm`: a list that is also read as a string is parsed again each time, 20 to 60 times slower than before
-3824	T100 false negatives: a trace set on a linked variable in another procedure, or through `interp alias`
-3825	False W308 and E003 where a computed command defines the class
+3819	W210: reads still missed or falsely reported after 2.2.8, in loops, `catch`, `trap`, links, dictionaries, and built or passed scripts
+3824	Taint forms that are still missed or false after 2.2.8: `interp alias`, other interpreters, widgets, `regexp`, array elements
 3826	Miscompile: a command replaced under a computed name (`rename $name …`, `proc $name …`) keeps its builtin meaning (`minify`, O101)
 3827	server: can hang for good after many large files are opened, because unpolled diagnostics keep the database lock
 3828	Rename of a method of a class of classes leaves `self unexport` in the classes it makes
-3829	`tclvm`: wrong `errorInfo` line for an error in a `switch` body shared with `-`
-3830	W234: cover the other commands that never return a number
-3831	Bundle Mermaid without ELK in the VS Code extension and the compiler explorer
-3832	JetBrains: the generated Mermaid diagram has parse errors for conditions with a command
 3833	Runtimes: `lset`, `ledit` and `lpop` skip read traces, and `append` with several values fires its write trace once
-3834	Rename of an ensemble subcommand misses a call through the result of a renamed procedure or of an evaluated script
 3835	`tcl format` moves a stray quotation mark in a word that Tcl refuses
-3836	W123 on a built-in command found through `namespace path ::oo`
 3837	"Find references" and rename stop answering after a cancelled dialect command
-3838	Rename: a file that asks `package provide Tcl` counts as its provider, so a large folder is one program
 3839	Move Tcl 8.6 from 8.6.18 to 8.6.19
 3840	Runtimes: `return -options` with a value that is not a dict has the wrong error
 3841	T100 to T102 miss every use of outside input inside the body of a `catch`
-3842	A non-ASCII character in a `[…]` directly after a braced body crashes `tcl diag` and the editor
-3843	`tcl diag`: time grows with the cube of the `info exists` checks in one procedure (1,000 checks: 20 s, v2.2.7: 3 s)
-3844	Rename breaks a program that calls a procedure through a built name (`cmd_$c`) without a word
-3845	Rename of a method takes seconds in some Tcllib modules, and a loader that can't be read still causes needless refusals
+3845	Rename: a method takes seconds in some Tcllib modules, some right renames are refused, and names that a program lists or builds are not followed
 3846	Rename damages a closed file that changes on disk while the rename runs
 3847	Warnings of a file with an unclosed brace change back and forth at every edit
-3848	The runtime parity test uses up the memory of a machine that grants 200 GB
 3849	A rename leaves out files that were created a moment before, and restarts for unrelated ones
 3850	A hover in a very large file waits until you stop typing
 3851	tcl opt takes up to twice as long on large files as in v2.2.7
 3852	T100 on a global that a procedure sets to a constant inside uplevel, time or a loop with a command in its condition
+3854	False W308 on a class object whose method a procedure adds (`proc ext {c d} {oo::define $c $d}`)
+3855	False W210 on a parameter of a procedure or method defined in a script that is passed to a procedure
+3856	False E003 and W123 for `self` and `method` in a class definition made through an alias of `oo::define`
+3857	`tclvm`: a file with very many top-level commands takes more time per command as it grows (80,000 `set`: 5 to 12 s)
