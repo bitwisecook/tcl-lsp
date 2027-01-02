@@ -2446,10 +2446,6 @@ impl Analyser {
         })
     }
 
-    /// Whether this head, written at byte offset `at`, resolves to a class
-    /// definer with a positional name and a `TclOO` definition body. A
-    /// spelling the document's command table hands to a user procedure is
-    /// not the definer (#1956).
     /// The registry identity of a definer head `cmd_name` invoked at `at`:
     /// the command a proven rename, alias or import binds it to, or the
     /// written spelling when the document states nothing or rebinds it.
@@ -2462,6 +2458,69 @@ impl Analyser {
         }
     }
 
+    /// Walk the definition that a nested command without a stamped hook makes.
+    fn dispatch_nested_definer(
+        &mut self,
+        (head, head_token): (&str, Token),
+        args: &[String],
+        arg_tokens: &[Token],
+        arg_single: &[bool],
+        scope_path: &[usize],
+    ) {
+        let at = head_token.span.start();
+        let definer = self.definer_identity(head, at);
+        let _claimed = self
+            .dispatch_renamed_oo_definer((head, at), args, arg_tokens, arg_single, scope_path)
+            .unwrap_or_default()
+            || (self.defines_positional_tcloo_class(head, at)
+                && self
+                    .handle_oo_define_command(&definer, args, arg_tokens, arg_single, scope_path))
+            || self.handle_oo_class_command(head, args, arg_tokens, scope_path, head_token)
+            || self.handle_snit_type_command(head, args, arg_tokens, scope_path)
+            || self.handle_itcl_class_command(head, args, arg_tokens, scope_path)
+            || self.handle_jim_class_command(head, args, arg_tokens, scope_path)
+            || self.handle_jim_class_member_call(head, args, arg_tokens, scope_path);
+    }
+
+    /// Walk the definition that a proven alias or rename of `oo::define` or
+    /// `oo::objdefine` makes, and say whether the handler owns its body; `None`
+    /// for any other head.
+    fn dispatch_renamed_oo_definer(
+        &mut self,
+        (head, at): (&str, u32),
+        args: &[String],
+        arg_tokens: &[Token],
+        arg_single: &[bool],
+        scope_path: &[usize],
+    ) -> Option<bool> {
+        use tcl_registry::hooks::AnalyserHookId as Hook;
+        let definer = self.definer_identity(head, at);
+        if definer == head {
+            return None;
+        }
+        match self.resolve_analyser_hook(&definer, args)? {
+            Hook::OoDefine => Some(
+                self.handle_oo_define_command(&definer, args, arg_tokens, arg_single, scope_path),
+            ),
+            Hook::OoObjdefine => {
+                // `unseen_definition_may_add` judges the receiver's own methods
+                // one by one, so these wider marks stay as they were.
+                let marks = (
+                    self.objdefined_vars.clone(),
+                    self.objdefine_unresolved_receiver,
+                );
+                let owned = self.handle_oo_objdefine(args, arg_tokens, arg_single, scope_path);
+                (self.objdefined_vars, self.objdefine_unresolved_receiver) = marks;
+                Some(owned)
+            }
+            _ => None,
+        }
+    }
+
+    /// Whether this head, written at byte offset `at`, resolves to a class
+    /// definer with a positional name and a `TclOO` definition body. A
+    /// spelling the document's command table hands to a user procedure is
+    /// not the definer (#1956).
     pub(super) fn defines_positional_tcloo_class(&self, cmd_name: &str, at: u32) -> bool {
         let Some(registry) = self.registry.as_deref() else {
             return false;
@@ -2545,6 +2604,16 @@ impl Analyser {
             ..
         }) = self.resolve_analyser_hook_call(cmd_name, args)
         else {
+            let at = cmd_tok.span.start();
+            if let Some(owned) = self.dispatch_renamed_oo_definer(
+                (cmd_name, at),
+                args,
+                arg_tokens,
+                arg_single,
+                scope_path,
+            ) {
+                return owned;
+            }
             // No stamped family — the definition-grammar-driven definers
             // (TclOO positional and metaclass definers, snit::type/widget,
             // itcl::class) get
@@ -5934,20 +6003,13 @@ impl Analyser {
                     self.handle_apply_command(args, arg_tokens, scope_path, None);
                 }
                 None => {
-                    let definer = self.definer_identity(&cmd_name, cmd_tok.span.start());
-                    let _claimed = (self
-                        .defines_positional_tcloo_class(&cmd_name, cmd_tok.span.start())
-                        && self.handle_oo_define_command(
-                            &definer, args, arg_tokens, arg_single, scope_path,
-                        ))
-                        || self.handle_oo_class_command(
-                            &cmd_name, args, arg_tokens, scope_path, cmd_tok,
-                        )
-                        || self.handle_snit_type_command(&cmd_name, args, arg_tokens, scope_path)
-                        || self.handle_itcl_class_command(&cmd_name, args, arg_tokens, scope_path)
-                        || self.handle_jim_class_command(&cmd_name, args, arg_tokens, scope_path)
-                        || self
-                            .handle_jim_class_member_call(&cmd_name, args, arg_tokens, scope_path);
+                    self.dispatch_nested_definer(
+                        (&cmd_name, cmd_tok),
+                        args,
+                        arg_tokens,
+                        arg_single,
+                        scope_path,
+                    );
                 }
                 Some(_) => {}
             }
