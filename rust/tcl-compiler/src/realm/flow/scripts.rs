@@ -21,15 +21,16 @@
 
 use std::collections::BTreeSet;
 
-use tcl_registry::frame_effect::{FrameEffectSpec, FrameLevel};
+use tcl_registry::ArgRole;
+use tcl_registry::frame_effect::FrameEffectSpec;
 use tcl_registry::hover::ScriptTiming;
-use tcl_registry::{ArgRole, Traits};
 use tcl_syntax::case_list::{CaseListShape, split_case_list};
 use tcl_syntax::list::{find_element, split_list_in};
 
 use super::super::{FactBinding, Reading, is_static_name};
 use super::{
-    Arm, MAX_CALLS, Next, Scan, Stops, Walk, Written, literal_word, script_of, script_word,
+    Acting, Arm, MAX_CALLS, Next, Scan, Stops, Values, Walk, Written, literal_word, script_of,
+    script_word,
 };
 use crate::segmenter::SegmentedCommand;
 use crate::tcl_expr_eval::EnvValue;
@@ -62,6 +63,7 @@ impl Scan<'_> {
                     Arm {
                         end: offset(start, body.end),
                         script,
+                        word: None,
                         stops: walk.stops,
                     }
                 });
@@ -139,14 +141,98 @@ impl Scan<'_> {
             returns: true,
             errors: walk.stops.errors,
         };
-        match script_word(seg, word + 1).and_then(lambda_body) {
-            Some((script, namespace)) => {
-                let end = seg.argv[word + 1].span.end();
-                self.in_namespace(&namespace, end, script, Walk { stops, ..walk });
-            }
-            None => self.any_procedure(seg, walk),
+        let walk = Walk { stops, ..walk };
+        let end = seg.argv[word + 1].span.end();
+        if let Some(lambda) = script_word(seg, word + 1).and_then(lambda_body) {
+            self.run_lambda(seg, word + 2, end, &lambda, walk);
+            return true;
         }
+        let start = seg.argv[0].span.start();
+        for text in self.computed_scripts(seg, word + 1..word + 2) {
+            if let Some(lambda) = lambda_body((&text, start)) {
+                let walk = Walk {
+                    placed: false,
+                    ..walk
+                };
+                self.may_run_computed(seg, |scan| {
+                    scan.run_lambda(seg, word + 2, end, &lambda, walk);
+                });
+            }
+        }
+        self.any_procedure(seg, walk);
         true
+    }
+
+    /// Follow `lambda`, which gets the words of `seg` from `first` on.
+    fn run_lambda(
+        &mut self,
+        seg: &SegmentedCommand,
+        first: usize,
+        end: u32,
+        lambda: &Lambda<'_>,
+        walk: Walk<'_>,
+    ) {
+        let arguments = if self.reads_values() {
+            let parameters = self.parameter_list(lambda.parameters);
+            self.bind(&parameters, seg, first)
+        } else {
+            Vec::new()
+        };
+        self.with_arguments(arguments, |scan| {
+            scan.in_namespace(&lambda.namespace, end, lambda.script, walk);
+        });
+    }
+
+    /// Follow what the command `seg` may be, where its head is computed or it
+    /// expands a list.
+    pub(super) fn computed_command(&mut self, seg: &SegmentedCommand, walk: Walk<'_>) {
+        let commands = self.computed_commands(seg);
+        self.may_run_each(seg, commands, walk);
+    }
+
+    /// Follow the scripts that `word` may hold and, as there may be others, any
+    /// procedure.
+    pub(super) fn computed_script(&mut self, seg: &SegmentedCommand, word: usize, walk: Walk<'_>) {
+        let scripts = self.computed_scripts(seg, word..word + 1);
+        self.may_run_each(seg, scripts, walk);
+        self.any_procedure(seg, walk);
+    }
+
+    /// Follow a script that `seg` evaluates in the namespace `name`, where one
+    /// of the two is computed.
+    pub(super) fn computed_in_namespace(
+        &mut self,
+        seg: &SegmentedCommand,
+        name: Option<&str>,
+        walk: Walk<'_>,
+    ) {
+        if let Some(name) = name {
+            let end = seg.span.end();
+            let start = seg.argv[0].span.start();
+            for text in self.computed_scripts(seg, 3..seg.texts.len()) {
+                let walk = Walk {
+                    placed: false,
+                    ..walk
+                };
+                self.may_run_computed(seg, |scan| {
+                    scan.in_namespace(name, end, (&text, start), walk);
+                });
+            }
+        }
+        self.any_procedure(seg, walk);
+    }
+
+    fn may_run_each(&mut self, seg: &SegmentedCommand, scripts: Vec<String>, walk: Walk<'_>) {
+        let start = seg.argv[0].span.start();
+        for text in scripts {
+            let walk = Walk {
+                placed: false,
+                ..walk
+            };
+            self.may_run_computed(seg, |scan| {
+                scan.written((&text, start), walk);
+            });
+        }
     }
 
     /// Follow the script that `uplevel` runs in a frame further up.
@@ -159,6 +245,8 @@ impl Scan<'_> {
     ) {
         let (level, words) = effect.resolve_in(args, self.registry);
         let first = seg.texts.len() - words.len();
+        let (namespace, variables) = self.frame_at(level);
+        let end = seg.span.end();
         let Some((text, start)) = (first..seg.texts.len())
             .map(|word| script_of(seg, word))
             .collect::<Option<Vec<_>>>()
@@ -168,103 +256,86 @@ impl Scan<'_> {
                 (texts.join(" "), words[0].1)
             })
         else {
+            let start = seg.argv[0].span.start();
+            for text in self.computed_scripts(seg, first..seg.texts.len()) {
+                let walk = Walk {
+                    placed: false,
+                    ..walk
+                };
+                self.may_run_computed(seg, |scan| {
+                    scan.with_variables_of(variables, |scan| {
+                        scan.in_namespace(&namespace, end, (&text, start), walk);
+                    });
+                });
+            }
             self.any_procedure(seg, walk);
             return;
         };
-        let up = |levels: usize| {
-            let frame = self.frames.len().checked_sub(levels + 1)?;
-            self.frames.get(frame).cloned()
+        let walk = Walk {
+            placed: walk.placed && words.len() == 1,
+            ..walk
         };
-        let namespace = match level {
-            FrameLevel::Relative(levels) => up(levels as usize),
-            FrameLevel::Absolute(0) | FrameLevel::Dynamic => None,
-            FrameLevel::Absolute(frame) => self.frames.get(frame as usize - 1).cloned(),
-        };
-        let namespace = namespace.unwrap_or_else(|| "::".to_owned());
-        let end = seg.span.end();
-        if words.len() == 1 {
-            self.in_namespace(&namespace, end, (&text, start), walk);
-        } else {
-            self.at_statement(seg, |scan| {
-                scan.in_namespace(
-                    &namespace,
-                    end,
-                    (&text, start),
-                    Walk {
-                        placed: false,
-                        ..walk
-                    },
-                );
+        let follow = |scan: &mut Self| {
+            scan.with_variables_of(variables, |scan| {
+                scan.in_namespace(&namespace, end, (&text, start), walk);
             });
+        };
+        if words.len() == 1 {
+            follow(self);
+        } else {
+            self.at_statement(seg, follow);
         }
     }
 
     /// Remember the scripts that `seg` registers for later, and follow them as
     /// scripts that may run from here on.
-    pub(super) fn register(
-        &mut self,
-        seg: &SegmentedCommand,
-        resolved: &str,
-        args: &[&str],
-        walk: Walk<'_>,
-    ) {
+    pub(super) fn register(&mut self, seg: &SegmentedCommand, resolved: &str, walk: Walk<'_>) {
         if self.map.reading == Reading::Reports {
             return;
         }
-        let surface = self.registry.own_surface_query();
-        let words = self
-            .registry
-            .callback_script_indices(resolved, args, surface);
-        // Such as the command that `lsort` compares with.
-        let prefixes = self.registry.command_prefixes(resolved, args);
-        let now = self.run_now(resolved, args);
-        let traits =
-            self.registry
-                .invocation_traits(resolved, args, self.registry.own_surface_query());
-        if traits.contains(Traits::PERFORMS_SUBSTITUTION)
-            && let Some(text) = literal_word(seg, args.len())
+        let registers = self.registers(seg, resolved);
+        if registers.is_empty() {
+            return;
+        }
+        let last = seg.texts.len() - 1;
+        if registers.substitutes
+            && let Some(text) = literal_word(seg, last)
         {
             let at = seg.argv[0].span.start();
             self.may_run(seg, |scan| scan.substituted(text, walk, at));
         }
-        // One such as `interp alias` runs nothing, one such as `coroutine` does.
-        let only_binds = !traits.contains(Traits::INVOKES_TRAILING_WORDS)
-            && crate::alias::command_table_transitions(self.registry, resolved, seg.args())
-                .command_bindings()
-                .next()
-                .is_some();
-        if only_binds || (words.is_empty() && prefixes.is_empty() && now.is_empty()) {
+        let joined = match registers.joined {
+            _ if registers.only_binds => return,
+            Some(word) => self.computed_scripts(seg, word + 1..seg.texts.len()),
+            None => Vec::new(),
+        };
+        if registers.scripts.is_empty() && joined.is_empty() {
             return;
         }
         let known = self.later.scripts.len();
-        let prefixes = prefixes.into_iter().map(|(word, _)| word);
-        for word in prefixes.chain(words).chain(now) {
-            let text = literal_word(seg, word + 1);
-            let script = text.map(|text| (text.to_owned(), seg.argv[word + 1].span.start()));
+        let start = seg.argv[0].span.start();
+        let mut scripts: Vec<Option<(String, u32)>> = Vec::new();
+        let mut built: Vec<(String, u32)> = Vec::new();
+        for &word in &registers.scripts {
+            if let Some(text) = literal_word(seg, word + 1) {
+                scripts.push(Some((text.to_owned(), seg.argv[word + 1].span.start())));
+                continue;
+            }
+            scripts.push(None);
+            let computed = self.computed_scripts(seg, word + 1..word + 2);
+            built.extend(computed.into_iter().map(|text| (text, start)));
+        }
+        built.extend(joined.into_iter().map(|text| (text, start)));
+        scripts.extend(built.iter().cloned().map(Some));
+        for script in scripts {
             if !self.later.scripts.contains(&script) {
+                if script.as_ref().is_some_and(|script| built.contains(script)) {
+                    self.later.built.insert(self.later.scripts.len());
+                }
                 self.later.scripts.push(script);
             }
         }
         self.run_later(known, seg, walk);
-    }
-
-    /// The words that a command such as `time` runs as scripts at once, where
-    /// it gives no frame for them.
-    fn run_now(&self, resolved: &str, args: &[&str]) -> Vec<usize> {
-        let surface = self.registry.own_surface_query();
-        let framed = self.registry.get(resolved).is_none_or(|spec| {
-            spec.frame_effect.is_some()
-                || spec.definition_body.is_some()
-                || self
-                    .registry
-                    .invocation_traits(resolved, args, surface)
-                    .contains(Traits::BODY_RUNS_IN_OWN_FRAME)
-        });
-        if framed {
-            return Vec::new();
-        }
-        self.registry
-            .arg_indices_for_role(resolved, args, ArgRole::Body)
     }
 
     /// Follow the scripts registered for later, from number `next` on. After a
@@ -285,8 +356,14 @@ impl Scan<'_> {
                 self.any_procedure(seg, walk);
                 continue;
             };
-            if self.acts(&text) {
-                self.may_run(seg, |scan| scan.later_script((&text, start), walk));
+            if !self.acts(&text) {
+                continue;
+            }
+            let run = |scan: &mut Self| scan.later_script((&text, start), walk);
+            if self.later.built.contains(&(next - 1)) {
+                self.may_run_computed(seg, run);
+            } else {
+                self.may_run(seg, run);
             }
         }
         self.later.following = false;
@@ -298,15 +375,42 @@ impl Scan<'_> {
             stops: Stops::ALL,
             ..walk
         };
-        self.in_namespace("::", script.1, script, walk);
+        self.with_variables_of(0, |scan| {
+            scan.in_namespace("::", script.1, script, walk);
+        });
     }
 
-    fn acts(&self, text: &str) -> bool {
-        self.rebinds_in(text)
-            || self
-                .effective_names
+    /// Whether `text` holds the name of a command that may change a binding.
+    pub(super) fn acts(&self, text: &str) -> bool {
+        self.acting_in(text, |acting| {
+            acting
+                .mutators
                 .iter()
-                .any(|name| super::mentions_word(text, name, |_| true))
+                .any(|&at| self.mutators[at].acts_in(text, self.registry))
+                || acting
+                    .names
+                    .iter()
+                    .any(|name| super::mentions_word(text, name, |_| true))
+        })
+    }
+
+    /// Whether `accepts` holds for the commands that one of the words of `text`
+    /// starts the name of. One pass over the text finds them all.
+    fn acting_in(&self, text: &str, accepts: impl Fn(&Acting) -> bool) -> bool {
+        let outside = |c: char| !c.is_alphanumeric() && c != '_';
+        // A name such as `-x` starts with no word.
+        let words = text.split(outside).filter(|word| !word.is_empty());
+        let mut seen: Vec<&str> = Vec::new();
+        std::iter::once("").chain(words).any(|word| {
+            let Some(acting) = self.acting.get(word) else {
+                return false;
+            };
+            if seen.contains(&word) {
+                return false;
+            }
+            seen.push(word);
+            accepts(acting)
+        })
     }
 
     /// The words that each call in `text` gives a command that may change a
@@ -315,7 +419,10 @@ impl Scan<'_> {
         let heads = self.mutators.iter().map(|mutator| &mutator.name[..]);
         let mut named = Vec::new();
         // A procedure rebinds what it is given only under a computed name.
-        let callers = self.effective_names.iter().filter(|_| self.computes_names);
+        let callers = self
+            .effective_names
+            .iter()
+            .filter(|_| self.values == Values::Names);
         for head in heads.chain(callers.map(String::as_str)) {
             super::mentions_word(text, head, |rest| {
                 let before = &text[..text.len() - rest.len() - head.len()];
@@ -333,10 +440,11 @@ impl Scan<'_> {
         named
     }
 
-    fn rebinds_in(&self, text: &str) -> bool {
-        self.mutators
-            .iter()
-            .any(|mutator| mutator.acts_in(text, self.registry))
+    pub(super) fn rebinds_in(&self, text: &str) -> bool {
+        self.acting_in(text, |acting| {
+            let mut mutators = acting.mutators.iter();
+            mutators.any(|&at| self.mutators[at].acts_in(text, self.registry))
+        })
     }
 
     /// `seg` runs a command that the text does not show. For a rewrite it may
@@ -344,7 +452,7 @@ impl Scan<'_> {
     pub(super) fn any_procedure(&mut self, seg: &SegmentedCommand, walk: Walk<'_>) {
         if self.map.reading == Reading::Reports
             || self.later.following_all
-            || self.later.all_at == Some(self.map.stated)
+            || self.later.all_at == Some(self.news())
         {
             return;
         }
@@ -364,8 +472,13 @@ impl Scan<'_> {
         for body in bodies {
             self.may_run(seg, |scan| scan.call(body, seg, walk));
         }
-        self.later.all_at = Some(self.map.stated);
+        self.later.all_at = Some(self.news());
         self.later.following_all = false;
+    }
+
+    /// How many facts were stated, without those that only repeat one.
+    const fn news(&self) -> u32 {
+        self.map.stated - self.later.repeated
     }
 
     /// Follow what `run` follows as something that may run at `seg`.
@@ -381,6 +494,19 @@ impl Scan<'_> {
         if outermost {
             self.later.calls = std::mem::replace(&mut self.calls, calls);
             self.later.counting = false;
+        }
+    }
+
+    /// [`Self::may_run`] for what the values of variables give. Its calls are
+    /// counted by themselves, so that they take none from what is written.
+    pub(super) fn may_run_computed(&mut self, seg: &SegmentedCommand, run: impl FnOnce(&mut Self)) {
+        let outermost = !self.later.counting;
+        if outermost {
+            std::mem::swap(&mut self.later.calls, &mut self.later.computed_calls);
+        }
+        self.may_run(seg, run);
+        if outermost {
+            std::mem::swap(&mut self.later.calls, &mut self.later.computed_calls);
         }
     }
 
@@ -407,13 +533,18 @@ impl Scan<'_> {
         self.later.following_all = true;
         let following = std::mem::replace(&mut self.later.following, true);
         let calls = std::mem::replace(&mut self.calls, MAX_CALLS);
-        let values = std::mem::take(&mut self.values);
         let doubting = std::mem::replace(&mut self.map.doubting, true);
         for at in 0..bodies {
             let body = u32::try_from(at).unwrap_or(u32::MAX);
             let to_read = at >= known_bodies || self.body_text(body).is_some_and(calls_new);
             if to_read && !self.active.contains(&body) && self.changes_bindings(body) {
-                self.may_follow(seg, |scan| scan.body_of(body, Stops::ALL, 0, false));
+                self.may_follow(seg, |scan| {
+                    scan.with_variables_of(0, |scan| {
+                        scan.with_arguments(Vec::new(), |scan| {
+                            scan.body_of(body, Stops::ALL, 0, false);
+                        });
+                    });
+                });
             }
         }
         for at in 0..scripts {
@@ -426,7 +557,6 @@ impl Scan<'_> {
                 self.may_follow(seg, |scan| scan.later_script((&script.0, script.1), walk));
             }
         }
-        self.values = values;
         self.calls = calls;
         self.later.following = following;
         self.later.following_all = false;
@@ -435,16 +565,16 @@ impl Scan<'_> {
 
     /// The call `seg` of `body` isn't followed, and may rebind what it names.
     pub(super) fn doubt_arguments(&mut self, seg: &SegmentedCommand, body: u32) {
-        if !self.computes_names || !self.changes_bindings(body) {
+        if self.values != Values::Names || !self.changes_bindings(body) {
             return;
         }
         let at = seg.argv[0].span.start();
-        let (values, more) = self.arguments(seg, body).all();
-        if more {
+        let arguments = self.arguments(seg, body);
+        if arguments.iter().any(|(_, known)| known.more) {
             self.give_up(at, |_| true);
         }
-        for value in values {
-            let names = split_list_in(&value, self.config.escapes).unwrap_or_default();
+        for value in arguments.iter().flat_map(|(_, known)| &known.values) {
+            let names = split_list_in(value, self.config.escapes).unwrap_or_default();
             self.doubt(names.iter().map(AsRef::as_ref), at);
         }
     }
@@ -480,9 +610,9 @@ impl Scan<'_> {
             let named: Vec<&str> = self.named_by_rebinding(text);
             self.doubt(named.into_iter(), at);
         }
-        if self.computes_names {
-            let (values, _) = self.values.clone().all();
-            self.doubt(values.iter().map(String::as_str), at);
+        if self.values == Values::Names {
+            let (values, _) = self.variables.all();
+            self.doubt(values.iter().map(AsRef::as_ref), at);
         }
     }
 
@@ -551,14 +681,24 @@ impl Scan<'_> {
     }
 }
 
-/// The body of a lambda whose text is its value, and its namespace.
-fn lambda_body((text, start): Written<'_>) -> Option<(Written<'_>, String)> {
+/// A lambda whose text is its value.
+struct Lambda<'s> {
+    parameters: &'s str,
+    script: Written<'s>,
+    namespace: String,
+}
+
+fn lambda_body((text, start): Written<'_>) -> Option<Lambda<'_>> {
     let params = find_element(text, 0).ok()??;
     let body = find_element(text, params.next).ok()??;
     let namespace = find_element(text, body.next).ok()?;
     let namespace = namespace.map_or("", |it| &text[it.value]);
     let script = element(text, start, body.value.start, body.value.end, body.braced)?;
-    Some((script, tcl_syntax::naming::qualify("::", namespace)))
+    Some(Lambda {
+        parameters: &text[params.value],
+        script,
+        namespace: tcl_syntax::naming::qualify("::", namespace),
+    })
 }
 
 fn offset(start: u32, more: usize) -> u32 {

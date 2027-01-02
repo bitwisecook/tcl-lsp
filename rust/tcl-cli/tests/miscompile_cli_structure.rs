@@ -970,6 +970,88 @@ fn a_computed_name_is_taken_over_3826() {
     assert_taken_over("8.4", &before_a_use(wrap, &calls));
 }
 
+/// Gives the command it is told to a procedure that prints its words.
+const WRAP: &str = "proc wrap name {catch {rename $name old_$name}\n\
+     proc $name args {puts <[join $args |]>}}\n";
+
+/// #3826: the name reaches the procedure through a script, a list, an array, a
+/// link to another frame or a parameter of a lambda.
+#[test]
+fn a_name_passed_on_by_a_script_or_a_variable_is_taken_over_3826() {
+    let calls = [
+        "uplevel #0 [list wrap if]",
+        "set z {wrap if}; eval $z",
+        "set z [list wrap if]; if {1} $z",
+        "set z [list wrap if]; namespace eval n $z",
+        "set z wrap; puts -nonewline {}; $z if",
+        "foreach z {{wrap if}} {eval $z}",
+        "array set a {x if}; wrap $a(x)",
+        "set i x; set a($i) if; wrap $a(x)",
+        "set q i; append q f; wrap $q",
+        "set q {}; lappend q i f; wrap [join $q {}]",
+        "foreach c {i f} {append q $c}; wrap $q",
+        "set q if; wrap [set q]",
+        "wrap [string range xif 1 end]",
+        "proc pass args {eval wrap $args}; pass if",
+        "proc pass args {wrap [lindex $args 1]}; pass x if",
+        "proc pass v {upvar 1 $v n; wrap $n}; set q if; pass q",
+        "proc pass {} {global q; wrap $q}; set ::q if; pass",
+        "proc pass a {uplevel 1 [list wrap $a]}; pass if",
+        "proc pass s {uplevel 1 $s}; set q if; pass {wrap $q}",
+        "namespace eval n {variable q if; proc pass {} {variable q; wrap $q}}; n::pass",
+        "after 0 wrap if; update",
+        "set z [list wrap if]; after 0 $z; update",
+    ];
+    assert_taken_over("8.4", &before_a_use(WRAP, &calls));
+    let later = [
+        "apply {n {wrap $n}} if",
+        "set l {n {wrap $n}}; apply $l if",
+        "apply {{x args} {wrap [lindex $args 0]}} x if",
+        "lassign {if} q; wrap $q",
+        "proc pass args {wrap {*}$args}; pass if",
+        "dict set d x if; wrap [dict get $d x]",
+    ];
+    assert_taken_over("8.5", &before_a_use(WRAP, &later));
+}
+
+/// #3826: a definition that is put together as a list or a string.
+#[test]
+fn a_definition_built_as_a_list_is_taken_over_3826() {
+    let body = "{puts <[join $args |]>}";
+    let calls = [
+        format!("proc go a {{uplevel #0 [list proc $a args {body}]}}\ngo if"),
+        format!("proc go a {{after 0 [list proc $a args {body}]}}\ngo if\nupdate"),
+        format!("proc go {{a b}} {{uplevel #0 [list proc $a args $b]}}\ngo if {body}"),
+        format!("proc go {{a b}} {{eval \"proc $a args {{$b}}\"}}\ngo if {body}"),
+        format!(
+            "proc go {{a b}} {{set c [list proc $a args $b]; eval $c}}\ngo if [join {{{body}}}]"
+        ),
+        format!("set z {{rename if saved; proc if args {body}}}\neval $z"),
+        format!("eval [list proc make n {{rename $n saved; proc $n args {body}}}]\nmake if"),
+        format!("set c proc; $c if args {body}"),
+    ];
+    let calls: Vec<&str> = calls.iter().map(String::as_str).collect();
+    assert_taken_over("8.4", &before_a_use(WRAP, &calls));
+}
+
+/// #3826: a call of `expr` isn't folded where a script that is put together
+/// replaces the command.
+#[test]
+fn expr_replaced_by_a_built_script_is_not_folded_3826() {
+    let body = "{return <[join $args |]>}";
+    let changes = [
+        format!("set a expr\nafter 0 [list proc $a args {body}]\nupdate"),
+        format!("set z {{proc expr args {body}}}\neval $z"),
+        format!("set z [list proc expr args {body}]\neval $z"),
+        format!("proc go a {{proc $a args {body}}}\nuplevel #0 [list go expr]"),
+    ];
+    let programs: Vec<String> = changes
+        .iter()
+        .map(|change| format!("{change}\nputs [expr {{1   +  1}}]\n"))
+        .collect();
+    assert_prints("8.4", &programs, "<1   +  1>\n");
+}
+
 /// #3818: a program with more hidden calls or a deeper nesting than is
 /// followed may replace any command from there on.
 #[test]

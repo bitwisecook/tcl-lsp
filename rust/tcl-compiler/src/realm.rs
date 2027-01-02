@@ -106,8 +106,8 @@ use tcl_registry::{CommandBindingTransition, CommandRegistry, CommandSpec, Trans
 use tcl_syntax::naming::is_dynamic_word;
 
 mod flow;
-pub(crate) use flow::may_rebind_a_computed_name;
 use flow::{Cursor, DeferredBody, Scan};
+pub(crate) use flow::{may_rebind_a_computed_name, may_rebind_in_a_script};
 
 /// What a command head resolves to at one point in a document.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
