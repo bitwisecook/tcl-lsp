@@ -232,8 +232,13 @@ fn reconstruct_arg(sm: &SourceMap, arg: &CommandArg, config: &FormatterConfig) -
         Some((first, rest)) if first.kind == TokenType::Expand => ("{*}", rest),
         _ => ("", arg.tokens.as_slice()),
     };
-    for &tok in tokens {
+    let close = tokens
+        .iter()
+        .position(|tok| !tok.in_quote)
+        .filter(|&idx| arg.is_quoted && idx + 1 < tokens.len());
+    for (idx, &tok) in tokens.iter().enumerate() {
         if config.enforce_braced_variables
+            && close.is_none()
             && tok.kind == TokenType::Var
             && !index_substitutes(sm, tok)
         {
@@ -242,13 +247,16 @@ fn reconstruct_arg(sm: &SourceMap, arg: &CommandArg, config: &FormatterConfig) -
             raw.push_str(&reconstruct_raw(
                 sm,
                 tok,
-                arg.is_quoted,
+                arg.is_quoted && close.is_none_or(|c| idx <= c),
                 config.lexer_config(),
             ));
         }
+        if close == Some(idx) {
+            raw.push('"');
+        }
     }
     if arg.is_quoted {
-        format!("{expand}\"{raw}\"")
+        format!("{expand}\"{raw}{}", if close.is_some() { "" } else { "\"" })
     } else {
         format!("{expand}{raw}")
     }
