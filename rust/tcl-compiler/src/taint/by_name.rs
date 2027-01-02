@@ -418,6 +418,8 @@ struct Call {
     /// The words after the command, and whether each is its own value.
     words: Vec<(String, bool)>,
     may_skip: bool,
+    /// The statement is this call: what it passes reaches the parameters.
+    is_statement: bool,
 }
 
 /// `word` as `callee` gets it, less text in braces that it takes as it stands.
@@ -488,6 +490,7 @@ impl<'a> Site<'a> {
                             .collect(),
                         callee,
                         may_skip: may_skip || in_frame || embedded.is_in_body(at),
+                        is_statement: false,
                     }
                 }));
             }
@@ -532,6 +535,7 @@ impl<'a> Site<'a> {
                     words: words.collect(),
                     callee,
                     may_skip: false,
+                    is_statement: true,
                 });
             } else {
                 let (own, _) = super::nested::own_writes(&stmt.statement, registry);
@@ -584,7 +588,7 @@ impl<'a> Site<'a> {
         }
         Some(if is_placed {
             held
-        } else if self.stores_itself(var, ctx) {
+        } else if self.stores_itself(var, taints, ctx) {
             before
         } else {
             before.join(otherwise())
@@ -593,12 +597,20 @@ impl<'a> Site<'a> {
 
     /// Whether a procedure called here writes the global or namespace variable
     /// `var` in its own body: what it returns is no part of that.
-    fn stores_itself(&self, var: Symbol, ctx: TaintCtx<'_>) -> bool {
+    fn stores_itself(
+        &self,
+        var: Symbol,
+        taints: &HashMap<ValueKey, TaintLattice>,
+        ctx: TaintCtx<'_>,
+    ) -> bool {
         let (name, Some(summaries)) = (ctx.ssa.var_name(var), ctx.taint_summaries) else {
             return false;
         };
         let is_other = |call: &Call| {
-            call.words.iter().any(|(word, _)| word == name)
+            let passes_taint = |word: &String| {
+                !call.is_statement && word_taint(word, &self.host.uses, taints, ctx).is_tainted()
+            };
+            (call.words.iter()).any(|(word, _)| word == name || passes_taint(word))
                 || super::interproc_call_taints_global(&call.callee, name, ctx)
         };
         let stores = |call: &Call| {

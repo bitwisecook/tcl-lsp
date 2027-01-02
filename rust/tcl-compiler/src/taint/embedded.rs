@@ -24,6 +24,7 @@
 //! Each is solved as the plain statements it holds, entered with the taint its
 //! names have where the statement stands.
 
+use std::cell::OnceCell;
 use std::collections::{BTreeSet, HashMap, HashSet};
 
 use tcl_core_types::DiagCode;
@@ -40,13 +41,13 @@ use super::{
     sink_message, solve_taints,
 };
 use crate::cfg::{BlockId, Function as CfgFunction, Terminator};
-use crate::compilation_unit::FunctionUnit;
+use crate::compilation_unit::{CompilationUnit, FunctionUnit, FunctionUnitIdentity};
 use crate::depth_guard::MAX_BRACKET_TEXT_DEPTH;
 use crate::ir::{CommandTokens, Statement, for_each_statement_in};
 use crate::ir_helpers::{WordStep, expression_word_steps, script_word_steps, statement_word_steps};
 use crate::signature_scan::arity::is_variadic_formal_name;
 use crate::ssa::{SsaBlock, SsaFunction, SsaStatement, Symbol, ValueKey, Version};
-use crate::taint_interproc::{InterprocTaintResult, global_script};
+use crate::taint_interproc::{InterprocTaintResult, global_script, solve_by_stores};
 use crate::value_shapes::parse_command_substitution_with_config;
 
 /// A script, with the place in the source of each part of it.
@@ -750,9 +751,51 @@ pub(crate) fn code_run_by(
     found
 }
 
+/// The tainted code that the statements of a unit's functions do not show.
+pub(crate) struct HiddenCode<'a> {
+    pub(crate) cu: &'a CompilationUnit,
+    pub(crate) solved: &'a InterprocTaintResult,
+    pub(crate) registry: &'a CommandRegistry,
+    pub(crate) dialect: Option<&'static DialectProfile>,
+    pub(crate) seeds: Option<&'a HashMap<String, TaintLattice>>,
+    /// The solve that confirms a report, run for the first one.
+    pub(crate) by_stores: OnceCell<InterprocTaintResult>,
+}
+
+impl HiddenCode<'_> {
+    /// That in `fu` which `known` does not report. The result of a procedure
+    /// is no proof that a global it writes is tainted.
+    pub(crate) fn warnings(
+        &self,
+        (identity, fu): (FunctionUnitIdentity<'_>, &FunctionUnit),
+        shadowed_builtins: &HashSet<String>,
+        known: &[TaintWarning],
+    ) -> Vec<TaintWarning> {
+        let context = (self.registry, self.dialect);
+        let find = |solved: &InterprocTaintResult| {
+            let taints = solved.taints_for(identity, &fu.taints);
+            find_hidden_code_warnings(fu, taints, solved, context, shadowed_builtins, known)
+        };
+        let mut found = find(self.solved);
+        if !found.is_empty() && !self.cu.procedures.is_empty() {
+            let confirmed =
+                find(self.by_stores.get_or_init(|| {
+                    solve_by_stores(self.cu, self.registry, self.dialect, self.seeds)
+                }));
+            found.retain(|warning| {
+                let is_same = |other: &TaintWarning| {
+                    other.span == warning.span && other.variable == warning.variable
+                };
+                confirmed.iter().any(is_same)
+            });
+        }
+        found
+    }
+}
+
 /// The tainted code in `fu` that its own statements do not show, and `known`
 /// does not report. `taints` are those without the effect of traces.
-pub(crate) fn find_hidden_code_warnings(
+fn find_hidden_code_warnings(
     fu: &FunctionUnit,
     taints: &HashMap<ValueKey, TaintLattice>,
     solved: &InterprocTaintResult,

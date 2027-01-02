@@ -120,7 +120,7 @@ mod embedded;
 mod nested;
 mod shared;
 
-pub(crate) use embedded::{code_run_by, find_hidden_code_warnings};
+pub(crate) use embedded::{HiddenCode, code_run_by};
 pub(crate) use nested::NestedCache;
 use nested::Placed;
 pub(crate) use nested::{run_in_frame_of, solve_constants};
@@ -3471,6 +3471,14 @@ fn find_taint_warnings_for_cu_base_with_external_variable_seeds(
         }),
         registry,
     );
+    let hidden = HiddenCode {
+        cu,
+        solved: &solved,
+        registry,
+        dialect,
+        seeds: external_variable_seeds,
+        by_stores: std::cell::OnceCell::new(),
+    };
     // Include methods and synthetic bodies in addition to procedures so a
     // sink inside a TclOO method body — or an `apply` lambda / `namespace
     // eval` body — is still checked; see its doc comment.
@@ -3493,11 +3501,7 @@ fn find_taint_warnings_for_cu_base_with_external_variable_seeds(
             module_traces,
             &identities,
         );
-        let untraced = solved.taints_for(identity, &fu.taints);
-        let context = (registry, dialect);
-        out.extend(find_hidden_code_warnings(
-            fu, untraced, &solved, context, &shadowed, &found,
-        ));
+        out.extend(hidden.warnings((identity, fu), &shadowed, &found));
         out.extend(found);
         out.extend(find_setter_constraint_warnings(
             registry,
