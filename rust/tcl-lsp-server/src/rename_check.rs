@@ -229,6 +229,19 @@ fn makers_of<'a>(old: &Renamed, requested: &Uri, index: &'a WorkspaceIndex) -> H
     .collect()
 }
 
+/// What `changes` rename in `files`, with the classes below the renamed one's.
+fn renamed_in(
+    files: &[File],
+    changes: &HashMap<Uri, Vec<TextEdit>>,
+    new_name: &str,
+    index: &WorkspaceIndex,
+) -> Option<Renamed> {
+    let documents: Vec<_> = files.iter().map(|file| file.renamed(changes)).collect();
+    let mut old = rename_check::renamed(&documents, new_name)?;
+    old.named_by.extend(names_below(&old.makers, index));
+    Some(old)
+}
+
 /// The last parts of the names of all classes below `classes`.
 fn names_below(classes: &[String], index: &WorkspaceIndex) -> Vec<String> {
     let mut found: Vec<&str> = classes.iter().map(String::as_str).collect();
@@ -793,11 +806,7 @@ impl Backend {
         let mut files = self
             .edited_files(requested, changes, &class_names, index)
             .await;
-        let mut old = {
-            let documents: Vec<_> = files.iter().map(|file| file.renamed(changes)).collect();
-            rename_check::renamed(&documents, &params.new_name)?
-        };
-        old.named_by.extend(names_below(&old.makers, index));
+        let old = renamed_in(&files, changes, &params.new_name, index)?;
         let programs = self.programs(index).await;
         let linked = programs.of(&[requested.as_str()]);
         let joined = programs.all_that_run_with(HashSet::from([requested.as_str().to_owned()]));
