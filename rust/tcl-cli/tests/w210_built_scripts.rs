@@ -1199,6 +1199,158 @@ fn w210_after_a_value_that_a_command_gives_3819() {
     );
 }
 
+/// A test whose `-body` is `body`.
+fn test_of(body: &str) -> &'static str {
+    format!("package require tcltest\n::tcltest::test t d -body {{\n{body}\n}} -result 1").leak()
+}
+
+/// A loop over a few words that the script spells is read pass by pass.
+#[test]
+fn w210_after_a_loop_over_known_words_3819() {
+    let loops: &[(&str, &[&str])] = &[
+        ("foreach x {1 2} {if {$x == 1} continue; set v 1}", &[]),
+        ("foreach x {1 2} {if {$x == 2} break; set v 1}", &[]),
+        ("foreach x {1 2} {if {$x == 1} break; set v 1}", &["v"]),
+        ("foreach x {1 2 3} {if {$x == 3} {set v 1}}", &[]),
+        ("foreach x {1 2 3} {if {$x == 4} {set v 1}}", &["v"]),
+        ("foreach {x y} {1 2 3 4} {if {$y == 4} {set v 1}}", &[]),
+        ("foreach x {1 2} y {3} {if {$y eq {}} {set v 1}}", &[]),
+        (
+            "foreach x {1 2} {if {$x == 1} {set v 1} else {unset v}}",
+            &["v"],
+        ),
+        (
+            "foreach x {1 2} {catch {if {$x == 1} {error a}; set v 1}}",
+            &[],
+        ),
+        (
+            "foreach x {1 2} {foreach y {1 2} {if {$x == 1} continue; set v 1}}",
+            &[],
+        ),
+    ];
+    let mut cases = Vec::new();
+    for (code, unset) in loops {
+        cases.push(right(test_of(&format!("{code}; set v")), unset));
+        cases.push(right(
+            format!("proc p {{}} {{{code}; return $v}}\np").leak(),
+            unset,
+        ));
+        cases.push(right(format!("{code}\nputs $v").leak(), unset));
+    }
+    check_reports(&["8.5", "8.6", "9.0"], &cases);
+}
+
+/// A test's script follows a loop variable into `switch`, and a `catch` whose
+/// script always fails into the condition it stands in.
+#[test]
+fn w210_in_a_test_that_a_known_value_leads_3819() {
+    check_reports(
+        &["8.5", "8.6", "9.0"],
+        &[
+            right(
+                test_of("foreach x {a b} {switch $x {a break}; set v 1}; set v"),
+                &["v"],
+            ),
+            right(
+                test_of("foreach x {a b} {switch $x {b break}; set v 1}; set v"),
+                &[],
+            ),
+            right(
+                test_of("foreach x {1 2} {if {[catch {expr {1/0}}]} {break}; set v 1}; set v"),
+                &["v"],
+            ),
+            right(test_of("if {[catch {error a}]} {set v 1}; set v"), &[]),
+            right(test_of("if {![catch {error a}]} {set v 1}; set v"), &["v"]),
+            right(
+                test_of("set d {k 1}; dict unset d k; dict with d {set k}"),
+                &["k"],
+            ),
+            right(
+                test_of("set d {k 1}; dict set d j 1; dict with d {set j}"),
+                &[],
+            ),
+            right(
+                test_of("set i 0; incr i; if {$i == 1} {set v 1}; set v"),
+                &[],
+            ),
+            // Each pass has another value.
+            right(
+                test_of("set i 0; while {$i < 3} {incr i}; if {$i == 1} {set v 1}; set v"),
+                &["v"],
+            ),
+        ],
+    );
+}
+
+/// The first `trap` that fits an error code the script gives takes the error.
+#[test]
+fn w210_after_a_trap_of_a_known_code_3819() {
+    let mut cases = Vec::new();
+    for raise in ["error m {} {A B}", "throw {A B} m"] {
+        for (pattern, unset) in [("A", &[][..]), ("{A B}", &[]), ("B", &["k"])] {
+            let code =
+                format!("try {{{raise}}} trap {pattern} {{}} {{set k 1}} on error {{}} {{}}");
+            cases.push(right(test_of(&format!("{code}; set k")), unset));
+            cases.push(right(
+                format!("proc p {{}} {{{code}; puts $k}}\np").leak(),
+                unset,
+            ));
+        }
+    }
+    let code = "try {error a} trap {} {} {set k 1} finally {puts $k}";
+    cases.push(right(code, &[]));
+    cases.push(right(format!("proc p {{}} {{{code}}}\np").leak(), &[]));
+    check_reports(&["8.6", "9.0"], &cases);
+}
+
+/// A procedure that the set-up defines may set a global from another frame, or
+/// from a namespace.
+#[test]
+fn w210_after_what_a_set_up_defines_in_another_frame_3819() {
+    let program = |setup: &str, unset| {
+        let script = format!(
+            "package require tcltest\n::tcltest::test t d -setup {{{setup}}} -body {{set b}} -result 1"
+        );
+        right(script.leak(), unset)
+    };
+    check_reports(
+        &["8.5", "8.6", "9.0"],
+        &[
+            program("proc q {} {uplevel #0 {set b 1}}; q", &[]),
+            program("proc q {} {uplevel #0 {set c 1}}; q", &["b"]),
+            program("proc q {} {set b 1; uplevel #0 {set c 1}}; q", &["b"]),
+            program("proc q {} {uplevel #0 {set b 1}}", &["b"]),
+            program("namespace eval n {proc q {} {set ::b 1}}; n::q", &[]),
+            program("namespace eval n {proc q {} {set ::c 1}}; n::q", &["b"]),
+        ],
+    );
+}
+
+/// An `unset` in a script of another frame, or in the body of `dict with`.
+#[test]
+fn w210_after_an_unset_in_a_script_of_another_frame_3819() {
+    let program = |body: &str, unset| right(format!("proc p {{}} {{{body}}}\np").leak(), unset);
+    check_reports(
+        &["8.5", "8.6", "9.0"],
+        &[
+            program("set d {k 1}; dict with d {unset k}; puts $k", &["k"]),
+            program("set d {k 1}; dict with d {unset k; set k 2}; puts $k", &[]),
+            program("set ::y 1; uplevel #0 {unset y}; puts $::y", &["y"]),
+            program("set ::y 1; uplevel #0 {unset y; set y 1}; puts $::y", &[]),
+            program("set ::y 1; uplevel #0 {unset y}; set ::y 2; puts $::y", &[]),
+            program(
+                "set ::y 1; uplevel #0 {unset y}; if {[info exists ::y]} {puts $::y}",
+                &[],
+            ),
+            program("set ::y 1; uplevel #0 {unset y}; catch {puts $::y}", &[]),
+            program("set ::y 1; uplevel #0 {unset y; return}; puts $::y", &[]),
+            right("set a 1\nnamespace eval :: {unset a}\nputs $a", &["a"]),
+            program("set ::y 1; namespace eval n {unset ::y}; puts $::y", &["y"]),
+            program("set y 1; uplevel #0 {unset -nocomplain y}; puts $y", &[]),
+        ],
+    );
+}
+
 /// Each pair is followed by itself, however many a procedure has.
 #[test]
 fn w210_many_variables_each_set_with_a_guarded_one_3814() {

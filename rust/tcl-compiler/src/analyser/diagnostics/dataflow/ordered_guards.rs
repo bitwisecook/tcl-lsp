@@ -2300,7 +2300,8 @@ impl<'a> Guards<'a> {
         let role = |role| self.registry.arg_indices_for_role(head, &args, role);
         let bodies = role(ArgRole::Body);
         let written = self.written(head, &args);
-        self.written_uses(command, &written, namespace, uses);
+        let never = self.never_run(spec, head, &args);
+        self.written_uses(command, (&written, &never), namespace, uses);
         // What a definer writes, or a loop binds, is not what it rests on.
         let bound = |index: usize| skip.is_some() && written.contains(&(index - 1));
         let left_out: &[usize] = if skip.is_some() { &written } else { &[] };
@@ -2319,7 +2320,6 @@ impl<'a> Guards<'a> {
         let substituted = spec.and_then(|_| self.registry.substitutions_performed(head, &args));
         let lambdas = role(ArgRole::LambdaLiteral);
         let expressions = spec.map_or_default(|_| role(ArgRole::Expr));
-        let never = self.never_run(spec, head, &args);
         let list = spec.and_then(|_| self.case_list(head, &args));
         if has(Traits::EVALUATES_IN_SHIFTED_FRAME)
             && let Some(&first) = bodies.first()
@@ -2372,7 +2372,8 @@ impl<'a> Guards<'a> {
                 if !never.contains(&(index - 1)) {
                     let case = list.as_ref().filter(|(list, _)| *list == index - 1);
                     let case = case.map(|(_, case)| case);
-                    self.body_uses(text, case, &inner, at, depth + 1, uses);
+                    let frame = (&inner, self.runs_globally(head, &args));
+                    self.body_uses(text, case, frame, (at, depth + 1), uses);
                 }
             } else if spec.is_some() && braced && lambdas.contains(&(index - 1)) {
                 self.lambda_uses(text, at, depth + 1, uses);
@@ -2441,16 +2442,24 @@ impl<'a> Guards<'a> {
     }
 
     /// Record the variables of another frame `command` may write by the names
-    /// at `written`.
+    /// at `written`, when its bodies at `never` do not run.
     fn written_uses(
         &self,
         command: &SegmentedCommand,
-        written: &[usize],
+        (written, never): (&[usize], &[usize]),
         namespace: &str,
         uses: &mut Uses,
     ) {
         let (links, own_only) = self.links(command);
-        for index in written.iter().map(|index| index + 1) {
+        let args: Vec<&str> = command.args().iter().map(String::as_str).collect();
+        // A loop over an empty list binds no variable.
+        let unbound = if never.is_empty() {
+            Vec::new()
+        } else {
+            (self.registry).arg_indices_for_role(&command.texts[0], &args, ArgRole::LoopVarList)
+        };
+        let written = written.iter().filter(|index| !unbound.contains(index));
+        for index in written.map(|index| index + 1) {
             if index >= command.texts.len() {
                 continue;
             }
@@ -2751,12 +2760,16 @@ impl<'a> Guards<'a> {
     /// The namespace whose variables a script of `head args`, called in
     /// `namespace`, sees: the global one for `uplevel #0`.
     pub(super) fn namespace_run_in(&self, namespace: &str, head: &str, args: &[&str]) -> Rc<str> {
-        let global = (self.registry.frame_effect(head))
-            .is_some_and(|effect| effect.resolve_in(args, self.registry).0.is_global_frame());
-        if global {
+        if self.runs_globally(head, args) {
             return "::".into();
         }
         self.inner_namespace(&namespace.into(), head, args)
+    }
+
+    /// Whether `head args` runs its scripts in the global frame.
+    fn runs_globally(&self, head: &str, args: &[&str]) -> bool {
+        (self.registry.frame_effect(head))
+            .is_some_and(|effect| effect.resolve_in(args, self.registry).0.is_global_frame())
     }
 
     /// The variables that the scripts of the command at `command`, run in the
@@ -3081,7 +3094,8 @@ impl<'a> Guards<'a> {
             .find_map(|&index| self.script_leaves(args[index], at, depth + 1))
     }
 
-    fn script_leaves(&self, script: &str, at: u32, depth: u32) -> Leaves {
+    /// How `script` completes if that is certain not to be normally.
+    pub(super) fn script_leaves(&self, script: &str, at: u32, depth: u32) -> Leaves {
         let known = |place| {
             let cache = self.cache.leaves.borrow();
             cache.get(&(depth, place))?.get(script).copied()
@@ -3867,17 +3881,22 @@ impl<'a> Guards<'a> {
         &self,
         text: &str,
         case: Option<&CaseListSpec>,
-        namespace: &Rc<str>,
-        at: u32,
-        depth: u32,
+        (namespace, globally): (&Rc<str>, bool),
+        (at, depth): (u32, u32),
         uses: &mut Uses,
     ) {
-        let Some(case) = case else {
+        let own = globally.then(|| std::mem::take(&mut uses.unqualified));
+        if let Some(case) = case {
+            for script in self.clause_scripts(text, case) {
+                self.script_uses(&script, namespace, at, depth, uses);
+            }
+        } else {
             self.script_uses(text, namespace, at, depth, uses);
-            return;
-        };
-        for script in self.clause_scripts(text, case) {
-            self.script_uses(&script, namespace, at, depth, uses);
+        }
+        if let Some(own) = own {
+            // Its unqualified names are the global frame's.
+            let global = std::mem::replace(&mut uses.unqualified, own);
+            uses.written.extend(global);
         }
     }
 

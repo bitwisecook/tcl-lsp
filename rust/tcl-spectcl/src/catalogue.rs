@@ -475,7 +475,7 @@ pub const NATIVE_EVAL_IDS: &[Variant] = &[
     v("BinaryFormat", "binary format"),
     v("BinaryEncode", "binary encode"),
     v("VariableUnset", "the unbinds behind unset"),
-    v("ErrorRaise", "the error completion behind error"),
+    v("ErrorRaise", "the error completion behind error and throw"),
     v(
         "ReturnComplete",
         "the completion behind return, from its -code and -level",

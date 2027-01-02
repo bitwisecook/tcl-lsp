@@ -2711,7 +2711,7 @@ mod undescribed_script_word_bindings_no_false_w210 {
         for (items, body) in [
             ("{}", "puts $unreachable; set last $it"),
             ("{1 2 3}", "break; set last $it"),
-            ("{1 2 3}", "if {$it} {set last $it}"),
+            ("{1 2 3}", "if {$it > 3} {set last $it}"),
         ] {
             let src = format!(
                 "package require tcltest\n\

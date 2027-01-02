@@ -1028,6 +1028,7 @@ Every command, subcommand, and declaring form, resolved through the value-transf
 | `textutil::uncap` | command | bpf, expect, intel-quartus-eda-tcl, mentor-eda-tcl, microchip-libero-eda-tcl, spectcl, sslictcl, synopsys-eda-tcl, tcl8.5, tcl8.6, tcl9.0, tcl9.1, tk, xilinx-eda-tcl | declared (command) · `no-route:unauthored` | none (unauthored) | — | no | — | — | — |
 | `textutil::untabify` | command | bpf, expect, intel-quartus-eda-tcl, mentor-eda-tcl, microchip-libero-eda-tcl, spectcl, sslictcl, synopsys-eda-tcl, tcl8.5, tcl8.6, tcl9.0, tcl9.1, tk, xilinx-eda-tcl | declared (command) · `no-route:unauthored` | none (unauthored) | — | no | — | — | — |
 | `textutil::untabify2` | command | bpf, expect, intel-quartus-eda-tcl, mentor-eda-tcl, microchip-libero-eda-tcl, spectcl, sslictcl, synopsys-eda-tcl, tcl8.5, tcl8.6, tcl9.0, tcl9.1, tk, xilinx-eda-tcl | declared (command) · `no-route:unauthored` | none (unauthored) | — | no | — | — | — |
+| `throw` | command | bpf, expect, mentor-eda-tcl, spectcl, sslictcl, synopsys-eda-tcl, tcl8.6, tcl9.0, tcl9.1, tk | declared (command) · `error-raise` | direct `error-raise` | registry | yes | — | — | — |
 | `tie::tie` | command | bpf, expect, intel-quartus-eda-tcl, mentor-eda-tcl, microchip-libero-eda-tcl, spectcl, sslictcl, synopsys-eda-tcl, tcl8.5, tcl8.6, tcl9.0, tcl9.1, tk, xilinx-eda-tcl | declared (command) · `may_write` | none (callback) | — | no | `VarWrite@0` | descriptor without a route | — |
 | `tie::untie` | command | bpf, expect, intel-quartus-eda-tcl, mentor-eda-tcl, microchip-libero-eda-tcl, spectcl, sslictcl, synopsys-eda-tcl, tcl8.5, tcl8.6, tcl9.0, tcl9.1, tk, xilinx-eda-tcl | declared (command) · `may_write` | none (callback) | — | no | `VarWrite@0` | descriptor without a route | — |
 | `timer info` | subcommand | tcl9.1, tk | declared (subcommand) · `no-route:declared` | none (declared) | — | no | — | — | — |
@@ -1202,24 +1203,24 @@ Commands and subcommands that declare no semantics, write no variable, and decla
 
 | Dialect | Rows |
 |---|---|
-| bpf | 2598 |
+| bpf | 2597 |
 | cadence-eda-tcl | 1124 |
-| expect | 2418 |
+| expect | 2417 |
 | f5-iapps | 950 |
 | f5-irules | 1047 |
 | f5-tmsh | 931 |
 | intel-quartus-eda-tcl | 2462 |
-| mentor-eda-tcl | 2715 |
+| mentor-eda-tcl | 2714 |
 | microchip-libero-eda-tcl | 2643 |
-| spectcl | 2692 |
-| sslictcl | 2636 |
-| synopsys-eda-tcl | 2620 |
+| spectcl | 2691 |
+| sslictcl | 2635 |
+| synopsys-eda-tcl | 2619 |
 | tcl8.4 | 901 |
 | tcl8.5 | 2237 |
-| tcl8.6 | 2404 |
-| tcl9.0 | 2574 |
-| tcl9.1 | 2589 |
-| tk | 2621 |
+| tcl8.6 | 2403 |
+| tcl9.0 | 2573 |
+| tcl9.1 | 2588 |
+| tk | 2620 |
 | xilinx-eda-tcl | 3175 |
 
 ## Hand-written command knowledge outside the registry

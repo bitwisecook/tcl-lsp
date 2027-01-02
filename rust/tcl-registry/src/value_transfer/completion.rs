@@ -56,16 +56,22 @@ use super::route::{EvalRoute, NativeEvalId};
 /// The revision of the registry-owned completion evaluators.
 const REVISION: u64 = 1;
 
-/// `error message ?info? ?code?`: the `TCL_ERROR` completion. The message
+/// `error message ?info? ?code?` and `throw code message`: the `TCL_ERROR` completion. The message
 /// is the command's first word and the `-errorcode` its third, `NONE` where
 /// none is given (measured, 8.4 to 9.1); a word the analysis does not prove
 /// leaves its field unproven, and the completion stays certain. The command
 /// stores nothing, so the error is raised after no store.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct ErrorSemantics;
+pub struct ErrorSemantics {
+    /// Whether the words are the `-errorcode` and the message, as of `throw`.
+    code_first: bool,
+}
 
 /// `error`.
-pub static ERROR: ErrorSemantics = ErrorSemantics;
+pub static ERROR: ErrorSemantics = ErrorSemantics { code_first: false };
+
+/// `throw`.
+pub static THROW: ErrorSemantics = ErrorSemantics { code_first: true };
 
 impl ErrorSemantics {
     /// A word's exact text, or the field's unproven stand-in; a word the
@@ -99,21 +105,30 @@ impl CommandSemantics for ErrorSemantics {
     fn evaluate(&self, input: &dyn AnalysisInputs, _budget: &mut Budget) -> EvalAnswer {
         let words = input.invocation().operands.len();
         // Another count is `wrong # args`, which the route does not word.
-        if !(1..=3).contains(&words) {
+        let (counts, message_at, code_at) = if self.code_first {
+            (2..=2, 1, 0)
+        } else {
+            (1..=3, 0, 2)
+        };
+        if !counts.contains(&words) {
             return EvalAnswer::Declined(DeclineReason::Unsupported);
         }
-        let message = match Self::field(input, 0) {
+        let message = match Self::field(input, message_at) {
             Ok(message) => message,
             Err(answer) => return answer,
         };
-        let error_code = if words == 3 {
-            match Self::field(input, 2) {
+        let error_code = if words > code_at {
+            match Self::field(input, code_at) {
                 Ok(code) => code,
                 Err(answer) => return answer,
             }
         } else {
             ExactValueOrUnavailable::exact_text("NONE")
         };
+        if self.code_first && !is_exact_list(&error_code) {
+            // A type that is no list, or an empty one, is another error.
+            return EvalAnswer::Declined(DeclineReason::NotExact);
+        }
         completed(
             NativeEvalId::ErrorRaise,
             CompletionOutcome::Error {
@@ -124,6 +139,21 @@ impl CommandSemantics for ErrorSemantics {
             ExactValueOrUnavailable::unproven_string(),
         )
     }
+}
+
+/// Whether `code` is an exact list with an element.
+fn is_exact_list(code: &ExactValueOrUnavailable) -> bool {
+    let ExactValueOrUnavailable::Exact(code) = code else {
+        return false;
+    };
+    code.as_str()
+        .ok()
+        .and_then(|code| {
+            tcl_syntax::list::split_list(code)
+                .ok()
+                .map(|list| !list.is_empty())
+        })
+        .unwrap_or(false)
 }
 
 /// The answer of a route whose whole effect is its completion: no store,

@@ -1728,6 +1728,16 @@ puts $a",
         &["a"],
     ),
     right(
+        r"apply {{} {foreach ::a {} {}}}
+puts $a",
+        &["a"],
+    ),
+    right(
+        r"apply {{} {uplevel #0 {foreach a {1} {}}}}
+puts $a",
+        &[],
+    ),
+    right(
         r"apply {{} {set a 1; uplevel #0 {info exists a}}}
 puts $a",
         &["a"],

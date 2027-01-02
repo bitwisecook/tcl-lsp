@@ -4168,6 +4168,7 @@ const PINNED_ROUTE_STAMPS: &[(&str, &str, &str)] = &[
     ("textutil::uncap", "none:unauthored", "-"),
     ("textutil::untabify", "none:unauthored", "-"),
     ("textutil::untabify2", "none:unauthored", "-"),
+    ("throw", "direct:error-raise", "registry"),
     ("tie::tie", "none:callback", "-"),
     ("tie::untie", "none:callback", "-"),
     ("timer info", "none:declared", "-"),
@@ -7844,6 +7845,24 @@ fn unset_raises_on_the_first_absent_name() {
             EvalAnswer::Evaluated(_) | EvalAnswer::Declined(DeclineReason::NotExact)
         ));
     }
+}
+
+/// `throw` gives the code first. A type that is no list, or an empty one,
+/// raises another error (tclsh 8.6 to 9.1), so the route declines it.
+#[test]
+fn throw_raises_its_code_and_message() {
+    let w = word;
+    let raise = |words: &[(&str, bool)]| completed("throw", None, words, &[], Some("tcl8.6"));
+    assert_eq!(
+        raised(&raise(&[w("A B"), w("boom")])),
+        Some((0, Some("boom".to_owned()), Some("A B".to_owned())))
+    );
+    for code in ["", "{"] {
+        let declined = EvalAnswer::Declined(DeclineReason::NotExact);
+        assert_eq!(raise(&[w(code), w("boom")]), declined, "{code}");
+    }
+    let declined = EvalAnswer::Declined(DeclineReason::Unsupported);
+    assert_eq!(raise(&[w("A")]), declined);
 }
 
 /// `error message ?info? ?code?` is the `TCL_ERROR` completion after no
