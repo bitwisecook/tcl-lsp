@@ -10826,23 +10826,12 @@ impl Analyser {
         if depth > MAX_UNKNOWN_BODY_DEPTH {
             return None;
         }
-        let registry = self.registry.as_deref()?;
-        if let Some(spec) = registry.get(head) {
-            if !self.static_provenance_command_is_trusted(head) {
-                return None;
-            }
+        if self.registry.as_deref()?.get(head).is_some() {
             let values: Vec<&str> = args
                 .iter()
                 .map(|value| value.as_deref())
                 .collect::<Option<_>>()?;
-            let version = (!self.result.dialect.is_empty())
-                .then(|| self.profile.const_fold_version())
-                .flatten();
-            if spec.subcommands.is_empty() {
-                return spec.run_const_fold(&values, version);
-            }
-            let (sub, rest) = values.split_first()?;
-            return spec.resolve_subcommand(sub)?.run_const_fold(rest, version);
+            return self.fold_registry_command(head, &values);
         }
 
         let qname = self.resolve_static_proc_name(proc_qname, head)?;
@@ -10855,6 +10844,23 @@ impl Analyser {
         let result = self.static_proc_result(&qname, args, stack, depth + 1);
         stack.pop();
         result
+    }
+
+    /// What the builtin `head` returns for the literal `values`, when the
+    /// registry can work it out and nothing here replaces the command.
+    pub(super) fn fold_registry_command(&self, head: &str, values: &[&str]) -> Option<String> {
+        let spec = self.registry.as_deref()?.get(head)?;
+        if !self.static_provenance_command_is_trusted(head) {
+            return None;
+        }
+        let version = (!self.result.dialect.is_empty())
+            .then(|| self.profile.const_fold_version())
+            .flatten();
+        if spec.subcommands.is_empty() {
+            return spec.run_const_fold(values, version);
+        }
+        let (sub, rest) = values.split_first()?;
+        spec.resolve_subcommand(sub)?.run_const_fold(rest, version)
     }
 
     /// Whether `query` still denotes its declared builtin/procedure for the
@@ -11871,6 +11877,19 @@ impl Analyser {
                 objdefine_offset,
             });
         }
+    }
+
+    /// The argument that names the class a call creates.
+    pub(super) fn created_class_name_word(
+        &self,
+        cmd_name: &str,
+        args: &[String],
+        arg_tokens: &[Token],
+        scope_path: &[usize],
+        cmd_tok: Token,
+    ) -> Option<usize> {
+        self.resolve_class_creation(cmd_name, args, arg_tokens, scope_path, cmd_tok)
+            .map(|creation| creation.layout.name_arg)
     }
 
     /// Classify one possible class-manufacturing call and resolve its layout.

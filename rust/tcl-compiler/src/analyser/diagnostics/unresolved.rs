@@ -574,7 +574,7 @@ impl Analyser {
     /// Whether `off` is a word of a load-level class definition script itself
     /// (`superclass K`), which runs as the class is created, rather than of a
     /// method or procedure body in it.
-    fn runs_with_class_definition(&self, off: u32) -> bool {
+    pub(super) fn runs_with_class_definition(&self, off: u32) -> bool {
         !self
             .result
             .all_procs
