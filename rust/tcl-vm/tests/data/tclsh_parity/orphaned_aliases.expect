@@ -1,0 +1,1316 @@
+==== 8.4 file ====
+link {} read
+set link: 1 can't read "link": no NONE
+link {} write
+set link 2: 1 can't set "link": no NONE
+link {} write
+append link 2: 1 can't set "link": no NONE
+link {} read
+link {} write
+lappend link 2: 1 can't set "link": no NONE
+link {} read
+incr link: 1 can't read "link": no NONE
+link {} write
+foreach link 1 {}: 1 couldn't set loop variable: "link" NONE
+link {} write
+scan 1 %d link: 1 couldn't set variable "link" NONE
+array set link {a 1}: 1 can't set "link(a)": variable isn't array NONE
+a x write
+set a(x) 2: 1 can't set "a(x)": no NONE
+local {} write
+p: 1 can't set "local": no NONE
+unset link: 0  NONE
+upvar 0 gone again: 0  NONE
+upvar 0 gone copy: 0  NONE
+upvar #0 gone copy(k): 0  NONE
+namespace eval q {upvar 0 ::gone copy}: 0  NONE
+0
+==== 8.4 stdin ====
+link {} read
+set link: 1 can't read "link": no NONE
+link {} write
+set link 2: 1 can't set "link": no NONE
+link {} write
+append link 2: 1 can't set "link": no NONE
+link {} read
+link {} write
+lappend link 2: 1 can't set "link": no NONE
+link {} read
+incr link: 1 can't read "link": no NONE
+link {} write
+foreach link 1 {}: 1 couldn't set loop variable: "link" NONE
+link {} write
+scan 1 %d link: 1 couldn't set variable "link" NONE
+array set link {a 1}: 1 can't set "link(a)": variable isn't array NONE
+a x write
+set a(x) 2: 1 can't set "a(x)": no NONE
+local {} write
+p: 1 can't set "local": no NONE
+unset link: 0  NONE
+upvar 0 gone again: 0  NONE
+upvar 0 gone copy: 0  NONE
+upvar #0 gone copy(k): 0  NONE
+namespace eval q {upvar 0 ::gone copy}: 0  NONE
+0
+==== 8.5 file ====
+link {} read
+set link: 1 can't read "link": no NONE
+link {} write
+set link 2: 1 can't set "link": no NONE
+link {} write
+append link 2: 1 can't set "link": no NONE
+link {} read
+link {} write
+lappend link 2: 1 can't set "link": no NONE
+link {} read
+link {} write
+incr link: 1 can't set "link": no NONE
+link {} write
+foreach link 1 {}: 1 can't set "link": no NONE
+link {} write
+scan 1 %d link: 1 couldn't set variable "link" NONE
+array set link {a 1}: 1 can't set "link(a)": variable isn't array NONE
+a x write
+set a(x) 2: 1 can't set "a(x)": no NONE
+local {} write
+p: 1 can't set "local": no NONE
+unset link: 0  NONE
+upvar 0 gone again: 0  NONE
+upvar 0 gone copy: 0  NONE
+upvar #0 gone copy(k): 1 bad variable name "copy(k)": can't create a scalar variable that looks like an array element NONE
+namespace eval q {upvar 0 ::gone copy}: 0  NONE
+0
+==== 8.5 stdin ====
+link {} read
+set link: 1 can't read "link": no NONE
+link {} write
+set link 2: 1 can't set "link": no NONE
+link {} write
+append link 2: 1 can't set "link": no NONE
+link {} read
+link {} write
+lappend link 2: 1 can't set "link": no NONE
+link {} read
+link {} write
+incr link: 1 can't set "link": no NONE
+link {} write
+foreach link 1 {}: 1 can't set "link": no NONE
+link {} write
+scan 1 %d link: 1 couldn't set variable "link" NONE
+array set link {a 1}: 1 can't set "link(a)": variable isn't array NONE
+a x write
+set a(x) 2: 1 can't set "a(x)": no NONE
+local {} write
+p: 1 can't set "local": no NONE
+unset link: 0  NONE
+upvar 0 gone again: 0  NONE
+upvar 0 gone copy: 0  NONE
+upvar #0 gone copy(k): 1 bad variable name "copy(k)": can't create a scalar variable that looks like an array element NONE
+namespace eval q {upvar 0 ::gone copy}: 0  NONE
+0
+==== 8.6 file ====
+link x read
+set link: 1 can't read "link(x)": no TCL READ VARNAME
+no
+    while executing
+"error no"
+    (procedure "no" line 1)
+    invoked from within
+"no link x read"
+    (read trace on "link(x)")
+    invoked from within
+"set link"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+link x write
+set link 2: 1 can't set "link(x)": no TCL WRITE VARNAME
+no
+    while executing
+"error no"
+    (procedure "no" line 1)
+    invoked from within
+"no link x write"
+    (write trace on "link(x)")
+    invoked from within
+"set link 2"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+link x write
+append link 2: 1 can't set "link(x)": no TCL WRITE VARNAME
+no
+    while executing
+"error no"
+    (procedure "no" line 1)
+    invoked from within
+"no link x write"
+    (write trace on "link(x)")
+    invoked from within
+"append link 2"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+link x read
+link x write
+lappend link 2: 1 can't set "link(x)": no TCL WRITE VARNAME
+no
+    while executing
+"error no"
+    (procedure "no" line 1)
+    invoked from within
+"no link x write"
+    (write trace on "link(x)")
+    invoked from within
+"lappend link 2"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+link x read
+link x write
+incr link: 1 can't set "link(x)": no TCL WRITE VARNAME
+no
+    while executing
+"error no"
+    (procedure "no" line 1)
+    invoked from within
+"no link x write"
+    (write trace on "link(x)")
+    invoked from within
+"incr link"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+link x write
+foreach link 1 {}: 1 can't set "link(x)": no TCL WRITE VARNAME
+no
+    while executing
+"error no"
+    (procedure "no" line 1)
+    invoked from within
+"no link x write"
+    (write trace on "link(x)")
+    (setting foreach loop variable "link")
+    invoked from within
+"foreach link 1 {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+link x write
+scan 1 %d link: 1 can't set "link(x)": no TCL WRITE VARNAME
+no
+    while executing
+"error no"
+    (procedure "no" line 1)
+    invoked from within
+"no link x write"
+    (write trace on "link(x)")
+    invoked from within
+"scan 1 %d link"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+array set link {a 1}: 1 can't set "link(a)": variable isn't array TCL LOOKUP VARNAME link
+can't set "link(a)": variable isn't array
+    while executing
+"array set link {a 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+a x write
+set a(x) 2: 1 can't set "a(x)": no TCL WRITE VARNAME
+no
+    while executing
+"error no"
+    (procedure "no" line 1)
+    invoked from within
+"no a x write"
+    (write trace on "a(x)")
+    invoked from within
+"set a(x) 2"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+local x write
+p: 1 can't set "local(x)": no TCL WRITE VARNAME
+no
+    while executing
+"error no"
+    (procedure "no" line 1)
+    invoked from within
+"no local x write"
+    (write trace on "local(x)")
+    invoked from within
+"set local 1"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+unset link: 0  TCL WRITE VARNAME
+no
+    while executing
+"error no"
+    (procedure "no" line 1)
+    invoked from within
+"no local x write"
+    (write trace on "local(x)")
+    invoked from within
+"set local 1"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+upvar 0 gone again: 0  TCL WRITE VARNAME
+no
+    while executing
+"error no"
+    (procedure "no" line 1)
+    invoked from within
+"no local x write"
+    (write trace on "local(x)")
+    invoked from within
+"set local 1"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+upvar 0 gone copy: 1 bad variable name "copy": can't create namespace variable that refers to procedure variable TCL UPVAR INVERTED
+bad variable name "copy": can't create namespace variable that refers to procedure variable
+    while executing
+"upvar 0 gone copy"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+upvar #0 gone copy(k): 1 bad variable name "copy(k)": can't create namespace variable that refers to procedure variable TCL UPVAR INVERTED
+bad variable name "copy(k)": can't create namespace variable that refers to procedure variable
+    while executing
+"upvar #0 gone copy(k)"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+namespace eval q {upvar 0 ::gone copy}: 1 bad variable name "copy": can't create namespace variable that refers to procedure variable TCL UPVAR INVERTED
+bad variable name "copy": can't create namespace variable that refers to procedure variable
+    while executing
+"upvar 0 ::gone copy"
+    (in namespace eval "::q" script line 1)
+    invoked from within
+"namespace eval q {upvar 0 ::gone copy}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+0
+==== 8.6 stdin ====
+link x read
+set link: 1 can't read "link(x)": no TCL READ VARNAME
+no
+    while executing
+"error no"
+    (procedure "no" line 1)
+    invoked from within
+"no link x read"
+    (read trace on "link(x)")
+    invoked from within
+"set link"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+link x write
+set link 2: 1 can't set "link(x)": no TCL WRITE VARNAME
+no
+    while executing
+"error no"
+    (procedure "no" line 1)
+    invoked from within
+"no link x write"
+    (write trace on "link(x)")
+    invoked from within
+"set link 2"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+link x write
+append link 2: 1 can't set "link(x)": no TCL WRITE VARNAME
+no
+    while executing
+"error no"
+    (procedure "no" line 1)
+    invoked from within
+"no link x write"
+    (write trace on "link(x)")
+    invoked from within
+"append link 2"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+link x read
+link x write
+lappend link 2: 1 can't set "link(x)": no TCL WRITE VARNAME
+no
+    while executing
+"error no"
+    (procedure "no" line 1)
+    invoked from within
+"no link x write"
+    (write trace on "link(x)")
+    invoked from within
+"lappend link 2"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+link x read
+link x write
+incr link: 1 can't set "link(x)": no TCL WRITE VARNAME
+no
+    while executing
+"error no"
+    (procedure "no" line 1)
+    invoked from within
+"no link x write"
+    (write trace on "link(x)")
+    invoked from within
+"incr link"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+link x write
+foreach link 1 {}: 1 can't set "link(x)": no TCL WRITE VARNAME
+no
+    while executing
+"error no"
+    (procedure "no" line 1)
+    invoked from within
+"no link x write"
+    (write trace on "link(x)")
+    (setting foreach loop variable "link")
+    invoked from within
+"foreach link 1 {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+link x write
+scan 1 %d link: 1 can't set "link(x)": no TCL WRITE VARNAME
+no
+    while executing
+"error no"
+    (procedure "no" line 1)
+    invoked from within
+"no link x write"
+    (write trace on "link(x)")
+    invoked from within
+"scan 1 %d link"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+array set link {a 1}: 1 can't set "link(a)": variable isn't array TCL LOOKUP VARNAME link
+can't set "link(a)": variable isn't array
+    while executing
+"array set link {a 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+a x write
+set a(x) 2: 1 can't set "a(x)": no TCL WRITE VARNAME
+no
+    while executing
+"error no"
+    (procedure "no" line 1)
+    invoked from within
+"no a x write"
+    (write trace on "a(x)")
+    invoked from within
+"set a(x) 2"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+local x write
+p: 1 can't set "local(x)": no TCL WRITE VARNAME
+no
+    while executing
+"error no"
+    (procedure "no" line 1)
+    invoked from within
+"no local x write"
+    (write trace on "local(x)")
+    invoked from within
+"set local 1"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+unset link: 0  TCL WRITE VARNAME
+no
+    while executing
+"error no"
+    (procedure "no" line 1)
+    invoked from within
+"no local x write"
+    (write trace on "local(x)")
+    invoked from within
+"set local 1"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+upvar 0 gone again: 0  TCL WRITE VARNAME
+no
+    while executing
+"error no"
+    (procedure "no" line 1)
+    invoked from within
+"no local x write"
+    (write trace on "local(x)")
+    invoked from within
+"set local 1"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+upvar 0 gone copy: 1 bad variable name "copy": can't create namespace variable that refers to procedure variable TCL UPVAR INVERTED
+bad variable name "copy": can't create namespace variable that refers to procedure variable
+    while executing
+"upvar 0 gone copy"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+upvar #0 gone copy(k): 1 bad variable name "copy(k)": can't create namespace variable that refers to procedure variable TCL UPVAR INVERTED
+bad variable name "copy(k)": can't create namespace variable that refers to procedure variable
+    while executing
+"upvar #0 gone copy(k)"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+namespace eval q {upvar 0 ::gone copy}: 1 bad variable name "copy": can't create namespace variable that refers to procedure variable TCL UPVAR INVERTED
+bad variable name "copy": can't create namespace variable that refers to procedure variable
+    while executing
+"upvar 0 ::gone copy"
+    (in namespace eval "::q" script line 1)
+    invoked from within
+"namespace eval q {upvar 0 ::gone copy}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+0
+==== 9.0 file ====
+link x read
+set link: 1 can't read "link": no TCL READ VARNAME
+no
+    while executing
+"error no"
+    (procedure "no" line 1)
+    invoked from within
+"no link x read"
+    (read trace on "link")
+    invoked from within
+"set link"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+link x write
+set link 2: 1 can't set "link": no TCL WRITE VARNAME
+no
+    while executing
+"error no"
+    (procedure "no" line 1)
+    invoked from within
+"no link x write"
+    (write trace on "link")
+    invoked from within
+"set link 2"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+link x write
+append link 2: 1 can't set "link": no TCL WRITE VARNAME
+no
+    while executing
+"error no"
+    (procedure "no" line 1)
+    invoked from within
+"no link x write"
+    (write trace on "link")
+    invoked from within
+"append link 2"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+link x read
+link x write
+lappend link 2: 1 can't set "link": no TCL WRITE VARNAME
+no
+    while executing
+"error no"
+    (procedure "no" line 1)
+    invoked from within
+"no link x write"
+    (write trace on "link")
+    invoked from within
+"lappend link 2"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+link x read
+link x write
+incr link: 1 can't set "link": no TCL WRITE VARNAME
+no
+    while executing
+"error no"
+    (procedure "no" line 1)
+    invoked from within
+"no link x write"
+    (write trace on "link")
+    invoked from within
+"incr link"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+link x write
+foreach link 1 {}: 1 can't set "link": no TCL WRITE VARNAME
+no
+    while executing
+"error no"
+    (procedure "no" line 1)
+    invoked from within
+"no link x write"
+    (write trace on "link")
+    (setting foreach loop variable "link")
+    invoked from within
+"foreach link 1 {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+link x write
+scan 1 %d link: 1 can't set "link": no TCL WRITE VARNAME
+no
+    while executing
+"error no"
+    (procedure "no" line 1)
+    invoked from within
+"no link x write"
+    (write trace on "link")
+    invoked from within
+"scan 1 %d link"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+array set link {a 1}: 1 can't set "link(a)": variable isn't array TCL LOOKUP VARNAME link
+can't set "link(a)": variable isn't array
+    while executing
+"array set link {a 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+a x write
+set a(x) 2: 1 can't set "a(x)": no TCL WRITE VARNAME
+no
+    while executing
+"error no"
+    (procedure "no" line 1)
+    invoked from within
+"no a x write"
+    (write trace on "a(x)")
+    invoked from within
+"set a(x) 2"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+local x write
+p: 1 can't set "local": no TCL WRITE VARNAME
+no
+    while executing
+"error no"
+    (procedure "no" line 1)
+    invoked from within
+"no local x write"
+    (write trace on "local")
+    invoked from within
+"set local 1"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+unset link: 0  TCL WRITE VARNAME
+no
+    while executing
+"error no"
+    (procedure "no" line 1)
+    invoked from within
+"no local x write"
+    (write trace on "local")
+    invoked from within
+"set local 1"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+upvar 0 gone again: 0  TCL WRITE VARNAME
+no
+    while executing
+"error no"
+    (procedure "no" line 1)
+    invoked from within
+"no local x write"
+    (write trace on "local")
+    invoked from within
+"set local 1"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+upvar 0 gone copy: 0  TCL WRITE VARNAME
+no
+    while executing
+"error no"
+    (procedure "no" line 1)
+    invoked from within
+"no local x write"
+    (write trace on "local")
+    invoked from within
+"set local 1"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+upvar #0 gone copy(k): 1 bad variable name "copy(k)": can't create a scalar variable that looks like an array element TCL UPVAR LOCAL_ELEMENT
+bad variable name "copy(k)": can't create a scalar variable that looks like an array element
+    while executing
+"upvar #0 gone copy(k)"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+namespace eval q {upvar 0 ::gone copy}: 0  TCL UPVAR LOCAL_ELEMENT
+bad variable name "copy(k)": can't create a scalar variable that looks like an array element
+    while executing
+"upvar #0 gone copy(k)"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+0
+==== 9.0 stdin ====
+link x read
+set link: 1 can't read "link": no TCL READ VARNAME
+no
+    while executing
+"error no"
+    (procedure "no" line 1)
+    invoked from within
+"no link x read"
+    (read trace on "link")
+    invoked from within
+"set link"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+link x write
+set link 2: 1 can't set "link": no TCL WRITE VARNAME
+no
+    while executing
+"error no"
+    (procedure "no" line 1)
+    invoked from within
+"no link x write"
+    (write trace on "link")
+    invoked from within
+"set link 2"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+link x write
+append link 2: 1 can't set "link": no TCL WRITE VARNAME
+no
+    while executing
+"error no"
+    (procedure "no" line 1)
+    invoked from within
+"no link x write"
+    (write trace on "link")
+    invoked from within
+"append link 2"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+link x read
+link x write
+lappend link 2: 1 can't set "link": no TCL WRITE VARNAME
+no
+    while executing
+"error no"
+    (procedure "no" line 1)
+    invoked from within
+"no link x write"
+    (write trace on "link")
+    invoked from within
+"lappend link 2"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+link x read
+link x write
+incr link: 1 can't set "link": no TCL WRITE VARNAME
+no
+    while executing
+"error no"
+    (procedure "no" line 1)
+    invoked from within
+"no link x write"
+    (write trace on "link")
+    invoked from within
+"incr link"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+link x write
+foreach link 1 {}: 1 can't set "link": no TCL WRITE VARNAME
+no
+    while executing
+"error no"
+    (procedure "no" line 1)
+    invoked from within
+"no link x write"
+    (write trace on "link")
+    (setting foreach loop variable "link")
+    invoked from within
+"foreach link 1 {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+link x write
+scan 1 %d link: 1 can't set "link": no TCL WRITE VARNAME
+no
+    while executing
+"error no"
+    (procedure "no" line 1)
+    invoked from within
+"no link x write"
+    (write trace on "link")
+    invoked from within
+"scan 1 %d link"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+array set link {a 1}: 1 can't set "link(a)": variable isn't array TCL LOOKUP VARNAME link
+can't set "link(a)": variable isn't array
+    while executing
+"array set link {a 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+a x write
+set a(x) 2: 1 can't set "a(x)": no TCL WRITE VARNAME
+no
+    while executing
+"error no"
+    (procedure "no" line 1)
+    invoked from within
+"no a x write"
+    (write trace on "a(x)")
+    invoked from within
+"set a(x) 2"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+local x write
+p: 1 can't set "local": no TCL WRITE VARNAME
+no
+    while executing
+"error no"
+    (procedure "no" line 1)
+    invoked from within
+"no local x write"
+    (write trace on "local")
+    invoked from within
+"set local 1"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+unset link: 0  TCL WRITE VARNAME
+no
+    while executing
+"error no"
+    (procedure "no" line 1)
+    invoked from within
+"no local x write"
+    (write trace on "local")
+    invoked from within
+"set local 1"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+upvar 0 gone again: 0  TCL WRITE VARNAME
+no
+    while executing
+"error no"
+    (procedure "no" line 1)
+    invoked from within
+"no local x write"
+    (write trace on "local")
+    invoked from within
+"set local 1"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+upvar 0 gone copy: 0  TCL WRITE VARNAME
+no
+    while executing
+"error no"
+    (procedure "no" line 1)
+    invoked from within
+"no local x write"
+    (write trace on "local")
+    invoked from within
+"set local 1"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+upvar #0 gone copy(k): 1 bad variable name "copy(k)": can't create a scalar variable that looks like an array element TCL UPVAR LOCAL_ELEMENT
+bad variable name "copy(k)": can't create a scalar variable that looks like an array element
+    while executing
+"upvar #0 gone copy(k)"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+namespace eval q {upvar 0 ::gone copy}: 0  TCL UPVAR LOCAL_ELEMENT
+bad variable name "copy(k)": can't create a scalar variable that looks like an array element
+    while executing
+"upvar #0 gone copy(k)"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+0
+==== 9.1 file ====
+link x read
+set link: 1 can't read "link": no TCL READ VARNAME
+no
+    while executing
+"error no"
+    (procedure "no" line 1)
+    invoked from within
+"no link x read"
+    (read trace on "link")
+    invoked from within
+"set link"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+link x write
+set link 2: 1 can't set "link": no TCL WRITE VARNAME
+no
+    while executing
+"error no"
+    (procedure "no" line 1)
+    invoked from within
+"no link x write"
+    (write trace on "link")
+    invoked from within
+"set link 2"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+link x write
+append link 2: 1 can't set "link": no TCL WRITE VARNAME
+no
+    while executing
+"error no"
+    (procedure "no" line 1)
+    invoked from within
+"no link x write"
+    (write trace on "link")
+    invoked from within
+"append link 2"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+link x read
+link x write
+lappend link 2: 1 can't set "link": no TCL WRITE VARNAME
+no
+    while executing
+"error no"
+    (procedure "no" line 1)
+    invoked from within
+"no link x write"
+    (write trace on "link")
+    invoked from within
+"lappend link 2"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+link x read
+link x write
+incr link: 1 can't set "link": no TCL WRITE VARNAME
+no
+    while executing
+"error no"
+    (procedure "no" line 1)
+    invoked from within
+"no link x write"
+    (write trace on "link")
+    invoked from within
+"incr link"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+link x write
+foreach link 1 {}: 1 can't set "link": no TCL WRITE VARNAME
+no
+    while executing
+"error no"
+    (procedure "no" line 1)
+    invoked from within
+"no link x write"
+    (write trace on "link")
+    (setting foreach loop variable "link")
+    invoked from within
+"foreach link 1 {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+link x write
+scan 1 %d link: 1 can't set "link": no TCL WRITE VARNAME
+no
+    while executing
+"error no"
+    (procedure "no" line 1)
+    invoked from within
+"no link x write"
+    (write trace on "link")
+    invoked from within
+"scan 1 %d link"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+array set link {a 1}: 1 can't set "link(a)": variable isn't array TCL LOOKUP VARNAME link
+can't set "link(a)": variable isn't array
+    while executing
+"array set link {a 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+a x write
+set a(x) 2: 1 can't set "a(x)": no TCL WRITE VARNAME
+no
+    while executing
+"error no"
+    (procedure "no" line 1)
+    invoked from within
+"no a x write"
+    (write trace on "a(x)")
+    invoked from within
+"set a(x) 2"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+local x write
+p: 1 can't set "local": no TCL WRITE VARNAME
+no
+    while executing
+"error no"
+    (procedure "no" line 1)
+    invoked from within
+"no local x write"
+    (write trace on "local")
+    invoked from within
+"set local 1"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+unset link: 0  TCL WRITE VARNAME
+no
+    while executing
+"error no"
+    (procedure "no" line 1)
+    invoked from within
+"no local x write"
+    (write trace on "local")
+    invoked from within
+"set local 1"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+upvar 0 gone again: 0  TCL WRITE VARNAME
+no
+    while executing
+"error no"
+    (procedure "no" line 1)
+    invoked from within
+"no local x write"
+    (write trace on "local")
+    invoked from within
+"set local 1"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+upvar 0 gone copy: 0  TCL WRITE VARNAME
+no
+    while executing
+"error no"
+    (procedure "no" line 1)
+    invoked from within
+"no local x write"
+    (write trace on "local")
+    invoked from within
+"set local 1"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+upvar #0 gone copy(k): 1 bad variable name "copy(k)": can't create a scalar variable that looks like an array element TCL UPVAR LOCAL_ELEMENT
+bad variable name "copy(k)": can't create a scalar variable that looks like an array element
+    while executing
+"upvar #0 gone copy(k)"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+namespace eval q {upvar 0 ::gone copy}: 0  TCL UPVAR LOCAL_ELEMENT
+bad variable name "copy(k)": can't create a scalar variable that looks like an array element
+    while executing
+"upvar #0 gone copy(k)"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+0
+==== 9.1 stdin ====
+link x read
+set link: 1 can't read "link": no TCL READ VARNAME
+no
+    while executing
+"error no"
+    (procedure "no" line 1)
+    invoked from within
+"no link x read"
+    (read trace on "link")
+    invoked from within
+"set link"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+link x write
+set link 2: 1 can't set "link": no TCL WRITE VARNAME
+no
+    while executing
+"error no"
+    (procedure "no" line 1)
+    invoked from within
+"no link x write"
+    (write trace on "link")
+    invoked from within
+"set link 2"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+link x write
+append link 2: 1 can't set "link": no TCL WRITE VARNAME
+no
+    while executing
+"error no"
+    (procedure "no" line 1)
+    invoked from within
+"no link x write"
+    (write trace on "link")
+    invoked from within
+"append link 2"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+link x read
+link x write
+lappend link 2: 1 can't set "link": no TCL WRITE VARNAME
+no
+    while executing
+"error no"
+    (procedure "no" line 1)
+    invoked from within
+"no link x write"
+    (write trace on "link")
+    invoked from within
+"lappend link 2"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+link x read
+link x write
+incr link: 1 can't set "link": no TCL WRITE VARNAME
+no
+    while executing
+"error no"
+    (procedure "no" line 1)
+    invoked from within
+"no link x write"
+    (write trace on "link")
+    invoked from within
+"incr link"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+link x write
+foreach link 1 {}: 1 can't set "link": no TCL WRITE VARNAME
+no
+    while executing
+"error no"
+    (procedure "no" line 1)
+    invoked from within
+"no link x write"
+    (write trace on "link")
+    (setting foreach loop variable "link")
+    invoked from within
+"foreach link 1 {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+link x write
+scan 1 %d link: 1 can't set "link": no TCL WRITE VARNAME
+no
+    while executing
+"error no"
+    (procedure "no" line 1)
+    invoked from within
+"no link x write"
+    (write trace on "link")
+    invoked from within
+"scan 1 %d link"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+array set link {a 1}: 1 can't set "link(a)": variable isn't array TCL LOOKUP VARNAME link
+can't set "link(a)": variable isn't array
+    while executing
+"array set link {a 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+a x write
+set a(x) 2: 1 can't set "a(x)": no TCL WRITE VARNAME
+no
+    while executing
+"error no"
+    (procedure "no" line 1)
+    invoked from within
+"no a x write"
+    (write trace on "a(x)")
+    invoked from within
+"set a(x) 2"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+local x write
+p: 1 can't set "local": no TCL WRITE VARNAME
+no
+    while executing
+"error no"
+    (procedure "no" line 1)
+    invoked from within
+"no local x write"
+    (write trace on "local")
+    invoked from within
+"set local 1"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+unset link: 0  TCL WRITE VARNAME
+no
+    while executing
+"error no"
+    (procedure "no" line 1)
+    invoked from within
+"no local x write"
+    (write trace on "local")
+    invoked from within
+"set local 1"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+upvar 0 gone again: 0  TCL WRITE VARNAME
+no
+    while executing
+"error no"
+    (procedure "no" line 1)
+    invoked from within
+"no local x write"
+    (write trace on "local")
+    invoked from within
+"set local 1"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+upvar 0 gone copy: 0  TCL WRITE VARNAME
+no
+    while executing
+"error no"
+    (procedure "no" line 1)
+    invoked from within
+"no local x write"
+    (write trace on "local")
+    invoked from within
+"set local 1"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+upvar #0 gone copy(k): 1 bad variable name "copy(k)": can't create a scalar variable that looks like an array element TCL UPVAR LOCAL_ELEMENT
+bad variable name "copy(k)": can't create a scalar variable that looks like an array element
+    while executing
+"upvar #0 gone copy(k)"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+namespace eval q {upvar 0 ::gone copy}: 0  TCL UPVAR LOCAL_ELEMENT
+bad variable name "copy(k)": can't create a scalar variable that looks like an array element
+    while executing
+"upvar #0 gone copy(k)"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+0

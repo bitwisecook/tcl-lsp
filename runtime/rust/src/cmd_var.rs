@@ -407,6 +407,11 @@ fn upvar(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         let Some(link) = interp.upvar_target_at(level, relative_here, &other) else {
             return no_namespace(interp, b"access", &other);
         };
+        if interp.runtime_version().upvar_refuses_orphaned_target()
+            && interp.upvar_targets_orphan(&link, &local)
+        {
+            return inverted_upvar(interp, &local);
+        }
         if let Err(code) = link_local(interp, link, &other, &local) {
             return code;
         }

@@ -3,7 +3,7 @@ array set old_array {k old}
 upvar #0 old_array(k) old_link
 unset old_array
 array set old_array {k replacement}
-upvar 0 old_link old_link_copy
+puts "detached-copy: [catch {upvar 0 old_link old_link_copy} m] $m"
 trace add variable old_link write list
 puts "detached-traces: [list [trace info variable old_link_copy] [trace info variable old_array(k)]]"
 trace remove variable old_link_copy write list

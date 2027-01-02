@@ -1334,7 +1334,7 @@ fn regexp_matches_and_returns_indices_in_the_release_units() {
         puts [list [regexp -indices -inline b "aéb"] [regexp -indices -inline z $s]]
     "#;
     let bmp_or_bytes = "{5 5}\n{5 5} {5 5} {-1 -1}\n{1 4}\n{1 1} {2 2} {3 3} {4 4}\n{5 5}\n6 6\n1 c3b0\n{{2 2}} {}";
-    let utf16 = "{3 3}\n{3 3} {3 3} {-1 -1}\n{1 2}\n{1 1} {2 2}\n{3 3}\n4 4\n1 eda0b4\n{{2 2}} {}";
+    let utf16 = "{3 3}\n{3 3} {3 3} {-1 -1}\n{1 2}\n{1 1} {2 2}\n{3 3}\n5 4\n1 eda0b4\n{{2 2}} {}";
     let scalars = "{2 2}\n{2 2} {2 2} {-1 -1}\n{1 1}\n{1 1}\n\n3 3\n1 f09d849e\n{{2 2}} {}";
     let scalars_with_final_empty =
         "{2 2}\n{2 2} {2 2} {-1 -1}\n{1 1}\n{1 1}\n\n4 3\n1 f09d849e\n{{2 2}} {}";

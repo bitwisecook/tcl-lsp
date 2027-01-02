@@ -257,12 +257,35 @@ pub(crate) fn upvar_would_invert(
     target: &Link,
     local: &[u8],
 ) -> bool {
-    let local_is_namespace =
-        is_qualified(local) || matches!(current_home(frames, current_ns), VarHome::Namespace(_));
-    if !local_is_namespace {
+    if !alias_is_namespace(frames, current_ns, local) {
         return false;
     }
-    let target = follow_links(
+    let target = follow_target(frames, ns, target);
+    matches!(target.place.home, VarHome::Frame(level) if frames.is_proc_at(level))
+}
+
+/// Whether installing `local` in the current context would make a namespace
+/// variable an alias of an element whose array is gone.
+pub(crate) fn upvar_targets_orphan(
+    frames: &FrameStack,
+    ns: &Namespaces,
+    current_ns: NsId,
+    target: &Link,
+    local: &[u8],
+) -> bool {
+    target.elem.is_none()
+        && alias_is_namespace(frames, current_ns, local)
+        && follow_target(frames, ns, target)
+            .alias
+            .is_some_and(|alias| alias.is_detached())
+}
+
+fn alias_is_namespace(frames: &FrameStack, current_ns: NsId, local: &[u8]) -> bool {
+    is_qualified(local) || matches!(current_home(frames, current_ns), VarHome::Namespace(_))
+}
+
+fn follow_target<'a>(frames: &'a FrameStack, ns: &'a Namespaces, target: &Link) -> LinkedPlace<'a> {
+    follow_links(
         frames,
         ns,
         Place {
@@ -270,8 +293,7 @@ pub(crate) fn upvar_would_invert(
             name: target.name.clone(),
             elem: target.elem.clone(),
         },
-    );
-    matches!(target.place.home, VarHome::Frame(level) if frames.is_proc_at(level))
+    )
 }
 
 /// Classify then follow `global`/`variable`/`upvar` links to the concrete cell.

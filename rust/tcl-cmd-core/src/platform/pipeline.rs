@@ -40,7 +40,7 @@ const SYNTAX: &str = "TCL OPERATION EXEC SYNTAX";
 ///
 /// A word that is a separator with more behind it (`|x`) stays a word, and
 /// only a word that begins with none of `|`, `<`, `>` and `2` counts as the
-/// command a separator needs, as in C.
+/// command a separator needs, as in C. In 8.6.19 `|x` and `2x` count too.
 pub(super) fn parse(
     process: &dyn Process,
     context: ExecContext<'_>,
@@ -50,6 +50,7 @@ pub(super) fn parse(
     let mut kept: Vec<&str> = Vec::new();
     let mut after_bar = 0;
     let mut needs_command = true;
+    let operator_like_commands = context.release == TclVersion::V8_6;
     let mut input = None;
     let mut output = None;
     let mut error = ErrorStream::Captured;
@@ -63,7 +64,9 @@ pub(super) fn parse(
             word,
             rest: &mut rest,
         };
-        if let Some(bar) = word.strip_prefix('|') {
+        if let Some(bar) = word.strip_prefix('|')
+            && (matches!(bar, "" | "&") || !operator_like_commands)
+        {
             if matches!(bar, "" | "&") && (kept.len() == after_bar || following.is_empty()) {
                 return Err(misused_bar());
             }
@@ -108,7 +111,7 @@ pub(super) fn parse(
             }
         } else {
             kept.push(word);
-            needs_command &= word.starts_with('2');
+            needs_command &= word.starts_with('2') && !operator_like_commands;
         }
     }
     if needs_command {

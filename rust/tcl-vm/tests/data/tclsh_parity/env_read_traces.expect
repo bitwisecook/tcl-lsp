@@ -61,9 +61,9 @@ foo env nyet unset
 {{read write unset} foo}
 foo ::env nyet write
 {{read write unset} foo}
-1
-{{read write unset} foo}
-foo env nyet unset
+foo ::env nyet unset
+0
+
 
 1can't unset "env(nyet)": no such element in array
 02
@@ -75,9 +75,9 @@ foo env nyet unset
 {{read write unset} foo}
 foo ::env nyet write
 {{read write unset} foo}
-1
-{{read write unset} foo}
-foo env nyet unset
+foo ::env nyet unset
+0
+
 
 1can't unset "env(nyet)": no such element in array
 02

@@ -340,6 +340,11 @@ impl VarArena {
         self.link_refs(id) != 0
     }
 
+    /// Whether no variable table holds this cell any more.
+    pub(crate) fn is_orphaned(&self, id: VarId) -> bool {
+        self.cells.get(&id).is_none_or(|cell| cell.bindings == 0)
+    }
+
     /// How many links name this cell directly.
     pub(crate) fn link_refs(&self, id: VarId) -> u64 {
         self.cells.get(&id).map_or(0, |cell| cell.link_refs)

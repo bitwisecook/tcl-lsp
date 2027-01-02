@@ -398,15 +398,15 @@ fn at_9_0_an_element_alias_fires_the_array_traces_and_unset_keeps_the_spelling()
     );
 }
 
-/// tclsh 8.6.16 (and 8.4/8.5, which have neither block) leaves `part2` NULL:
-/// the alias write fires only the element's own trace, with an empty `name2`,
-/// and `unset a(k)` reports the split `name1 = a`.
+/// tclsh 8.6.19 recovers the element only for the callback: the alias write
+/// fires only the element's own trace, with `name2 = k`, and `unset a(k)`
+/// reports the split `name1 = a`.
 #[test]
 fn at_8_6_an_element_alias_fires_only_the_elements_own_trace() {
     assert_eq!(
         transcript_at(ELEMENT_SHEET, Some(tcl_dialect::TclVersion::V8_6)),
         "= set a(k) 2\nARR a k write\nELE a k write\n\
-         = upvar+set\nELE e {} write\n\
+         = upvar+set\nELE e k write\n\
          = unset a(k)\nARR a k unset\nELE a k unset"
     );
 }
@@ -415,7 +415,8 @@ fn at_8_6_an_element_alias_fires_only_the_elements_own_trace() {
 /// element alias installs the trace on the element, so `trace info variable e`
 /// and `trace info variable a(k)` both report it and `trace info variable a`
 /// (the array itself) reports nothing. Release-independent — both tclsh
-/// releases print this — while the `name2` the alias write reports is not.
+/// releases print this — while the `name2` the alias write reports is empty
+/// before 8.6.
 #[test]
 fn a_trace_added_through_an_element_alias_lands_on_the_element() {
     let sheet = "set ::log {}\n\
@@ -435,7 +436,7 @@ fn a_trace_added_through_an_element_alias_lands_on_the_element() {
          ELE a k write\nELE e k write"
     );
     assert_eq!(
-        transcript_at(sheet, Some(tcl_dialect::TclVersion::V8_6)),
+        transcript_at(sheet, Some(tcl_dialect::TclVersion::V8_5)),
         "info-e: {write E}\ninfo-a(k): {write E}\ninfo-a: \n\
          ELE a k write\nELE e {} write"
     );

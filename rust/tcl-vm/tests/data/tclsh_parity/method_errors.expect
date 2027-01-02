@@ -70,7 +70,7 @@ traces: 0 a::oo2
 T {oo2 a} enter
 T {oo2 a} 0 a::oo2 leave
 tracee: 1 traceerr
-  traceerr|    while executing|"error traceerr"|    (lambda term "args {error traceerr}" line 1)|    invoked from within|"apply {args {error traceerr}} {oo2 a} 0 {} leave"|    (leave trace on "oo2 a")|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+  traceerr|    while executing|"error traceerr"|    (lambda term "args {error traceerr}" line 1)|    invoked from within|"apply {args {error traceerr}} {oo2 a} 0 a::oo2 leave"|    (leave trace on "oo2 a")|    invoked from within|"oo2 a"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
 cor: 1 cbad
   cbad|    while executing|"error cbad"|    (class "::C" constructor line 1)|    invoked from within|"C create dd bad"|    (lambda term "{} {C create dd bad}" line 1)|    invoked from within|"apply {{} {C create dd bad}}"|    invoked from within|"coroutine cc apply {{} {C create dd bad}}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
 del: 0 ll {} ldead
@@ -154,7 +154,7 @@ traces: 0 a::oo2
 T {oo2 a} enter
 T {oo2 a} 0 a::oo2 leave
 tracee: 1 traceerr
-  traceerr|    while executing|"error traceerr"|    (lambda term "args {error traceerr}" line 1)|    invoked from within|"apply {args {error traceerr}} {oo2 a} 0 {} leave"|    (leave trace on "oo2 a")|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+  traceerr|    while executing|"error traceerr"|    (lambda term "args {error traceerr}" line 1)|    invoked from within|"apply {args {error traceerr}} {oo2 a} 0 a::oo2 leave"|    (leave trace on "oo2 a")|    invoked from within|"oo2 a"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
 cor: 1 cbad
   cbad|    while executing|"error cbad"|    (class "::C" constructor line 1)|    invoked from within|"C create dd bad"|    (lambda term "{} {C create dd bad}" line 1)|    invoked from within|"apply {{} {C create dd bad}}"|    invoked from within|"coroutine cc apply {{} {C create dd bad}}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
 del: 0 ll {} ldead

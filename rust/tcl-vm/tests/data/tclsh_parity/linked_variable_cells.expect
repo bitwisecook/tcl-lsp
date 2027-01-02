@@ -42,6 +42,7 @@ replacement: 0 replacement
 detached-read: 1 {can't read "old_link": no such variable}
 detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
 detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
+detached-copy: 0 
 detached-traces: {{write list}} {}
 detached-untraced: {}
 detached-owner-traces: {{unset list}}
@@ -99,6 +100,7 @@ replacement: 0 replacement
 detached-read: 1 {can't read "old_link": no such variable}
 detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
 detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
+detached-copy: 0 
 detached-traces: {{write list}} {}
 detached-untraced: {}
 detached-owner-traces: {{unset list}}
@@ -156,6 +158,7 @@ replacement: 0 replacement
 detached-read: 1 {can't read "old_link": no such variable}
 detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
 detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
+detached-copy: 0 
 detached-traces: {{write list}} {}
 detached-untraced: {}
 detached-owner-traces: {{unset list}}
@@ -213,6 +216,7 @@ replacement: 0 replacement
 detached-read: 1 {can't read "old_link": no such variable}
 detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
 detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
+detached-copy: 0 
 detached-traces: {{write list}} {}
 detached-untraced: {}
 detached-owner-traces: {{unset list}}
@@ -270,8 +274,9 @@ replacement: 0 replacement
 detached-read: 1 {can't read "old_link": no such variable}
 detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
 detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
-detached-traces: {{write list}} {}
-detached-untraced: {}
+detached-copy: 1 bad variable name "old_link_copy": can't create namespace variable that refers to procedure variable
+detached-traces: {} {}
+detached-untraced: {{write list}}
 detached-owner-traces: {{unset list}}
 detached-invalid-traces: {}
 pending-unset: 1 {can't unset "pending(k)": no such element in array}
@@ -327,8 +332,9 @@ replacement: 0 replacement
 detached-read: 1 {can't read "old_link": no such variable}
 detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
 detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
-detached-traces: {{write list}} {}
-detached-untraced: {}
+detached-copy: 1 bad variable name "old_link_copy": can't create namespace variable that refers to procedure variable
+detached-traces: {} {}
+detached-untraced: {{write list}}
 detached-owner-traces: {{unset list}}
 detached-invalid-traces: {}
 pending-unset: 1 {can't unset "pending(k)": no such element in array}
@@ -384,6 +390,7 @@ replacement: 0 replacement
 detached-read: 1 {can't read "old_link": no such variable}
 detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
 detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
+detached-copy: 0 
 detached-traces: {{write list}} {}
 detached-untraced: {}
 detached-owner-traces: {{unset list}}
@@ -441,6 +448,7 @@ replacement: 0 replacement
 detached-read: 1 {can't read "old_link": no such variable}
 detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
 detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
+detached-copy: 0 
 detached-traces: {{write list}} {}
 detached-untraced: {}
 detached-owner-traces: {{unset list}}
@@ -498,6 +506,7 @@ replacement: 0 replacement
 detached-read: 1 {can't read "old_link": no such variable}
 detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
 detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
+detached-copy: 0 
 detached-traces: {{write list}} {}
 detached-untraced: {}
 detached-owner-traces: {{unset list}}
@@ -555,6 +564,7 @@ replacement: 0 replacement
 detached-read: 1 {can't read "old_link": no such variable}
 detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
 detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
+detached-copy: 0 
 detached-traces: {{write list}} {}
 detached-untraced: {}
 detached-owner-traces: {{unset list}}

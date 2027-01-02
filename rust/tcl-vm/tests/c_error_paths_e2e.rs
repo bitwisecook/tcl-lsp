@@ -744,7 +744,7 @@ list [s a1] [s a3] [s a4] [s a5] [s a6] [s a7]";
 }
 
 /// From 8.6 an `enter`/`leave` execution trace's error adds its own frame
-/// in place of the traced command's; 8.5 logs the command.
+/// in place of the traced command's; 8.5 logs the command, and 8.6.19 both.
 #[test]
 fn execution_trace_errors_name_the_trace() {
     let src = r"proc foo args {}
@@ -776,7 +776,28 @@ lappend r [dict get $d -errorinfo]";
 "goo"}"#,
     );
     assert_releases(
-        &[TclVersion::V8_6, TclVersion::V9_0, TclVersion::V9_1],
+        &[TclVersion::V8_6],
+        src,
+        r#"{bar
+    while executing
+"error bar"
+    (enter trace on "foo")
+    invoked from within
+"foo"
+    (procedure "goo" line 1)
+    invoked from within
+"goo"} {baz
+    while executing
+"error baz"
+    (leave trace on "foo")
+    invoked from within
+"foo"
+    (procedure "goo" line 1)
+    invoked from within
+"goo"}"#,
+    );
+    assert_releases(
+        &[TclVersion::V9_0, TclVersion::V9_1],
         src,
         r#"{bar
     while executing

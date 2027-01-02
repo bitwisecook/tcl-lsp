@@ -1582,10 +1582,7 @@ puts $log
 
 #[test]
 fn active_coroutine_and_execution_trace_follow_self_hide() {
-    for (dialect, leave_result) in [
-        ("tcl8.6", LEAVE_RESULT_CHAINED),
-        ("tcl9.0", LEAVE_RESULT_ORIGINAL),
-    ] {
+    for dialect in ["tcl8.6", "tcl9.0"] {
         let profile = tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile();
         assert_eq!(
             profile_output(SELF_HIDING_COROUTINE, profile),
@@ -1617,7 +1614,7 @@ fn active_coroutine_and_execution_trace_follow_self_hide() {
         );
         assert_eq!(
             profile_output(EXECUTION_TRACE_ORDER_AND_LEAVE_RESULT, profile),
-            leave_result
+            LEAVE_RESULT_ORIGINAL
         );
         assert_eq!(
             profile_output(EXECUTION_TRACE_REMOVAL_CONTINUES_SNAPSHOT, profile),
@@ -1666,12 +1663,14 @@ fn self_hide_vectors_match_real_tcl_when_available() {
             let (patchlevel, transcript) = output
                 .split_once('\n')
                 .expect("Tcl patchlevel and trace output");
-            let expected = if patchlevel
-                .trim_end()
-                .strip_prefix("9.0.")
-                .and_then(|patch| patch.parse::<u32>().ok())
-                .is_some_and(|patch| patch >= 5)
-            {
+            let since = |release: &str, first: u32| {
+                patchlevel
+                    .trim_end()
+                    .strip_prefix(release)
+                    .and_then(|patch| patch.parse::<u32>().ok())
+                    .is_some_and(|patch| patch >= first)
+            };
+            let expected = if since("8.6.", 19) || since("9.0.", 5) {
                 LEAVE_RESULT_ORIGINAL
             } else {
                 LEAVE_RESULT_CHAINED

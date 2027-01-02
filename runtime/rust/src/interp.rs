@@ -627,6 +627,8 @@ struct TraceAccess {
     /// trace's `(<type> trace on "…")` errorInfo frame reports: C snapshots
     /// `element = part2` before recovering one from a linked `Var`.
     spelling_elem: Option<Vec<u8>>,
+    /// The element an alias reaches, where errors name it beside the alias.
+    linked_key: Option<Vec<u8>>,
     /// Whether the containing array's whole-array traces take part.
     whole_array: bool,
 }
@@ -5166,7 +5168,7 @@ impl Interp {
     ///
     /// - `upvar #0 a(k) e; set e 5` fires the array's traces *and* the
     ///   element's with `name2 = k` at 9.0; at 8.6 only the element's own, with
-    ///   an empty `name2`.
+    ///   `name2 = k` too; before, with an empty `name2`.
     /// - `unset a(k)` reports `name1 = a(k)` at 9.0 (the recovered `part2`
     ///   stops `TclCallVarTraces` re-splitting the name) and `name1 = a` at
     ///   8.6.
@@ -5554,9 +5556,9 @@ impl Interp {
     ///   differs: it recovers `part2` from the `Var` *before* the call, so the
     ///   split never runs and `name1` stays the whole `a(k)`.
     /// - a link into an element (`upvar #0 a(k) e`) matches that element. At
-    ///   9.0 it reports it too, and the array's traces fire; at 8.4-8.6
-    ///   `part2` stays NULL, so `name2` is empty and only the element's own
-    ///   traces run. See [`traces_recover_the_linked_element`](
+    ///   9.0 it reports it too, and the array's traces fire; at 8.6 it
+    ///   reports it, but for `unset`; at 8.4 and 8.5 `part2` stays NULL, so
+    ///   `name2` is empty and only the element's own traces run. See [`traces_recover_the_linked_element`](
     ///   Self::traces_recover_the_linked_element).
     /// - anything else is a plain scalar/whole-array access.
     fn trace_access(
@@ -5567,6 +5569,7 @@ impl Interp {
         home: &crate::vars::TraceHome,
         unset: bool,
     ) -> TraceAccess {
+        let version = self.runtime_version();
         let recover = self.traces_recover_the_linked_element();
         match (elem, home.link_elem.as_deref()) {
             (Some(e), _) => TraceAccess {
@@ -5574,13 +5577,18 @@ impl Interp {
                 match_elem: Some(e.to_vec()),
                 report_elem: Some(e.to_vec()),
                 spelling_elem: Some(e.to_vec()),
+                linked_key: None,
                 whole_array: true,
             },
             (None, Some(k)) => TraceAccess {
                 reported: base.to_vec(),
                 match_elem: Some(k.to_vec()),
-                report_elem: recover.then(|| k.to_vec()),
+                report_elem: (recover || !unset && version.traces_name_linked_array_element())
+                    .then(|| k.to_vec()),
                 spelling_elem: None,
+                linked_key: version
+                    .trace_errors_name_linked_array_element()
+                    .then(|| k.to_vec()),
                 whole_array: recover && home.detached.is_none(),
             },
             (None, None) => TraceAccess {
@@ -5588,6 +5596,7 @@ impl Interp {
                 match_elem: None,
                 report_elem: None,
                 spelling_elem: None,
+                linked_key: None,
                 whole_array: true,
             },
         }
@@ -5749,11 +5758,18 @@ impl Interp {
     /// frame to `errorInfo`.
     fn var_trace_failed(&mut self, op: &[u8], reported: &[u8], access: &TraceAccess) {
         let msg = self.result_bytes();
-        self.traces.borrow_mut().pending_err = Some(msg);
+        self.traces.borrow_mut().pending_err = Some(crate::cmd_trace::PendingTraceError {
+            message: msg,
+            linked_key: access.linked_key.clone(),
+        });
         let mut frame = op.to_vec();
         frame.extend_from_slice(b" trace on \"");
         frame.extend_from_slice(reported);
-        if let Some(k) = access.spelling_elem.as_deref() {
+        if let Some(k) = access
+            .spelling_elem
+            .as_deref()
+            .or(access.linked_key.as_deref())
+        {
             frame.push(b'(');
             frame.extend_from_slice(k);
             frame.push(b')');
@@ -5771,7 +5787,12 @@ impl Interp {
     /// This is why it is not `set_error`: that starts a *fresh* error and would
     /// throw the callback's trace away, leaving `errorInfo` as the bare
     /// `can't set "x": …` line.
-    pub(crate) fn var_trace_error(&mut self, name: &[u8], op: &[u8], reason: &[u8]) -> Code {
+    pub(crate) fn var_trace_error(
+        &mut self,
+        name: &[u8],
+        op: &[u8],
+        failure: &crate::cmd_trace::PendingTraceError,
+    ) -> Code {
         // C's `TclCallVarTraces` verb table (tclTrace.c 9.0.4:2668-2681). The
         // `-errorcode` is *not* set there but by the access that failed, and
         // only `TclPtrGetVarIdx`/`TclPtrSetVarIdx` do so — `TclCheckArrayTraces`
@@ -5786,8 +5807,13 @@ impl Interp {
         msg.extend_from_slice(verb);
         msg.extend_from_slice(b" \"");
         msg.extend_from_slice(name);
+        if let Some(key) = &failure.linked_key {
+            msg.push(b'(');
+            msg.extend_from_slice(key);
+            msg.push(b')');
+        }
         msg.extend_from_slice(b"\": ");
-        msg.extend_from_slice(reason);
+        msg.extend_from_slice(&failure.message);
         self.set_result_bytes(&msg);
         if let Some(code) = code {
             self.stamp_trace_error_code(code, true);
@@ -6095,8 +6121,13 @@ impl Interp {
         m.extend_from_slice(verb);
         m.extend_from_slice(b" \"");
         m.extend_from_slice(var);
+        if let Some(key) = &raw.linked_key {
+            m.push(b'(');
+            m.extend_from_slice(key);
+            m.push(b')');
+        }
         m.extend_from_slice(b"\": ");
-        m.extend_from_slice(&raw);
+        m.extend_from_slice(&raw.message);
         Some(m)
     }
 
@@ -6337,8 +6368,8 @@ impl Interp {
 
     /// An execution trace called before (`enter`) or after (`leave`) the
     /// command `command` spells completed with `code`. From 8.6 C names a failed one in
-    /// a frame of its own and the command is not logged again; before, the
-    /// failure is the command's, which logs it as any other. 8.4 then drops the
+    /// a frame of its own, and in Tcl 9 the command is not logged again; before,
+    /// the command logs the failure as any other. 8.4 then drops the
     /// trace's own frames, unless the command had failed already.
     fn exec_trace_failed(&mut self, op: &str, command: &[u8], command_failed: bool, code: Code) {
         const LIMIT: usize = 55;
@@ -6367,6 +6398,10 @@ impl Interp {
         }
         frame.push(b'"');
         self.append_frame_noline(&frame);
+        if version.logs_command_of_failed_execution_trace() {
+            self.exc.borrow_mut().pass_procedure();
+            return;
+        }
         self.exc.borrow_mut().already_logged = true;
         // The command is not logged, so its line is the callback's.
         self.error_line.set(1);
@@ -7342,6 +7377,17 @@ impl Interp {
         }
         self.note_variable_link(local, &target_name);
         Ok(())
+    }
+
+    /// Whether an `upvar` alias would name an element whose array is gone.
+    pub(crate) fn upvar_targets_orphan(&self, target: &Link, local: &[u8]) -> bool {
+        crate::vars::upvar_targets_orphan(
+            &self.frames.borrow(),
+            &self.namespaces.borrow(),
+            self.current_ns.get(),
+            target,
+            local,
+        )
     }
 
     /// The storage resolver's lifetime check for an `upvar` alias.

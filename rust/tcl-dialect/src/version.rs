@@ -595,11 +595,36 @@ impl TclVersion {
         matches!(self, Self::V9_0 | Self::V9_1)
     }
 
+    /// Whether a trace on an element, reached through an alias, gets the
+    /// element's key as `name2`. 8.6.19 has only this part of
+    /// [`Self::traces_recover_linked_array_element`], and not for `unset`.
+    #[must_use]
+    pub const fn traces_name_linked_array_element(self) -> bool {
+        matches!(self, Self::V8_6 | Self::V9_0 | Self::V9_1)
+    }
+
+    /// Whether the error of a failed trace on an element, reached through the
+    /// alias `e`, names `e(key)` instead of `e`. Measured on tclsh 8.6.19 (on)
+    /// and 9.0.5 (off).
+    #[must_use]
+    pub const fn trace_errors_name_linked_array_element(self) -> bool {
+        matches!(self, Self::V8_6)
+    }
+
+    /// Whether `upvar` refuses a namespace alias to a variable whose array or
+    /// namespace is gone, as it does one to a procedure's variable. Measured
+    /// on tclsh 8.6.19 (on) and 9.0.5 (off).
+    #[must_use]
+    pub const fn upvar_refuses_orphaned_target(self) -> bool {
+        matches!(self, Self::V8_6)
+    }
+
     /// Whether a failed read of an `env` element unsets the element when the
-    /// environment no longer holds it. Only 9.0.5's `EnvTraceProc` does.
+    /// environment no longer holds it. Only the `EnvTraceProc` of 8.6.19 and
+    /// 9.0.5 does.
     #[must_use]
     pub const fn failed_env_read_unsets_element(self) -> bool {
-        matches!(self, Self::V9_0)
+        matches!(self, Self::V8_6 | Self::V9_0)
     }
 
     /// Whether an ARE accepts `\z` as a synonym for the `\Z` end-of-string
@@ -634,12 +659,20 @@ impl TclVersion {
         }
     }
 
-    /// Tcl 9.0.5 keeps the initial subject boundary across `-all` searches
-    /// and tries a final empty match at the end of the subject. The pinned
-    /// 9.1.0 predates that patch.
+    /// Tcl 8.6.19 and 9.0.5 keep the initial subject boundary across `-all`
+    /// searches and try a final empty match at the end of the subject. The
+    /// pinned 9.1.0 predates that patch.
     #[must_use]
     pub const fn regex_keeps_initial_subject(self) -> bool {
-        matches!(self, Self::V9_0)
+        matches!(self, Self::V8_6 | Self::V9_0)
+    }
+
+    /// Whether compiled `regexp` checks a pattern that starts with a dash for
+    /// a switch, as the command does. 8.6.19 and 9.0.5 do; the pinned 9.1.0
+    /// predates that patch.
+    #[must_use]
+    pub const fn compiled_regexp_checks_switches(self) -> bool {
+        matches!(self, Self::V8_6 | Self::V9_0)
     }
 
     /// Tcl 8.4 and 8.5 replace a regexp or regsub output-variable store
@@ -914,12 +947,12 @@ impl TclVersion {
         !matches!(self, Self::V8_4 | Self::V8_5)
     }
 
-    /// Tcl 8.4 and 9.0.5 give each leave and leavestep callback the command's
+    /// Tcl 8.4, 8.6.19 and 9.0.5 give each leave and leavestep callback the command's
     /// original result (bugs 2811381 and 1030133), the others what the callback
     /// before it returned. The pinned Tcl 9.1.0 release predates that patch.
     #[must_use]
     pub const fn leave_traces_keep_command_result(self) -> bool {
-        matches!(self, Self::V8_4 | Self::V9_0)
+        matches!(self, Self::V8_4 | Self::V8_6 | Self::V9_0)
     }
 
     /// Whether a script evaluated in a procedure's frame compiles `lappend`
@@ -933,11 +966,18 @@ impl TclVersion {
     }
 
     /// Whether an error from an `enter` or `leave` execution trace adds an
-    /// `(enter trace on "cmd")` frame in place of logging the traced command
-    /// (`TEOV_RunEnterTraces`, 8.6). Measured on tclsh 8.5.19 and 8.6.18.
+    /// `(enter trace on "cmd")` frame (`TEOV_RunEnterTraces`, 8.6). Measured on
+    /// tclsh 8.5.19 and 8.6.19.
     #[must_use]
     pub const fn has_execution_trace_error_frames(self) -> bool {
         !matches!(self, Self::V8_4 | Self::V8_5)
+    }
+
+    /// Whether the command whose execution trace failed is logged too. 9.0.5
+    /// and 9.1.0 leave it out; 8.6.19 logs it again (`ERR_STACK_LOGGED`).
+    #[must_use]
+    pub const fn logs_command_of_failed_execution_trace(self) -> bool {
+        matches!(self, Self::V8_4 | Self::V8_5 | Self::V8_6)
     }
 
     /// How a math function called with too few arguments says so: `too
