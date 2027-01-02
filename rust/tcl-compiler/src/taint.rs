@@ -117,14 +117,16 @@ mod child_interp;
 mod child_scripts;
 pub(crate) mod code_words;
 mod embedded;
+mod hidden_writes;
 mod nested;
 mod shared;
 
 pub(crate) use embedded::{HiddenCode, code_run_by};
+pub(crate) use hidden_writes::written_shared;
 pub(crate) use nested::NestedCache;
 use nested::Placed;
 pub(crate) use nested::{run_in_frame_of, solve_constants};
-pub(crate) use shared::{Frame, SharedNames, SharedStores, SharedTaints, written_shared};
+pub(crate) use shared::{Frame, SharedNames, SharedStores, SharedTaints};
 
 use crate::cfg::{BlockId, Function as CfgFunction, Terminator};
 use crate::depth_guard::{MAX_BRACKET_TEXT_DEPTH, MAX_EXPR_NODE_DEPTH};
@@ -3491,23 +3493,28 @@ fn find_taint_warnings_for_cu_base_with_external_variable_seeds(
     // eval` body — is still checked; see its doc comment.
     for (identity, fu) in cu.analysable_body_units_with_identity() {
         let exec = &fu.sccp.executable_blocks;
-        let taints = apply_module_variable_traces(
-            solved.taints_for(identity, &fu.taints).clone(),
-            &fu.ssa,
-            &cu.ir_module.stated_variable_traces,
-        );
+        let traced = |solved: &crate::taint_interproc::InterprocTaintResult| {
+            apply_module_variable_traces(
+                solved.taints_for(identity, &fu.taints).clone(),
+                &fu.ssa,
+                &cu.ir_module.stated_variable_traces,
+            )
+        };
+        let taints = traced(&solved);
         let namespace = crate::optimiser::helpers::naming::namespace_from_qualified(&fu.name);
         let shadowed = shadowed_builtin_names(&namespace, proc_qnames.iter().copied(), registry);
-        let found = find_taint_warnings_for_function_with_identities(
-            fu,
-            &taints,
-            exec,
-            registry,
-            dialect,
-            &shadowed,
-            module_traces,
-            &identities,
-        );
+        let found = hidden.confirmed(|solved| {
+            find_taint_warnings_for_function_with_identities(
+                fu,
+                &traced(solved),
+                exec,
+                registry,
+                dialect,
+                &shadowed,
+                module_traces,
+                &identities,
+            )
+        });
         out.extend(hidden.warnings((identity, fu), &shadowed, &found));
         out.extend(found);
         out.extend(find_setter_constraint_warnings(

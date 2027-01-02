@@ -763,8 +763,7 @@ pub(crate) struct HiddenCode<'a> {
 }
 
 impl HiddenCode<'_> {
-    /// That in `fu` which `known` does not report. The result of a procedure
-    /// is no proof that a global it writes is tainted.
+    /// That in `fu` which `known` does not report.
     pub(crate) fn warnings(
         &self,
         (identity, fu): (FunctionUnitIdentity<'_>, &FunctionUnit),
@@ -772,10 +771,18 @@ impl HiddenCode<'_> {
         known: &[TaintWarning],
     ) -> Vec<TaintWarning> {
         let context = (self.registry, self.dialect);
-        let find = |solved: &InterprocTaintResult| {
+        self.confirmed(|solved| {
             let taints = solved.taints_for(identity, &fu.taints);
             find_hidden_code_warnings(fu, taints, solved, context, shadowed_builtins, known)
-        };
+        })
+    }
+
+    /// What `find` reports. The result of a procedure is no proof that a
+    /// global it writes is tainted.
+    pub(crate) fn confirmed(
+        &self,
+        find: impl Fn(&InterprocTaintResult) -> Vec<TaintWarning>,
+    ) -> Vec<TaintWarning> {
         let mut found = find(self.solved);
         if !found.is_empty() && !self.cu.procedures.is_empty() {
             let confirmed =

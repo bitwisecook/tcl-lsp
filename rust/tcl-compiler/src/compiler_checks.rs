@@ -499,26 +499,31 @@ pub fn push_taint_checks(
         by_stores: std::cell::OnceCell::new(),
     };
     for (identity, fu) in cu.analysable_body_units_with_identity() {
-        let taints = crate::taint::apply_module_variable_traces(
-            solved.taints_for(identity, &fu.taints).clone(),
-            &fu.ssa,
-            &cu.ir_module.stated_variable_traces,
-        );
+        let traced = |solved: &crate::taint_interproc::InterprocTaintResult| {
+            crate::taint::apply_module_variable_traces(
+                solved.taints_for(identity, &fu.taints).clone(),
+                &fu.ssa,
+                &cu.ir_module.stated_variable_traces,
+            )
+        };
+        let taints = traced(solved);
         // A namespace-scoped proc of the same name shadows a builtin for
         // every call made from that namespace (`proc ::myns::puts {...}`
         // shadows `puts` inside `::myns`) — see `taint::shadowed_builtin_names`.
         let namespace = crate::optimiser::helpers::naming::namespace_from_qualified(&fu.name);
         let shadowed =
             crate::taint::shadowed_builtin_names(&namespace, proc_qnames.iter().copied(), registry);
-        let found = find_taint_warnings_for_function(
-            fu,
-            &taints,
-            &fu.sccp.executable_blocks,
-            registry,
-            dialect,
-            &shadowed,
-            module_traces,
-        );
+        let found = hidden_code.confirmed(|solved| {
+            find_taint_warnings_for_function(
+                fu,
+                &traced(solved),
+                &fu.sccp.executable_blocks,
+                registry,
+                dialect,
+                &shadowed,
+                module_traces,
+            )
+        });
         let hidden = hidden_code.warnings((identity, fu), &shadowed, &found);
         for mut w in found.into_iter().chain(hidden) {
             out.push(shift(fu, Diagnostic::from_taint(&w)));

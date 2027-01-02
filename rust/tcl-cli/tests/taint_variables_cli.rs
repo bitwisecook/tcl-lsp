@@ -1586,6 +1586,36 @@ fn a_global_set_to_a_constant_is_clean_in_a_hidden_script() {
     }
 }
 
+/// A constant is one in a script that no solve follows too, and under a name
+/// that the procedure computes (#3852).
+#[test]
+fn issue_3852_a_constant_written_out_of_sight_leaves_a_global_clean() {
+    for store in [
+        "set ::exe ls",
+        "uplevel #0 {set exe ls}",
+        "uplevel #0 [list set exe ls]",
+        "uplevel 1 {set ::exe ls}",
+        "time {set ::exe ls}",
+        "while {[g]} {set ::exe ls}",
+        "catch {if {$::q} {set ::exe ls}}",
+        "set ::$::n ls",
+        "upvar #0 $::n e; set e ls",
+        "proc k {} {set ::exe ls}; k",
+    ] {
+        for (result, call) in [
+            ("[gets stdin]", "f"),
+            ("[gets stdin]", "puts [f]"),
+            ("[exec $::exe x]", "f"),
+            ("[exec $::exe x]", "proc h {} {f}; h"),
+        ] {
+            let source = format!(
+                "set exe ls\nproc g {{}} {{return 0}}\nproc f {{}} {{\n{store}\nreturn {result}\n}}\n{call}\nexec $::exe x"
+            );
+            check(&source, &[]);
+        }
+    }
+}
+
 /// Where the procedure may also write the global in a way that the solve does
 /// not follow, its result still counts.
 #[test]
@@ -1602,10 +1632,18 @@ fn a_global_that_may_be_written_out_of_sight_keeps_the_result() {
         "h",
         "k",
         "while {[llength $::a]} {set ::exe [lindex $::argv 1]; break}",
+        "upvar 1 exe e; set e [gets stdin]",
+        "set m ::exe; n $m [gets stdin]",
+        "eval set ::exe [list [gets stdin]]",
+        "time {set t [gets stdin]}; set ::exe $t",
+        "set c n; $c ::exe [gets stdin]",
+        "coroutine co apply {{} {set ::exe [gets stdin]}}",
+        "set ::$::n ls; uplevel #0 {set exe [gets stdin]}",
+        "vwait ::done",
     ] {
         for call in ["f", "puts [f]"] {
             let source = format!(
-                "proc h {{}} {{set ::$::n [gets stdin]}}\nproc k {{}} {{h}}\nproc f {{}} {{\nset ::exe ls\n{hidden}\nreturn [gets stdin]\n}}\n{call}\nexec $::exe x"
+                "proc h {{}} {{set ::$::n [gets stdin]}}; proc n {{v a}} {{upvar 1 $v x; set x $a}}\nproc k {{}} {{h}}\nproc f {{}} {{\nset ::exe ls\n{hidden}\nreturn [gets stdin]\n}}\n{call}\nexec $::exe x"
             );
             let found = t100(&source, "tcl8.6");
             assert!(found.iter().any(|at| at.starts_with("9:")), "{source}");

@@ -44,7 +44,7 @@ use crate::ssa::{SsaBlock, SsaFunction, SsaStatement, Symbol, Version, word_effe
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct NamedPlace {
     /// The index of the parameter with the name.
-    param: usize,
+    pub(super) param: usize,
     element: Option<String>,
     /// The taint it has whatever the caller holds.
     base: TaintLattice,
