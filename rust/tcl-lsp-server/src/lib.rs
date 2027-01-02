@@ -4597,6 +4597,10 @@ struct RecoveryWidenCtx<'a> {
     /// Where a resolved package's implementation files are read from — see
     /// [`crate::vfs`].
     store: &'a Arc<dyn vfs::SourceStore>,
+    /// The document being analysed. Its own indexed names are left out: they
+    /// come from its last complete text, and the analyser reads the current
+    /// one itself.
+    uri: &'a str,
 }
 
 /// The inputs [`RecoveryNameCache`] keys its entries on — everything the
@@ -4610,6 +4614,7 @@ struct RecoveryWidenCtx<'a> {
 struct RecoveryNameKey {
     index_generation: u64,
     resolver_revision: u64,
+    uri: String,
     base: Vec<String>,
     requires: Vec<String>,
     dialect: String,
@@ -4620,32 +4625,31 @@ struct RecoveryNameKey {
 /// The **shared** tier — `tclLsp.extraCommands` widened with every
 /// workspace-indexed proc / class and every auto-loadable command name — is the
 /// expensive one (three `String` allocations per indexed name) and depends only
-/// on `(index_generation, resolver_revision, base)`. The **widened** tier adds
-/// the document's own `package require` closure on top, which additionally
+/// on `(index_generation, resolver_revision, uri, base)`, as the document's own
+/// indexed names are left out of it. The **widened** tier adds the document's own `package require` closure on top, which additionally
 /// depends on `(requires, dialect)` and reads implementation files from disk.
 ///
 /// Keeping the shared tier separate means a document whose `package require`
-/// lines change (or a different document taking the recovery branch) still
-/// reuses the workspace/auto-command union; only the small package layer is
-/// rebuilt. Both tiers are handed out as `Arc`, so the analyser receives the
+/// lines change still reuses the workspace/auto-command union; only the small
+/// package layer is rebuilt. Another document rebuilds both. Both tiers are handed out as `Arc`, so the analyser receives the
 /// set as a refcount bump — see `Analyser::with_shared_extra_commands`.
 ///
 /// One entry each: mid-typing there is one document with an open delimiter, so
 /// a larger cache would buy nothing but memory.
 #[derive(Default)]
 struct RecoveryNameCache {
-    /// The workspace + auto-command union, without any document's package
-    /// closure.
+    /// The workspace + auto-command union for the last document that needed
+    /// one, without its package closure.
     shared: Option<SharedRecoveryNames>,
     /// The full widened set for the last document that needed one.
     widened: Option<(RecoveryNameKey, Arc<HashSet<String>>)>,
 }
 
-/// [`RecoveryNameCache`]'s document-independent tier and the inputs it was
-/// built from.
+/// [`RecoveryNameCache`]'s shared tier and the inputs it was built from.
 struct SharedRecoveryNames {
     index_generation: u64,
     resolver_revision: u64,
+    uri: String,
     base: Vec<String>,
     names: Arc<HashSet<String>>,
 }
@@ -4656,8 +4660,8 @@ struct SharedRecoveryNames {
 /// delimiter recovery heuristics need beyond what a single-file `Analyser`
 /// can see on its own. `tcl_compiler::analyser::utils::recovery_known_commands`
 /// unions the registry with the document's own signature scan; this unions
-/// one layer further out: every workspace-indexed proc/class (regardless of
-/// which file defines it — `WorkspaceIndex::procs`/`classes`), every
+/// one layer further out: every proc/class that another file of the workspace
+/// defines (`WorkspaceIndex::procs`/`classes`), every
 /// auto-loadable command the scanned library paths provide (`tclIndex`-style,
 /// no `package require` needed — mirrors the W123 refinement), and, when
 /// `text` itself `package require`s something, the commands that package's
@@ -4697,6 +4701,7 @@ async fn widen_recovery_extra_commands(
     let key = RecoveryNameKey {
         index_generation,
         resolver_revision,
+        uri: ctx.uri.to_owned(),
         base: base_key,
         requires,
         dialect: dialect.name.to_owned(),
@@ -4737,9 +4742,9 @@ async fn widen_recovery_extra_commands(
     widened
 }
 
-/// The document-independent tier of [`widen_recovery_extra_commands`]:
-/// `base` ∪ every workspace-indexed proc/class name ∪ every auto-loadable
-/// command name, cached on `(index generation, resolver revision, base)`.
+/// The shared tier of [`widen_recovery_extra_commands`]: `base` ∪ every
+/// proc/class name that another document defines ∪ every auto-loadable command
+/// name, cached on `(index generation, resolver revision, uri, base)`.
 ///
 /// Workspace names go through `tcl_compiler::analyser::utils::insert_qualified_and_tail`
 /// — the same three-form (as-is / `::`-stripped / tail) insertion
@@ -4757,6 +4762,7 @@ async fn shared_recovery_names(
         if let Some(shared) = cached.shared.as_ref()
             && shared.index_generation == key.index_generation
             && shared.resolver_revision == key.resolver_revision
+            && shared.uri == key.uri
             && shared.base == key.base
         {
             return Arc::clone(&shared.names);
@@ -4765,10 +4771,10 @@ async fn shared_recovery_names(
     let mut names: HashSet<String> = key.base.iter().cloned().collect();
     {
         let index = ctx.workspace_index.read().await;
-        for p in index.live_procs() {
+        for p in index.live_procs().filter(|p| p.uri != ctx.uri) {
             tcl_compiler::analyser::utils::insert_qualified_and_tail(&mut names, &p.qualified_name);
         }
-        for c in index.live_classes() {
+        for c in index.live_classes().filter(|c| c.uri != ctx.uri) {
             tcl_compiler::analyser::utils::insert_qualified_and_tail(&mut names, &c.qualified_name);
         }
     }
@@ -4779,6 +4785,7 @@ async fn shared_recovery_names(
     ctx.cache.lock().await.shared = Some(SharedRecoveryNames {
         index_generation: key.index_generation,
         resolver_revision: key.resolver_revision,
+        uri: key.uri.clone(),
         base: key.base.clone(),
         names: Arc::clone(&names),
     });
@@ -6798,6 +6805,7 @@ async fn run_diagnostics_analyser_path(
         workspace_index: inputs.workspace_index,
         package_resolver: inputs.package_resolver,
         store: inputs.store,
+        uri: delivery.uri.as_str(),
     };
     let base = compute_base_analysis(
         delivery.client,
@@ -42298,6 +42306,7 @@ mod tests {
             workspace_index: &backend.workspace_index,
             package_resolver: &backend.package_resolver,
             store: &backend.store,
+            uri: "file:///doc.tcl",
         };
         let base: HashSet<String> = ["mycmd".to_owned()].into_iter().collect();
 
@@ -42366,6 +42375,56 @@ mod tests {
             third.contains("ws::second"),
             "the rebuilt set must carry the newly-indexed proc",
         );
+    }
+
+    /// Two documents that take the recovery branch in turn must each get the
+    /// names of the other one, but not their own, which the index knows from an
+    /// older text.
+    #[tokio::test]
+    async fn recovery_widening_leaves_out_only_the_names_of_its_own_document() {
+        let backend = test_backend();
+        let dialect = tcl_lsp_core::profile_for_dialect("tcl8.6");
+        let environment = tcl_registry::model::ingress::resolve_environment("tcl8.6");
+        let registry = tcl_registry::model::ingress::static_context_for_profile(
+            environment.analyser_profile(),
+        )
+        .commands();
+        let documents = [
+            (
+                "file:///a.tcl",
+                "proc ::a::own {} {}\nproc ::both {} {}\noo::class create ::a::Kind {}\n",
+            ),
+            (
+                "file:///b.tcl",
+                "proc ::b::own {} {}\nproc ::both {} {}\noo::class create ::b::Kind {}\n",
+            ),
+        ];
+        for (uri, text) in documents {
+            let analysis = Analyser::new().analyse(text, "tcl8.6").clone();
+            let mut index = backend.workspace_index.write().await;
+            index.add_document(uri, &analysis);
+        }
+        for (uri, own, other) in [
+            ("file:///a.tcl", "a", "b"),
+            ("file:///b.tcl", "b", "a"),
+            ("file:///a.tcl", "a", "b"),
+        ] {
+            let ctx = RecoveryWidenCtx {
+                cache: &backend.recovery_names,
+                registry,
+                workspace_index: &backend.workspace_index,
+                package_resolver: &backend.package_resolver,
+                store: &backend.store,
+                uri,
+            };
+            let names =
+                widen_recovery_extra_commands(&ctx, &HashSet::new(), "proc x {", dialect).await;
+            for name in ["own", "Kind"] {
+                assert!(names.contains(&format!("{other}::{name}")), "{uri} {name}");
+                assert!(!names.contains(&format!("{own}::{name}")), "{uri} {name}");
+            }
+            assert!(names.contains("both"), "{uri}");
+        }
     }
 
     /// A `PackageResolver` mutation must move its revision, and an unmutated
