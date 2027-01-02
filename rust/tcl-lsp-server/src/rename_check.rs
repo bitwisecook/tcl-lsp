@@ -208,6 +208,23 @@ fn makers_of<'a>(old: &Renamed, requested: &Uri, index: &'a WorkspaceIndex) -> H
     .collect()
 }
 
+/// The last parts of the names of all classes below `classes`.
+fn names_below(classes: &[String], index: &WorkspaceIndex) -> Vec<String> {
+    let mut found: Vec<&str> = classes.iter().map(String::as_str).collect();
+    let mut next = 0;
+    while let Some(class) = found.get(next) {
+        for below in index.subclasses_of(class) {
+            if !found.contains(&below.qualified_name.as_str()) {
+                found.push(&below.qualified_name);
+            }
+        }
+        next += 1;
+    }
+    (found[classes.len()..].iter())
+        .map(|class| key_tail(class).to_owned())
+        .collect()
+}
+
 /// Whether `text` lists commands by a pattern that finds only one of the two
 /// names: `info commands wor*`, or any pattern beside `info procs`. Without a
 /// list, a pattern is compared with something else.
@@ -727,10 +744,11 @@ impl Backend {
         let mut files = self
             .edited_files(requested, changes, &class_names, index)
             .await;
-        let old = {
+        let mut old = {
             let documents: Vec<_> = files.iter().map(|file| file.renamed(changes)).collect();
             rename_check::renamed(&documents, &params.new_name)?
         };
+        old.named_by.extend(names_below(&old.makers, index));
         let programs = self.programs(index).await;
         let linked = programs.of(&[requested.as_str()]);
         let joined = programs.all_that_run_with(HashSet::from([requested.as_str().to_owned()]));
@@ -1301,6 +1319,7 @@ mod tests {
         let sees = |named_by: &str, command: Option<&str>| {
             let old = Renamed {
                 name: "speak".to_owned(),
+                makers: Vec::new(),
                 named_by: vec![named_by.to_owned()],
                 changes_export: false,
                 command: command.map(str::to_owned),

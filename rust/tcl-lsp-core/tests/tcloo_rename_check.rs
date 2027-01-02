@@ -1447,3 +1447,114 @@ fn a_class_word_names_the_method_of_the_class_that_makes_it() {
         "main.tcl, line 2",
     );
 }
+
+/// A file that makes a class by a class of classes of another file doesn't
+/// tell that its body is a class definition (#3828).
+#[test]
+fn a_class_made_through_a_class_of_another_file_is_refused() {
+    let library = "oo::class create M {superclass oo::class; method old {} {puts m}}\n\
+                   oo::class create B {method old {} {puts b}}\n";
+    let verdict = |renamed_class: &str, main: &str| {
+        let dialect =
+            tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile();
+        let analyse = |source: &str| Analyser::new().analyse(source, "tcl9.0").clone();
+        let main = format!("oo::class create N {{superclass M}}\n{main}\n");
+        let analyses = [analyse(library), analyse(&main)];
+        let line = library
+            .lines()
+            .position(|line| line.contains(renamed_class))
+            .unwrap();
+        let start = library.lines().nth(line).unwrap().find("old").unwrap();
+        let (line, start) = (u32::try_from(line).unwrap(), u32::try_from(start).unwrap());
+        let edit = tcl_lsp_core::definition::LspRange {
+            start_line: line,
+            start_character: start,
+            end_line: line,
+            end_character: start + 3,
+        };
+        let document = |uri, source, analysis, edits| RenamedDocument {
+            uri,
+            source,
+            dialect,
+            analysis,
+            edits,
+        };
+        let documents = [
+            document("file:///lib.tcl", library, &analyses[0], vec![edit]),
+            document("file:///main.tcl", main.as_str(), &analyses[1], Vec::new()),
+        ];
+        refusal(&documents, "fresh").map(|refusal| refusal.reason)
+    };
+    for body in [
+        "self unexport old",
+        "self {unexport old}",
+        "self forward other my old",
+        "self method other {} {my old}",
+    ] {
+        let main = format!("N create C {{{body}}}");
+        assert!(verdict("create M", &main).is_some(), "{body}");
+        assert_eq!(verdict("create B", &main), None, "{body}");
+    }
+    let later = "N create C {}\noo::define C self unexport old";
+    assert!(verdict("create M", later).is_some());
+    assert_eq!(verdict("create B", later), None);
+
+    let of_b = "N create C {superclass B; export old}";
+    assert!(verdict("create B", of_b).is_some());
+
+    let its_own = "N create C {method old {} {puts c}}";
+    assert_eq!(verdict("create M", its_own), None);
+    assert_eq!(verdict("create B", its_own), None);
+}
+
+/// A class that `M` makes runs the instance methods of `M` in its own code
+/// too, and `new` makes a class as well (#3865).
+#[test]
+fn a_use_in_the_code_of_a_made_class_is_refused() {
+    let meta = "oo::class create M {superclass oo::class; method |old {} {puts m}}\n\
+                oo::class create B {method ~old {} {puts b}}\n";
+    for made in [
+        "M create C {self method other {} {my old}}\n",
+        "M create C {self {method other {} {my old}}}\n",
+        "M create C {}\noo::define C self method other {} {my old}\n",
+        "M create C {self method old {} {next}}\n",
+        "M create C {self method old {} {puts [next]}}\n",
+        "M create C {}\noo::objdefine C method old {} {next}\n",
+        "oo::class create N {superclass M}\nN create C {self method old {} {next}}\n",
+        "M new {self unexport old}\n",
+        "set c [M new {self method other {} {my old}}]\n",
+    ] {
+        refused(&format!("{meta}{made}"), "fresh", "");
+    }
+    for made in [
+        "M create C {}\noo::objdefine C method other {} {my old}\n",
+        "M create C {self method other {} {my ~old}; self method ~old {} {puts c}}\n",
+        "M create C {method other {} {my ~old}; method ~old {} {puts c}}\n",
+        "M create C {superclass B; method other {} {my ~old}}\n",
+        "M create C {superclass B; method ~old {} {next}}\n",
+        "M create C {self method ~old {} {puts c}}\n",
+        "M new {method ~old {} {puts c}}\n",
+        "oo::class create C {self method ~old {} {puts c}; self method other {} {my ~old}}\n",
+    ] {
+        changes(&format!("{meta}{made}"), "old", "fresh");
+    }
+}
+
+/// The class's own method answers the calls that `M` makes on itself, so
+/// without the old name there, `M`'s own method runs.
+#[test]
+fn a_method_of_a_made_class_that_answers_a_renamed_call_is_refused() {
+    for uses in ["method go {} {my old}", "forward go my old"] {
+        let meta =
+            format!("oo::class create M {{superclass oo::class; method |old {{}} {{}}; {uses}}}\n");
+        for made in [
+            "M create C {self method old {} {puts own}}\n",
+            "M create C {}\noo::objdefine C method old {} {puts own}\n",
+            "oo::class create N {superclass M}\nN create C {self method old {} {puts own}}\n",
+        ] {
+            refused(&format!("{meta}{made}"), "fresh", "");
+        }
+        let of_instances = "M create C {method ~old {} {puts own}}\n";
+        changes(&format!("{meta}{of_instances}"), "old", "fresh");
+    }
+}
