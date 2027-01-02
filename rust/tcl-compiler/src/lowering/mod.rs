@@ -1596,6 +1596,13 @@ impl<'r> Lowerer<'r> {
                 self.registry,
                 reading,
             );
+            if self.for_rewrites {
+                let names = self.bindings.names();
+                self.module.replaced_commands = names
+                    .filter(|name| self.registry.get(name.trim_start_matches(':')).is_some())
+                    .map(str::to_owned)
+                    .collect();
+            }
             let rebinds_structure = self.bindings.names().any(|name| {
                 let tail = tcl_syntax::naming::key_tail(name);
                 let spec = self.registry.get(tail);
@@ -1606,7 +1613,12 @@ impl<'r> Lowerer<'r> {
                 self.module.structure_names = StructureNames::Rebound;
             } else if !self.for_rewrites
                 && (self.bindings.cut_off
-                    || crate::realm::may_rebind_a_computed_name(source, self.registry))
+                    || crate::realm::may_rebind_a_computed_name(source, self.registry)
+                    || crate::realm::may_rebind_in_a_script(source, self.registry, |name| {
+                        let spec = self.registry.get(name);
+                        spec.and_then(|spec| spec.lowering_hook)
+                            .is_some_and(is_structure)
+                    }))
             {
                 self.module.structure_names = StructureNames::Computed;
             }

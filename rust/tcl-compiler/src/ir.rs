@@ -2203,6 +2203,9 @@ pub struct Module {
     pub computed_definitions: ComputedDefinitions,
     /// Whether the names of control flow stay the builtins' own.
     pub structure_names: StructureNames,
+    /// The registry's commands that the walk for rewrites saw lose their name,
+    /// in a script built at run time too (#3826). Empty for a report.
+    pub replaced_commands: std::collections::BTreeSet<String>,
     /// How the emulated release evaluates the commands of [`Self::top_level`]
     /// itself; the bodies those commands evaluate it compiles all the same.
     pub top_level_evaluation: CommandEvaluation,

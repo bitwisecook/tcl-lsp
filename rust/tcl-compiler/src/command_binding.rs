@@ -7251,6 +7251,10 @@ pub(crate) fn scan_module_command_mutations_with_bindings(
     rebinding_subjects = rebinding_subjects.join(projected.rebinding_subjects);
     resolution_changed |= projected.resolution_changed;
     opaque_namespaces.extend(projected.opaque_namespaces);
+    for replaced in ir_module.replaced_commands.iter().map(|name| nqn(name)) {
+        let default = default_binding(&replaced, registry).kind;
+        untrusted_names_for(&replaced, default, registry, &mut names);
+    }
     // An execution trace runs its callback with each call of the command, so
     // a call evaluated or removed ahead of time is as wrong as one of a
     // command bound to something else (#3456).
