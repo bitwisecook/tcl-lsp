@@ -142,7 +142,7 @@ later commit therefore shows the last release's number with its own commit.
 
 CI doesn't build the flake, so after such a change also run
 `nix build .#default .#vscode-extension`. On four cores it takes over an hour;
-with less than 16 GB of memory add `--max-jobs 1`.
+with 16 GB of memory or less add `--max-jobs 1`.
 
 ## Related
 

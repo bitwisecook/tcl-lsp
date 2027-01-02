@@ -18,6 +18,8 @@ extension on NixOS, or with Nix on another system?
 - x86-64 or arm64 Linux, or a Mac with Apple silicon.
 - Time for the first build. There is no binary cache, so Nix compiles the
   programs on your machine.
+- More than 16 GB of memory. With less, add `--max-jobs 1` to the commands below,
+  so that Nix compiles one program at a time.
 
 ## Answer
 
