@@ -1,0 +1,84 @@
+--- 3.tcl
+proc c {} {
+  global argv x
+  set x {}
+  while {[llength $argv]} { set x [lindex $argv 1]; break }
+  return $argv
+}
+proc main {} {
+  global x
+  c
+  exec $x
+}
+main
+p10c9: 
+p10c8: /tmp/r/gg/3.tcl:10:8: warning T100     Tainted variable $x flows into exec; possible code injection
+/tmp/r/gg/3.tcl:10:8: warning T102     Tainted variable $x in option position of 'exec' without '--' terminator; risk of option injection
+p10r8: /tmp/r/gg/3.tcl:10:8: warning T100     Tainted variable $x flows into exec; possible code injection
+/tmp/r/gg/3.tcl:10:8: warning T102     Tainted variable $x in option position of 'exec' without '--' terminator; risk of option injection
+v227: /tmp/r/gg/3.tcl:10:8: warning T100     Tainted variable $x flows into exec; possible code injection
+/tmp/r/gg/3.tcl:10:8: warning T102     Tainted variable $x in option position of 'exec' without '--' terminator; risk of option injection
+--- 20.tcl
+proc c {} {
+  global argv x n
+  set x {}
+  while {[llength $argv]} { set x [lindex $argv 1]; break }
+  return $argv
+}
+proc main {} {
+  global x
+  c
+  exec $x
+}
+main
+p10c9: 
+p10c8: /tmp/r/gg/20.tcl:10:8: warning T100     Tainted variable $x flows into exec; possible code injection
+/tmp/r/gg/20.tcl:10:8: warning T102     Tainted variable $x in option position of 'exec' without '--' terminator; risk of option injection
+p10r8: /tmp/r/gg/20.tcl:10:8: warning T100     Tainted variable $x flows into exec; possible code injection
+/tmp/r/gg/20.tcl:10:8: warning T102     Tainted variable $x in option position of 'exec' without '--' terminator; risk of option injection
+v227: /tmp/r/gg/20.tcl:10:8: warning T100     Tainted variable $x flows into exec; possible code injection
+/tmp/r/gg/20.tcl:10:8: warning T102     Tainted variable $x in option position of 'exec' without '--' terminator; risk of option injection
+--- 27.tcl
+proc c {} {
+  global argv x n
+  set x {}
+  while {[llength $argv]} { set x $argv; break }
+  return $argv
+}
+proc main {} {
+  global x
+  c
+  exec $x
+}
+main
+p10c9: 
+p10c8: /tmp/r/gg/27.tcl:10:8: warning T100     Tainted variable $x flows into exec; possible code injection
+/tmp/r/gg/27.tcl:10:8: warning T102     Tainted variable $x in option position of 'exec' without '--' terminator; risk of option injection
+p10r8: /tmp/r/gg/27.tcl:10:8: warning T100     Tainted variable $x flows into exec; possible code injection
+/tmp/r/gg/27.tcl:10:8: warning T102     Tainted variable $x in option position of 'exec' without '--' terminator; risk of option injection
+v227: /tmp/r/gg/27.tcl:10:8: warning T100     Tainted variable $x flows into exec; possible code injection
+/tmp/r/gg/27.tcl:10:8: warning T102     Tainted variable $x in option position of 'exec' without '--' terminator; risk of option injection
+--- full.tcl
+proc cmdline {} {
+  global argv editor
+  set editor {}
+  while {[string match -* [lindex $argv 0]]} {
+    set editor [lindex $argv 1]
+    set argv [lrange $argv 2 end]
+  }
+  return $argv
+}
+proc main {} {
+  global editor
+  set files [cmdline]
+  exec $editor $files
+}
+main
+p10c9: /tmp/r/gg/full.tcl:13:16: warning T100     Tainted variable $files flows into exec; possible code injection
+/tmp/r/gg/full.tcl:13:16: warning T102     Tainted variable $files in option position of 'exec' without '--' terminator; risk of option injection
+p10c8: /tmp/r/gg/full.tcl:13:16: warning T100     Tainted variable $files flows into exec; possible code injection
+/tmp/r/gg/full.tcl:13:16: warning T102     Tainted variable $files in option position of 'exec' without '--' terminator; risk of option injection
+p10r8: /tmp/r/gg/full.tcl:13:16: warning T100     Tainted variable $files flows into exec; possible code injection
+/tmp/r/gg/full.tcl:13:16: warning T102     Tainted variable $files in option position of 'exec' without '--' terminator; risk of option injection
+v227: /tmp/r/gg/full.tcl:13:16: warning T100     Tainted variable $files flows into exec; possible code injection
+/tmp/r/gg/full.tcl:13:16: warning T102     Tainted variable $files in option position of 'exec' without '--' terminator; risk of option injection

@@ -9,15 +9,16 @@ def go(cmd,limit=900):
         o.seek(0);e.seek(0);return dict(rc=os.waitstatus_to_exitcode(st),cpu=round(ru.ru_utime+ru.ru_stime,2),mem=ru.ru_maxrss//1024,out=o.read().decode('utf-8','replace'),err=e.read().decode('utf-8','replace')[-600:])
 def one(a):
     b,p=a;B='/home/user/bin/tcl-'+b;r={}
-    for c in('diag','opt','minify','format'):r[c]=go([B,c,'--dialect','tcl8.6',p])
-    if r['format']['rc']==0:
+    C=os.environ.get('ONLY','diag,opt,minify,format').split(',')
+    for c in C:r[c]=go([B,c,'--dialect','tcl8.6',p])
+    if 'format' in C and r['format']['rc']==0:
         with tempfile.TemporaryDirectory() as d:
             q=os.path.join(d,os.path.basename(p));open(q,'w',newline='').write(r['format']['out']);z=go([B,'format','--dialect','tcl8.6',q]);r['again']=z;z['same']=z['out']==r['format']['out'];z['out']='' if z['same'] else z['out']
     return p,r
 if sys.argv[1]=='run':
     F=sorted(FILES,key=os.path.getsize,reverse=True)[int(os.environ.get('SKIP','0')):][:int(os.environ.get('N','99999'))]
     with ThreadPoolExecutor(4) as e:R=dict(e.map(one,[(sys.argv[2],p) for p in F]))
-    json.dump(R,open(sys.argv[3],'w'));print(sys.argv[2],len(R),'files',{c:round(sum(r[c]['cpu'] for r in R.values())) for c in('diag','opt','minify','format')},'CPU s; not the same twice:',sum(not r.get('again',{}).get('same') for r in R.values()))
+    json.dump(R,open(sys.argv[3],'w'));print(sys.argv[2],len(R),'files',{c:round(sum(r[c]['cpu'] for r in R.values())) for c in('diag','opt','minify','format') if all(c in r for r in R.values())},'CPU s; not the same twice:',sum(not r.get('again',{}).get('same') for r in R.values()))
 else:
     A,B=json.load(open(sys.argv[2])),json.load(open(sys.argv[3]));D=pathlib.Path(sys.argv[4]);D.mkdir(exist_ok=True)
     for n,X in(('new',A),('old',B)):

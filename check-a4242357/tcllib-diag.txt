@@ -1,0 +1,13 @@
+1662 files, exit codes {1: 1239, 0: 423} panics 0 CPU 634 583
+1 files differ from ae9f4304aa
+--- 
++++ 
+@@ -15 +14,0 @@
+-/tmp/steward/tcllib-wide/modules/doctools/mpexpand.tcl:130:5: warning T100     Tainted variable $extmodule flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)
+@@ -17 +15,0 @@
+-/tmp/steward/tcllib-wide/modules/doctools/mpexpand.tcl:133:5: warning T100     Tainted variable $copyright flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)
+(1.4299999999999997, 20.21, 18.78, 'teward/tcllib-wide/modules/map/perf/critcl.csv.tcl')
+(1.37, 6.18, 4.81, '/tmp/steward/tcllib-src/sak.tcl')
+(1.120000000000001, 20.3, 19.18, 'p/steward/tcllib-wide/modules/map/perf/tcl.csv.tcl')
+(1.0699999999999998, 4.67, 3.6, '/tmp/steward/tcllib-src/modules/mime/mime.tcl')
+(1.0599999999999996, 5.26, 4.2, '/tmp/steward/tcllib-src/modules/snit/main2.tcl')

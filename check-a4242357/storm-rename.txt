@@ -1,0 +1,6 @@
+tcl-lsp-server-p10c9 seed 901: 205 steps {'answers': 138, 'errors': 0, 'close': 22, 'pack': 11, 'open': 31, 'command': 7, 'edit': 177, 'conf': 6, 'disk': 2, 'dropclose': 5} open 54
+  probe median/p95/max 0.00 0.15 29.66 | requests 24.74 82.29 108.06
+  panics 0 []  unanswered 0 0
+  at rest after 13 s, fresh one 46 s
+  RESULT 504 asked, different 0 {}
+DONE
